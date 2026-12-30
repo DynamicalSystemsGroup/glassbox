@@ -8,17 +8,16 @@ and its boundaries) is in `interpretation-loop.md`; building blocks in
 leave to the mission.
 
 **Marking.** **[owner]** = the owner's stated intent (2026-12-30 conversation).
-**[proposal]** = Claude's proposal, open to correction. Citations: §9.
+**[proposal]** = a proposal, open to correction. Citations: §9.
 
 ## 1. Statement **[owner]**
 
 glassbox gives scientists and engineers the superpowers of Lean while keeping them in
-their natural headspace: Google Maps for proofs. Lean draws the formally correct blue
-line; glassbox turns it into directions a person can follow, explore and reuse.
+their natural headspace. Lean draws the formally correct line; glassbox turns it into directions a person can follow, explore and reuse.
 
 glassbox is an **interactive theorem interpreter**, not another interactive theorem
 prover: it hosts provers and abstracts their formal detail away while keeping Lean as
-the canonical representation. In short: **Lean checks; Python explains.** A **Lean
+the canonical representation. A **Lean
 runtime** owns syntax and theoretical semantics; a **Python runtime** owns interpretive
 semantics and pragmatics (DSG's terms, after Morris: `glossary.md` §12). A thin Rust layer between them passes messages and enforces
 the rules, and holds no meaning. You work in your own Python; glassbox has a matching
@@ -63,8 +62,12 @@ whichever of the three forms it takes.
 **Not the design target:** formal-methods experts. They are welcome, and Lean stays
 fully reachable on zoom, but no part of the experience may *require* their expertise.
 
-**Owner's domains (first problems):** optimization, machine learning, dynamical
-systems and control, topology, category theory, cryptography. **[owner]** Each is
+**Owner's domains (first problems):** dynamical systems, optimization, machine
+learning, control theory, topology and game theory, where the owner and his team are
+practitioner users and run the module user tests themselves, as non-blocking human tasks
+(OD-23); category theory and cryptography, where an outside expert is needed. Basic
+mathematics (set theory, algebra, geometry) serves as easy-to-validate test cases for
+the module contract. Science and engineering modules matter most. **[owner]** Each is
 expected to need a **domain module**, because connecting Lean's formal semantics to
 the domain's interpretive semantics in Python cannot be done universally in advance
 (`interpretation-loop.md` §4). **[owner]**
@@ -369,9 +372,12 @@ What these documents deliberately do not settle:
    capabilities; projection is LLM-drafted or user-built, reflection deterministic
    (`interpretation-loop.md` §3, B2, B3, B9).
 3. **First worked example and first domain module**: the claim that exercises J1–J8
-   end to end, and the domain module it needs. An hc-marimo lemma is the natural
-   candidate, which implies dynamical systems and control first. Also how small the
-   first module can be while still useful. **[proposal]** Add a smoke test from spike 2
+   end to end, and the domain module it needs. Settled **[owner]** (Mission 1, OD-3):
+   **optimization first**; the particular claim is chosen in Mission 1's phase 1. Settled **[owner]**:
+   v1 has three thin modules (optimization, dynamical systems, topology, his next most important), each
+   with just enough content to demonstrate and test the module architecture, plus a thin
+   basic-maths test module (OD-23); thin machine-learning, game-theory and control-theory
+   modules are nice-to-have stretch items. **[proposal]** Add a smoke test from spike 2
    (`n - 1 + 1 = n`, where reflection must show the gap at n = 0).
 4. **v1 slice and acceptance test**: which of G1–G11 and P1–P15 ship first, and which
    journeys' loops (`interpretation-loop.md` §6). **[proposal]** Acceptance: the worked
@@ -380,6 +386,10 @@ What these documents deliberately do not settle:
    once with an agent as the user, over the same channel; the session branch is
    fetched into a client-side repository, merged by the user, and rebuilds from a
    clean clone in the pinned image; `verify` re-checks the result with Lean only.
+   Settled **[owner]** (Mission 1, OD-4 and OD-6): v1 is built as subsystems, each with
+   its own scope (which sets its slice of the goals), its own PM and its own tests, then
+   integration tested; the acceptance test runs the worked example through all eight
+   journeys, J1–J8, from two clients, with a human and an agent.
 5. **Toolchain pin.** Spikes 2–4 used v4.37.0; v4.37.1 is current. The pin must have
    an upstream REPL tag and a Lean Beam that the toolchain bundles (v4.37.0 has both);
    Paperproof supports ≤ v4.36, which matters to clients, not to glassbox
@@ -475,7 +485,9 @@ What these documents deliberately do not settle:
     executables cross (code plus data plus lockfile, rather than pickles), and the
     safety of running reflection-returned code on the user's side.
 21. **v1 hosting**: a local single-user container or a hosted service. This drives
-    items 7, 8, 18, 19, 20 and 22.
+    items 7, 8, 18, 19, 20 and 22. Settled **[owner]** (Mission 1, OD-2): **local first,
+    hosted-ready**: v1 is a local single-user container; its contracts leave room for
+    hosting, but no hosting is built in v1.
 22. **Branches, merges and Confirms under the git model** (consequences of item 9's
     rules): `links/` and `record/` must merge cleanly across parallel session branches
     (record file names unique per session; derived fields such as a collection's Lean

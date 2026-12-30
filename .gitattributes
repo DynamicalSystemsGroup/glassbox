@@ -1,0 +1,7 @@
+work-packages/worklog.jsonl merge=union
+work-packages/channel.jsonl merge=union
+work-packages/register.jsonl merge=union
+work-packages/alarms.jsonl merge=union
+work-packages/learnings.jsonl merge=union
+work-packages/postboard/answers.jsonl merge=union
+work-packages/human-tasks.jsonl merge=union

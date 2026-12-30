@@ -1,0 +1,18 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: board.schema.yaml
+title: work-packages/<S>/board.yaml, a subsystem's part of the board (written only by its PM)
+type: array
+items:
+  type: object
+  required: [id, type, state, blast_zone, depends_on, waits_on]
+  properties:
+    id: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/package"}, {$ref: "_defs.schema.yaml#/$defs/unit"}]}
+    type: {$ref: "_defs.schema.yaml#/$defs/type"}
+    state: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/state"}, {$ref: "_defs.schema.yaml#/$defs/unit_state"}]}
+    role: {$ref: "_defs.schema.yaml#/$defs/role"}
+    blast_zone: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/glob"}}
+    depends_on: {type: array, items: {type: string, description: "a package, a unit, contract:<id>@<version> or gate:<name>"}}
+    waits_on: {type: array, items: {type: string}}
+    est: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/points"}, {type: integer, minimum: 1, maximum: 21}, {type: "null"}]}
+    realized: {anyOf: [{type: integer, minimum: 0}, {type: "null"}]}
+  additionalProperties: false

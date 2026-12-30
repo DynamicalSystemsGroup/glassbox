@@ -1,9 +1,8 @@
 # glassbox
 
-**An interactive theorem interpreter for scientists and engineers: Google Maps for
-proofs.** Lean 4 draws the formally correct blue line; glassbox turns it into directions
-a person can follow, explore and reuse, while they keep working in their own notation
-and their own Python. In short: **Lean checks; Python explains.**
+**An interactive theorem interpreter for scientists and engineers.** Lean 4 draws the
+formally correct line; glassbox turns it into directions a person can follow, explore and
+reuse, while they keep working in their own notation and their own Python.
 
 glassbox is a service with three runtimes: a **Lean runtime**, the only trust root; a
 **Python runtime**, where work is interpreted and experimented with; and a thin **Rust**
@@ -14,8 +13,20 @@ work as git commits that the user fetches into their own repository.
 ## Status
 
 **Pre-implementation.** There is no product code yet. This repository holds the context
-documents and the throwaway spikes that tested them. The next step is the mission, after
-which an agentic engineering team builds v1.
+documents, the throwaway spikes that tested them, and the mission and organisation that
+will build v1.
+
+| Document | What it settles |
+|---|---|
+| [`MISSION.md`](MISSION.md) | Mission 1: intent, users, phases, governance and acceptance, in prose |
+| [`mission.yaml`](mission.yaml) | Mission 1's addressable parts: subsystems, goals, deliverables, requirements |
+| [`ORG.md`](ORG.md) | who builds it: the chief engineer, the ACE and its office, a PM per subsystem, and the workforce of agent roles; who answers for what |
+| [`SCOPES.md`](SCOPES.md) | how work is cut: mission, subsystem and work package scopes and how they nest; factoring rules so teams don't thrash; templates and worked examples |
+| [`work-package-types.yaml`](work-package-types.yaml) | the eleven work package types, each with its team template and reviewers |
+| [`PROTOCOL.md`](PROTOCOL.md) | how work moves: lifecycle, approval, provisioning teams, execution, review and acceptance, records, git |
+| [`.claude/agents/`](.claude/agents/) | the agent library: one definition per role, provisioned into teams by type of work |
+| [`work-packages/`](work-packages/) | the records: decisions verbatim, plans and boards, the register, the PMs' channel, the worklog for burnup charts and forecasts, the limits, the risk register, alarms, the team registry, the postboard, the learnings log, the driver log |
+| [`schemas/`](schemas/) | the schema for every structured record (YAML and JSON lines) |
 
 ## Read in this order
 

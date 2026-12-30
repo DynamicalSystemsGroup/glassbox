@@ -1,0 +1,489 @@
+# Mission 1: glassbox v1, structured part. Narrative: MISSION.md. Schema: schemas/mission.schema.yaml.
+mission: 'Mission 1: glassbox v1'
+note: >-
+  The structured part of MISSION.md: subsystems, goals, deliverables and requirements, addressable by id. MISSION.md
+  holds the narrative. Both are approved together by the chief engineer's merge. Each requirement's checked_by is
+  the ACE's proposal for how it is verified (approved with the agent's defaults, OD-5).
+# S0 to S10. Phase 1 may revise or merge them by a logged ACE call (each keeps its own PM); this file is brought
+# in line at the next milestone PR.
+subsystems:
+- id: S0
+  name: Office of the ACE
+  what: >-
+    the team directly supporting the ACE, run by its own PMs (OD-10; two since OD-20, a gate PM and a delivery PM): it approves scopes and accepts work on the
+    ACE's authority, keeps the shared files and convenes the PM sync (`ORG.md`); this entry, with phases 0, 1 and
+    5, is its scope, approved by the mission merge: phase 0 and phase 1 work packages (front doors, CI and pins,
+    trade studies, the capability map, the interface contracts, the subsystems' initial scopes, the integration
+    test plan), and the mission-wide work of phase 5 (the ledger review, the as-built documents)
+  grounded_in: Governance; OD-7
+- id: S1
+  name: Orchestration and MCP server
+  what: >-
+    the Rust orchestration runtime: the MCP tool surface, sessions, message routing, enforcing interface contracts;
+    holds no meaning; speaks standard MCP only, checked for conformance in CI (R-36)
+  grounded_in: B11; `docs/users.md` §8 items 6, 15
+- id: S2
+  name: Lean runtime and drivers
+  what: >-
+    the Lean runtime and its Rust drivers: REPL pool, Lean Beam and the language server, Loogle; the Lean-native
+    analysis methods (check, search, counterexamples, audit) and labels
+  grounded_in: B7; `docs/tools-inventory.md` §13; items 1, 23; spikes 4, 5
+- id: S3
+  name: Routes and directions
+  what: >-
+    the route graph, legs and zoom, the overview and the directions linked by ids, unrolling to the floor
+  grounded_in: G3, G7, G11, P1–P15; `docs/glossary.md` §1–§2
+- id: S4
+  name: Projection interface
+  what: >-
+    the typed tools a drafter or the user projects through, the Lean-native construction methods, the context bundle;
+    returns valid or not
+  grounded_in: B2, B9; `docs/interpretation-loop.md` §3; items 2, 11
+- id: S5
+  name: Reflection engine
+  what: >-
+    deterministic, LLM-free reflection from the Lean artefact into Python objects and human-readable text, with
+    round-trip checks
+  grounded_in: B3, B9; `docs/interpretation-loop.md` §3; item 2; spike 2
+- id: S6
+  name: Interpretive runtime
+  what: 'the Python sandbox: Ingest, environment alignment, experimentation, relational content'
+  grounded_in: '`docs/interpretation-loop.md` §1; items 7, 13'
+- id: S7
+  name: Persistence and git
+  what: >-
+    the service's clone, session branches and bundles, the five rules, the loop record and links, Confirm records,
+    the repository template and rebuild script
+  grounded_in: B5, B12; items 9, 19, 20, 22; spike 3
+- id: S8
+  name: '`verify` and the trust ladder'
+  what: the user-side CLI that re-checks a commit with Lean and Lake only
+  grounded_in: '`docs/users.md` §4; `docs/tools-inventory.md` §9'
+- id: S9
+  name: Domain modules
+  what: >-
+    the module contract, a thin basic-maths test module (set theory, algebra, geometry: easy to validate), and the
+    three thin modules: optimization, dynamical systems, topology (machine learning, game theory and control theory
+    as stretch items)
+  grounded_in: B8; `docs/interpretation-loop.md` §4; item 12; OD-3
+- id: S10
+  name: Integration
+  what: >-
+    the integration test suite across contract pairs, the end-to-end runs, running the worked example (whose claim
+    and module content are S9's) through the integrated system, and the acceptance test (OD-6)
+  grounded_in: OD-4
+# MG1 to MG9: what the mission achieves. Every requirement below and every scope traces to these.
+goals:
+- id: MG1
+  title: A running service
+  text: >-
+    The three runtimes in one deployable container, pinned and reproducible, served as an MCP server with a `verify`
+    CLI (`docs/users.md` §1, §6).
+- id: MG2
+  title: The loop, end to end
+  text: >-
+    The six transitions run on the first worked example: expression, projection, analysis, reflection, experimentation
+    and interpretation. Confirm or refusal is recorded by the responsible agent (`docs/interpretation-loop.md` §2).
+- id: MG3
+  title: The trust model kept
+  text: The boundaries B1 to B13 hold, each with a test (`docs/interpretation-loop.md` §5).
+- id: MG4
+  title: Work that persists and rebuilds
+  text: >-
+    Lean work, Python work and how they relate are saved as commits on session branches under the git rules. Anything
+    not committed can be rebuilt (B12).
+- id: MG5
+  title: One channel for every user
+  text: >-
+    The same tools, content and rules for a human, an assistant and an agent, all readable by a human (G10).
+- id: MG6
+  title: Extensible by domain modules
+  text: >-
+    Three thin modules (optimization, dynamical systems, topology) and a thin basic-maths test module are built
+    through one stated contract, showing that a module plugs in with no change to the core (B8).
+- id: MG7
+  title: Lean wrapped, not rebuilt
+  text: >-
+    Custom code stays small and is recorded in the custom-code ledger, with what breaks on a toolchain bump (`docs/users.md`
+    §6).
+- id: MG8
+  title: The user experience
+  text: >-
+    The UX goals G1 to G11, served through the practice principles P1 to P15 (which are proposals, `docs/users.md`
+    §4), at the default zooms the use contexts need. Each subsystem's scope sets its slice (OD-4); the ACE checks
+    that the slices together serve the acceptance test through J1 to J8.
+- id: MG9
+  title: A repository others can build on, and a team that can be supervised
+  text: >-
+    Front doors, the work records and worklog, a repository template, and the context documents brought to the as-built
+    state.
+# D-1 to D-15: what exists at the end, each serving goals.
+deliverables:
+- id: D-1
+  title: Front doors and records
+  description: >-
+    created in phase 0: `AGENTS.md` (with `CLAUDE.md` pointing to it); the agent library (`.claude/agents/`, seeded
+    with this mission, tried on phase 0's own work packages and revised); and `work-packages/`: `README.md`, `INDEX.md`,
+    `briefs/`, one folder per subsystem (`work-packages/<S>/`, holding its scope, `plan.yaml`, `board.yaml` (its
+    part of the board), and its work packages' `WPn-*` files), `driver-log.md`, `register.jsonl`, `channel.jsonl`,
+    `decisions.yaml`, the worklog (`worklog.jsonl`), the schemas (`schemas/`) and the records tool (`records.py`:
+    check, query, append, the board's union view, the trace, burnup, forecast, sample, merge-lock), `limits.yaml`, `risks.yaml`, `alarms.jsonl`
+  serves:
+  - MG9
+- id: D-2
+  title: Branches, CI and pins
+  description: >-
+    a `dev` branch; CI on linux/arm64 and linux/amd64; `lean-toolchain`, `lake-manifest.json`, `uv.lock` and `Cargo.lock`
+    committed; the image definition, built reproducibly and pinned by its local digest; publishing it is his act
+    and not needed for good enough *(default)*
+  serves:
+  - MG1
+  - MG4
+- id: D-3
+  title: Design record
+  description: >-
+    under `docs/design/`: the subsystem decomposition and its capability map (one owner per capability); a trade
+    study for each phase-1 item; the interface contracts; the MCP tool surface and content format; links to each
+    subsystem's scope of work; the integration test plan; the custom-code ledger
+  serves:
+  - MG1
+  - MG3
+  - MG6
+  - MG7
+- id: D-4
+  title: The service's subsystems
+  description: S1 to S7, each with its contract tests, together in one image
+  serves:
+  - MG1
+  - MG2
+  - MG3
+  - MG5
+  - MG8
+- id: D-5
+  title: The `verify` CLI
+  description: '(S8): re-checks a given commit on the trust ladder with Lean and Lake only'
+  serves:
+  - MG3
+  - MG4
+- id: D-6
+  title: The repository template
+  description: (S7), with the formats of the loop record and links and the rebuild script, grown from spike 3
+  serves:
+  - MG4
+  - MG9
+- id: D-7
+  title: Three thin domain modules
+  description: >-
+    (S9), optimization, dynamical systems and topology, each with the least content that exercises every hook the
+    contract gives a module; a thin basic-maths test module (set theory, algebra, geometry), the contract's
+    easiest-to-validate test case (OD-23); **the worked example**, an optimization claim (OD-3); the smoke claim as a
+    fixture
+  serves:
+  - MG2
+  - MG6
+  - MG8
+- id: D-8
+  title: Acceptance record
+  description: the acceptance test (OD-6), with transcripts
+  serves:
+  - MG5
+  - MG8
+- id: D-9
+  title: The context documents brought to the as-built state
+  description: with every §8 item marked settled or carried forward
+  serves:
+  - MG9
+- id: D-10
+  title: The ledger review
+  description: >-
+    the custom-code ledger against the decision rule, with each entry's size and what breaks on a toolchain bump
+  serves:
+  - MG7
+- id: D-11
+  title: The integration suite
+  description: '(S10): a test for every contract pair, and the end-to-end runs'
+  serves:
+  - MG2
+  - MG3
+- id: D-12
+  title: The trace
+  description: >-
+    (computed when read by `records.py trace` from every scope's front matter): every work package's requirements
+    traced to mission requirements and goals, with each one's verification and validation
+  serves:
+  - MG3
+  - MG9
+- id: D-13
+  title: The walking skeleton
+  description: >-
+    (phase 1, throwaway under the spike rules): the smoke claim `n - 1 + 1 = n` end to end through minimal real
+    components over MCP; each interface contract is checked against it before M1
+  serves:
+  - MG2
+  - MG1
+- id: D-14
+  title: Maintenance roles after M3
+  description: >-
+    a role-based handover: the roles that own toolchain bumps (Lean, Mathlib and every Lean-side dependency together),
+    the custom-code ledger, the trust model (B1 to B13) and each subsystem's code once the mission's PMs are retired,
+    with what each role does and reads. Who fills them is decided later (OD-12)
+  serves:
+  - MG9
+  - MG7
+- id: D-15
+  title: User evidence
+  description: >-
+    (phase 1, refreshed in phase 2): the market and UX review's test cards (TC-1 to TC-12, defined in
+    `work-packages/consultations/market-ux-review.md` and copied, pre-registered, into `docs/design/user-evidence.md`
+    as phase 1 begins) run as S0 work packages, each with its
+    pass or fail against its pre-set threshold; the recommendation on the primary user and MG8's thresholds (R-30),
+    for his approval at M1. Interviews with real people are outward-facing and recruited with him
+  serves:
+  - MG8
+# R-1 to R-37. checked_by is the ACE's proposal for how each is verified (approved with the defaults, OD-5; OD-12).
+requirements:
+- id: R-1
+  requirement: Every Lean status glassbox reports comes from Lean. No LLM output is ever reported as a status
+  source: B1, B2
+  checked_by: contract tests planting LLM text that claims a proof; a review of where statuses are produced
+- id: R-2
+  requirement: >-
+    Reflection is deterministic and LLM-free, derived from the Lean artefact, and reaches the responsible agent
+    unaltered
+  source: B3
+  checked_by: >-
+    the same reflection twice is identical; no model client in the reflection component's dependency graph
+- id: R-3
+  requirement: Projection and reflection are separate components; neither is implemented as the other's inverse
+  source: B9
+  checked_by: the dependency graph; the design record
+- id: R-4
+  requirement: >-
+    Confirm and refusal are recorded only by the named responsible agent, at a level, never inferred; validation
+    status is never computed, and confirming parts never confirms the whole
+  source: B5; `docs/interpretation-loop.md` §1
+  checked_by: tests at each level, including an assembly of confirmed parts
+- id: R-5
+  requirement: Reflected objects never feed into proofs except as a new expression, through projection
+  source: B6
+  checked_by: a test that tries the back-flow
+- id: R-6
+  requirement: Results always distinguish reachable from the origin, reachable from pins, and merely connected
+  source: G4
+  checked_by: tests on a claim with pins
+- id: R-7
+  requirement: >-
+    Each component's label is computed from Lean and the record, never authored. It shows axioms, pins, imports,
+    `sorry`, and floor items beneath it, including `implemented_by`, `extern` and `partial def`
+  source: B13, G8; spike 5
+  checked_by: planted-failure tests, one per floor kind
+- id: R-8
+  requirement: Any component can be unrolled level by level down to the floor; unrolling is never required
+  source: G7
+  checked_by: a test unrolling the worked example
+- id: R-9
+  requirement: >-
+    Overview and directions are linked by ids in both directions, with step in, step out and step over; the default
+    zoom is one leg per named theorem or definition *(default, from P2)*
+  source: G11, P2, P9; OD-23
+  checked_by: >-
+    tests on the worked example; a pre-registered user test (TC-9) on humans whose comprehension gain with the
+    linked overview is at least the threshold set at M1 (R-30)
+- id: R-10
+  requirement: >-
+    The five git rules hold: the service writes only `glassbox/<session>`; the client starts every exchange; each
+    session records its starting commit; merging is the user's; upstream is untouched
+  source: B12
+  checked_by: tests against a client-side repository; the service holds no credentials for the user's upstream
+- id: R-11
+  requirement: A commit is never a Confirm
+  source: '`docs/interpretation-loop.md` §1'
+  checked_by: a test that commits without confirming, and checks the validation status is unchanged
+- id: R-12
+  requirement: Without a repository, glassbox warns and still works; the session is ephemeral
+  source: B12
+  checked_by: a test with no repository
+- id: R-13
+  requirement: >-
+    A repository rebuilds from a clean clone in the image pinned by digest, reproducing the Lean statuses and re-checking
+    every link
+  source: '`docs/users.md` §6'
+  checked_by: the rebuild script in CI
+- id: R-14
+  requirement: >-
+    linux/arm64 is first-class; Mathlib comes from its cache, never a source build; Lean processes are long-lived
+  source: '`docs/users.md` §6'
+  checked_by: >-
+    CI on both architectures; on an 8 GB machine with targeted imports, the worked example runs end to end without
+    swapping, peak memory recorded *(default)*
+- id: R-15
+  requirement: >-
+    No requirement or code path differs by kind of user; everything that crosses the boundary is readable by a human
+  source: G10; `docs/users.md` §2
+  checked_by: >-
+    the acceptance run with a human and with an agent; a search for user-kind switches; reviewers read the content
+- id: R-16
+  requirement: >-
+    User-facing content speaks glassbox core and the active modules' words; every other namespace's word appears
+    qualified
+  source: B10
+  checked_by: >-
+    a vocabulary check over the tool descriptions and content templates; a fresh vocabulary review at each gate
+- id: R-17
+  requirement: 'The orchestration runtime carries no meaning: it passes messages and data and enforces contracts'
+  source: B11
+  checked_by: the design record; a review against B11
+- id: R-18
+  requirement: '`verify` needs only Lean and Lake'
+  source: '`docs/users.md` §4'
+  checked_by: '`verify` run in an image with no Python'
+- id: R-19
+  requirement: The service publishes its pinned environment; Ingest checks each input's environment specification
+  source: '`docs/interpretation-loop.md` §1'
+  checked_by: tests with a matching and a mismatching specification
+- id: R-20
+  requirement: >-
+    User code runs in a sandbox with network, CPU, memory and time caps *(default; the mechanism is phase 1's item
+    7)*
+  source: '`docs/users.md` §8 item 7'
+  checked_by: planted runaway and network-access tests
+- id: R-21
+  requirement: >-
+    Every custom piece has a ledger entry: the utility it buys, why no ecosystem option suffices, its size, and
+    what breaks on a bump. Every new runtime dependency comes from a recorded trade study
+  source: B7; `docs/users.md` §6
+  checked_by: the ledger against the tree; the trade studies in D-3
+- id: R-22
+  requirement: >-
+    No kept service code before phase 1's design is accepted; the walking skeleton (D-13), throwaway under the spike
+    rules, is the one exception
+  source: OD-4; OD-5 (the order of phases)
+  checked_by: the first service-code commit outside `spikes/` on `dev` comes after the M1 merge commit
+- id: R-23
+  requirement: >-
+    v1 runs as a local single-user container, and is hosted-ready: each interface contract has a Hosting section
+    stating what hosting would add (transport, authentication, limits) and why its shape survives it
+  source: OD-2
+  checked_by: a check that every contract has the section; his design review (M1)
+- id: R-24
+  requirement: >-
+    The modules (the three thin ones and the basic-maths test module) plug in through one contract: adding each after
+    the first changes nothing in the core;
+    each is exercised through projection, reflection and experimentation by at least one claim of its own
+  source: B8; OD-3
+  checked_by: >-
+    the diff of the core when each module is added, first in phase 2 with the second stub (dynamical systems); one
+    test claim per module
+- id: R-25
+  requirement: >-
+    Each of S0 to S10 has its own approved scope of work, and each remaining after phase 1's merges its own PM
+    (`pm_sessions` caps how many run at once). S1 to S9 are each accepted on their own,
+    against their contract tests and their providers' fakes, before they are integrated, and from phase 3 re-confirmed once their contract pairs pass S10's smoke test;
+    S10 is accepted on the integration suite
+  source: OD-4
+  checked_by: each subsystem's review record; the contract tests
+- id: R-26
+  requirement: >-
+    Subsystems are coupled only through their interface contracts. Every contract names its provider, consumers
+    and version; every change to one is decided by the office and recorded in the register, with both sides' tests
+    changed together; every contract pair has an integration test
+  source: OD-4
+  checked_by: the dependency graph against the contracts; the register; the integration suite
+- id: R-27
+  requirement: >-
+    No duplicated work: every capability has exactly one owning subsystem in the capability map, and no subsystem
+    implements a capability another owns
+  source: OD-4
+  checked_by: >-
+    at each scope approval and subsystem acceptance, the ACE checks the scope and the diff against the capability
+    map, with a fresh reviewer searching the tree for parallel implementations
+- id: R-28
+  requirement: >-
+    **The acceptance test** (OD-6): the worked example runs through all eight journeys, J1 to J8, end to end over
+    MCP, from two different clients from different vendors (R-36), once with humans (the chief engineer or his
+    designee, OD-8, and at least one recruited practitioner who is not a Lean expert; if none can be recruited in
+    time, an agent stands in and that part is marked provisional, DIR-12) and with agents as the user, on models from
+    at least two vendors (R-36), over the same channel. Reflection shows the gap in the worked example and the smoke
+    claim, and its detection rate on a set of at least 20 seeded misformalised claims is reported against MG8's
+    threshold (R-30); a Confirm or a refusal is recorded by the responsible
+    agent, and across the two runs each is exercised at least once *(default)*; the session branch is fetched into
+    a client-side repository, merged by the user, and rebuilt from a clean clone in the pinned image; `verify` re-checks
+    the result with Lean only
+  source: OD-6; OD-12; `docs/interpretation-loop.md` §6
+  checked_by: the acceptance run, with transcripts, in D-8
+- id: R-29
+  requirement: >-
+    The worklog is complete and append-only: every unit is planned with an estimate before it lands and closed when
+    it lands; each scope approval records its estimate in scope; cost (tokens) and asks of the chief engineer's
+    time are recorded; burnup charts, throughput, cycle time, gate waits and forecasts per subsystem and overall
+    can be drawn from it at any time
+  source: his standing direction; OD-12; OD-13
+  checked_by: >-
+    `records.py check` in CI; `records.py burnup` and `records.py forecast` run at each step-back and milestone
+- id: R-30
+  requirement: >-
+    MG8 is measured, not asserted: at M1, outcome thresholds are set from the phase-1 user evidence for at least
+    the misformalisation detection rate, the time from a clean machine to a first reflected result, and the
+    comprehension gain with the linked overview (R-9), and approved with the initial scopes; the acceptance test
+    reports against them. Each measure comes from a test card pre-registered before its data is gathered, and where
+    agents stood in for users, the human result decides
+  source: OD-12, OD-23 (market and UX review)
+  checked_by: the thresholds in the design record at M1; their measurement in D-8
+- id: R-31
+  requirement: >-
+    No signal that bypasses the chain is suppressed: an alarm (`PROTOCOL.md` §13) blocks merges in its scope and
+    reaches the ACE and the chief engineer at once; every call the ACE makes without escalating is in the register
+    for his audit
+  source: OD-12; OD-18
+  checked_by: '`records.py check` (open alarms against merges); the register''s `call` entries'
+- id: R-32
+  requirement: >-
+    A pre-agreed branch for the primary user: if few real U1 instances are found (TC-1: at most 1 in 12) and public
+    incidents are (TC-3: 10 or more), the acceptance test and the journeys' emphasis lead with U4 and U2 (C5, C8,
+    J1, J6, J7), with U1 kept as the long-run target; the architecture is the same either way
+  source: OD-23 (market and UX review, §8.1)
+  checked_by: the primary-user recommendation at M1, citing TC-1 and TC-3
+- id: R-33
+  requirement: >-
+    Trialability: if the trial from a clean 16 GB laptop to a first reflected result fails (TC-5: median over 60
+    minutes, or under half succeed), phase 4 adds a hosted trial path, built on the contracts' Hosting sections
+    (R-23); this is the one exception to v1's hosting non-goal, and only if TC-5 fails
+  source: OD-23 (market and UX review, §8.6)
+  checked_by: TC-5's result; if it failed, the hosted trial path in the acceptance run
+- id: R-34
+  requirement: >-
+    Fidelity first: for every claim, reflection surfaces the types and coercions the drafter chose (natural-number
+    division and subtraction, casts, quantifier order, junk values), so a changed meaning is shown, not hidden
+  source: OD-23; P10; J1; spike 2
+  checked_by: the seeded misformalisation set (R-28) and its regression fixture; the smoke claim
+- id: R-35
+  requirement: >-
+    Effort follows evidence: all eight journeys stay in the acceptance test (OD-6), but J2 (explore), J4 (pin and
+    propagate) and J5 (reuse) are built thin, one path each, unless their evidence passes: TC-10 (reuse) releases J5,
+    and TC-4 (assistants choose glassbox) releases J2 and J4
+  source: OD-23 (market and UX review, §4, §8.4)
+  checked_by: TC-4 and TC-10's results at M1 and in phase 2; the depth of J2, J4 and J5 in their scopes
+- id: R-36
+  requirement: >-
+    glassbox is no more specific to one model vendor than to one host OS (DIR-19). Users bring their own
+    MCP-capable client; glassbox builds none. glassbox uses only the MCP specification (the
+    version pinned with the toolchain) and no client- or vendor-specific extension, so any client that can register
+    an MCP server and use its tools works (DIR-18). A client matrix is tested over the same server: Claude, ChatGPT
+    and Codex, and at least one third-party model in an open harness. A client that reaches only remote servers is
+    tested through a test-only bridge to the local container, never shipped, and opened only with his yes, since it
+    is reachable from outside (an outward act). Connecting a client is made easy: tested,
+    step-by-step setup for every client in the matrix, kept current as clients change, and the trial time from a
+    clean machine (R-30, R-33) counts connecting the client
+  source: DIR-17; DIR-18
+  checked_by: >-
+    an MCP conformance check in CI (S1); the matrix run each phase from 3 on, and in the acceptance run with the
+    setup guides followed from scratch; TC-5's timing
+- id: R-37
+  requirement: >-
+    Parity with lean-lsp-mcp (DIR-20, DIR-21): glassbox offers at least what lean-lsp-mcp offers over MCP (proof
+    goals, diagnostics, search, verification, explanation), and adds reflection, the computed audit and persistence
+    on top. How parity is reached is decided in due course by trade study under the decision rule: adopting the tool
+    (wrapping it, composing beside it, or using its parts) comes first; glassbox's own implementation is allowed if
+    the tool proves too immature
+  source: DIR-20; DIR-21; OD-23 (SC-4); `docs/users.md` §6
+  checked_by: a parity checklist of lean-lsp-mcp's tools, each met in the acceptance run; the trade study's choice and its reasons in the design record

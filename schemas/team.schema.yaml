@@ -1,0 +1,21 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: team.schema.yaml
+title: >-
+  work-packages/<S>/team.yaml (written only by that subsystem's PM) or work-packages/ace-team.yaml (the ACE's own
+  agents); together, the team registry (PROTOCOL.md §15)
+type: array
+items:
+  type: object
+  required: [agent, role, subsystem, reports_to, assignment, state, started, reach]
+  properties:
+    agent: {type: string, pattern: "^(S([0-9]|10)|ACE)-[a-z][a-z-]*-[0-9]+$", description: "unique name, e.g. S3-rust-developer-2"}
+    role: {$ref: "_defs.schema.yaml#/$defs/role"}
+    subsystem: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/subsystem"}, {const: ACE}]}
+    reports_to: {type: string, pattern: "^(S([0-9]|10)|ACE)$"}
+    assignment: {type: array, items: {type: string}, description: "the packages or units it works on now"}
+    knows: {type: array, items: {type: string}, description: "what it can be asked about: files, contracts, topics"}
+    state: {enum: [active, idle, draining, retired]}
+    started: {$ref: "_defs.schema.yaml#/$defs/utc"}
+    reach: {type: string, description: "how to reach it: its address in the app, or 'via <PM>'"}
+    askable: {type: boolean, default: true, description: "standing exclusions only (reviewers, auditors, user-testers); transient ones (at a merge gate, draining, over budget) are derived by records.py from the board and worklog"}
+  additionalProperties: false

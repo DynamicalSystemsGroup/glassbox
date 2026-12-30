@@ -1,0 +1,34 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: review.schema.yaml
+title: work-packages/<S>/WPn-review.yaml, an acceptance review (PROTOCOL.md §8)
+type: object
+required: [package, reviewers, items, recommendation]
+properties:
+  package: {$ref: "_defs.schema.yaml#/$defs/package"}
+  reviewed_at: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  reviewers: {type: array, minItems: 1, items: {$ref: "_defs.schema.yaml#/$defs/role"}}
+  items:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required: [ref, status]
+      properties:
+        ref:
+          anyOf:
+            - {type: string, pattern: "^S([0-9]|10)(/WP[0-9]+)?-[DR][0-9]+$", description: "a deliverable or requirement id from the scope"}
+            - {enum: [blast-radius, team, worklog-closed, verification, validation]}
+        status: {enum: [met, unmet, n/a]}
+        evidence: {type: string}
+        missing: {type: string}
+        why: {type: string}
+      additionalProperties: false
+      allOf:
+        - if: {properties: {status: {const: met}}}
+          then: {required: [evidence]}
+        - if: {properties: {status: {const: unmet}}}
+          then: {required: [missing]}
+        - if: {properties: {status: {const: n/a}}}
+          then: {required: [why]}
+  recommendation: {enum: [accept, return]}
+additionalProperties: false

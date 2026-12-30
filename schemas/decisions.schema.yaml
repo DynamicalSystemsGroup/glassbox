@@ -1,0 +1,46 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: decisions.schema.yaml
+title: work-packages/decisions.yaml, the chief engineer's decisions (append-only; verbatim fields never edited)
+type: object
+required: [mission, records]
+properties:
+  mission: {type: integer}
+  about: {type: string}
+  records:
+    type: array
+    items:
+      type: object
+      required: [id, kind, title]
+      properties:
+        id: {type: string, pattern: "^(OD-[0-9]+[a-z]?|DIR-[0-9]+|CLOSE-[0-9]+|HYG-[0-9]+|COR-[0-9]+|CKPT-[0-9]+)$"}
+        kind: {enum: [decision, extension, direction, loop-close, record, correction, checkpoint]}
+        corrects: {type: string}
+        title: {type: string}
+        extends: {type: string}
+        raised_by: {type: string}
+        asked_at: {type: string}
+        asked: {type: string}
+        answer_verbatim: {type: string}
+        answer_after: {type: string}
+        said_at: {type: string}
+        said_context: {type: string}
+        said_verbatim: {type: string}
+        said_after: {type: string}
+        outcome: {type: string}
+        text: {type: string}
+        notes: {type: array, items: {type: string}}
+      additionalProperties: false
+      allOf:
+        - if: {properties: {kind: {const: decision}}}
+          then: {required: [asked, answer_verbatim, outcome]}
+        - if: {properties: {kind: {enum: [direction, extension]}}}
+          then: {required: [said_verbatim, outcome]}
+        - if: {properties: {kind: {const: correction}}}
+          then: {required: [corrects, outcome], properties: {id: {pattern: "^COR-"}}}
+        - if: {properties: {kind: {const: checkpoint}}}
+          then: {required: [said_verbatim, outcome], properties: {id: {pattern: "^CKPT-"}}}
+        - if: {properties: {kind: {const: decision}}}
+          then: {properties: {id: {pattern: "^OD-"}}}
+        - if: {properties: {kind: {const: direction}}}
+          then: {properties: {id: {pattern: "^DIR-"}}}
+additionalProperties: false

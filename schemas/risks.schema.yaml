@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: risks.schema.yaml
+title: work-packages/risks.yaml, the risk register (PROTOCOL.md §10)
+type: object
+required: [risks]
+properties:
+  risks:
+    type: array
+    items:
+      type: object
+      required: [id, risk, owner, likelihood, impact, trigger, response, state]
+      properties:
+        id: {type: string, pattern: "^RK-[0-9]+$"}
+        risk: {type: string}
+        owner: {$ref: "_defs.schema.yaml#/$defs/owner"}
+        likelihood: {enum: [low, medium, high]}
+        impact: {enum: [low, medium, high]}
+        trigger: {type: string, description: "what would show it is happening"}
+        response: {type: string}
+        addressed_by: {type: array, items: {type: string}, description: "spikes, work packages or test cards"}
+        source: {type: string}
+        state: {enum: [open, watching, closed]}
+      additionalProperties: false
+additionalProperties: false
