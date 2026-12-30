@@ -1,0 +1,20 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: alarm.schema.yaml
+title: one line of ops/logs/alarms.jsonl, a signal that bypasses the chain (org/PROTOCOL.md §13)
+type: object
+required: [ts, id, raised_by, scope, text, state]
+properties:
+  ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  id: {type: string, pattern: "^A-(S([0-9]|10)|ACE|(S([0-9]|10)|ACE)-[a-z][a-z-]*-[0-9]+)-[0-9]+$"}
+  raised_by: {type: string, description: "a role, a PM (S0 to S10) or ACE"}
+  trigger: {enum: [trust-breach, dev-red, guard-refusal, thrash-repeat, spend, restarts]}
+  scope: {type: string, pattern: "^(S([0-9]|10)|contract:[a-z0-9-]+|all)$"}
+  text: {type: string}
+  links: {type: array, items: {type: string}}
+  state: {enum: [open, closed]}
+  closes: {type: string, pattern: "^A-.+-[0-9]+$", description: "on a closing record: the id of the alarm it closes"}
+additionalProperties: false
+allOf:
+  - if: {properties: {state: {const: closed}}, required: [state]}
+    then: {properties: {raised_by: {const: ACE}}, required: [closes]}
+    else: {required: [trigger]}

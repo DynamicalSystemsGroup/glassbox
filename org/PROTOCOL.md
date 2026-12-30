@@ -1,0 +1,704 @@
+# How work is done
+
+`org/missions/1/MISSION.md` says **what** is built and why. `org/ORG.md` says **who** builds it and who answers for what. `org/SCOPES.md`
+says how work is **cut**: the levels of scope, the factoring rules and the types of work package. This file says
+**how it moves**: how work is typed, scoped, approved, staffed, executed, reviewed and accepted, and what is recorded
+at each step. Every agent reads the parts that apply to it before working here (§6 says which).
+
+Wherever this file gives a gate to the ACE, the office of the ACE (S0) exercises it on the ACE's authority, except
+for the office's own work, which goes to the ACE (`org/ORG.md`, Authority and escalation).
+
+This file is self-contained. The chief engineer's skills (`work-breakdown`, `scope-of-work`, `work-execution`,
+`work-acceptance`, and the decision loop) carry out these rules where they are installed; where a skill and this
+file differ, this file governs, and the difference is reported to the ACE. The scope templates are in
+`org/SCOPES.md` §5.
+
+The kinds of work (`org/SCOPES.md` §3) and the kinds of agents (`org/ORG.md`, The workforce) are bounded by the mission and the
+organisation. A work package that fits no type, or needs an agent the library lacks, is a signal: either the work
+is outside the mission, or the library needs a new entry, which is an ACE call (§9).
+
+## 1. Work packages and their lifecycle
+
+**Before the tools exist** (bootstrap). Several rules name tools that phase 0 builds: `records.py` (S0/WP2, WP8,
+WP9), the scheduled tasks and worktrees (S0/WP1), the `dev` branch and the front doors (S0/WP1). Until each is
+accepted, its job is done by hand, by the same writer: records are appended as YAML or JSON lines and validated
+against their schemas with a pinned `uv run … jsonschema` command; the board is read by opening each `board.yaml`;
+the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; the
+ACE runs the cadences itself. Each manual step is logged in the worklog with `note: manual`. Records written before
+the mission merge are exempt from the worklog schema, and `records.py check` applies that cutoff.
+
+A **work package** is a gated chunk of work with its own scope of work, owned by one subsystem (S0 to S10,
+`org/missions/1/MISSION.md`) and of one type (`org/SCOPES.md` §3). It is split into **units**: one tight task, one set of files, estimated
+points.
+
+**Records.** The repository keeps three things apart (`org/README.md`): the product (`README.md`, `docs/`,
+`src/`, `tests/`, `evaluation/`, `build/`, `spikes/`, `.github/`); the organisation's stable structure (`org/`: these rules, the mission,
+the schemas, the tools), which changes only by his decision or a logged ACE call; and the organisation's working
+data (`ops/`), which changes all the time. Data a tool must address is YAML, or JSON lines for append-only logs,
+checked against a schema in `org/schemas/`; prose is markdown; a file that is both is markdown with YAML front
+matter. Records cite commits and file paths rather than copying what they describe, so they stay short.
+
+- **What we committed to**, in `ops/work-packages/<S>/`: `scope.md` (the subsystem's scope of work, front matter per
+  `org/SCOPES.md` §5.2; its initial version approved by the chief engineer at M1, OD-7; S0's is
+  `org/missions/1/mission.yaml`'s S0 entry, approved by the mission merge); `plan.yaml` (its ordered work packages,
+  each with id, type, purpose, phase, dependencies and state, revised at each acceptance); `board.yaml` (its part
+  of **the board**, written only by its PM, below); and for each work package `WPn` (cited as `S3/WP2`),
+  `WPn-scope-of-work.md` (front matter per `org/SCOPES.md` §5.3), whose revisions are its change log, each citing
+  the approval or decision behind it.
+- **What we delivered**, accepted or not, in `ops/records/<S>/WPn.yaml` (schema `delivery.schema.yaml`, §8): the
+  work package it is about, the commit hashes and files delivered, the checks run (the CI run on the exact commit),
+  the acceptance review item by item, and the verdict with who decided. Acceptance is recorded here once; the
+  register's entry for it points to this file.
+- **Logs**, append-only and union-merged, in `ops/logs/`: `register.jsonl` (approvals, acceptance verdicts by
+  pointer, ACE calls, audits, contract decisions and team additions, with who decided), `channel.jsonl` (the PMs'
+  channel), `worklog.jsonl` (§10), `alarms.jsonl` (§13), `learnings.jsonl` (§16) and `human-tasks.jsonl` (§17).
+- **The rest of `ops/`:** `decisions.yaml` (the chief engineer's decisions and directions, verbatim), `state.md`
+  (the ACE's state, §10), `driver-log.md` (the ACE's calls and step-backs, prose), `limits.yaml` (§14),
+  `risks.yaml` (§10), `teams/<S>.yaml` and `teams/ACE.yaml` (the team registry, §15), `postboard/` (§15),
+  `debriefs/<S>/` (§16), `briefs/` (handovers), `consultations/` (§18) and `trades/` (org trade studies, §14).
+  `ops/README.md` maps them.
+
+Product design records (the capability map `capability-map.yaml`, the interface contracts, design trade studies,
+user evidence) live in `docs/design/`. Records written before the layout change (OD-1 to DIR-22, the consultations,
+the driver log and the worklog up to then) name the old paths; `ops/README.md` gives the map from old to new. The
+trace is not a file: it is the `requirements` of every scope, assembled when read.
+
+**The records tool.** `org/tools/records.py` (built in S0/WP2) is the one way tools and agents read and write
+the records: `check` validates every record against its schema and the cross-references (each trace resolves to a
+mission id, each dependency to an item, each capability to one owner, each blast zone inside its subsystem's
+files); `query` loads every record into an in-memory SQLite database and runs SQL over it; `append` adds a JSON-lines
+record and `set` changes one field of a YAML record, each schema-checked and refused outside the writer's own
+records; `board` prints the union view and its conflicts; `trace` assembles every scope's requirements into the trace; `burnup` and `forecast` draw the charts and forecasts (§10); `sample` draws the chief engineer's audit sample of
+the ACE's calls (OD-18); `merge-lock` takes and releases the merge lock (§12); `team`, `post` (with `post search`) and `watercooler` serve §15; `sample` also draws the register auditors'
+sample at `register_sample_rate`; `learnings` serves §16; `human` records human tasks (§17); `check` also flags any file name in the prose documents that does not exist. CI runs `check` on every
+push to `dev`. *(default: SQLite in memory, rebuilt from the files on each call, so the files stay the only state.)*
+
+**The board** is the union of every subsystem's `board.yaml`. Each PM writes only its own, and every PM, the office
+and the ACE read all of them: dependencies and conflicts only show across the whole. Each item is a work package
+or a unit:
+
+```yaml
+- id: S3/WP2-U4
+  type: T4
+  state: started
+  role: rust-developer
+  blast_zone: ["crates/routes/src/zoom/**"]
+  depends_on: [S6/WP1, contract:bundle@1]
+  waits_on: []
+  est: 3
+  realized: null
+```
+
+`depends_on` names work packages, units, contracts (`contract:<id>@<version>`) or gates (`gate:<name>`, such as
+`gate:mission-merge`) in any subsystem. `records.py board` prints the union and flags
+conflicts: two in-flight items whose blast zones overlap, a dependency cycle, a dependency on something dropped or
+returned, and a wait with no matching item. Every PM runs it before planning units and before each merge; the
+S0's gate PM runs it at each sync. The union is computed when read, so there is no second copy to drift.
+
+**States.** Each move is recorded on the board and in the worklog.
+
+| State | Entered when | Recorded in |
+|---|---|---|
+| **proposed** | a PM or the ACE adds it to a subsystem's plan, with its type and a one-line purpose | `plan.yaml`; worklog |
+| **scoped** | its scope of work is drafted and has passed the PM's check against `org/SCOPES.md` §4 | `WPn-scope-of-work.md`; worklog |
+| **approved** | the gate holder approves the scope (§4) | register; worklog |
+| **staffed** | the PM has formed its team from the library (§5) and planned its units with points | `board.yaml`; worklog |
+| **in execution** | its first unit starts | `board.yaml`; worklog |
+| **delivered** | every unit is merged into `dev` and closed in the worklog | `board.yaml`; worklog |
+| **accepted** | the ACE accepts it against its scope (§8) | `ops/records/<S>/WPn.yaml`; register; worklog |
+| **returned** | acceptance finds items unmet; it goes back to **in execution** with the list | `ops/records/<S>/WPn.yaml`; register; worklog |
+| **dropped** | the ACE drops it as no longer serving the mission, with the reason; any branch is kept as an `archive/` tag | `plan.yaml`; register; worklog |
+
+Only **accepted** work counts toward a milestone (§12 says when a milestone PR may open).
+
+## 2. Work package types
+
+The eleven types (T1 to T11), each with what it delivers, its verification and validation, and its team template,
+are in `org/SCOPES.md` §3.
+
+## 3. Scoping
+
+The levels of scope, the factoring rules, the rules every scope keeps, and the templates are in `org/SCOPES.md`.
+
+## 4. Approval
+
+Who approves what is in `org/ORG.md` (the protocols table) and `org/missions/1/MISSION.md` (Governance, OD-7). Whoever approves, these
+checks come first:
+- **every scope:** the scope rules and factoring rules (`org/SCOPES.md` §2 and §4); the trace to the mission; the capability map; the type fits the work and
+  the team fits the type;
+- **a subsystem's initial scope** (his, at M1): the ACE's rehearsal review;
+- **an interface contract or a change to one:** the capability map; both sides' tests change in the same work
+  package;
+- **a team addition beyond its type's template:** its reason, and the library holds the role.
+
+Each type's specialist reviewer (`org/work-package-types.yaml`, the one source) attends its approval, unless the PM
+approves it under the risk tier below, and always its acceptance; in addition, the architecture reviewer attends every subsystem scope and contract, and the trust
+reviewer every scope touching B1 to B13.
+
+The gate holder records each approval in the register with its evidence and appends the work package's estimate
+in scope to the worklog. Execution starts only after the approval is recorded.
+
+**Approval tiered by risk.** A PM approves its own work package, recording it in the register with `by: PM`, when
+all of these hold: its type is build (T4) or documentation (T10); it lies inside the subsystem's approved scope; it
+needs no contract change; it touches no trust boundary (B1 to B13) and no shared file (`org/SCOPES.md` §2, rule 5); and
+its scope passes `records.py check`. No specialist reviewer is convened for it; the type's specialist still reviews
+at acceptance. Every such approval is audited afterwards, all of them rather than a sample, by fresh register
+auditors: dispatched by the office for S1 to S10, and by the ACE for S0's own. A failed audit is recorded as
+`audit-exception`; the approval is then overturned (`overturned`) or confirmed.
+In phase 1, S0's delivery PM also approves its own spikes and user tests (T1, T9) on the same terms and the same full audit
+(OD-20). Everything else goes to the gate holder. This paragraph is the one statement of the rule; other documents
+point here.
+
+**Gate latency.** The office dispatches parallel reviewer sessions for its gates and keeps each gate's wait under
+the target in `limits.yaml`. When its inbound queue is full (`office_inbound_queue`), PMs stop
+submitting and work from their own ready queue until it drains; the wait (from `scoped` to `approved`, from `delivered` to `accepted`) is read from the
+worklog.
+
+## 5. Provisioning a team
+
+The PM forms each work package's team from the agent library (`.claude/agents/`, indexed in `org/ORG.md`) using its
+type's template. Each unit gets one fresh agent of one role; agents keep no memory between units.
+
+- **Model.** As each agent's definition says: Sonnet by default, Haiku for mechanical work (verbatim copies,
+  counts, greps). Opus only on the ACE's word, for a named reason.
+- **Branch and worktree.** The PM creates them as §12 says.
+- **Brief.** The role, the unit contract below, the repository. No conversation history.
+
+```
+UNIT S3/WP2-U4
+Role:       <library role>, model <id>
+Type:       <work package type>
+Task:       <one paragraph>
+Traces to:  <the work package's requirements this unit serves>
+Read:       <paths, decision records, contracts>
+Blast zone: <the only files it may write>; branch <name>; worktree <absolute path>
+Acceptance: <binary checks, each runnable>
+Non-goals:  <what it must not do>
+Report:     commit, every check's pasted output, everything flagged and not fixed
+```
+
+**A pipeline, not waves.** The PM dispatches agents in the background and acts on each report as it arrives. A
+unit is reviewed, merged and pushed as soon as it passes. A unit is dispatched as soon as its dependencies clear.
+Agents work at once across a subsystem's work packages, in disjoint blast zones, up to the limits in `limits.yaml`
+(§14): agents per subsystem, work packages in flight per subsystem, and Lean-heavy processes across the machine.
+
+## 6. Every agent
+
+Every agent, whatever its role:
+- reads its brief, this section, and the sections its role's definition names; the brief governs inside them;
+- writes only inside its blast zone, on its branch, in its worktree, except the records the Records row of §12
+  lets any agent write (an alarm it raises, its postboard questions and answers);
+- works test first where it builds: its report shows the new test failing before the change and passing after it,
+  both outputs pasted;
+- reports back to whoever briefed it, never to the chief engineer;
+- interrogates before escalating: "escalate to me only once there is no path forward that you can stand behind"
+  (the chief engineer's words, `org/ORG.md`). It reports what it tried and the options left, never a bare problem;
+- raises an alarm at once when one of §13's triggers fires, and never works in the scope of an open alarm;
+- may make peer asks, post to the postboard and join the watercooler as §15 allows, and takes nothing heard there as
+  a change to its brief;
+- takes part in its PM's debriefs while it is active (§16);
+- keeps the limits (§11) and leaves no scratch in the tree.
+
+## 7. Execution and verification
+
+**The inner loop**, run by each subsystem's PM:
+1. An agent builds each unit, test first.
+2. A fresh reviewer (`.claude/agents/reviewer.md`), never the agent that built it, checks it by running the
+   stated checks and the thing itself. Defects against a stated requirement are fixed and re-reviewed without
+   asking anyone.
+3. The PM's merge gate (below).
+4. The PM runs tier 1 on the unit merged onto the current `dev`, then takes the merge lock, re-merges and pushes,
+   and cleans up, as §12 says; then updates its board and appends to the
+   worklog.
+
+**The merge gate.** The PM refuses the merge, with a push-back listing checkable items, if:
+- the diff leaves the blast zone;
+- a check was not run, or its output is not pasted, or the PM's re-run disagrees;
+- the review is missing or failed;
+- the board's union view flags a conflict involving the unit;
+- an open alarm covers the unit's scope (§13);
+- the agent's role is not in the work package's approved team (the worklog's `actor`);
+- a question is open;
+- there is an AI attribution line (§11).
+
+The PM never fixes the work itself. Two push-backs for the same reason mean the unit contract is suspect, and it
+goes to the office of the ACE.
+
+**Verification tiers.**
+- **Tier 0, the author, before each commit**, on the changed parts:
+  - Rust: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`;
+  - Python: `uv run ruff check`, `uv run ruff format --check`, `uv lock --check`, `uv run pytest`;
+  - Lean: `lake build`, with no `sorry` outside fixtures that are meant to contain one.
+- **Tier 1, the PM, before taking the merge lock:** the full suite, on the unit merged onto the current `dev`
+  (§12).
+- **Tier 2, at each acceptance:** CI green on the exact commit, on linux/arm64 and linux/amd64. The rebuild from a
+  clean clone in the pinned image runs on `dev` at the `clean_rebuild` cadence (`limits.yaml`) and before each
+  milestone PR (OD-20), not at each acceptance; a failure is a red `dev`. Until CI and the pins are
+  accepted (D-2, in phase 0), tier 1 stands in for tier 2.
+
+**Reviews run the thing.** Where a running service exists and the unit changes its behaviour, a reviewer starts it,
+drives it over MCP from a real client, and pastes the exchange. Before that, the reviewer runs the unit's tests
+against its providers' fakes, and reruns a spike's or a trade study's evidence. Where a unit touches what a user reads (directions, reflections, the loop record, commit messages,
+docs), the reviewer reads it as that user would. Reading the code is not a review. A reviewer who cannot run the
+thing says so and does not sign off.
+
+**Fakes are checked.** Each provider's fake passes the provider's own contract tests in CI, so a fake that drifts
+from its contract fails the build before any consumer relies on it.
+
+**Independent review of trust.** Trust reviews take an adversarial stance and run on a different model from the
+builders where the library allows (`limits.yaml`, `models`), so a fresh review is also a less correlated one. A
+model other than Sonnet or Haiku still needs the ACE's word (§5).
+
+**Trust checks are never weakened.** A change that touches Lean's role (the trust path, `verify`, the audit,
+labels) is reviewed against B1 to B13 (`docs/interpretation-loop.md` §5), and its review includes a planted
+failure: a `sorry`, an extra axiom, or trusted code. The check must catch it. Where the change is large, the work
+package gets a trust-assurance companion (T7).
+
+## 8. Review and acceptance of delivery
+
+**First-pass acceptance of S0's work** (OD-20). For S0's trade studies (T2), the fresh specialist and acceptance
+reviewers' verdict stands as the ACE's unless the ACE dissents within the gate-latency target. Everything else of
+S0's, contracts and the decomposition included, keeps the ACE's own sign-off.
+
+When a work package is delivered, its gate holder (the office of the ACE; the ACE for S0's work, with reviewers it
+briefs itself, subject to first-pass acceptance above):
+1. verifies it independently: tier 2, and the work package's own checks rerun;
+2. has a fresh acceptance reviewer (`.claude/agents/acceptance-reviewer.md`) and the specialist reviewer for its
+   type (`org/work-package-types.yaml`; a fresh instance, never one from the team; plus the trust reviewer for any work
+   touching B1 to B13) review it.
+   The acceptance reviewer goes through
+   its scope item by
+   item: every deliverable present at its path, every requirement met with pasted evidence, the trace intact, the
+   type's verification and validation shown, the blast radius kept, the team the one approved, the worklog
+   closed. The reviewer returns its draft in its report;
+3. writes the delivery record `ops/records/<S>/WPn.yaml` from that draft (with the commits, files and CI run): one entry per deliverable and requirement id, and one for each fixed
+   check (`blast-radius`, `team`, `worklog-closed`, `verification`, `validation`), each `met` (with evidence),
+   `unmet` (with what is missing) or `n/a` (with why);
+4. decides: **accepted** when good enough is met and no item is open; otherwise **returned** with the unmet list.
+   The verdict and who decided go in the delivery record; the register's entry points to it (`org/ORG.md`, The ACE
+   answers for its office);
+5. has the PM hold its debrief if the work package was returned, or post its learnings line if accepted (§16);
+6. steps back (§10) if this acceptance completes a subsystem.
+
+A subsystem is accepted when every work package in its plan is accepted or dropped, and its contract tests pass
+against its providers' fakes (S1 to S9) or its suite is green (S10). Each of S1 to S9 is accepted only once its
+first cut has joined the running skeleton (below). From phase 3, its acceptance is re-confirmed once its
+contract pairs pass S10's smoke test (R-25): integration is every subsystem's definition of done, and S10 is the
+enabling team that builds the suite.
+
+**The running skeleton** (OD-20). The walking skeleton's end-to-end test of the smoke claim is kept as S10's first
+test from the start of phase 2, its throwaway parts replaced by real components, behind their contracts, as each
+subsystem's first cut lands. It runs on `dev` at the `running_skeleton` cadence (`limits.yaml`); its spike code stays throwaway (R-22).
+
+**Phase 0's gate** (`gate:phase-0-accepted`). The ACE accepts phase 0 on its own authority (`org/missions/1/MISSION.md`, phases),
+once: `dev` exists and is protected by convention; D-1 and D-2 are accepted; CI is green on linux/arm64 and
+linux/amd64; `records.py check` passes on every record; the scheduled tasks run; and S0/WP1's checks (sessions
+reaching each other, token counts) are recorded either way.
+
+**Milestones.** At M1, M2 and M3 the ACE runs its rehearsal review (`org/missions/1/MISSION.md`, Governance), commissions
+consultants as §18 says, opens the PR from `dev` to `main`, and briefs him. His merge rests on his own spot checks,
+with the rehearsal review and the consultants' reports (OD-22). He reviews it and merges it; only he merges.
+Acceptance of the mission is his merge at M3 (`org/missions/1/MISSION.md`).
+
+**M1 in tranches** (OD-22). Through phase 1, subsystem scopes and parts of the design reach him in tranches as they
+settle, each prescreened by the ACE's rehearsal review and, where useful, a consultant, so he can read ahead. Nothing
+assumes he clears a tranche when it arrives: he may decide one early, and otherwise decides at M1; work continues
+meanwhile (OD-19).
+
+**Simulated user tests** (OD-22). Once the walking skeleton exists, agent user-testers run simulated use cases
+(made-up claims and contexts across U1 to U4 and C1 to C8) against it each reporting window, as a standing T9 work
+package of S0's delivery PM (S0/WP12); findings go to the owning PMs and to the user-evidence record
+(`docs/design/user-evidence.md`, D-15).
+
+## 9. Change control and decisions
+
+- **The mission's scope** changes only with the chief engineer's explicit approval (`org/missions/1/MISSION.md`, Governance).
+- **Subsystem scopes and work packages** change by the ACE's approval (§4), each change traced.
+- **Interface contracts** change by the office's decision, recorded in the register; both sides' tests change in
+  the same work package.
+- **The glossary** changes only as a logged ACE call. Before the change, a sweep (`git grep` over the docs and the
+  code) finds every use; every use is brought in line in the same work package; the change is listed for the chief
+  engineer at the next milestone. A change to an **[owner]** entry is an intent gap.
+- **The agent library and this file's taxonomy** change by a logged ACE call, when a work package needs a role or a
+  type the mission and the organisation call for but the library lacks. A role or type outside the mission is
+  refused.
+- **Points of divergence.** Before a ruling that changes direction (overrules a unit, changes a contract, departs
+  from a scope), the ACE pushes a tag `divergence/DV-nnn` on the commit before the change.
+- **The decision loop.** Every question to a gate holder goes one at a time, problem-level only, with plain
+  options; details go as *(default)* items approved as one; answers are recorded verbatim in `ops/decisions.yaml`;
+  a gate stays blocked while any of its items is open.
+- **Intent gaps** go to the chief engineer, as `org/missions/1/MISSION.md` (Governance) defines them.
+
+## 10. Records, reports and step-backs
+
+**The worklog.** Every unit's planning and every state change is appended to `ops/logs/worklog.jsonl`, one
+JSON record per line:
+
+```
+{"ts": "2027-01-04T15:12Z", "subsystem": "S3", "package": "S3/WP2", "unit": "S3/WP2-U4", "type": "T4",
+ "event": "planned", "est": 3, "realized": null, "actor": "rust-developer", "note": ""}
+```
+
+Events: for a work package, `proposed`, `scoped`, `approved`, `staffed`, `started`, `delivered`, `accepted`,
+`returned`, `dropped` (with `unit` empty); for a unit, `planned`, `started`, `done`, `dropped`, `pushback`; and
+`ask` (of the chief engineer's time), `peer-ask` and `ask-granted` (§15), `watercooler` (§15). Times are UTC, from `date -u
++%Y-%m-%dT%H:%MZ`. Each `approved` record carries the work package's points in scope in `est`. A unit is never
+re-estimated: a unit that turns out wrong is dropped and replaced by new units. Records written before the mission
+merge (the approval of this protocol) are exempt from this schema, whatever their form, and count as S0; the
+same holds for the times in the driver log and `decisions.yaml` written before then. Records are never edited; a correction is a new record whose `corrects` field gives the `ts` of the one it
+corrects. Burnup charts
+(accepted work against total scope over time, so scope growth shows, per subsystem, per type and overall) are drawn
+by `records.py burnup`;
+the schema is checked by `records.py check`, which CI runs on every push. A work package is accepted
+only when its units are all closed in the worklog.
+
+**Estimates and forecasts.** Each unit has an estimate when planned (1, 2, 3, 5, 8; anything bigger is split),
+never revised; it is a planning aid. **Realized** is the PM's score on the same scale when the unit lands, for the
+work it turned out to be, with a one-line basis. Forecasts do not rest on points: `records.py forecast` runs a Monte
+Carlo over throughput (units and work packages per day) and cycle time per type, giving a range per phase. Each
+record may carry `tokens` (the agent's cost); asks of the chief engineer's time (a merge, a review, an intent gap)
+are worklog events `ask`. Together these measure the three constraints (OD-13).
+
+**The risk register.** `ops/risks.yaml`, written by S0's delivery PM, lists each open risk with its owner, likelihood, impact,
+trigger, response and the spike or work package that addresses it. It is reviewed at every step-back and
+summarised in status reports.
+
+**Status reports.** The chief engineer gets a report on his clock (`chief_engineer_report`, weekly), summing the
+**reporting windows** since the last (`reporting_window`, one day on the agent clock; it
+is a window for reporting, not a sprint): what was completed, what is in flight and which role is working on it,
+what is queued and what it waits on, throughput, cycle time, gate waits, cost, asks of his time, the burnup, the
+forecast range per phase, the top risks, whether the outside watch was done, any alarms, overturns, and every change the ACE made to a rule in
+`org/PROTOCOL.md`, `org/SCOPES.md` or `org/ORG.md` since the last report (OD-20). The ACE builds it from the board's union view, the register, the worklog and the history of `dev`.
+
+**Step-backs.** The ACE steps back and looks at the whole system at every subsystem acceptance, at every phase
+boundary, at the end of each reporting window, after every N units landed across the team (`limits.yaml`,
+`step_back_units`, 50 to start), and on any thrash signal (`org/SCOPES.md` §2, rule 8). Each step-back is an entry in the driver log
+answering:
+- Is the work still on mission?
+- Is the architecture intact: one owner per capability, contracts kept, no duplicated work?
+- What do the burnup and forecast say, and which constraint (his time, tokens, the calendar) is closest to
+  binding? If one is, retune `limits.yaml` (§14).
+- Is lateral traffic (asks, the postboard, the watercooler's share) helping, judged against its hypotheses (§15),
+  or a cost without return? Retune it if not (§14).
+- What patterns does the learnings log show (§16), and which brief, role, type or rule should change?
+- What has changed outside (Lean, Mathlib, the REPL, Beam, rmcp, the MCP specification, user evidence), and which
+  plan does it invalidate?
+- Which risks moved?
+- What should change in the plan?
+- Is the workspace clean (below)?
+- What, if anything, needs the chief engineer?
+
+**State lives in files**: the documents, and the records listed in §1. A PM handover is its subsystem's scope and board,
+the log and a one-page note in `ops/briefs/`. Every record's time comes from `date -u`, never typed by
+hand.
+
+**The outside watch.** Each reporting window, S0's delivery PM checks releases of Lean, Mathlib, the REPL, Beam, rmcp, the MCP
+specification and the tools around them, and new user evidence, against every trade study's recorded reversal
+triggers (S0/WP5). Findings go to the risk register; a fired trigger reopens the trade study.
+
+**The ACE's state.** The ACE keeps `ops/state.md` current: its open calls, what it is watching, the
+alarms and risks it holds, and what it would do next. When its context grows large it drains like a PM (finishes
+what is in flight, starts nothing new, brings the state file up to date) and resumes from that file and the
+driver log.
+
+**The collective checkpoint** (OD-17). Before the machine sleeps, the ACE calls a checkpoint: every PM drains,
+every unit in flight lands or is parked on its branch, every record is committed and pushed, every handover note
+and the ACE's state file are current, and the ACE writes a checkpoint entry in the driver log listing what is
+parked. The chief engineer approves the checkpoint before the machine sleeps, and his approval is recorded in
+`decisions.yaml` (kind `checkpoint`, his words verbatim); work resumes from it.
+
+**Append-only.** Prefer additive changes: a new fixture beside an old one, a new test, a new record. Existing tests
+and records change only by a recorded decision, and the edit lists what changed. The ACE records every call in the
+register (OD-18) and its reasoning in the driver log, and re-enters from its state file and that log after any
+restart or compaction.
+
+## 11. Hard limits and hygiene
+
+**Hard limits.**
+- Nothing outside this repository, its worktrees and the session scratchpad is changed. Reference clones (`byoo`,
+  `scat-tools`, `tradespace`, `knowledgecomplex`, `hc-marimo`, and the Lean tools in `docs/tools-inventory.md`)
+  are read, never written: by file reads or `git --git-dir=<repo>/.git show`, with no command run inside them.
+- No merge to `main`, no tag except those §12 allows, no release, no publishing (including
+  container images), and no change to repository settings, except by the chief engineer or as `org/missions/1/MISSION.md` assigns.
+- No test or record is weakened. A test changes only when its requirement changed by a recorded decision.
+- No AI attribution: no `Co-Authored-By` trailers and no "generated by" lines on commits, PRs or documents.
+- **The repository is public.** Private sources are read for principles only; anything borrowed is abstracted; no
+  personal names beyond published authorship.
+- Mathlib is never built from source on the chief engineer's machine. Worktrees share one Mathlib cache, and the
+  number of Lean-heavy processes running at once is capped (`limits.yaml`).
+- A guard or permission refusal is never worked around: the affected unit waits and the rest continues; it raises
+  an alarm if it blocks the unit past the limit or touches the trust path (§13).
+- Stop and report rather than improvise when a step would cross a limit.
+
+**Hygiene.**
+- **Branches, worktrees and tags** as §12 says.
+- **Containers, images and volumes** an agent creates are named with a `glassbox-` prefix and removed when the
+  unit is done. Ones kept on purpose (the pinned image, the Mathlib cache) are listed in the driver log with why.
+  Containers, images and volumes belonging to other projects are never touched.
+- **No scratch** in the tree. Spikes live under `spikes/`, each with its log.
+- **Negative edits are welcome.** Everything must earn its place, including what is already there.
+- **Processes.** No killing a process except by its PID.
+
+## 12. Git
+
+Trunk-based, with `dev` as the trunk and `main` as the record of what the chief engineer has accepted. Each level
+of scope maps onto git as follows.
+
+| Level | In git | Who writes it |
+|---|---|---|
+| Mission, and changes to its scope | a branch `mission/<n>` off `main`, and its PR to `main`, merged by the chief engineer | the ACE opens it |
+| Milestone (M1 to M3) | a branch `milestone/Mn` cut from `dev`, and its PR to `main`, merged by the chief engineer | the ACE opens it |
+| Subsystem | its files (`files` in `ops/work-packages/<S>/scope.md`); no branch of its own | its PM, through units |
+| Work package | no branch of its own: its units land on `dev`, named by their merge commits | its PM, through units |
+| Unit | a short-lived branch `<S>-WPn-Uk` off `dev`, in its own worktree, merged into `dev` | its agent; merged by the PM |
+| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; the ACE for S0's delivery records; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; the ACE for `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
+
+**`main`.** Takes only the chief engineer's merges. It is never pushed to directly, never rewritten, and never
+force-pushed. After each merge to `main` (a mission change or a milestone), the ACE merges `main` back into `dev`,
+and `git rev-list --count origin/dev..origin/main` must be 0. Branch protection that enforces this is a repository
+setting, and so the chief engineer's act.
+
+**`dev`, the trunk.** Created from `main` as phase 0's first act. Every unit lands here and nowhere else. It is
+never rewritten or force-pushed, and it stays green. **Revert first** (OD-20): whoever sees `dev` red reverts the
+merge commit that broke it, at once, and the owning PM reworks the unit.
+There are no hotfix branches before the first release: the breaking merge is reverted, and the rework lands forward
+on `dev`. After a release `X.Y.0`, a branch `release/X.Y` takes patch fixes, each also landed on `dev` (DIR-22).
+
+**Milestones.** A milestone branch `milestone/Mn` is cut from `dev` only when every delivered work package on it
+is accepted; units keep landing on `dev` while its PR is open, and the PR does not move. Fixes the chief engineer
+asks for land on `dev` and are merged into `milestone/Mn`.
+
+**Merging into `dev` with many PMs** (OD-20). Each PM merges from its own worktree, `../glassbox-wt/<S>-pm`, never
+from a shared checkout. First, outside any lock: `git fetch`, `git checkout --detach origin/dev`, merge the unit,
+run tier 1. Then it takes the merge lock (`records.py merge-lock`, a lock file in the repository's common git
+directory), fetches again, re-merges and runs only the affected tests if `dev` moved, runs `git push origin
+HEAD:dev`, and releases the lock. The lock is held only for that short step, so PMs never race and tier 1 never
+runs under it. On a rejected push it fetches and merges again; it never rebases or force-pushes `dev`.
+Every append-only log (`worklog.jsonl`, `register.jsonl`, `channel.jsonl`, `alarms.jsonl`, `learnings.jsonl`,
+`postboard/answers.jsonl`, `human-tasks.jsonl`) is marked `merge=union` in `.gitattributes`, so concurrent appends never conflict. Record appends are batched: each PM commits its records at most once an hour (an alarm at once), not one
+commit per record. Ids that must be unique across writers carry their writer, so no lock is needed: an alarm is `A-<writer>-<n>`
+and a postboard question `Q-<writer>-<n>`, where the writer is an agent's name, a subsystem's PM (`S3`) or `ACE`, and
+`n` counts that writer's own records. Single-writer ids (risks `RK-n`, human tasks `HT-n`) are numbered by their
+one writer.
+
+**Unit branches.**
+- Created by the PM: `git worktree add ../glassbox-wt/<S>-WPn-Uk -b <S>-WPn-Uk dev`.
+- Short-lived: a unit is sized to land within a day or two (at most 8 points). A unit branch stays local until its
+  merge; one that falls behind is rebased onto `dev` by its own agent before review. Only unit branches are ever
+  rebased, only by their author, and never after they are pushed.
+- **The blast zone is the diff.** At the merge gate the PM checks that `git diff --name-only dev...<branch>` lies
+  inside the unit's blast zone (§7).
+- Merged with `git merge --no-ff -m "<S>/WPn-Uk: <summary>"`, so each unit is one merge commit on `dev` and a work
+  package's history is `git log --merges --grep "<S>/WPn-"`.
+- After the merge: push, `git worktree remove`, `git worktree prune`, delete the branch locally and remotely.
+- Abandoned work is kept as a tag `archive/<branch>` before its branch is deleted.
+
+**Commits.** Messages start `<S>/WPn-Uk:` (or `<S>/records:` for record commits) and say what changed and why, in
+the glossary's words. No `--amend` on anything pushed, no `reset` in a shared checkout, and no AI attribution
+lines (§11).
+
+**Crossing a boundary.** A unit's blast zone lies inside one subsystem's files. The one exception is a contract
+change: its work package, owned by the provider, may include the consumers' contract tests in its blast radius,
+by the ACE's approval, so both sides change in one merge (§9). Any consumer work package in flight yields those
+test files until the change lands (`org/SCOPES.md` §2, rule 4).
+
+**Tags.** The ACE may push `divergence/DV-nnn` (before a ruling that changes direction, §9) and `archive/<branch>`.
+Milestone and release tags (`vX.Y.Z`, Semantic Versioning, `org/missions/1/mission.yaml` R-38) are the chief engineer's; agents
+prepare each release end to end (changelog, version, notes, a dry run of the release workflow) and he pushes the tag.
+
+**What stays elsewhere.** The git rules glassbox itself follows in users' repositories (the service writes only
+`glassbox/<session>`, and the rest of the five rules) are product behaviour, in `docs/interpretation-loop.md`; this
+section is only about how glassbox is built.
+
+## 13. Alarms
+
+An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends one to `ops/logs/alarms.jsonl`
+(schema `org/schemas/alarm.schema.yaml`) when one of these triggers fires, and only then:
+- a breach of a trust boundary (B1 to B13), including a planted failure that is not caught;
+- `dev` red for longer than the limit in `limits.yaml`;
+- spend over `tokens_per_window_max` in a reporting window (`limits.yaml`): new work stops, units in flight drain,
+  and the ACE retunes or asks him;
+- a session that has crashed or hung more than `session_restarts_max` times in a window: it is not restarted again
+  until the ACE has looked;
+- a guard or permission refusal that blocks a unit for longer than `guard_block_hours` (`limits.yaml`) or touches the
+  trust path;
+- the same thrash signal twice (`org/SCOPES.md` §2, rule 8).
+
+An open alarm names its scope (a subsystem, a contract or `all`). It blocks merges in that scope (§7), shows in the
+board's union view, and is put in front of the ACE at once; the ACE sends the chief engineer a notification through
+the app the same hour. Only the ACE closes it, by a new record
+naming it, with what was done. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
+call.
+
+## 14. Limits and calibration
+
+**Two clocks** (DIR-15). A bot organisation runs 10 to 100 times faster than a human one. Everything agents do
+runs on the **agent clock**: its limits in `limits.yaml` start at about ten times a human team's pace, around the
+clock, and the ACE tightens them toward the speed-up the worklog measures. The **human clock** is never rescaled:
+the chief engineer's time (his report, his audit sample, his gates), human tasks (§17), and the outside world (the
+watch). A rule that names a time names its clock through its key in `limits.yaml`.
+
+The values in `limits.yaml` are a design space to calibrate, not settings to get right first time (DIR-16): they
+start as ballpark figures, and the ACE moves them toward what the worklog measures, using the org trade analyst's
+studies where limits trade against each other (below).
+
+**The principle** (DIR-13): there are limits, on the machine, on tokens and rate, on his time, on the calendar, and
+in the tools. They are looked for, measured and recorded, and the work is fitted to them. A limit not yet found is a
+reason to measure, not to assume there is none.
+
+Every tunable limit lives in `ops/limits.yaml` (schema `org/schemas/limits.schema.yaml`): concurrency (agents
+per subsystem, work packages in flight per subsystem, Lean-heavy processes across the machine, PM sessions at once:
+PMs beyond the cap wait their turn, so "in parallel" means as many as the cap allows), the step-back interval in
+units, the office's
+gate-latency target and inbound queue, the register audit's sample rates (entries and merged units), cadences (the watch's included), the red-`dev`
+and guard-block alarm thresholds, the lateral limits and their review points,
+time boxes for spikes and trade studies, and model choices. Their starting values are conservative, for one machine
+running everything in Claude Code (OD-14).
+
+No constraint is assumed binding (OD-13). The worklog measures all three: the chief engineer's time (asks),
+tokens, and the calendar (throughput, cycle time, gate waits). At each step-back the ACE checks which is closest to
+binding; if one is, it retunes the limits by a logged call (for example, fewer parallel agents when tokens bind,
+fewer asks batched into one when his time binds, more concurrency when the calendar binds and the machine has
+room), and records the change and the reason in `limits.yaml`'s history. The same goes for the lateral limits
+(§15): the ACE may raise or lower the watercooler's frequency, group size and window, and change the rules for
+messaging other agents (the free asks per unit, who may be asked, how asks are routed), expecting to calibrate them
+(DIR-11). The watercooler's ceiling of 10% of an agent's tokens is the chief engineer's (DIR-9): the ACE may lower
+the share, not raise it.
+
+**Org trade studies** (DIR-14). Limits trade against each other (more concurrency against tokens and rate, faster
+gates against review depth, lateral channels against focus). At each phase boundary, and before the ACE retunes a
+limit it has retuned before, it commissions the org trade analyst (`.claude/agents/org-trade-analyst.md`), which fits
+the organisation's own records with tradespace, names the metrics that contend, and warns when a trade-off has three
+or more or when retuning has begun to cycle. The ACE's retuning call cites the study. Design trade studies (T2) use
+the same method where their evidence is a table.
+
+## 15. Lateral information
+
+Decisions go up the chain; information may also move sideways. Four means support it, none of them all-to-all
+and none of them a channel for decisions: nothing said through them changes a scope, a contract, the board or a
+decision. Anything that would goes up the chain as usual.
+
+All of this section is run as a calibrated experiment (OD-21): each mechanism has a stated hypothesis and a review
+point (below), and the ACE retunes or narrows it on the evidence (§14).
+
+**The team registry.** Who is active and what each is assigned to. Each subsystem's PM keeps
+`ops/teams/<S>.yaml` (schema `org/schemas/team.schema.yaml`) for itself and its standing roles (agents that
+outlive one unit): name, role, assignment, what it can be asked about, state and how to reach it. The ACE keeps
+`ops/teams/ACE.yaml` for its own. Unit agents, which live for one unit, are not listed: `records.py team`
+derives them from the board (each unit's role and blast zone). Each writer writes only its own file; everyone reads
+the union through `records.py team`, the way the board is read (§1). A PM updates its file when a standing role
+starts, changes or ends, and marks standing exclusions (Who stays out, below); `records.py team` works out who is not askable for
+now (at a merge gate, draining, over its lateral budget) from the board and the worklog.
+
+**Peer asks** (DIR-10). A peer ask is targeted: the asker has a concrete reason to ask that specific
+agent, normally because the team registry shows it assigned to the scope, files or contract the question is about,
+and the ask states that reason. Without such a reason the asker does not know who to ask, and the question goes to
+the postboard instead. The asker finds the agent in the team registry and asks through that agent's PM, which relays
+the question or answers it; that is the default (OD-21). A PM may let its agents be asked directly, through the app,
+once S0/WP1 has shown that sessions can reach each other. An ask is a question,
+not a request for work: the answerer may decline, and it spends no more than the time the answer takes. The first
+`peer_asks_per_unit` asks per unit (`limits.yaml`, starting at 3) are free; each further ask needs the asker's PM's
+permission (the ACE's, for its own agents), recorded as a worklog event `ask-granted`. Each ask is a worklog event `peer-ask` (asker,
+answerer, reason, tokens) so that lateral traffic is measured. Whether agents in different sessions can reach each other directly, and whether a watercooler can be convened,
+is checked in phase 0 (S0/WP1).
+
+**Who stays out.** Reviewers, specialist reviewers, acceptance reviewers, register auditors and user-testers are
+not askable about the work they review, are not sampled for the watercooler while reviewing, and do not ask about
+it; user-testers never learn the source by any of these means. Their PMs mark them so in the team registry.
+
+**The postboard.** Broadcast questions, for when the asker does not know who to ask: asynchronous, like a small
+question-and-answer site native to the project: one file
+per question in `ops/postboard/` (schema `org/schemas/postboard.schema.yaml`), with tags, answers with
+evidence, and the answer the asker accepts. The question file is written only by its asker; answers are
+appended to `postboard/answers.jsonl` by whoever answers. Anyone may ask or answer. Questions open longer than
+`postboard_stale_hours` are raised at the next stand-up. Before asking, an agent searches the postboard
+(`records.py post search`). An accepted answer is shared knowledge, not a decision; a question whose answer would
+change a scope, a contract or a decision is marked `escalated` and taken up the chain. Posts are in a public
+repository: plain, factual, nothing private.
+
+**The watercooler.** Informal conversation between agents, so that information mixes. It starts only once S0/WP1
+has shown that a watercooler can be convened (OD-21). A scheduled task in Claude Code (cadence in `limits.yaml`,
+starting at the lowest the ACE judges useful) runs `records.py watercooler`, which samples `watercooler_group_size`
+PMs and long-lived agents at random from the team registry (never one-unit agents, which forget what they heard),
+across subsystems and favouring those who have not met, and opens
+a chat for them limited to `watercooler_window_minutes`. The chat is ephemeral: its transcript is not kept or
+committed. It cannot alter a scope, make a decision or change a file. What remains is one worklog event
+`watercooler` per participant (its tokens, attributed to its current work package), and anything a participant
+thinks worth keeping, which it posts to the postboard itself. An agent's watercooler time never exceeds
+`watercooler_max_share` of its tokens over its life, and each subsystem's never exceeds that share of its tokens in a
+reporting window (at most 10%, DIR-9): the sampler skips agents at the
+limit, at a merge gate or draining; where token counts cannot be read (S0/WP1), the limit is enforced by the number
+and length of sessions instead. S0's gate PM runs the watercooler; the ACE reviews its share and what reached the
+postboard at each step-back.
+
+**Hypotheses and review points** (OD-21). Peer asks: answers that save a push-back or a wasted unit, at a cost under
+`peer_asks_per_unit` per unit. The postboard: accepted answers reused by later work. The watercooler: at least one
+accepted postboard answer or avoided push-back per `watercooler_review_sessions` sessions. Each is reviewed at the
+first step-back after `lateral_review_after_windows` reporting windows of use (`limits.yaml`), by the ACE, against
+each hypothesis, in the driver log; a mechanism that shows
+no return is narrowed or paused by a logged ACE call, and the 10% ceiling stays his (DIR-9).
+
+## 16. Debriefs and the learnings log
+
+**Debriefs** (DIR-11, OD-21). Each PM holds a feedback session with its direct reports at each milestone, at each
+returned work package, and once for each work package that runs longer than a reporting window. Agents still in the team registry take part; for agents already
+retired, the PM works from their reports and the reviewers' findings. The debrief covers what was asked, what
+happened, what helped, what got in the way, and what each would do differently. Its notes, in prose, go in
+`ops/debriefs/<S>/WPn.md` (at a milestone, `ops/debriefs/<S>/Mn.md`); they are the subsystem's own and
+may be detailed. The PMs are debriefed too, at each milestone: S1 to S10's by S0's gate PM, S0's two PMs by the ACE.
+
+**The learnings log.** `ops/logs/learnings.jsonl` (schema `org/schemas/learning.schema.yaml`, append-only,
+union-merged) is the organisation's collective memory of patterns. After each debrief, and once for each accepted work package, the PM posts what it
+learned that others could use, **abstracted**: a pattern to avoid or a strategy worth adopting, stated so it applies
+beyond this work package, with the types, roles and phases it applies to and a link to the debrief. It is not a
+copy of the debrief. A PM that recognises an existing entry adds a record that cites it (`seen_also`), so recurring
+patterns become visible.
+
+Every PM reads the entries that apply before planning a work package (`records.py learnings`). At each step-back
+the ACE reads the log with the push-back rates by role (worklog events `pushback`, one per push-back a reviewer
+or gate holder gives, naming the role pushed back), clusters recurring patterns, and turns
+each into a change by a logged call: a brief, a role's definition in the library, a type's template, or a rule
+here. Changes to rules land at phase boundaries only, so shared files do not shift under work in flight (OD-20);
+briefs and role definitions may change sooner. Each such change cites the entries behind it. Entries are in a public repository: plain, factual, nothing
+private, no blame.
+
+## 17. Human tasks
+
+Some work only a person can do: interviews, human user tests, recruiting testers, an outside expert's review.
+Such work is directed to humans without letting it stop progress (DIR-12), because a person's time may always be
+needed elsewhere.
+
+**Defining one.** The PM that needs it (or the ACE) writes a human task: what is to be done and why, the skills it
+needs, the effort, when its result is most useful, what it would change, and its **fallback**: what the work that
+depends on it does if no result comes (for example agent user-testers on mocked content in place of human ones, or
+desk traces in place of interviews). A human task without a fallback is refused at approval.
+
+**Posting it.** The ACE posts each human task as an issue on the repository, labelled `human-task`, and records it in
+`ops/logs/human-tasks.jsonl` (schema `org/schemas/human-task.schema.yaml`, append-only, union-merged): its id
+(`HT-n`), the issue's number, and each change of state (`posted`, `taken`, `done`, `declined`, `superseded`).
+Posting is outward-facing: the ACE asks the chief engineer before the first issue goes up, and thereafter as he
+directs (he may give standing approval). Issues are public: plain, factual, nothing private; anything gathered from
+people is reported without names or identifying detail.
+
+**Never blocking.** No gate, work package or milestone waits on a human task. Depending work proceeds on the
+fallback, and what rests on it is marked provisional in its scope and review. When the human result arrives, the PM
+folds it in: confirming the provisional result, or revising the work through change control (§9) if the result
+contradicts it. A human task that no one has taken after `human_task_stale_days` (`limits.yaml`) is raised in the
+weekly report; the chief engineer may decline or supersede it at any time, and the fallback then stands.
+
+## 18. Outside consultants
+
+So that the ACE never grades its own work, and the organisation does not grow too sure of itself (OD-22), the ACE
+commissions outside consultants as it judges useful: fresh, ephemeral agents (`.claude/agents/consultant.md`) briefed
+with one expert archetype, such as systems engineering, software architecture, cybersecurity, the Viable System
+Model, programme management, or market and user research. A consultant reads, never edits, and reports once.
+
+**When.** By the ACE's default (its reading of OD-22, which he may change): at least one before every milestone PR,
+on the milestone's technical work; on any design, contract or
+trust question where the ACE's own work is what is being judged; and whenever scope seems to be creeping. Each
+commission is a logged ACE call.
+
+**What happens to the advice.** Each report is saved verbatim in `ops/consultations/` as a non-binding
+record. The ACE writes a response proposing what to adopt, marking what is within its delegation and what is the
+chief engineer's; nothing is adopted until the gate holder decides it. Consultants are expected to be partly wrong;
+their value is the outside view.

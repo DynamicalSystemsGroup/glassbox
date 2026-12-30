@@ -365,7 +365,7 @@ The service's own machinery. Users meet none of these words.
 | **sandbox** | the service's Python runtime as an isolated place for thinking: user code runs there with capped network, CPU, memory and time, supervised by the orchestration runtime | — | — |
 | **worker** | a supervised Lean or Python process serving sessions | a REPL or language-server process | — |
 | **round trip** | reflecting a Lean statement and checking, in Lean or on sample points, that the reflection says the same thing; tests reflection, not projection | an `↔` proof, or `#eval` comparisons | — |
-| **interface contract** | a typed, language-neutral definition of what may pass between runtimes, or between subsystems, and in which direction (WIT or JSON Schema), enforced by the orchestration runtime; each names its provider, consumers and version (`MISSION.md`, Subsystems) | — | — |
+| **interface contract** | a typed, language-neutral definition of what may pass between runtimes, or between subsystems, and in which direction (WIT or JSON Schema), enforced by the orchestration runtime; each names its provider, consumers and version (`org/missions/1/MISSION.md`, Subsystems) | — | — |
 | **WIT** | WebAssembly Interface Types, the component model's interface language: a candidate for interface contracts | — | — |
 | **driver** | glassbox's Rust code in the orchestration runtime that speaks Lean's own protocols (the REPL, the language server, Lean Beam); carries projection and reflection traffic, implements neither, never runs inside the Python sandbox. The Python drivers (LeanInteract, leanclient, lean-lsp-mcp) are **reference implementations**, not dependencies | — | — |
 | **reference implementation** | an existing tool read as a blueprint: what glassbox needs and which issues to pre-empt, without depending on it or covering all its features (`tools-inventory.md` §13) | — | "prior art" |
@@ -418,76 +418,8 @@ named here. Concept source: `interpretation-loop.md`.
 
 ### Building glassbox (the organisation)
 
-Words for how glassbox is built (`MISSION.md`, `ORG.md`, `PROTOCOL.md`, `SCOPES.md`). They appear in the work records, never in user-facing
-content.
-
-| Term | Meaning |
-|---|---|
-| **chief engineer** | the accountable supervisor; final design authority; approves the mission and merges milestones |
-| **ACE** | the assistant to the chief engineer: the main session, which drives the mission and holds the gates he delegates, exercised by its office |
-| **PM** | a subsystem's project manager (scrum master): its own session, running that subsystem's work packages |
-| **subsystem** | a part of the system with its own scope and tests, coupled to others only through interface contracts: S0 to S10, each with its own PM |
-| **office of the ACE** | S0: the team directly supporting the ACE, run by its gate PM and its delivery PM; approves scopes and accepts work on the ACE's authority, keeps the shared files, convenes the PM sync, and does phase 0, 1 and 5 mission-wide work |
-| **the PMs' channel** | see **channel**; always so qualified in work records, since the core's "channel" is the one channel every user shares |
-| **records tool** | `work-packages/records.py`: the one way to read and write structured work records, each checked against its schema in `schemas/` (`PROTOCOL.md` §1) |
-| **alarm** | a signal that bypasses the chain, on a few defined triggers; it blocks merges in its scope and reaches the ACE and the chief engineer at once (`PROTOCOL.md` §13) |
-| **risk register** | `work-packages/risks.yaml`: open risks with owner, likelihood, impact, trigger and response (`PROTOCOL.md` §10) |
-| **limits** | `work-packages/limits.yaml`: every tunable limit, retuned when a constraint binds (`PROTOCOL.md` §14) |
-| **collective checkpoint** | every session wound down, records committed and parked work listed, approved by the chief engineer before the machine sleeps (`PROTOCOL.md` §10) |
-| **merge queue** | merges into `dev` taken one at a time under a lock (`PROTOCOL.md` §12) |
-| **walking skeleton** | the throwaway end-to-end run of the smoke claim through minimal real components, before M1 (D-13) |
-| **reporting window** | the agent clock's window (one day to start) for step-backs, debriefs and the burnup; his report sums them weekly; not a sprint |
-| **burnup** | a chart of accepted work against total scope over time, so scope growth shows |
-| **team registry** | the union of each subsystem's `team.yaml` and the ACE's `ace-team.yaml`: PMs and standing roles and what each is assigned to, with unit agents derived from the board (`PROTOCOL.md` §15); not the register |
-| **peer ask** | a targeted question from one agent to a specific other agent, for a stated reason such as its assigned scope; `peer_asks_per_unit` free (starting at 3), more with the PM's permission; not a request for work, and not the core **Ask** or the worklog's `ask` (`PROTOCOL.md` §15) |
-| **postboard** | broadcast questions, for when the asker does not know who to ask; asynchronous questions and answers, one YAML file per question in `work-packages/postboard/` (`PROTOCOL.md` §15) |
-| **watercooler** | a scheduled, time-boxed, ephemeral chat between PMs and long-lived agents sampled at random; at most 10% of an agent's tokens (`PROTOCOL.md` §15) |
-| **debrief** | a PM's feedback session with its direct reports at each milestone, each returned work package, and once for one longer than a reporting window (`PROTOCOL.md` §16) |
-| **learnings log** | `work-packages/learnings.jsonl`: abstract patterns to avoid and strategies to adopt, posted by PMs after debriefs (`PROTOCOL.md` §16) |
-| **human task** | work only a person can do, posted as a `human-task` issue with a fallback; nothing waits on it (`PROTOCOL.md` §17) |
-| **consultant** | an ephemeral outside expert agent the ACE commissions, one archetype per brief; reports once, non-binding (`PROTOCOL.md` §18) |
-| **tradespace** | DSG's published package that learns which metrics trade, and how many contend, from a table of evaluated designs or observed cases; used by both trade analysts (DIR-14) |
-| **limit cycle** | retuning that swings back and forth across a trade-off instead of settling on it; the org trade analyst watches for it (`PROTOCOL.md` §14) |
-| **two clocks** | the agent clock, rescaled for a bot organisation's speed, and the human clock, never rescaled (`PROTOCOL.md` §14) |
-| **register** | `work-packages/register.jsonl`: the append-only log of every gate decision made on the ACE's authority (by the office, the ACE or a PM under the risk tier), the ACE's calls and audit exceptions; audited by register auditors (`ORG.md`) |
-| **register auditor** | a fresh agent that reruns the evidence behind register entries and reports exceptions only (`.claude/agents/register-auditor.md`) |
-| **gate holder** | whoever holds a given approval or acceptance: the chief engineer, the office of the ACE, the ACE (for S0's work), or a PM under the risk tier (`ORG.md`, the protocols table; `PROTOCOL.md` §4) |
-| **risk tier** | a PM's approval of its own low-risk work package, audited afterwards (`PROTOCOL.md` §4) |
-| **specialist reviewer** | the reviewer a work package type pairs with at approval and acceptance (`work-package-types.yaml`) |
-| **gate latency** | the wait at a gate, from `scoped` to `approved` or `delivered` to `accepted`, read from the worklog |
-| **trace** | each scope requirement's link up to a mission requirement and goal, assembled by `records.py trace` |
-| **drain** | finishing what is in flight, starting nothing new and bringing the handover or state file up to date |
-| **ACE state file** | `work-packages/ace-state.md`: the ACE's open calls, watches, alarms, risks and next steps (`PROTOCOL.md` §10) |
-| **outside watch** | S0's check each reporting window of upstream releases and user evidence against trade studies' reversal triggers (`PROTOCOL.md` §10) |
-| **divergence tag** | `divergence/DV-nnn`, pushed by the ACE before a ruling that changes direction (`PROTOCOL.md` §9, §12) |
-| **thrash signal** | a sign that teams are working against each other (`SCOPES.md` §2, rule 8); the same one twice raises an alarm |
-| **channel** | the PMs' shared, append-only message log, `work-packages/channel.jsonl` (`ORG.md`) |
-| **sync** | the PMs' recurring coordination: an asynchronous stand-up every few hours and a round each reporting window, convened by S0's gate PM |
-| **level of scope** | mission, subsystem or work package (`SCOPES.md` §1) |
-| **thrashing** | teams undoing or waiting on each other's work: duplicated capabilities, shared files, moving contracts (`SCOPES.md` §2) |
-| **push-back** | a refusal with checkable items, by a reviewer or the PM at the merge gate, or a gate holder at acceptance; logged as a worklog `pushback` |
-| **trunk** | `dev`, where every unit lands (`PROTOCOL.md` §12) |
-| **capability map** | the record of which subsystem owns each capability, one owner each (`docs/design/capability-map.yaml`) |
-| **work package** | a gated chunk of work with its own scope of work; always written in full, never "package" alone |
-| **work package type** | one of T1 to T11 (`SCOPES.md` §3): sets what the scope must contain, how it is verified and validated, and its team template |
-| **agent library** | the roles agents are provisioned from, one definition each in `.claude/agents/` (`ORG.md`, The workforce) |
-| **team template** | the roles a work package type calls for; the PM provisions a team from it |
-| **unit** | the smallest piece of a work package: one tight task, one blast zone, estimated points |
-| **blast radius** | the files a work package owns, and nothing else |
-| **blast zone** | the files one unit may write: part of its work package's blast radius |
-| **merge gate** | the PM's checks before a unit is merged into `dev` (`PROTOCOL.md` §7) |
-| **intent gap** | a question the mission, the **[owner]** statements and his recorded decisions don't settle, and that changes what is built (`MISSION.md`, Governance) |
-| **rehearsal review** | the ACE's full review, as the chief engineer would do it, before any review he is asked for |
-| **step-back** | the ACE's periodic look at the whole system, recorded in the driver log (`PROTOCOL.md` §10) |
-| **spike** | a throwaway experiment that gets the evidence a call needs (type T1) |
-| **trade study** | a recorded choice, by the decision rule, of something hard to undo (type T2) |
-| **contract fake** | the stand-in a provider ships with its interface contract, which every consumer tests against |
-| **custom-code ledger** | the record of every piece of glassbox's own code: what it buys, why no ecosystem option suffices, its size, what breaks on a bump |
-| **board** | the union of every subsystem's `board.yaml`: work packages and units, states, blast zones and dependencies; each PM writes only its own and reads all (`PROTOCOL.md` §1) |
-| **driver log** | the ACE's append-only log of calls and step-backs (`work-packages/driver-log.md`); unrelated to the internals' **driver** |
-| **points** | estimated and realized effort per unit, on the scale 1, 2, 3, 5, 8 |
-| **milestone** | M1 to M3: a PR from `dev` to `main` that the chief engineer merges |
-| **worklog** | the append-only record of work package and unit events, with estimates, cost and asks, from which burnup charts, throughput, cycle time and forecasts are drawn (`PROTOCOL.md` §10) |
+The organisation's vocabulary (chief engineer, ACE, work package, unit, board, register, worklog and the rest) is in
+`org/glossary.md`. It never appears in user-facing content.
 
 AICC's source: DSG house discipline (eBike-library design principles; byoo); term "AICC" (DSG); glassbox prose uses the plain step names; ask any source; ingest; conform via typed tool calls (verify); confirm with a designated responsible agent (validate); refusal returns to ask. Fidelity: exact (owner's framework); the asymmetry is glassbox's application of it.
 
@@ -654,17 +586,17 @@ but is what users bring.
 | **record** | C: the loop record; I: `record/`; L: a structure; P: a system of record | "the loop record" is the core sense; say "structure" for Lean's |
 | **audit** | C: what a result rests on (§3); P: a financial or compliance audit | core sense in requirements |
 | **exploration** | C: trying routes in the Lean runtime (§2); N: SLAM's mapping while exploring | core sense; SLAM is attributed |
-| **scope** | C: a pin's scope; L: a namespace, a naming scope; DSG: a scope of work (`SCOPES.md`) | the core's **district** is the naming sense; in work records write "scope of work" |
+| **scope** | C: a pin's scope; L: a namespace, a naming scope; DSG: a scope of work (`org/SCOPES.md`) | the core's **district** is the naming sense; in work records write "scope of work" |
 | **resource**, **prompt**, **runtime** | AI: MCP resources and prompts; P: any resource, a prompt to a person; I: the three runtimes; P: a program's running time | qualify "MCP resource", "MCP prompt"; "runtime" alone means one of the three |
 | **opaque** | C/P: what a black box is, packaged and openable on request (§2); L: the `opaque` keyword, a sealed constant, part of the floor | in user-facing text say "black box"; "opaque" appears only as Lean's `opaque` |
-| **package** | C: to close a route or assembly into a component (§2); Py: a Python distribution package (uv); L: a Lake package; DSG: a work package (§11) | in builder content say "Python package", "Lake package" or "work package" for those |
+| **package** | C: to close a route or assembly into a component (§2); Py: a Python distribution package (uv); L: a Lake package; DSG: a work package (`org/glossary.md`) | in builder content say "Python package", "Lake package" or "work package" for those |
 | **component** | C: a packaged claim or definition (§2); I: a WebAssembly component (WIT) | in builder content say "WebAssembly component" |
 | **module** | Mod: a domain module (§5); L: a Lean source file and its module system (`module`, `@[expose]`); Py: a Python module | never used for components; "module" alone means a domain module |
 | **assembly** | C: combining components (§2); P: assembly language; SysML assembly | core sense |
 | **expose**, **seal** | L: `@[expose]`, `unseal` (open to the reasoner); C: "open" means open to the reader | the core says "open", qualified as to the reader or to the reasoner |
 | **plan** | N: a proof plan (Bundy), a plan (Green); everyday: an intention; DSG: a subsystem's `plan.yaml` of work packages | the core says **route**; "plan" appears only in work records |
 | **driver** | I: the Rust code that speaks Lean's protocols (§10); DSG: the driver log, the ACE's log | "driver" alone means the internals' sense; say "driver log" for the other |
-| **unit** | DSG: the smallest piece of a work package (§11); L: the type `Unit` | in work records only; Lean's is always `Unit` in code font |
+| **unit** | DSG: the smallest piece of a work package (`org/glossary.md`); L: the type `Unit` | in work records only; Lean's is always `Unit` in code font |
 | **type** | L: a Lean type; Py: a Python type; DSG: a work package type, T1 to T11 | say "work package type" in work records |
 
 ## 16. Practitioner vocabulary → Lean
@@ -700,5 +632,5 @@ but is what users bring.
 | interpretation and Confirm (Python → inside the user) | core, modules | — | cognition; foundations (validation) |
 | orchestration, persistence | internals, git, MCP | commit messages and the loop record in core, human-readable | — |
 | the API (MCP tools) | core in content; MCP in protocol | — | — |
-| work records (`MISSION.md`, `ORG.md`, `PROTOCOL.md`, `SCOPES.md`, `work-packages/`) | DSG's building words (§11), with the other namespaces qualified | — | — |
+| work records (`org/missions/1/MISSION.md`, `org/ORG.md`, `org/PROTOCOL.md`, `org/SCOPES.md`, `ops/`) | the organisation's words (`org/glossary.md`), with the other namespaces qualified | — | — |
 

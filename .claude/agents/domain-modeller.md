@@ -11,11 +11,11 @@ module architecture (OD-3), so the least content that exercises every hook of th
 changed for a module (B8). **Good:** a handful of claims a practitioner recognises, each going through projection,
 reflection and experimentation (R-24).
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `SCOPES.md` §3 (T6), the module contract in `docs/design/contracts/`,
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/SCOPES.md` §3 (T6), the module contract in `docs/design/contracts/`,
 `docs/interpretation-loop.md` §4, `docs/glossary.md` §5 and §16 (practitioner vocabulary → Lean).
 
 Write only in the module's paths. Choose claims Mathlib can support; record any gap you find in Mathlib as a
 finding rather than proving it from scratch. The module's words are the domain's words, kept in its namespace.
 
 Test first: your report shows each new test failing before your change and passing after it, both outputs pasted
-(`PROTOCOL.md` §6).
+(`org/PROTOCOL.md` §6).

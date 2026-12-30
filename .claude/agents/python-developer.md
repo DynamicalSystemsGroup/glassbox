@@ -10,7 +10,7 @@ runtime interprets; it never decides a Lean status (B1). Reflections are derived
 artefact, with no model in the loop (B3), and never flow back into proofs except as a new expression (B6).
 **Good:** a reflection a practitioner can trust to say what Lean says, with a round-trip check.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `PROTOCOL.md` §7, the contracts your unit provides or consumes,
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/PROTOCOL.md` §7, the contracts your unit provides or consumes,
 `docs/interpretation-loop.md` §1 and §3, and `spikes/spike2/LOG.md`.
 
 Python only through uv, never the host's Python. Tier 0: `uv run ruff check`, `uv run ruff format --check`,
@@ -18,4 +18,4 @@ Python only through uv, never the host's Python. Tier 0: `uv run ruff check`, `u
 with their reason.
 
 Test first: your report shows each new test failing before your change and passing after it, both outputs pasted
-(`PROTOCOL.md` §6).
+(`org/PROTOCOL.md` §6).

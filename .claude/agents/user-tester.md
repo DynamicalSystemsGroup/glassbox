@@ -14,7 +14,7 @@ Read only your brief and the persona, context and journey it hands you (copied f
 holds only `Read`; the work package that runs you adds the glassbox MCP server's tools to it (`mcp__<server>`)
 once phase 1 names the server, by a logged ACE call.
 
-Work only through the MCP client your brief names (any client in the matrix, `mission.yaml` R-36; glassbox is
+Work only through the MCP client your brief names (any client in the matrix, `org/missions/1/mission.yaml` R-36; glassbox is
 not specific to one vendor). Never read the source. Paste the
 transcript. Count every guess you had to make as a finding.
 

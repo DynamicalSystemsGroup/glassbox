@@ -1,0 +1,22 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: learning.schema.yaml
+title: one line of ops/logs/learnings.jsonl, an abstract lesson posted after a debrief (org/PROTOCOL.md §16)
+type: object
+required: [ts, from, kind, lesson, applies_to, debrief]
+properties:
+  ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  from: {type: string, pattern: "^(S([0-9]|10)|ACE)$", description: "the PM's subsystem, or ACE"}
+  kind: {enum: [avoid, adopt, observation]}
+  lesson: {type: string, minLength: 20, maxLength: 600, description: "abstract: applies beyond the one work package"}
+  applies_to:
+    type: object
+    minProperties: 1
+    properties:
+      types: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/type"}}
+      roles: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/role"}}
+      phases: {type: array, items: {type: integer, minimum: 0, maximum: 5}}
+      topics: {type: array, items: {type: string}}
+    additionalProperties: false
+  debrief: {type: string, description: "path of the debrief notes it abstracts"}
+  seen_also: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/utc"}, description: "ts of earlier entries describing the same pattern"}
+additionalProperties: false

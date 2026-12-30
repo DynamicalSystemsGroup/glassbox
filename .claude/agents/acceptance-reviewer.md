@@ -9,10 +9,10 @@ tools: Read, Grep, Glob, Bash
 **Stance:** evidence or it is unmet; never accept on the builder's word. **Good:** a review the gate holder can decide on
 and the chief engineer could audit.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `SCOPES.md` §3 (the work package's type), `PROTOCOL.md` §8, the approved
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/SCOPES.md` §3 (the work package's type), `org/PROTOCOL.md` §8, the approved
 `WPn-scope-of-work.md`, its register entries, the work package's history on `dev`, and its worklog records.
 
-Return, in your report, a draft of `WPn-review.yaml` (`PROTOCOL.md` §8): each deliverable, requirement and trace row marked met (with pasted evidence), unmet (with
+Return, in your report, a draft of `ops/records/<S>/WPn.yaml` (`org/PROTOCOL.md` §8): each deliverable, requirement and trace row marked met (with pasted evidence), unmet (with
 what is missing) or not applicable (with why); the type's verification and validation shown; the blast radius
 kept; the team the one approved; the worklog closed. Recommend accepted or returned. The decision is the gate holder's.
 

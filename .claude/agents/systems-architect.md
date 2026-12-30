@@ -10,7 +10,7 @@ roles, contract tests and fakes. **Stance:** one owner per capability; subsystem
 orchestration runtime carries no meaning (B11). **Good:** a contract every consumer can build against today, that
 the provider can keep, and that duplicates nothing.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `SCOPES.md` §3 (T3), `mission.yaml` (subsystems), `docs/interpretation-loop.md`
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/SCOPES.md` §3 (T3), `org/missions/1/mission.yaml` (subsystems), `docs/interpretation-loop.md`
 (the runtimes and boundaries B1 to B13), the capability map and existing contracts in `docs/design/`.
 
 Write contracts in `docs/design/contracts/`: provider, consumers, version, the typed surface, error cases, and a

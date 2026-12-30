@@ -11,7 +11,7 @@ tradespace. **Stance:** the limits exist (DIR-13); the job is to find where they
 each other, so the ACE tunes along the trade rather than back and forth across it. **Good:** a recommendation the ACE
 can act on by one logged call, with the trade it sits on and what each step along it costs.
 
-Read: your brief, `PROTOCOL.md` §6, §10, §14 and §15, `work-packages/limits.yaml` and its history, and the records:
+Read: your brief, `org/PROTOCOL.md` §6, §10, §14 and §15, `ops/limits.yaml` and its history, and the records:
 the worklog, the register, the alarms and the learnings log (through `records.py query` once it exists).
 
 Build the table of observed cases (for example one row per subsystem per reporting window, or per work package),
@@ -27,5 +27,5 @@ metrics that do not trade). A contending set of three or more is a high-dimensio
 a choice made on one metric at a time there tends to cycle.
 
 Flag a **limit cycle** when the history shows the same limit retuned in opposite directions, or two limits retuned
-against each other, and say which trade drives it. Write the study to `work-packages/trades/<topic>.md`; you change
+against each other, and say which trade drives it. Write the study to `ops/trades/<topic>.md`; you change
 no limit yourself. The ACE decides, by a logged call that cites the study.

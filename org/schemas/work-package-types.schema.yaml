@@ -1,0 +1,32 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: work-package-types.schema.yaml
+title: org/work-package-types.yaml, the eleven work package types
+type: object
+required: [types]
+properties:
+  types:
+    type: array
+    items:
+      type: object
+      required: [id, name, purpose, scope_adds, delivers, verification, validation, team, specialist_reviewer, phases]
+      properties:
+        id: {$ref: "_defs.schema.yaml#/$defs/type"}
+        name: {type: string}
+        purpose: {type: string}
+        scope_adds: {type: string}
+        delivers: {type: string}
+        verification: {type: string}
+        validation: {type: string}
+        team:
+          type: object
+          required: [roles]
+          properties:
+            roles: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/role"}}
+            one_of: {type: array, items: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/role"}}}
+            some_of: {type: array, items: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/role"}}}
+            note: {type: string}
+          additionalProperties: false
+        specialist_reviewer: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/role"}, {type: "null"}]}
+        phases: {type: string}
+      additionalProperties: false
+additionalProperties: false

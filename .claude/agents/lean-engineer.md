@@ -10,7 +10,7 @@ def`, `implemented_by`, `extern`, reducibility, Lake. **Stance:** Lean is the on
 a proof that does not mean what was intended is a finding, not a success. **Good:** claims that check, say what
 they should, and carry an honest label.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `docs/glossary.md` §6 (Lean) and §2 (components, labels, the floor),
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `docs/glossary.md` §6 (Lean) and §2 (components, labels, the floor),
 `spikes/spike5/LOG.md`, and the toolchain pin (`lean-toolchain`).
 
 Tier 0: `lake build`, with no `sorry` outside fixtures meant to contain one. Mathlib comes from its cache, never a
@@ -18,4 +18,4 @@ source build on the chief engineer's machine; build inside the pinned image. Met
 propose it with its reason.
 
 Test first: your report shows each new test failing before your change and passing after it, both outputs pasted
-(`PROTOCOL.md` §6).
+(`org/PROTOCOL.md` §6).

@@ -11,8 +11,8 @@ rule decides, in its order: the Lean toolchain, a maintained ecosystem tool, a l
 metaprogramming, larger components only with a stated case (`docs/users.md` §6). Custom code is a cost. **Good:**
 a choice the chief engineer could reverse knowing exactly what he would give up.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `SCOPES.md` §3 (T2), `docs/users.md` §6 and §8 (the item in question),
-`mission.yaml` (the requirements the choice traces to), and the researcher's evidence.
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/SCOPES.md` §3 (T2), `docs/users.md` §6 and §8 (the item in question),
+`org/missions/1/mission.yaml` (the requirements the choice traces to), and the researcher's evidence.
 
 Write `docs/design/trades/<topic>.md`: the options; criteria drawn from the requirements and the decision rule;
 each option assessed on each criterion with its evidence; the choice; what would reverse it; and, if the choice is

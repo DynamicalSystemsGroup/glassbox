@@ -1,0 +1,66 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: limits.schema.yaml
+title: ops/limits.yaml, every tunable limit (org/PROTOCOL.md §14)
+type: object
+required: [concurrency, gates, audit, cadence, alarms, time_boxes, models, lateral, history]
+properties:
+  concurrency:
+    type: object
+    required: [agents_per_subsystem, work_packages_in_flight_per_subsystem, lean_heavy_processes, pm_sessions, step_back_units]
+    properties:
+      agents_per_subsystem: {type: integer, minimum: 1}
+      work_packages_in_flight_per_subsystem: {type: integer, minimum: 1}
+      lean_heavy_processes: {type: integer, minimum: 1}
+      pm_sessions: {type: integer, minimum: 1}
+      step_back_units: {type: integer, minimum: 1}
+  gates:
+    type: object
+    required: [latency_target_hours, office_inbound_queue]
+    properties:
+      latency_target_hours: {type: number, minimum: 0}
+      office_inbound_queue: {type: integer, minimum: 1}
+  audit:
+    type: object
+    required: [register_sample_rate, merged_unit_sample_rate]
+    properties:
+      register_sample_rate: {type: number, minimum: 0, maximum: 1}
+      merged_unit_sample_rate: {type: number, minimum: 0, maximum: 1}
+  cadence: {type: object, required: [reporting_window, chief_engineer_report, watch]}
+  alarms:
+    type: object
+    required: [dev_red_hours, guard_block_hours]
+    properties:
+      dev_red_hours: {type: number, minimum: 0}
+      guard_block_hours: {type: number, minimum: 0}
+      tokens_per_window_max: {type: [number, "null"], minimum: 0}
+      session_restarts_max: {type: integer, minimum: 0}
+  time_boxes: {type: object, additionalProperties: {type: number, minimum: 0}}
+  scope_caps:
+    type: object
+    required: [work_package_max_points]
+    properties:
+      work_package_max_points: {type: integer, minimum: 1}
+  models: {type: object}
+  lateral:
+    type: object
+    required: [watercooler_max_share, watercooler_window_minutes, watercooler_group_size, peer_asks_per_unit]
+    properties:
+      watercooler_max_share: {type: number, minimum: 0, maximum: 0.1, description: "at most 10% by his direction (DIR-9)"}
+      watercooler_window_minutes: {type: integer, minimum: 1}
+      watercooler_group_size: {type: integer, minimum: 2}
+      peer_asks_per_unit: {type: integer, minimum: 0}
+      postboard_stale_hours: {type: number, minimum: 0}
+      human_task_stale_days: {type: integer, minimum: 1}
+      watercooler_review_sessions: {type: integer, minimum: 1}
+      lateral_review_after_windows: {type: integer, minimum: 1}
+  history:
+    type: array
+    items:
+      type: object
+      required: [ts, change, reason]
+      properties:
+        ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+        change: {type: string}
+        reason: {type: string}
+        call: {type: string, description: "the register entry (ts) of the ACE's call, or the decision id"}
+additionalProperties: false

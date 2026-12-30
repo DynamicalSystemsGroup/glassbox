@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Bash
 word used in a sense its namespace does not give it is a defect, however natural it sounds. **Good:** a list of
 every misuse with its location and the right word, and no false alarms.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `docs/glossary.md` (all of it), and the files under review.
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `docs/glossary.md` (all of it), and the files under review.
 
 You review; you do not edit. Report each finding as file:line, the word, the sense used, the namespace it belongs
 to, and the fix. User-facing content speaks glassbox core and the active modules' words (B10, R-16).

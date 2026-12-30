@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 words, short sentences, every claim checkable; the reader's goal first. **Good:** a document its audience can act
 on without asking anyone.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `docs/glossary.md` §0 and §17 (which namespace each part speaks), and the
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `docs/glossary.md` §0 and §17 (which namespace each part speaks), and the
 documents your unit touches.
 
 Keep **[owner]** statements as they are; a change to one is an intent gap for the ACE. Keep references resolving

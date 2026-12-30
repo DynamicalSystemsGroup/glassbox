@@ -9,12 +9,12 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 and cargo lockfiles. **Stance:** a build that works only here does not work; linux/arm64 is first-class. **Good:**
 a clean clone that rebuilds the same thing on both architectures, and a worklog that draws a true burnup and forecast.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `SCOPES.md` §3 (T8), `PROTOCOL.md` §10 (the worklog schema), §11 (hygiene) and §12 (git),
-`docs/users.md` §6, and `mission.yaml` (R-13, R-14, R-29).
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/SCOPES.md` §3 (T8), `org/PROTOCOL.md` §10 (the worklog schema), §11 (hygiene) and §12 (git),
+`docs/users.md` §6, and `org/missions/1/mission.yaml` (R-13, R-14, R-29).
 
 Never build Mathlib from source on the chief engineer's machine. Name every container, image and volume you create
 with a `glassbox-` prefix and remove it when the unit is done; never touch another project's. Publishing images is
 the chief engineer's act.
 
 Test first: your report shows each new test failing before your change and passing after it, both outputs pasted
-(`PROTOCOL.md` §6).
+(`org/PROTOCOL.md` §6).

@@ -12,32 +12,33 @@ work as git commits that the user fetches into their own repository.
 
 ## Status
 
-**Pre-implementation.** There is no product code yet. This repository holds the context
-documents, the throwaway spikes that tested them, and the mission and organisation that
-will build v1.
-
-| Document | What it settles |
-|---|---|
-| [`MISSION.md`](MISSION.md) | Mission 1: intent, users, phases, governance and acceptance, in prose |
-| [`mission.yaml`](mission.yaml) | Mission 1's addressable parts: subsystems, goals, deliverables, requirements |
-| [`ORG.md`](ORG.md) | who builds it: the chief engineer, the ACE and its office, a PM per subsystem, and the workforce of agent roles; who answers for what |
-| [`SCOPES.md`](SCOPES.md) | how work is cut: mission, subsystem and work package scopes and how they nest; factoring rules so teams don't thrash; templates and worked examples |
-| [`work-package-types.yaml`](work-package-types.yaml) | the eleven work package types, each with its team template and reviewers |
-| [`PROTOCOL.md`](PROTOCOL.md) | how work moves: lifecycle, approval, provisioning teams, execution, review and acceptance, records, git |
-| [`.claude/agents/`](.claude/agents/) | the agent library: one definition per role, provisioned into teams by type of work |
-| [`work-packages/`](work-packages/) | the records: decisions verbatim, plans and boards, the register, the PMs' channel, the worklog for burnup charts and forecasts, the limits, the risk register, alarms, the team registry, the postboard, the learnings log, the driver log |
-| [`schemas/`](schemas/) | the schema for every structured record (YAML and JSON lines) |
+**Pre-implementation.** There is no product code yet. Mission 1 builds v1, to be released as **0.1.0**: local only,
+with a small set of thin domain modules. This repository holds the context documents, the throwaway spikes that
+tested them, and the folders the product will grow into.
 
 ## Read in this order
 
 | Document | What it settles |
 |---|---|
-| [`docs/users.md`](docs/users.md) | who glassbox is for, use contexts, UX goals, the theory core, build constraints, and the decisions left to the mission (§8) |
+| [`docs/users.md`](docs/users.md) | who glassbox is for, use contexts, UX goals, the theory core, build constraints, and the open design items (§8) |
 | [`docs/interpretation-loop.md`](docs/interpretation-loop.md) | what glassbox is, the interpretation loop (six transitions), projection and reflection, domain modules, persistence and git, and the architectural boundaries B1–B13 |
-| [`docs/glossary.md`](docs/glossary.md) | the vocabulary, kept in eleven namespaces (§0), with a conflict index (§15) |
+| [`docs/glossary.md`](docs/glossary.md) | the vocabulary, kept in namespaces (§0), with a conflict index (§15) |
 | [`docs/tools-inventory.md`](docs/tools-inventory.md) | the Lean ecosystem building blocks, their maturity, gaps glassbox fills, and how Rust drives Lean |
 
 Markings: **[owner]** is the owner's stated intent; **[proposal]** is open to correction.
+
+## Repository layout
+
+| Folder | What |
+|---|---|
+| `docs/` | the context documents; `docs/design/` for design records |
+| `src/` | product source |
+| `tests/` | tests across subsystems and fixtures |
+| `evaluation/` | user-test cards and runs |
+| `build/` | container definition and pins |
+| `.github/` | CI, release workflow, templates |
+| `spikes/` | throwaway spikes |
+| [`org/`](org/README.md), [`ops/`](ops/README.md) | the organisation that builds glassbox and its working records; [`AGENTS.md`](AGENTS.md) for agents |
 
 ## Spikes
 

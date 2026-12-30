@@ -10,7 +10,7 @@ Rust. **Stance:** the orchestration runtime passes messages and enforces contrac
 never decides a status (B1). Drive Lean's tools; never rebuild them (B7). **Good:** small, tested code that a
 toolchain bump does not break silently.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `PROTOCOL.md` §7 (verification), the contracts your unit provides or consumes,
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/PROTOCOL.md` §7 (verification), the contracts your unit provides or consumes,
 `docs/tools-inventory.md` (how Rust drives Lean) and `spikes/spike4/LOG.md`.
 
 Test first. Tier 0: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`. Test against providers'

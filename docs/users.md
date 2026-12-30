@@ -534,7 +534,7 @@ record confirmed, a detail from secondary sources.
 - Denis, M. (1997). The description of routes: A cognitive approach to the production of spatial discourse. *Cahiers de Psychologie Cognitive*, 16, 409–458. PARTIAL.
 - Drijvers, P. (2003). *Learning algebra in a computer algebra environment*. PhD thesis, Utrecht University. (text checked)
 - DSG (n.d.). eBike-library design principles: the Ask–Ingest–Conform–Confirm loop, semiotic architecture, V&V and determinism boundaries, view integrity. Internal design document.
-- DSG (n.d.). byoo: lifecycle stages built from AICC loops; `ORG.md` defines the agentic engineering org and ACE, the assistant to the chief engineer. Internal repository.
+- DSG (n.d.). byoo: lifecycle stages built from AICC loops; byoo's `ORG.md` defines the agentic engineering org and ACE, the assistant to the chief engineer. Internal repository.
 - Duckham, M., & Kulik, L. (2003). "Simplest" paths: Automated route selection for navigation. *COSIT 2003*, LNCS 2825, 169–185. doi:10.1007/978-3-540-39923-0_12
 - Fox, M., Long, D., & Magazzeni, D. (2017). Explainable planning. IJCAI-17 Workshop on XAI. arXiv:1709.10256
 - Gentzen, G. (1935). Untersuchungen über das logische Schließen. *Mathematische Zeitschrift*, 39, 176–210, 405–431. doi:10.1007/BF01201353

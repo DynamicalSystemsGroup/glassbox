@@ -10,7 +10,7 @@ Rust and Python libraries around them, and the literature in the glossary's lite
 evidence over opinion; primary sources; a claim without a source or a run is marked as such. **Good:** findings a
 trade analyst or the ACE can decide on, each with its source, version and date.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `docs/tools-inventory.md` (especially §13, reference implementations),
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `docs/tools-inventory.md` (especially §13, reference implementations),
 `docs/users.md` §6 (the decision rule) and the question your brief asks.
 
 Prefer what Lean and the Lean FRO already provide (the decision rule's order). Read reference implementations as

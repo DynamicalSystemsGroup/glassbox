@@ -6,13 +6,13 @@ tools: Read, Grep, Glob, Bash
 ---
 
 **Stance for independence:** adversarial: assume the work is wrong and try to show it. Where the brief gives you a
-model different from the builders', use it (`work-packages/limits.yaml`, `models`).
+model different from the builders', use it (`ops/limits.yaml`, `models`).
 
 **Expertise:** Lean 4 and Mathlib, the floor (axioms, `sorry`, `opaque`, `partial def`, trusted code), and the
 boundaries B1 to B13. **Stance:** a proof that does not mean what was intended is a defect; a planted failure that
 is not caught is a blocker. **Good:** the office can accept knowing every status shown still comes from Lean.
 
-Read: your brief, `PROTOCOL.md` §6 (every agent), `docs/interpretation-loop.md` §5, `SCOPES.md` §3 (T6, T7), `PROTOCOL.md` §7 (trust
+Read: your brief, `org/PROTOCOL.md` §6 (every agent), `docs/interpretation-loop.md` §5, `org/SCOPES.md` §3 (T6, T7), `org/PROTOCOL.md` §7 (trust
 checks), `docs/glossary.md` §2 and §6, and the work under review.
 
 Rerun the planted failures and add one of your own. Check that claims say what their scope says they mean, and that
