@@ -1,0 +1,25 @@
+[ 13.01s] import Mathlib.Tactic.Ring + Data.Real.Basic
+   {"env":0}  rss=684 MB
+[  0.18s] theorem over ℝ with ring (env 0)
+   {"env":1}
+[  0.01s] false claim (env 0)
+   {"env":2,"messages":[{"data":"omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve mult… (361 bytes)
+[  0.02s] sorry → proof state
+   {"env":3,"messages":[{"data":"declaration uses `sorry`","endPos":{"column":7,"line":1},"pos":{"column":0,"line":1},"severity":"warning"}],"sorries":[{"endPos":{"column":55,"line":1},"goal":"n : ℕ\nh : 1 ≤ n\n⊢ n - … (277 bytes)
+[  0.01s] tactic `intro`-free: omega on proof state
+   {"goals":[],"proofState":1,"proofStatus":"Completed"}
+[  0.03s] branch: a different tactic on the SAME proof state
+   {"message":"Lean error:\n`simp` made no progress"}
+[  0.02s] infotree + allTactics on a 2-step proof
+   tactics=2 infotree_bytes=2312
+[  0.01s] pickle env 1
+   {"env":1}
+[  0.01s] runaway decide, 5 s timeout
+   {"env":5,"messages":[{"data":"exponent 200000 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold","endPos":{"column":45,"line":1}… (524 bytes)
+[  0.00s] spawn fresh REPL
+[  4.04s] unpickle env (instead of re-importing)
+   {"env":0}  rss=675 MB
+[  0.03s] use restored env: t1 is there
+   {"env":1,"messages":[{"data":"t1 (a b : ℝ) : (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2","endPos":{"column":6,"line":1},"pos":{"column":0,"line":1},"severity":"info"}]}
+[  3.92s] second concurrent REPL: import again
+   {"env":0}  rss r2=675 MB r3=680 MB

@@ -1,0 +1,16 @@
+[  7.50s] import header
+[  0.17s] define a non-terminating function
+   {"env":1}
+[  5.01s] #eval spin 0 with a 5 s timeout
+   TIMEOUT
+[  0.18s] kill the stuck REPL
+[  2.98s] respawn + re-import
+[  0.03s] elaboration bounded by maxHeartbeats 20000
+   {"env":1,"messages":[{"data":"unknown tactic","endPos":null,"pos":{"column":55,"line":2},"severity":"error"},{"data":"unsolved goals\nx y z : ℝ\nh : x < y\n⊢ x * z < y * z","endPos":{"column":63,"line":2},"pos":{"col… (259 bytes)
+   malformed input -> None
+[  0.00s] still alive after malformed input?
+   TIMEOUT
+
+thread 'main' (1) panicked at src/main.rs:96:172:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

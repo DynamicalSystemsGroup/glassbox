@@ -1,0 +1,4 @@
+name = "Pkg"
+defaultTargets = ["Pkg"]
+[[lean_lib]]
+name = "Pkg"

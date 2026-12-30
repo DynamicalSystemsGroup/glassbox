@@ -1,0 +1,13 @@
+# Repository manifest: what the service reads first. Spike 3 (throwaway) proposal.
+layout = "glassbox-repo/0.1"
+
+[environment]
+# The service image, pinned by digest. Spike: a local image ID; v1 must push the
+# image to a registry and pin its repository digest (name@sha256:...).
+image = "glassbox-spike@sha256:a4603a7ebeeb982662c759a9a1c5baa2bccd078ec621f9c2d6415fb6ee208933"
+lean_project = "lean"      # lean-toolchain + lakefile.toml (+ lake-manifest.json when deps exist)
+python_project = "python"  # pyproject.toml + committed uv.lock
+
+[record]
+links = "links"    # how the Lean and Python work relate: one file per element or collection
+passes = "record"  # the loop record: one file per pass

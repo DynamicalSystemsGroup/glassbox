@@ -1,0 +1,6 @@
+.lake/
+target/
+.venv/
+__pycache__/
+.beam/
+.DS_Store

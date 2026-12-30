@@ -1,0 +1,90 @@
+{
+ "claims": [
+  {
+   "claim": "(a + b)**2 = a**2 + 2*a*b + b**2",
+   "sympy_default_evaluation": "Eq((a + b)**2, a**2 + 2*a*b + b**2)",
+   "projected_lean": "∀ (a : Int) (b : Int), ((a + b) ^ 2) = ((a ^ 2) + (2 * a * b) + (b ^ 2))",
+   "lean_status": "proved",
+   "lean_meaning_sympy": "Eq(((a + b) ** 2), (((a ** 2) + ((2 * a) * b)) + (b ** 2)))",
+   "attached": [],
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "junk_lemmas": [],
+   "meaning_gap": []
+  },
+  {
+   "claim": "n - 1 + 1 = n",
+   "sympy_default_evaluation": "True",
+   "projected_lean": "∀ (n : Nat), (n - 1 + 1) = n",
+   "lean_status": "open",
+   "lean_meaning_sympy": "Eq((Max(n - 1, 0) + 1), n)",
+   "attached": [
+    "truncated subtraction on Nat (a - b = 0 when b > a)"
+   ],
+   "axioms": [],
+   "junk_lemmas": [],
+   "meaning_gap": [
+    {
+     "at": {
+      "n": 0
+     },
+     "your_meaning": true,
+     "lean_meaning": false
+    }
+   ]
+  },
+  {
+   "claim": "a / a = 1",
+   "sympy_default_evaluation": "True",
+   "projected_lean": "∀ (a : Int), ((a) / a) = 1",
+   "lean_status": "open",
+   "lean_meaning_sympy": "Eq(Piecewise((0, Eq(a, 0)), (sign(a)*floor(a/Abs(a)), True)), 1)",
+   "attached": [
+    "integer division on Int (rounds; x / 0 = 0)"
+   ],
+   "axioms": [],
+   "junk_lemmas": [],
+   "meaning_gap": [
+    {
+     "at": {
+      "a": 0
+     },
+     "your_meaning": "undefined",
+     "lean_meaning": false
+    }
+   ]
+  },
+  {
+   "claim": "x + n >= x",
+   "sympy_default_evaluation": "True",
+   "projected_lean": "∀ (n : Nat) (x : Int), (x + n) ≥ x",
+   "lean_status": "proved",
+   "lean_meaning_sympy": "((x + n) >= x)",
+   "attached": [
+    "coercion Nat → Int"
+   ],
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "junk_lemmas": [],
+   "meaning_gap": []
+  }
+ ],
+ "plausible": [
+  [
+   "10",
+   "n := 0",
+   "1 = 0 does not hold"
+  ],
+  [
+   "14",
+   "a := 0",
+   "0 = 1 does not hold"
+  ]
+ ]
+}

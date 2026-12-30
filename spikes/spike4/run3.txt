@@ -1,0 +1,15 @@
+[  4.90s] import header
+[  0.13s] define a non-terminating function
+   {"env":1}
+[  5.00s] #eval spin 0 with a 5 s timeout
+   TIMEOUT
+[  0.33s] kill the stuck REPL
+[  2.19s] respawn + re-import
+[  0.07s] elaboration bounded by maxHeartbeats 20000
+   {"env":1,"messages":[{"data":"(deterministic) timeout at `«Mathlib.Tactic.Ring.Common.evalMulProd»`, maximum number of heartbeats (300) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n… (411 bytes)
+   malformed input -> None
+[  0.00s] still alive after malformed input?
+   TIMEOUT  exited=None
+   pid 576 rss=684 MB pss=162 MB
+   pid 839 rss=675 MB pss=159 MB
+   pid 841 rss=675 MB pss=159 MB

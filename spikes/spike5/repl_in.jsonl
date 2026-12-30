@@ -1,0 +1,4 @@
+{"cmd": "@[irreducible] def f (n : Nat) : Nat := n + 1\nopaque h : Nat := 5\npartial def loop (n : Nat) : Nat := if n = 0 then 0 else loop (n - 1)\n#print f\n#print h\n#print loop\n#print axioms loop"}
+
+{"cmd": "import Lean\nopen Lean Meta in\n#eval show MetaM Unit from do\n  for n in [``Nat.add_comm, ``Nat.add] do\n    IO.println s!\"{n}: {repr (← getReducibilityStatus n)}\""}
+

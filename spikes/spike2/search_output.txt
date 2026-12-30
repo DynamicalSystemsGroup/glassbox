@@ -1,0 +1,155 @@
+[aesop] ✅️ ✅️ (G0) [100.0000%] ⋯ ⊢ r ∧ p
+  [aesop] Initial goal:
+        p q r : Prop
+        hp : p
+        hpq : p → q
+        hqr : q → r
+        ⊢ r ∧ p
+  [aesop] ❌️ ✅️ Normalisation
+  [aesop] Goal after normalisation:
+        p q r : Prop
+        hp : p
+        hpq : p → q
+        hqr : q → r
+        ⊢ r ∧ p
+  [aesop] ✅️ ✅️ Safe rules
+    [aesop] ✅️ ✅️ safe|tactic|global|Aesop.BuiltinRule.preprocess
+[aesop] ✅️ 🆕 ❓️ R0 [100.0000%] safe|tactic|global|Aesop.BuiltinRule.preprocess
+  [aesop] ✅️ Metadata
+    [aesop] ID: 0
+    [aesop] Rule: [0/safe] safe|tactic|global|Aesop.BuiltinRule.preprocess
+    [aesop] Success probability: 100.0000%
+    [aesop] Parent goal: 0
+    [aesop] Child goals: [1]
+    [aesop] State: unknown
+    [aesop] Irrelevant: false
+    [aesop] Introduced metavariables: []
+    [aesop] Assigned   metavariables: []
+[aesop] ✅️ 🆕 ❓️ G1 [100.0000%] ⋯ ⊢ r ∧ p
+  [aesop] p q r : Prop
+      hp : p
+      hpq : p → q
+      hqr : q → r
+      ⊢ r ∧ p
+  [aesop] ✅️ Metadata
+    [aesop] ID: 1
+    [aesop] ✅️ Pre-normalisation goal (_uniq.25):
+      [aesop] p q r : Prop
+          hp : p
+          hpq : p → q
+          hqr : q → r
+          ⊢ r ∧ p
+    [aesop] Post-normalisation goal: <goal not normalised>
+    [aesop] Metavariables: []
+    [aesop] Parent rapp:  some (0)
+    [aesop] Child rapps:  []
+    [aesop] Origin: subgoal
+    [aesop] Depth: 1
+    [aesop] State: ❓️ unknown
+    [aesop] Forward rule matches: 0
+    [aesop] Irrelevant: no
+    [aesop] Forced unprovable: no
+    [aesop] Added in iteration: 1
+    [aesop] Last expanded in iteration: never
+    [aesop] ✅️ Forward state
+      [aesop] 
+    [aesop] Unsafe rule queue: <not selected>
+    [aesop] Failed rules: <none>
+[aesop] ✅️ 🏁 (G1) [100.0000%] ⋯ ⊢ r ∧ p
+  [aesop] Initial goal:
+        p q r : Prop
+        hp : p
+        hpq : p → q
+        hqr : q → r
+        ⊢ r ∧ p
+  [aesop] ✅️ 🏁 Normalisation
+    [aesop] ❌️ ❌️ norm|tactic|global|Aesop.BuiltinRules.intros
+      [aesop] nothing to introduce
+    [aesop] ❌️ ❌️ <norm unfold>
+      [aesop] nothing to unfold
+    [aesop] ✅️ 🏁 <norm simp>
+[aesop.tree] ✅️ 🏁 G0 [100.0000%] ⋯ ⊢ r ∧ p
+  [aesop.tree] p q r : Prop
+      hp : p
+      hpq : p → q
+      hqr : q → r
+      ⊢ r ∧ p
+  [aesop.tree] ✅️ Metadata
+    [aesop.tree] ID: 0
+    [aesop.tree] ✅️ Pre-normalisation goal (_uniq.25):
+      [aesop.tree] p q r : Prop
+          hp : p
+          hpq : p → q
+          hqr : q → r
+          ⊢ r ∧ p
+    [aesop.tree] ✅️ Post-normalisation goal (_uniq.25):
+      [aesop.tree] p q r : Prop
+          hp : p
+          hpq : p → q
+          hqr : q → r
+          ⊢ r ∧ p
+    [aesop.tree] Metavariables: []
+    [aesop.tree] Parent rapp:  none
+    [aesop.tree] Child rapps:  [0]
+    [aesop.tree] Origin: subgoal
+    [aesop.tree] Depth: 0
+    [aesop.tree] State: 🏁 provenByRuleApplication
+    [aesop.tree] Forward rule matches: 0
+    [aesop.tree] Irrelevant: yes
+    [aesop.tree] Forced unprovable: no
+    [aesop.tree] Added in iteration: 1
+    [aesop.tree] Last expanded in iteration: 1
+    [aesop.tree] ✅️ Forward state
+      [aesop.tree] 
+    [aesop.tree] Unsafe rule queue: <not selected>
+    [aesop.tree] Failed rules: <none>
+  [aesop.tree] ✅️ 🏁 R0 [100.0000%] safe|tactic|global|Aesop.BuiltinRule.preprocess
+    [aesop.tree] ✅️ Metadata
+      [aesop.tree] ID: 0
+      [aesop.tree] Rule: [0/safe] safe|tactic|global|Aesop.BuiltinRule.preprocess
+      [aesop.tree] Success probability: 100.0000%
+      [aesop.tree] Parent goal: 0
+      [aesop.tree] Child goals: [1]
+      [aesop.tree] State: proven
+      [aesop.tree] Irrelevant: true
+      [aesop.tree] Introduced metavariables: []
+      [aesop.tree] Assigned   metavariables: []
+    [aesop.tree] ✅️ 🏁 G1 [100.0000%] ⋯ ⊢ r ∧ p
+      [aesop.tree] p q r : Prop
+          hp : p
+          hpq : p → q
+          hqr : q → r
+          ⊢ r ∧ p
+      [aesop.tree] ✅️ Metadata
+        [aesop.tree] ID: 1
+        [aesop.tree] ✅️ Pre-normalisation goal (_uniq.25):
+          [aesop.tree] p q r : Prop
+              hp : p
+              hpq : p → q
+              hqr : q → r
+              ⊢ r ∧ p
+        [aesop.tree] Post-normalisation goal: <goal not normalised>
+        [aesop.tree] Metavariables: []
+        [aesop.tree] Parent rapp:  some (0)
+        [aesop.tree] Child rapps:  []
+        [aesop.tree] Origin: subgoal
+        [aesop.tree] Depth: 1
+        [aesop.tree] State: 🏁 provenByNormalization
+        [aesop.tree] Forward rule matches: 0
+        [aesop.tree] Irrelevant: yes
+        [aesop.tree] Forced unprovable: no
+        [aesop.tree] Added in iteration: 1
+        [aesop.tree] Last expanded in iteration: 2
+        [aesop.tree] ✅️ Forward state
+          [aesop.tree] 
+        [aesop.tree] Unsafe rule queue: <not selected>
+        [aesop.tree] Failed rules: <none>
+Try this:
+
+  [apply]   simp_all only [forall_const, and_self]
+Try this:
+  [apply] simp only [h, Nat.add_zero]
+Try this:
+  [apply] simp only [List.append_nil]
+Try this:
+  [apply] exact Nat.add_comm a b

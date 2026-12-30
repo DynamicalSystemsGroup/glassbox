@@ -1,0 +1,15 @@
+name = "spike2"
+defaultTargets = ["Spike2"]
+
+[[require]]
+name = "plausible"
+git = "https://github.com/leanprover-community/plausible"
+rev = "v4.37.0"
+
+[[require]]
+name = "aesop"
+git = "https://github.com/leanprover-community/aesop"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "Spike2"

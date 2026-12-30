@@ -1,0 +1,6 @@
+name = "example_b"
+defaultTargets = ["Their"]
+
+# Imported (vendored, unmodified) from their-lean at commit 4dcab7c; see links/their-avg.md.
+[[lean_lib]]
+name = "Their"

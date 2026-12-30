@@ -1,0 +1,8 @@
+name = "work"
+defaultTargets = ["Work"]
+
+[[lean_lib]]
+name = "Work"
+
+# Imported libraries: add one [[lean_lib]] per vendored import, with its provenance
+# recorded in links/ (source, commit, file hashes).
