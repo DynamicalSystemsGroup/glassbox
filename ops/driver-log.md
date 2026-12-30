@@ -130,3 +130,5 @@ principle. DIR-14: product and org trade analysts with tradespace (from PyPI, ne
 2026-12-30T23:46Z: DIR-22: 0.1.0 local-only release readiness (D-16, R-38); release tags his; release branches after 0.1.0; S0/WP14 release engineering; release manager in D-14.
 
 2026-12-30T23:53Z: layout change (approved "Go ahead"): product at the root (docs, src, tests, evaluation, build, .github, spikes); org/ for stable structure (rules, mission, schemas, tools, org glossary); ops/ for working data (state, decisions, limits, risks, work-packages, records, logs, teams, postboard, consultations). Delivery records replace reviews and hold acceptance once; register points to them. Front doors AGENTS.md, CLAUDE.md, org/README.md, ops/README.md (old-to-new map) written. History records keep old paths. Fresh review findings fixed.
+
+2026-12-30T23:56Z: third consultant round after the layout change: vsm-review-3.md and agile-pmp-review-3.md saved verbatim. Both: rearrangement better for identity, recursion, traceability and gates; main risk now missing machinery (records tool), unsequenced PM concurrency, unmeasured tokens. Response proposed, not applied.
