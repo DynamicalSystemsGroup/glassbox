@@ -51,4 +51,4 @@ Lean v4.37.0, linux/arm64, in containers.
 
 ## Licence
 
-To be decided before the repository is made public.
+[Apache-2.0](LICENSE), the same licence as Lean, Mathlib and the Lean FRO tools glassbox wraps.
