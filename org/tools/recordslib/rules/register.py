@@ -23,6 +23,7 @@ RULES = {
 }
 
 REGISTER = "ops/logs/register.jsonl"
+_AUDIT_DECISIONS = ("audit-exception", "audit-held")
 _BY = {
     "ACE": "ACE",
     "S0-gate": "office",
@@ -150,7 +151,7 @@ def run(ctx):
     audited = {
         e.get("corrects")
         for _, e in entries
-        if e.get("decision") == "audit-exception" or e.get("by") == "auditor"
+        if e.get("decision") in _AUDIT_DECISIONS or e.get("by") == "auditor"
     }
     for n, e in entries:
         yield from _check_entry(ctx, n, e, gates, sa, audited, hours)
@@ -160,12 +161,12 @@ def _check_entry(ctx, n, e, gates, sa, audited, hours):
     gate = _gate_for(gates, e)
     by, decision = e.get("by"), e.get("decision")
     if gate is None:
-        if by == "auditor" and decision not in ("audit-exception",):
+        if by == "auditor" and decision not in _AUDIT_DECISIONS:
             yield Finding(
                 "register-by-gate",
                 REGISTER,
                 n,
-                f"`by: auditor` on {decision}: an auditor decides nothing; its exceptions reach the register as the ACE's or office's audit-exception",
+                f"`by: auditor` on {decision}: an auditor writes only audit-exception and audit-held, and decides nothing else",
             )
     else:
         allowed = _allowed_by(gate, e.get("subsystem"))
@@ -203,5 +204,5 @@ def _unaudited(ctx, n, e, audited, hours):
             "register-pm-unaudited",
             REGISTER,
             n,
-            f"a `by: PM` approval with no audit entry after {hours} hours (decision audit-exception or by: auditor, `corrects` {e.get('ts')})",
+            f"a `by: PM` approval with no audit entry after {hours} hours (decision audit-exception or audit-held, or by: auditor, `corrects` {e.get('ts')})",
         )

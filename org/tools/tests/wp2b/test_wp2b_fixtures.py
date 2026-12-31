@@ -80,7 +80,7 @@ def test_planted_class_sizes_are_the_ones_the_draw_tests_assume():
         OTHER: 11,
     }, sizes
     assert len(day) == 38
-    assert len(r.notes(AUDITOR)) == 3 and len(r.notes(OTHERDAY)) == 5
+    assert len(r.notes(AUDITOR)) == 4 and len(r.notes(OTHERDAY)) == 5
     # no class's draw is an exact product, so ceil() cannot hide a float slip
     for n, rate in ((7, 0.3), (9, 0.3), (11, 0.3), (6, 0.25)):
         assert (rate * n) != int(rate * n)
@@ -133,8 +133,10 @@ def test_the_register_builder_refuses_nothing_the_schema_would_not():
         "overturned",
         "call",
         "audit-exception",
+        "audit-held",
     ):
-        r.add(f"d:{d}", OTHER, d, by="office" if d == "audit-exception" else "ACE")
+        by = {"audit-exception": "office", "audit-held": "auditor"}.get(d, "ACE")
+        r.add(f"d:{d}", OTHER, d, by=by)
     for e in r.entries:
         assert not list(REG.validate("register.schema.yaml", e)), e["note"]
 
