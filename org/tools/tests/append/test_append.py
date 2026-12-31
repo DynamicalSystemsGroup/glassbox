@@ -69,19 +69,18 @@ def register(**kw):
 
 
 def test_valid_worklog_line_by_pm_is_appended_and_earlier_bytes_unchanged(tree):
-    earlier = jl({**WORKLOG_LINE, "ts": "2027-01-04T15:12:00Z"})
+    earlier = jl({**WORKLOG_LINE, "ts": "2027-01-04T15:12:00Z", "unit": "S3/WP2-U3"})
     f = put(tree, WORKLOG, earlier)
     before = f.read_bytes()
-    code, out, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
+    code, _, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
     assert code == 0, err
     after = f.read_bytes()
     assert after.startswith(before) and len(after) > len(before)
     new = after[len(before) :].decode()
     assert new.endswith("\n") and new.count("\n") == 1
-    assert json.loads(new) == {"ts": NOW, **WORKLOG_LINE} or json.loads(new)[
-        "ts"
-    ] == NOW
-    assert check(tree)[0] == 0
+    assert json.loads(new) == {"ts": NOW, **WORKLOG_LINE}
+    code, findings = check(tree)
+    assert code == 0, findings
 
 
 def test_ts_is_written_from_the_clock_to_seconds_when_absent(tree):
@@ -126,7 +125,9 @@ def test_any_agent_raises_an_alarm(tree):
 def test_closing_alarm_by_a_listed_closer_is_appended(tree):
     put(tree, ALARMS, jl(alarm()))
     assert run(tree, ALARMS, close(), "S0-gate")[0] == 0
-    assert run(tree, ALARMS, close(id="A-ACE-1", raised_by="ACE"), "ACE")[0] == 1  # already closed
+    assert (
+        run(tree, ALARMS, close(id="A-ACE-1", raised_by="ACE"), "ACE")[0] == 1
+    )  # already closed
     assert check(tree)[0] == 0
 
 
@@ -186,8 +187,8 @@ def test_closing_alarm_by_a_non_closer_is_refused_exit_3(tree):
     put(tree, ALARMS, text)
     # trust-breach is closed by the ACE only: S0's gate PM, another PM and an agent are refused
     assert run(tree, ALARMS, close(), "S0-gate")[0] == 3
-    assert run(tree, ALARMS, close(raised_by="S3"), "S3")[0] == 3
-    assert run(tree, ALARMS, close(raised_by="python-developer"), "python-developer")[0] == 3
+    assert run(tree, ALARMS, close(raised_by="S0"), "S3")[0] == 3
+    assert run(tree, ALARMS, close(raised_by="ACE"), "python-developer")[0] == 3
     unchanged(tree, ALARMS, text)
 
 
@@ -216,7 +217,7 @@ def test_alarms_signals_unreadable_refuses_loudly(tree):
 def test_schema_violation_exit_1_names_the_failing_path(tree):
     text = jl({**WORKLOG_LINE, "ts": "2027-01-04T15:12:00Z"})
     put(tree, WORKLOG, text)
-    code, out, err = run(tree, WORKLOG, {**WORKLOG_LINE, "est": "three"}, "S3")
+    code, _, err = run(tree, WORKLOG, {**WORKLOG_LINE, "est": "three"}, "S3")
     assert code == 1 and "/est" in err
     code, _, err = run(tree, WORKLOG, {**WORKLOG_LINE, "bogus": 1}, "S3")
     assert code == 1 and "bogus" in err
@@ -241,7 +242,7 @@ def test_unknown_record_exit_2(tree):
     ],
 )
 def test_record_whose_via_is_not_append_or_post_exit_2(tree, rec):
-    code, _, err = run(tree, rec, {}, "ACE")
+    code, _, _ = run(tree, rec, {}, "ACE")
     assert code == 2
     assert not (tree / rec).exists()
 
@@ -311,6 +312,7 @@ def test_the_real_tree_is_not_the_default_root_of_the_tests():
     r = subprocess.run(
         ["git", "status", "--porcelain", "--", "ops/logs"],
         cwd=ROOT,
+        check=False,
         capture_output=True,
         text=True,
     )

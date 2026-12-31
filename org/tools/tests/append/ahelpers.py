@@ -13,7 +13,13 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 NOW = "2027-01-05T12:00:00Z"
-DATA = ("org/records.yaml", "org/gates.yaml", "org/signals.yaml", "ops/limits.yaml")
+DATA = (
+    "org/records.yaml",
+    "org/gates.yaml",
+    "org/signals.yaml",
+    "org/lifecycle.yaml",
+    "ops/limits.yaml",
+)
 
 WORKLOG = "ops/logs/worklog.jsonl"
 REGISTER = "ops/logs/register.jsonl"
