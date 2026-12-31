@@ -3,9 +3,9 @@
 Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compaction resumes cleanly. Read with
 `ops/driver-log.md` and `ops/decisions.yaml`.
 
-- **Now:** phase 0. Mission 1 merged to `main` (`d973863`, PR 1), decided through OD-29 and DIR-36; `dev` created
-  from it. S0's gate PM and delivery PM are running; the five phase-0 scopes (S0/WP1a, WP1b, WP2a, WP2b, WP15) are
-  approved by the ACE and in the register; S0/WP1a is executing.
+- **Now:** phase 0, closing. Accepted: S0/WP1b, WP2a, WP2b, WP2c and WP15; S0/WP1a is in its acceptance review. The merge gate (`merge_gate.py`) and the merge lock carry every merge to `dev`.
+- **Cadences:** scheduled, not by hand. The bootstrap's by-hand dispatch has ended: the last stand-up by hand was 08:29Z on 2026-12-31, and the scheduled tasks have run every cadence since (in auto permission mode from about 13:40Z). The scheduled register-audit task dispatches every register audit (run 1 at 13:20Z, run 2 at 17:12Z), and auditors write their own register entries (IN-ACE-34).
+- **Settings:** `.claude/settings.json` (the OD-30 hook, the read-only allowlist) is on `dev` only. Desktop worktree sessions read the main checkout's settings, so neither is active until `main` carries it.
 - **Open calls:** none.
 - **Watching:** the consultants' findings are adopted or answered (OD-12, OD-20 to OD-24, OD-26, OD-27); nothing pending.
 - **Alarms held:** none.
