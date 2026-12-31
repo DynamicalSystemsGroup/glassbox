@@ -25,6 +25,7 @@ deliverables:
   - {id: S0/WP2b-D2, path: org/tools/records_sample.py, serves: [S0/WP2b-G2, S0/WP2b-G3, S0/WP2b-G4]}
   - {id: S0/WP2b-D3, path: org/tools/tests/wp2b/, serves: [S0/WP2b-G1, S0/WP2b-G2, S0/WP2b-G3, S0/WP2b-G5]}
   - {id: S0/WP2b-D4, path: org/tools/recordslib/append.py, serves: [S0/WP2b-G5]}
+  - {id: S0/WP2b-D5, path: org/tools/merge_gate.py, serves: [S0/WP2b-G1]}
 requirements:
   - id: S0/WP2b-R1
     text: >-
@@ -159,7 +160,27 @@ requirements:
       after a refusal and after an exception; a held lock makes append wait then refuse with exit 2 naming the holder; a
       caller passing its own token appends while holding it; the full suite and `check` stay green
     validated_by: "the worklog and the register are only ever written through the tool (R14 of S0/WP2a), and the tool cannot be raced into writing what its own check rejects (the ACE, 2026-12-31)"
+  - id: S0/WP2b-R11
+    text: >-
+      the merge procedure is a committed script, `uv run org/tools/merge_gate.py <branch>...`, not text in a PM's
+      scratchpad (the ACE, 2026-12-31, register entry c6f0721 on ace/wp2b-merge-gate). It takes the merge lock with
+      `records_lock take` (bounded wait), fetches, detaches on origin/dev, merges the named branches with `--no-ff`,
+      runs the five checks (`ruff check org/tools`, `ruff format --check org/tools`, `pytest org/tools/tests`, the
+      scheduled suite with UV_PYTHON_PREFERENCE unset, `records.py check`), each as its own subprocess whose EXIT
+      STATUS alone decides (0 is green; anything else is red, including pytest's 5, a strict xpass, a usage-line exit
+      and an unreadable run; never the output text), pushes `HEAD:dev` only if all five are 0, and releases the lock
+      in every case. The check commands are one list in one place. The lock tool never runs git merge; this script
+      does. Exits: 0 pushed, 3 lock held, 4 conflict (the merge aborted), 5 a check was red (naming which, with its last
+      lines). Standalone: not registered in records.py (the shared file is not touched again). Starts after U2
+    traces_to: [MG9]
+    verified_by: >-
+      tests, first, on a throwaway repository with a bare origin: all five green pushes and releases; each of the five
+      forced red, one at a time (one exiting 5, one printing the word failed but exiting 0, which is green), leaves origin
+      unmoved and the lock released; a conflict aborts the merge and releases; a held lock exits 3 and touches nothing; a
+      SIGTERM to the script mid-run releases the lock; the check list is read from one place
+    validated_by: "the merge gate is the only way into dev (PROTOCOL.md section 12) and its guard was wrong twice by text (the ACE, 2026-12-31)"
 blast_zone:
+  - "org/tools/merge_gate.py"   # U7
   - "org/tools/recordslib/append.py"   # shared with S0/WP2a and S0/WP2c (both delivered): unit U6 only, the lock around read, check and write
   - "org/tools/records_lock.py"
   - "org/tools/records_sample.py"
@@ -177,7 +198,7 @@ factoring:
 team:
   - {role: test-engineer, units: 1, points: 2}
   - {role: build-engineer, units: 1, points: 2}
-  - {role: python-developer, units: 3, points: 6}
+  - {role: python-developer, units: 4, points: 8}
   - {role: reviewer}
 depends_on: [S0/WP2a, "S0/WP2a's records.py CLI entry (subcommand registration), for U5 only; U5 starts after S0/WP2a is accepted"]
 ---
@@ -251,7 +272,7 @@ missed) and each is caught.
 
 ## Definition of good enough
 
-S0/WP2b-R1 to R10 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
+S0/WP2b-R1 to R11 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
 linux/amd64 container (S0/WP15's CI runs it from a clean clone); the planted-fixture sample tests green for 30 seeds;
 tier 0 clean (`uv run ruff check`, `uv run ruff format --check`, `uv run pytest`); every unit reviewed; U5
 landed and R-9 shown; the register-auditor brief (`.claude/agents/register-auditor.md`) and `org/PROTOCOL.md` §12 need no
@@ -270,6 +291,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 | S0/WP2b-R5 | `org/PROTOCOL.md` §14 (limits are tunable data) | MG9 | rate-reading tests | the ACE retunes by editing data |
 | S0/WP2b-R7 (the chief engineer's sample) | R-31, OD-18, OD-20 | MG9 | planted-fixture test | his audit of the ACE's calls |
 | S0/WP2b-R9 | D-1 | MG9 | CLI equivalence | the commands named in PROTOCOL.md exist |
+| S0/WP2b-R11 (the merge gate script) | the ACE's ruling of 2026-12-31 | MG9 | throwaway-repo tests | the guard decides on exit codes |
 | S0/WP2b-R10 (append under the lock) | D-1, the ACE's ruling of 2026-12-31 | MG9 | concurrent-append test | the tool cannot be raced into writing what its check rejects |
 
 D-1 serves MG9 (`org/missions/1/mission.yaml`); R-29 (the worklog, burnup and forecast) is WP8's and is not claimed here.
@@ -286,7 +308,7 @@ D-1 serves MG9 (`org/missions/1/mission.yaml`); R-29 (the worklog, burnup and fo
 - **reviewer**, every unit; specialist: code-reviewer (T8). No trust-reviewer: no boundary B1 to B13 is touched (the
   sample is of audit coverage over the register, not a status).
 
-Total 10 points (8, and 2 for U6 added by the ACE on 2026-12-31, register entry f9568cd on ace/wp2b-append-lock), which the plan's estimate rounds up to 13 (the scale is 1, 2, 3, 5, 8, 13, 21; 10 is not on it, as for S0/WP2c) and is under the 21-point cap.
+Total 12 points in units (U1 2, U2 2, U3 3, U5 1, U6 2, U7 2: U6 by the ACE's append-lock ruling, U7 by the merge-gate ruling), which the plan's estimate of 13 covers (the scale is 1, 2, 3, 5, 8, 13, 21) and which is under the 21-point cap.
 
 ### Indicative units *(default)*
 
@@ -295,6 +317,7 @@ Total 10 points (8, and 2 for U6 added by the ACE on 2026-12-31, register entry 
 | S0/WP2b-U1 | test-engineer | 2 | `org/tools/tests/wp2b/**` | fixtures (planted register of every decision kind, a worklog, a limits file, scope files of type T7, with a boundary, and absent); the race harness; the tests of R-1 to R-8 written first, failing |
 | S0/WP2b-U2 | build-engineer | 2 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
 | S0/WP2b-U3 | python-developer | 3 | `org/tools/records_sample.py` | R-4 to R-8 until their tests pass |
+| S0/WP2b-U7 | python-developer, a fresh reviewer of its own | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp2b/**` (a new test file) | R-11: the merge gate script, tests first (the test-engineer's U1 does not cover it; U7's builder writes its tests first as a separate failing commit); starts after U2; standalone, not registered in records.py |
 | S0/WP2b-U6 | python-developer, a fresh reviewer of its own | 2 | `org/tools/recordslib/append.py`, `org/tools/tests/wp2b/**` (a new test file) | R-10: `append` under the merge gate's lock, tests first; starts after U2 has landed (the lock exists) |
 
 Note for U6, from the ACE's acceptance of S0/WP2c: the refusal that S0/WP2c-U7's commit f2bbfec added for a file the scratch copy cannot read prints the raw `shutil.Error` list; U6 touches append.py, so it tidies that message (a short `cannot run check: <first path> unreadable` with the rest summarised), with a test; no new unit.
