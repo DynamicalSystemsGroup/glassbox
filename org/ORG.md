@@ -32,12 +32,13 @@ ACE tracks it all:
   approvals, acceptances, returns, contract decisions, team additions, overturns, the ACE's calls and audit
   exceptions, each with time, subsystem, work package, decision, `by` (office, ACE, PM or auditor), the reviewers,
   evidence links and a note.
-- **Audit by agents.** At the `register_audit` cadence while work is moving (`ops/limits.yaml`), the ACE (not the office, which would be auditing itself)
-  dispatches fresh register auditors (`.claude/agents/register-auditor.md`). They rerun the evidence of every
+- **Audit by agents.** At the `register_audit` cadence while work is moving (`ops/limits.yaml`), a scheduled task
+  (neither the office, which would be auditing itself, nor the ACE, which keeps no running tasks) dispatches fresh register auditors (`.claude/agents/register-auditor.md`). They rerun the evidence of every
   register entry that touches the trust model and of every PM self-approval of S0 (`org/PROTOCOL.md` §4); of a sample
   of contract, scope and other entries; and of a sample of units merged that day, rerunning the merge gate's checks
-  (the rates are in `ops/limits.yaml`, OD-20). They report exceptions only. The ACE reads every exception and acts on it; it
-  does not re-review entries itself.
+  (the rates are in `ops/limits.yaml`, OD-20). They also sample the gate PM's triage of the ACE's inbox (below) for
+  anything held back that should have gone up. They report exceptions only; each reaches the ACE as an event, and the
+  ACE acts on it; it does not re-review entries itself.
 - **The ACE's own calls.** Every call the ACE decides without escalating is a register entry (`decision: call`,
   `by: ACE`, with why it is not an intent gap), so the chief engineer can audit what was not escalated (OD-18;
   `records.py sample`). Every rule change the ACE makes is always in his sample (OD-20).
@@ -45,6 +46,16 @@ ACE tracks it all:
   it, listed in the weekly report, and a logged call in the driver log, with
   a `divergence/` tag where it changes direction (`org/PROTOCOL.md` §9), and the office reworks it.
 - **Reporting.** The register feeds the ACE's status reports to the chief engineer.
+
+**The ACE runs on events, not schedules** (DIR-31). The ACE owns no scheduled or recurring work, so it cannot be
+locked up by it. Everything addressed to it goes first to S0's gate PM, its chief of staff, which triages each item
+(`org/PROTOCOL.md` §10, The ACE's inbox): the office handles it (passed to the delivery PM, a scout, reviewers or the
+org trade analyst, and seen by the ACE in the register); it waits in the ACE's queue for its next look, oldest
+first; or it goes to the ACE now. Only these go now: a possible intent gap, a trust or spend alarm, the office's own
+work for acceptance, an overturn or a rule change, and a checkpoint. The recurring work that used to be the ACE's is
+done by others and reaches it as an event: register audits by a scheduled task, the step-back pack and the weekly
+report's draft by S0's delivery PM, limit proposals by the org trade analyst. This is how the ACE keeps the chief
+engineer's attention for what only he can do, applied to the ACE itself.
 
 **Alarms bypass the chain.** Any agent may raise an alarm (`ops/logs/alarms.jsonl`, `org/PROTOCOL.md` §13) on a
 few defined triggers, such as a breach of a trust boundary. An open alarm blocks merges in its scope and reaches
@@ -54,11 +65,11 @@ the ACE and the chief engineer at once, without passing up the chain.
 |---|---|---|
 | **Chief engineer** (the supervisor, accountable; the product owner) | `mzargham` | — |
 | **ACE** (assistant to the chief engineer; the product manager) | The main Claude session | the main session's model |
-| **Office of the ACE** (S0) | Its **gate PM** (its own session), which dispatches parallel reviewer sessions for each gate rather than reviewing serially (gate-latency target in `ops/limits.yaml`), and the team it provisions: by default a scope writer, the systems architect, the build engineer, acceptance reviewers, and the specialist reviewers (architecture, trust, code, the vocabulary reviewer for documents). It approves scopes and accepts work on the ACE's authority, records every such decision in the register for the ACE, keeps the shared files, convenes the PM sync. A second S0 session, the **delivery PM**, does S0's own work packages (the mission-wide work
-of phases 0, 1 and 5), user evidence, the walking skeleton and the risk register, and receives the outside watch's
-findings, so gate load cannot starve it (OD-20). The office keeps **standing scouts** (DIR-28, DIR-30): persistent
+| **Office of the ACE** (S0) | Its **gate PM** (its own session), which dispatches parallel reviewer sessions for each gate rather than reviewing serially (gate-latency target in `ops/limits.yaml`), and the team it provisions: by default a scope writer, the systems architect, the build engineer, acceptance reviewers, and the specialist reviewers (architecture, trust, code, the vocabulary reviewer for documents). It approves scopes and accepts work on the ACE's authority, records every such decision in the register for the ACE, keeps the shared files, convenes the PM sync. As the ACE's chief of staff it triages everything addressed to the ACE (DIR-31). It runs on Opus 5.5 at medium effort, with a bounded stance (DIR-32). A second S0 session, the **delivery PM**, does S0's own work packages (the mission-wide work
+of phases 0, 1 and 5), user evidence, the walking skeleton and the risk register, assembles the step-back pack and
+drafts the weekly report (DIR-31), and receives the outside watch's findings, so gate load cannot starve it (OD-20). The office keeps **standing scouts** (DIR-28, DIR-30): persistent
 roles, each with a beat it keeps current and run-ahead tries for anyone who asks ("just let me try it"); the first
-beat is the Lean 4 ecosystem, which carries the outside watch (`org/PROTOCOL.md` §7, §10) | Sonnet; agents as their definitions say |
+beat is the Lean 4 ecosystem, which carries the outside watch (`org/PROTOCOL.md` §7, §10) | the gate PM Opus 5.5 at medium effort (DIR-32); the delivery PM Sonnet; agents as their definitions say |
 | **Subsystem PMs** (scrum masters, one per subsystem, S1 to S10) | Each its own session in the app, following `.claude/agents/pm.md` and its subsystem's scope. The ACE starts each one, new or replacement, without the chief engineer's click (OD-15). A PM is replaced by a fresh session when its context grows large and at each phase boundary. A PM being replaced drains: it finishes the units in flight, starts nothing new, and leaves `ops/briefs/<subsystem>-handover.md` current. PMs talk to each other directly (below) | Sonnet |
 | **Activity-specific agents** | Fresh subagents the PM provisions per unit from the library (The workforce, below), each bound to one task and one blast zone | as each role's definition says (`org/PROTOCOL.md` §5) |
 
@@ -147,7 +158,7 @@ decision. The rules, and what the ACE may tune, are in `org/PROTOCOL.md` §15.
 
 **Learning together** (DIR-11, OD-21). Each PM debriefs its direct reports at each milestone, each returned work
 package and each long one, and posts abstract lessons (one line for each accepted work package) to the collective learnings log, which every PM reads before planning
-and the ACE mines for patterns (`org/PROTOCOL.md` §16).
+and S0's delivery PM mines for patterns for each step-back pack (`org/PROTOCOL.md` §16).
 
 ## Who answers what
 

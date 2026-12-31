@@ -53,6 +53,8 @@ lateral:
 models:
   default: sonnet
   mechanical: haiku
+  gate_pm: opus at medium effort, with a bounded stance (DIR-32); compared with sonnet after the first windows on gate
+    wait, overturn and audit-exception rate, and tokens per gate decision
   trust_review: a different model from the builders' where available; otherwise an adversarial stance
 history:
 - ts: "2026-12-30T22:15Z"
@@ -98,3 +100,7 @@ history:
   change: watch daily (was weekly, daily for the first 14 days); watch_initial retired
   reason: a standing scout carries the watch (DIR-30)
   call: DIR-30
+- ts: "2026-12-31T00:33Z"
+  change: models.gate_pm opus at medium effort
+  reason: the gate PM triages the ACE's inbox; judgment pays there (DIR-32)
+  call: DIR-32

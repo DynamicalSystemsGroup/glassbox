@@ -9,6 +9,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 |---|---|
 | **ACE** | the assistant to the chief engineer: the main session, which drives the mission and holds the gates he delegates, exercised by its office |
 | **ACE state file** | `ops/state.md`: the ACE's open calls, watches, alarms, risks and next steps (`org/PROTOCOL.md` §10) |
+| **ACE's inbox** | where every event addressed to the ACE lands; S0's gate PM triages each into office, queue or now, so the ACE keeps no running tasks (`org/PROTOCOL.md` §10, DIR-31) |
 | **agent library** | the roles agents are provisioned from, one definition each in `.claude/agents/` (`org/ORG.md`, The workforce) |
 | **alarm** | a signal that bypasses the chain, on a few defined triggers; it blocks merges in its scope and reaches the ACE and the chief engineer at once (`org/PROTOCOL.md` §13) |
 | **blast radius** | the files a work package owns, and nothing else |
@@ -56,6 +57,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **specialist reviewer** | the reviewer a work package type pairs with at approval and acceptance (`org/work-package-types.yaml`) |
 | **spike** | a throwaway experiment that gets the evidence a call needs (type T1) |
 | **step-back** | the ACE's periodic look at the whole system, recorded in the driver log (`org/PROTOCOL.md` §10) |
+| **step-back pack** | what S0's delivery PM assembles for each step-back: burnup and forecast, the constraint closest to binding, thrash signals, learnings clusters and proposed limit changes (`org/PROTOCOL.md` §10, DIR-31) |
 | **subsystem** | a part of the system with its own scope and tests, coupled to others only through interface contracts: S0 to S10, each with its own PM |
 | **sync** | the PMs' recurring coordination: an asynchronous stand-up every few hours and a round each reporting window, convened by S0's gate PM |
 | **team registry** | the union of each subsystem's `ops/teams/<S>.yaml` and the ACE's `ops/teams/ACE.yaml`: PMs and standing roles and what each is assigned to, with unit agents derived from the board (`org/PROTOCOL.md` §15); not the register |

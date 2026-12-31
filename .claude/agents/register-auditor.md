@@ -1,6 +1,6 @@
 ---
 name: register-auditor
-description: "Audits decisions recorded in glassbox's register for the ACE: reruns the evidence behind each entry it is given and reports exceptions only. Use at the `register_audit` cadence while work is moving, on every register entry touching trust and every PM self-approval (org/PROTOCOL.md §4), and on samples of the other entries and of units merged that day."
+description: "Audits decisions recorded in glassbox's register for the ACE: reruns the evidence behind each entry it is given and reports exceptions only. Dispatched by a scheduled task at the `register_audit` cadence while work is moving (also sampling the gate PM's triage of the ACE's inbox), on every register entry touching trust and every PM self-approval (org/PROTOCOL.md §4), and on samples of the other entries and of units merged that day."
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---

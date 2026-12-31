@@ -818,3 +818,31 @@ records:
     Scouts become standing roles persisting through beat files in ops/scouts/; the Lean 4 ecosystem beat carries
     the outside watch (moved from S0's delivery PM, which keeps user evidence and the risk register); watch cadence
     daily; scout.md, ORG, PROTOCOL §7, §10, §11, §12, pm.md, ops/README, glossary, limits and S0/WP5 updated.
+- id: DIR-31
+  kind: direction
+  title: The ACE runs on events only; the gate PM is its chief of staff
+  said_at: 2026-12-31T00:33Z
+  said_context: walkthrough stop 4, on the ACE as a single point of failure; confirmed by "Apply both"
+  said_verbatim: >-
+    the best way to keep the ACE from getting locked up is to make sure has no running tasks only the event driven
+    ones. there are a lot of event driven ones and the ACE relies on the PM for his office to help him triage tasks,
+    delegate them to the team members within his office and to determine what he really needs to do. this is similar
+    in some way to the ACE making sure i only do what i actually really need to do. we can workshop this a little
+    if needed / Apply both
+  outcome: >-
+    The ACE's inbox (PROTOCOL §10): the gate PM triages every event into office, queue or now; register audits dispatched
+    by a scheduled task, sampling the triage; the delivery PM assembles step-back packs and drafts the weekly report;
+    the org trade analyst proposes limit changes; S0's delivery records filed by the gate PM with the ACE's verdict.
+    ORG, PROTOCOL §8, §10, §12, §14, §16, pm.md, register-auditor.md, glossary and state.md updated.
+- id: DIR-32
+  kind: direction
+  title: The gate PM runs on Opus 5.5 at medium effort
+  said_at: 2026-12-31T00:33Z
+  said_context: walkthrough stop 4, after the Opus and Sonnet trade-off
+  said_verbatim: >-
+    i am open to going with opus here but i also i want to make sure we don't inadvertantly create overthinking.
+    opus vs sonnet tradeoff please / Apply both
+  outcome: >-
+    Gate PM session on Opus 5.5 at medium effort with a bounded stance in pm.md; limits.models.gate_pm records it,
+    to be compared with Sonnet after the first windows on gate wait, overturn and audit-exception rate, and tokens
+    per decision.

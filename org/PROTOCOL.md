@@ -380,16 +380,19 @@ the gates waiting on him, oldest first, with their age (OD-24). It sums the
 is a window for reporting, not a sprint): what was completed, what is in flight and which role is working on it,
 what is queued and what it waits on, throughput, cycle time, gate waits, cost, asks of his time, the burnup, the
 forecast range per phase, the top risks, whether the outside watch was done, any alarms, overturns, and every change the ACE made to a rule in
-`org/PROTOCOL.md`, `org/SCOPES.md` or `org/ORG.md` since the last report (OD-20). The ACE builds it from the board's union view, the register, the worklog and the history of `dev`.
+`org/PROTOCOL.md`, `org/SCOPES.md` or `org/ORG.md` since the last report (OD-20). S0's delivery PM drafts it from the board's union view, the register, the worklog and the history of `dev`; the ACE
+reviews it and sends it (DIR-31).
 
-**Step-backs.** The ACE steps back and looks at the whole system at every subsystem acceptance, at every phase
-boundary, at the end of each reporting window, after every N units landed across the team (`limits.yaml`,
-`step_back_units`, 50 to start), and on any thrash signal (`org/SCOPES.md` §2, rule 8). Each step-back is an entry in the driver log
-answering:
+**Step-backs.** At every subsystem acceptance, every phase boundary, the end of each reporting window, after every N
+units landed across the team (`limits.yaml`, `step_back_units`, 50 to start), and on any thrash signal
+(`org/SCOPES.md` §2, rule 8), S0's delivery PM assembles a **step-back pack** (the burnup and forecast, the
+constraint closest to binding, thrash signals, the learnings clusters, and the org trade analyst's proposals for
+the limits) and puts it in the ACE's inbox (DIR-31). The ACE reads it as an event and looks at the whole system;
+each step-back is an entry in the driver log answering:
 - Is the work still on mission?
 - Is the architecture intact: one owner per capability, contracts kept, no duplicated work?
 - What do the burnup and forecast say, and which constraint (his time, tokens, the calendar) is closest to
-  binding? If one is, retune `limits.yaml` (§14).
+  binding? If one is, decide the proposed retune of `limits.yaml` (§14).
 - Is lateral traffic (asks, the postboard, the watercooler's share) helping, judged against its hypotheses (§15),
   or a cost without return? Retune it if not (§14).
 - What patterns does the learnings log show (§16), and which brief, role, type or rule should change?
@@ -410,6 +413,16 @@ rmcp and the MCP specification, against every trade study's recorded reversal tr
 settle, and keeps `ops/scouts/lean-ecosystem.md` current (DIR-30). S0's delivery PM adds new user evidence to the
 same check (S0/WP5). Findings go to the risk register, written by the delivery PM; a fired trigger reopens the trade
 study.
+
+**The ACE's inbox** (DIR-31). The ACE keeps no running tasks; it acts on events. Every event addressed to it (an
+audit exception, the office's own work for acceptance, a step-back pack, a report draft, a PM's escalation, a
+proposed rule or limit change, an alarm) lands with S0's gate PM, its chief of staff, which triages it within the
+gate-latency target: **office** (handled in the office, delegated to the delivery PM, a scout, specialist reviewers
+or the org trade analyst; recorded in the register); **queue** (waits for the ACE's next look, oldest first, in
+`ops/state.md`'s queue); or **now** (a possible intent gap, a trust or spend alarm, the office's own work for
+acceptance, an overturn or a rule change, a checkpoint). Alarms also reach the ACE directly (§13); triage never
+delays one. The register auditors sample the triage, and an item held back that should have gone up is an
+exception. The ACE may move an item between piles and tell the gate PM why, which the gate PM records as a learning.
 
 **The ACE's state.** The ACE keeps `ops/state.md` current: its open calls, what it is watching, the
 alarms and risks it holds, and what it would do next. When its context grows large it drains like a PM (finishes
@@ -466,7 +479,7 @@ of scope maps onto git as follows.
 | Subsystem | its files (`files` in `ops/work-packages/<S>/scope.md`); no branch of its own | its PM, through units |
 | Work package | no branch of its own: its units land on `dev`, named by their merge commits | its PM, through units |
 | Unit | a short-lived branch `<S>-WPn-Uk` off `dev`, in its own worktree, merged into `dev` | its agent; merged by the PM |
-| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; the ACE for S0's delivery records; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; each standing scout for its beat file in `ops/scouts/`; the ACE for `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
+| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; S0's gate PM for S0's delivery records too, carrying the ACE's verdict; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; each standing scout for its beat file in `ops/scouts/`; the ACE for `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
 
 **`main`.** Takes only the chief engineer's merges. It is never pushed to directly, never rewritten, and never
 force-pushed. After each merge to `main` (a mission change or a milestone), the ACE merges `main` back into `dev`,
@@ -575,8 +588,8 @@ time boxes for spikes and trade studies, and model choices. Their starting value
 running everything in Claude Code (OD-14).
 
 No constraint is assumed binding (OD-13). The worklog measures all three: the chief engineer's time (asks),
-tokens, and the calendar (throughput, cycle time, gate waits). At each step-back the ACE checks which is closest to
-binding; if one is, it retunes the limits by a logged call (for example, fewer parallel agents when tokens bind,
+tokens, and the calendar (throughput, cycle time, gate waits). Each step-back pack shows which is closest to
+binding; if one is, the org trade analyst proposes a retune and the ACE decides it by a logged call (for example, fewer parallel agents when tokens bind,
 fewer asks batched into one when his time binds, more concurrency when the calendar binds and the machine has
 room), and records the change and the reason in `limits.yaml`'s history. The same goes for the lateral limits
 (§15): the ACE may raise or lower the watercooler's frequency, group size and window, and change the rules for
@@ -585,8 +598,8 @@ messaging other agents (the free asks per unit, who may be asked, how asks are r
 the share, not raise it.
 
 **Org trade studies** (DIR-14). Limits trade against each other (more concurrency against tokens and rate, faster
-gates against review depth, lateral channels against focus). At each phase boundary, and before the ACE retunes a
-limit it has retuned before, it commissions the org trade analyst (`.claude/agents/org-trade-analyst.md`), which fits
+gates against review depth, lateral channels against focus). At each phase boundary, and before a
+limit that has been retuned before is retuned again, S0's delivery PM commissions the org trade analyst (`.claude/agents/org-trade-analyst.md`), which fits
 the organisation's own records with tradespace, names the metrics that contend, and warns when a trade-off has three
 or more or when retuning has begun to cycle. The ACE's retuning call cites the study. Design trade studies (T2) use
 the same method where their evidence is a table.
@@ -673,10 +686,10 @@ beyond this work package, with the types, roles and phases it applies to and a l
 copy of the debrief. A PM that recognises an existing entry adds a record that cites it (`seen_also`), so recurring
 patterns become visible.
 
-Every PM reads the entries that apply before planning a work package (`records.py learnings`). At each step-back
-the ACE reads the log with the push-back rates by role (worklog events `pushback`, one per push-back a reviewer
-or gate holder gives, naming the role pushed back), clusters recurring patterns, and turns
-each into a change by a logged call: a brief, a role's definition in the library, a type's template, or a rule
+Every PM reads the entries that apply before planning a work package (`records.py learnings`). For each step-back pack,
+S0's delivery PM reads the log with the push-back rates by role (worklog events `pushback`, one per push-back a reviewer
+or gate holder gives, naming the role pushed back), clusters recurring patterns, and proposes each as a change,
+which the ACE makes, if it accepts it, by a logged call: a brief, a role's definition in the library, a type's template, or a rule
 here. Changes to rules land at phase boundaries only, so shared files do not shift under work in flight (OD-20);
 briefs and role definitions may change sooner. Each such change cites the entries behind it. Entries are in a public repository: plain, factual, nothing
 private, no blame.

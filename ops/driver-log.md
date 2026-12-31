@@ -141,3 +141,4 @@ principle. DIR-14: product and org trade analysts with tradespace (from PyPI, ne
 2026-12-31T00:18Z: DIR-28: scouts added to the office (role, PROTOCOL §7, limits scouts_in_flight 2, scout_hours 1).
 2026-12-31T00:20Z: DIR-29: release authority added to governance (MISSION, ORG protocols table, PROTOCOL §12).
 2026-12-31T00:24Z: DIR-30: scouts are standing roles with beats (ops/scouts/); the Lean 4 ecosystem beat carries the outside watch, now daily; delivery PM keeps user evidence and the risk register.
+2026-12-31T00:34Z: DIR-31, DIR-32: the ACE runs on events only, with the gate PM as chief of staff triaging its inbox (office, queue, now); audits by scheduled task; step-back packs and report drafts by the delivery PM; gate PM on Opus 5.5 at medium effort with a bounded stance.
