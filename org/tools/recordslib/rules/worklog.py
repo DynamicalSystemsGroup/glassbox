@@ -286,7 +286,7 @@ def _package_moves(path, lc, pkg_events, open_units):
     for pkg, items in by_pkg.items():
         state = None
 
-        def move(n, obj, tag):
+        def move(pkg, n, obj, tag):
             """The new state and the findings of one line; a refused line leaves the state where it was."""
             nonlocal state
             event = obj["event"]
@@ -320,9 +320,9 @@ def _package_moves(path, lc, pkg_events, open_units):
                 remaining[0],
             )
             remaining.remove(pick)
-            yield from move(pick[1], pick[2], " (bootstrap window: state order)")
+            yield from move(pkg, pick[1], pick[2], " (bootstrap window: state order)")
         for _pos, n, obj in after:
-            yield from move(n, obj, "")
+            yield from move(pkg, n, obj, "")
 
 
 def run(ctx):
