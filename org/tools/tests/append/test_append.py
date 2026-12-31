@@ -110,9 +110,13 @@ def test_a_new_log_file_is_created_when_the_record_is_catalogued(tree):
 
 
 def test_ace_and_any_pm_write_the_worklog(tree):
-    assert run(tree, WORKLOG, WORKLOG_LINE, "ACE")[0] == 0
-    assert run(tree, WORKLOG, WORKLOG_LINE, "S0-gate")[0] == 0
-    assert run(tree, WORKLOG, WORKLOG_LINE, "S7")[0] == 0
+    # one unit each: the same `planned` line twice would be an illegal move, which append now refuses
+    for who, unit in (
+        ("ACE", "S3/WP2-U1"),
+        ("S0-gate", "S3/WP2-U2"),
+        ("S7", "S3/WP2-U3"),
+    ):
+        assert run(tree, WORKLOG, {**WORKLOG_LINE, "unit": unit}, who)[0] == 0
     assert (tree / WORKLOG).read_text().count("\n") == 3
 
 
@@ -132,6 +136,12 @@ def test_closing_alarm_by_a_listed_closer_is_appended(tree):
 
 
 def test_register_entries(tree):
+    # the PM's self-approval is tier-checked against the plan, so the package is planned
+    put(
+        tree,
+        "ops/work-packages/S3/plan.yaml",
+        "work_packages:\n- {id: S3/WP2, type: T4, phase: 1}\n",
+    )
     assert run(tree, REGISTER, register(), "S3")[0] == 0  # a PM's own by: PM entry
     e = register(subsystem="S0", by="ACE", package="S0/WP1")
     e.update(decision="call", not_escalated_because="x")

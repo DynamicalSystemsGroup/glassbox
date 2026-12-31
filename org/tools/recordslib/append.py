@@ -29,15 +29,20 @@ Beyond the token, three rules of the entry itself (R14), checked once the line i
 """
 
 import argparse
+import contextlib
 import errno
+import io
 import json
 import os
 import re
+import shutil
 import stat
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from recordslib.check import run_check
 from recordslib.cutoff import load_cutoff, parse_ts
 from recordslib.errors import ToolError
 from recordslib.loader import SCHEMAS, load_catalogue, pattern_regex
@@ -270,6 +275,52 @@ def _closing_check(who: Who, rel: str, line: dict, root: Path):
         )
 
 
+def _scratch_root(root: Path, scratch: Path, rel: str, content: bytes) -> Path:
+    """A copy of the root for a rule run: `org`, `ops` and `docs` copied, every other entry linked, `rel` set to `content`.
+
+    The rules read other files of the root (the lifecycle, the alarms, the documents), so they are run over a root,
+    not over a string; the real tree is never written. Linked entries are only read, by their existence.
+    """
+    out = scratch / "root"
+    out.mkdir()
+    for entry in root.iterdir():
+        if entry.name in ("org", "ops", "docs") and entry.is_dir():
+            shutil.copytree(entry, out / entry.name, symlinks=True)
+        else:
+            (out / entry.name).symlink_to(entry)
+    target = out / rel
+    try:
+        target.parent.resolve().relative_to(out.resolve())
+    except ValueError:
+        raise Refusal(2, f"{rel}: its directory resolves outside the root") from None
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.unlink(missing_ok=True)  # a copied link or mode is never written through
+    target.write_bytes(content)
+    return out
+
+
+def _added_findings(root, rel, existing, data, now):
+    """The findings `check` gives over the record with the new line that it does not give without it (S0/WP2c R12).
+
+    Compared as a set of (rule, path, line, message): a finding already in the file is in both runs and never blocks;
+    one the line adds, on itself or on an earlier line (a duplicate id, a second close), is in the second only.
+    """
+
+    def findings(content):
+        with tempfile.TemporaryDirectory(prefix="records-append-") as tmp:
+            scratch = _scratch_root(root, Path(tmp), rel, content)
+            with contextlib.redirect_stderr(
+                io.StringIO()
+            ):  # rule warnings name the scratch root
+                return run_check(scratch, now)[0]
+
+    after = findings(existing + data)
+    if not after:  # the usual case: a clean tree stays clean, one run
+        return []
+    before = set(findings(existing))
+    return [f for f in after if f not in before]
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="records.py append",
@@ -361,6 +412,9 @@ def _append(args) -> str:
                 f"{rel} does not end with a newline; append never repairs an earlier line",
             )
     data = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
+    added = _added_findings(root, rel, existing, data, now)
+    if added:
+        raise Refusal(1, "\n".join(f.format() for f in added))
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
     except OSError as e:
