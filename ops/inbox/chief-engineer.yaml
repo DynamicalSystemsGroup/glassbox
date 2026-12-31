@@ -39,3 +39,11 @@ items:
   state: done
   closed_at: '2026-12-31T06:10:00Z'
   outcome: The eight auditor exceptions of 02:01Z to 02:02Z are now in the ACE inbox, copied by the watchdog (OD-27). No action.
+- id: IN-CE-4
+  ts: '2026-12-31T14:39:56Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog audit-missed: work is moving and no register audit has run (cadence 6 h); age 0.0 h; count 1'
+  refs:
+  - watchdog:audit-missed
+  state: open
