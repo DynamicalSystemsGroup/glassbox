@@ -8,7 +8,7 @@ items:
   text: >-
     Schema defect, found while opening the bootstrap records: _defs unit pattern (WP[0-9]+-U) rejects lettered ids,
     so no unit of S0/WP1a, WP1b, WP2a or WP2b can be logged; register.schema record pattern rejects
-    ops/records/S0/WP1a.yaml; worklog.schema has no event for the bootstrap's manual cadence runs. A shared-file
+    ops/records/S0/WP1a.yaml (as do the scope_id pattern in _defs and delivery.schema; plan.schema allows them); worklog.schema has no event for the bootstrap's manual cadence runs. A shared-file
     change (the ACE approves). Recommended: the fix as S0/WP1a's first unit, via its scope; manual cadence runs logged
     meanwhile as event done, unit "", package S0/WP1a, note "manual: ...", which WP2a's replay must skip.
   refs: [org/schemas/_defs.schema.yaml, org/schemas/register.schema.yaml, org/schemas/worklog.schema.yaml]
