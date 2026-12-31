@@ -1,7 +1,22 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: 2026-12-31T02:38Z
+gate_pm_stamp: 2026-12-31T03:16Z
 items:
+- id: IN-ACE-17
+  ts: 2026-12-31T03:16Z
+  source: S0
+  kind: alarm
+  text: 'A-S0-1, dev-red, scope S0, raised by the delivery PM at 2026-12-31T03:03:06Z at the ACE''s direction. dev was red
+    from 9e014f9 (gates.yaml reworded with a colon, a test failed, pushed without reading pytest) and cleared by dfa0ddc
+    at 03:06:57Z (3 min 51 s, under dev_red_hours). Triage: office (org/signals.yaml); the gate PM closes it. The gate PM
+    checked origin/dev after the fix: 362 tests passed. The close waits only on the open line reaching dev. The ACE already
+    knows; this is for its weekly list.'
+  refs:
+  - A-S0-1
+  - 9e014f9
+  - dfa0ddc
+  pile: office
+  state: open
 - id: IN-ACE-1
   ts: 2026-12-31T01:41Z
   source: S0
