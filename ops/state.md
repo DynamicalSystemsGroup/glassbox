@@ -18,8 +18,3 @@ Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compactio
   5. accept phase 0 against its gate (`org/PROTOCOL.md` §8), then let phase 1 begin.
 - **Never waits on him:** his gates (M1 to M3, mission changes, outward acts) are asked once with a brief, listed
   in each of his reports until answered, and work continues around them (OD-19).
-
-## Queue
-
-Items the gate PM has queued for the ACE's next look, oldest first (`org/PROTOCOL.md` §10, The ACE's inbox). Empty
-until the mission merges.

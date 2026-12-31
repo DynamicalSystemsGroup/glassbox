@@ -375,7 +375,7 @@ trigger, response and the spike or work package that addresses it. It is reviewe
 summarised in status reports.
 
 **Status reports.** The chief engineer gets a report on his clock (`chief_engineer_report`, weekly). It opens with
-the gates waiting on him, oldest first, with their age (OD-24). It sums the
+what his inbox holds (`ops/inbox/chief-engineer.yaml`), oldest first, with each item's age (OD-24). It sums the
 **reporting windows** since the last (`reporting_window`, one day on the agent clock; it
 is a window for reporting, not a sprint): what was completed, what is in flight and which role is working on it,
 what is queued and what it waits on, throughput, cycle time, gate waits, cost, asks of his time, the burnup, the
@@ -418,11 +418,13 @@ study.
 audit exception, the office's own work for acceptance, a step-back pack, a report draft, a PM's escalation, a
 proposed rule or limit change, an alarm) lands with S0's gate PM, its chief of staff, which triages it within the
 gate-latency target: **office** (handled in the office, delegated to the delivery PM, a scout, specialist reviewers
-or the org trade analyst; recorded in the register); **queue** (waits for the ACE's next look, oldest first, in
-`ops/state.md`'s queue); or **now** (a possible intent gap, a trust or spend alarm, the office's own work for
+or the org trade analyst; recorded in the register); **queue** (waits for the ACE's next look, oldest first); or **now** (a possible intent gap, a trust or spend alarm, the office's own work for
 acceptance, an overturn or a rule change, a checkpoint). Alarms land at the head of the inbox and are triaged at once (§13); triage never
-delays one. The register auditors sample the triage, and an item held back that should have gone up is an
-exception. The ACE may move an item between piles and tell the gate PM why, which the gate PM records as a learning.
+delays one. The inbox is data, not a document: `ops/inbox/ACE.yaml` (schema `org/schemas/inbox.schema.yaml`), one entry per
+item with its source, time, kind, pile and state, updated in place as it moves and written only by the gate PM. The
+chief engineer's inbox is the same kind of file, `ops/inbox/chief-engineer.yaml`, written only by the ACE: every
+gate, release, intent gap and trust or spend alarm waiting on him. The register auditors sample the triage, and an
+item held back that should have gone up is an exception. The ACE may move an item between piles and tell the gate PM why, which the gate PM records as a learning.
 
 **The ACE's state.** The ACE keeps `ops/state.md` current: its open calls, what it is watching, the
 alarms and risks it holds, and what it would do next. When its context grows large it drains like a PM (finishes
@@ -479,7 +481,7 @@ of scope maps onto git as follows.
 | Subsystem | its files (`files` in `ops/work-packages/<S>/scope.md`); no branch of its own | its PM, through units |
 | Work package | no branch of its own: its units land on `dev`, named by their merge commits | its PM, through units |
 | Unit | a short-lived branch `<S>-WPn-Uk` off `dev`, in its own worktree, merged into `dev` | its agent; merged by the PM |
-| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; S0's gate PM for S0's delivery records too, carrying the ACE's verdict; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; each standing scout for its beat file in `ops/scouts/`; the ACE for `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
+| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; S0's gate PM for S0's delivery records too, carrying the ACE's verdict, and for `ops/inbox/ACE.yaml`; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; each standing scout for its beat file in `ops/scouts/`; the ACE for `ops/inbox/chief-engineer.yaml`, `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
 
 **`main`.** Takes only the chief engineer's merges. It is never pushed to directly, never rewritten, and never
 force-pushed. After each merge to `main` (a mission change or a milestone), the ACE merges `main` back into `dev`,
@@ -559,8 +561,8 @@ An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends o
 An open alarm names its scope (a subsystem, a contract or `all`). It blocks merges in that scope at once (§7), with
 no one's decision needed, and shows in the board's union view. It lands at the head of the ACE's inbox (§10) and is
 triaged at once, never within the ordinary gate-latency target (DIR-33):
-- **a trust breach or spend** goes to the ACE now; the ACE closes it, and notifies the chief engineer through the app
-  the same hour;
+- **a trust breach or spend** goes to the ACE now; the ACE closes it, enters it in the chief engineer's inbox and
+  notifies him through the app the same hour;
 - **the rest** (red `dev`, restarts, guard blocks, thrash) go to the office: S0's gate PM handles and closes it, and
   it goes to the ACE now if it stays open past `alarm_open_hours` (`limits.yaml`).
 
