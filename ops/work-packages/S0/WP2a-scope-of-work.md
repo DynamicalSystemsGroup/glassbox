@@ -358,8 +358,9 @@ history rules, one unit of 3 points in the first draft, are now two (U6 and U7),
 | U7 | python-developer | 3 | org/tools/recordslib/rules/evalcards.py, rulechange.py, history.py, org/tools/tests/history/** | runs before cards, rule changes against schema and diff, shallow-clone detection (R10, R11, R18); builds git repositories in temporary directories | U2 |
 | U8 | python-developer | 2 | org/tools/recordslib/append.py, org/tools/tests/append/** | `append`, writer tokens resolved, refusals and exit codes (R14) | U2 |
 | U9 | test-engineer | 2 | org/tools/tests/corpus/** (the runner, the lettered-id cases, the clean tree) | the corpus manifest runner, the lettered-id cases (R5), the clean tree, the coverage test (every rule has a case; every case catches; mutation by rule), and the run command for CI (R15) | U3 to U8 |
+| U10 | python-developer | 1 | org/tools/recordslib/validate.py (the supersede rules only), org/tools/tests/core/** (the new planted-defect tests) | closes the three integrity gaps the U2 reviews found, each with its own planted-defect test: (c) a correction dated before `exempt_before` must not supersede a line at or after it, (a) a `corrects` that matches no earlier line is a finding, (b) a correction's ts is not earlier than its target's; (a) and (b) only if U3's rules do not already cover them, which U10 checks first. The core's builder owns it. **A condition of WP2a's acceptance, which the gate PM checks then (ACE, 2026-12-31).** | U2, U3 |
 
-Points: 2 + 3 + 2 + 3 + 2 + 2 + 3 + 2 + 2 = 21. U3 (it now also carries R19) and U5 are tight at 2; a PM that
+Points: 2 + 3 + 2 + 3 + 2 + 2 + 3 + 2 + 2 = 21, plus U10 (1, added at the ACE's direction after U2's review, 2026-12-31) = 22. The plan's estimate stays 21, the top of the scale; the extra point is a logged variance. U3 (it now also carries R19) and U5 are tight at 2; a PM that
 finds either above 2 at planning raises it, the total is then over the cap and the package is split along U6 and U7,
 which nothing depends on but U9.
 
