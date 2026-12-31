@@ -17,7 +17,9 @@ operation, and releases it on success, on refusal and on any exception. `--wait 
 then it refuses with exit 2, naming the holder. A caller that already holds the lock (a PM appending inside its own
 merge step) passes `--lock-token TOKEN`, the token `merge-lock take` printed: append checks it is the holder's (else
 exit 2), then neither takes nor releases the lock. A root that is not in a git repository has no lock to take.
-`--wait` must be 0 or more seconds (else 2). A file of the tree that the scratch copy for the check cannot read is
+`--wait` must be a finite number of seconds, 0 or more (else 2, checked first). A root is unlocked only when git says
+it is no repository and no `.git` exists at or above it; any other failure to locate the lock is exit 2. SIGTERM and
+SIGHUP while the lock is held release it (exit 143, 129). A file of the tree that the scratch copy for the check cannot read is
 exit 2, `cannot run check: <first path> unreadable (and N more)`.
 
 Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
@@ -43,12 +45,16 @@ import contextlib
 import errno
 import io
 import json
+import math
 import os
 import re
 import shutil
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -355,6 +361,9 @@ def _added_findings(root, rel, existing, data, now):
     return [f for f in after if f not in before]
 
 
+# The names used from records_lock (U2's, not edited here): locate, ttl_minutes, attempt, look, guard, remove_observed,
+# LOCK_NAME, ConfigError. `_take` re-implements `cmd_take`'s wait loop over `attempt`; a shared acquire function in
+# records_lock is future work.
 @contextlib.contextmanager
 def _merge_lock(root: Path, who: Who, wait: float, token: str | None):
     """The merge gate's lock (records_lock.py, the same file) around append's read, check and write (S0/WP2b R10).
@@ -365,20 +374,78 @@ def _merge_lock(root: Path, who: Who, wait: float, token: str | None):
     repository has no common directory to hold a lock in and no merge gate: append then runs without one.
     """
     lock = records_lock
-    try:
-        top, common = lock.locate(root)
-    except lock.ConfigError:
-        yield
+    located = _locate(lock, root)
+    if located is None:
+        yield  # no repository anywhere above the root: no merge gate, no lock
         return
+    top, common = located
     if token is not None:
         _check_token(lock, common, token)
         yield  # the caller's lock: not taken again, not released here
         return
-    rec = _take(lock, common, top, who, wait)
+    with _terminating():
+        rec = _take(lock, common, top, who, wait)
+        try:
+            yield
+        finally:
+            _release(lock, common, rec["token"])
+
+
+def _locate(lock, root):
+    """(top, common dir) of the root's repository; None only for a root that is certainly in no repository.
+
+    None needs both: git ran and said `fatal: not a git repository` (exit 128), and no `.git` entry (file or
+    directory) exists at the root or above it. Anything else (git missing, a timeout, dubious ownership, a corrupt
+    repository, a `.git` above) is exit 2: records_lock cannot tell these apart, so the reason is read here."""
     try:
+        return lock.locate(root)
+    except lock.ConfigError as first:
+        why = str(first)
+    try:
+        r = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=str(root),
+            env={**os.environ, "LC_ALL": "C"},
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Refusal(2, f"cannot locate the merge lock: cannot run git: {e}") from e
+    if r.returncode == 0:
+        raise Refusal(2, f"cannot locate the merge lock: {why}")
+    if r.returncode == 128 and r.stderr.startswith("fatal: not a git repository"):
+        here = Path(root).resolve()
+        for d in (here, *here.parents):
+            if os.path.lexists(d / ".git"):
+                raise Refusal(
+                    2, f"cannot locate the merge lock: a .git exists at {d}, {why}"
+                )
+        return None
+    raise Refusal(2, f"cannot locate the merge lock: {r.stderr.strip() or why}")
+
+
+@contextlib.contextmanager
+def _terminating():
+    """While the lock may be held, SIGTERM and SIGHUP end the run as SystemExit (143, 129), so `finally` releases it.
+
+    Main thread only (a handler cannot be installed elsewhere); the previous handlers are restored."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def stop(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    previous = {}
+    try:
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            previous[sig] = signal.signal(sig, stop)
         yield
     finally:
-        _release(lock, common, rec["token"])
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
 
 
 def _check_token(lock, common, token):
@@ -461,6 +528,10 @@ def _no_constant(name):
 
 
 def _append(args) -> str:
+    if not math.isfinite(args.wait) or args.wait < 0:
+        raise Refusal(
+            2, f"--wait {args.wait!r} must be a finite number of seconds, 0 or more"
+        )
     root = Path(args.root)
     if not root.is_dir():
         raise Refusal(2, f"--root {root} is not a directory")
@@ -514,8 +585,6 @@ def _append(args) -> str:
             errors.append(f"/ts: {late}")
     if errors:
         raise Refusal(1, "\n".join(errors))
-    if not args.wait >= 0:
-        raise Refusal(2, f"--wait {args.wait!r} must be 0 or more seconds")
     with _merge_lock(root, who, args.wait, args.lock_token):
         _entry_checks(who, spec, rel, line, root)
         target = root / rel
