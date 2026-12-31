@@ -4,6 +4,8 @@ For each org/*.yaml and org/schemas/*.yaml that differs between the base (`--bas
 org/records.yaml) and HEAD: the file at HEAD parses and validates against its schema (a schema file: is a valid JSON
 Schema); every record that validated against the old schemas still validates against the new ones, unless the register
 holds a `call` or `scope-revised` entry whose evidence names the schema; and some register entry names the file.
+A register entry names a file when its path appears in `evidence` followed by no path character (`org/gates.yaml.bak` does not
+name `org/gates.yaml`). Superseded log lines are not excluded from the orphan check, so it may over-report, never under-report.
 Without history the rule reports `history-unavailable` (R18, recordslib/rules/history.py).
 """
 
@@ -78,7 +80,7 @@ def _register(root):
 
 
 def _names(entry, path):
-    rx = re.compile(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/-])")
+    rx = re.compile(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/~-])(?!\.\w)")
     return any(isinstance(e, str) and rx.search(e) for e in entry.get("evidence") or [])
 
 

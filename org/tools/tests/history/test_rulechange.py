@@ -4,7 +4,6 @@ import json
 import re
 
 import pytest
-
 from ghelpers import (
     ROOT,
     check,
