@@ -219,7 +219,7 @@ Phase 0's first work package. Before anything else is built, the repository need
 describe phase 0's own lettered work packages, true front doors, a folder per subsystem for the PMs who start in phase
 1, and the standing machinery that makes the organisation observable without anyone watching: scheduled tasks for the
 cadences and a model-free watchdog whose silence cannot be mistaken for health. It is on the critical path: S0/WP2a
-(the records tool) waits on it (`ops/work-packages/S0/plan.yaml`, estimate 5, critical). It serves D-1 (front doors and
+(the records tool) waits on it (`ops/work-packages/S0/plan.yaml`, estimate 8, critical). It serves D-1 (front doors and
 the records tree) and D-2 (`dev`) for MG9 and MG4, and the phase 0 gate's conditions on the scheduled tasks, the
 watchdog's kill test and the register audit task (`org/gates.yaml`, `phase-0-accepted`).
 
@@ -249,9 +249,8 @@ Each unit is at most 8 points and sized for `unit_target_hours` (2). Units after
    expected time, `ops/records/S0/WP1a.yaml` (with the live run named as a follow-up before the gate), the end of the bootstrap dispatch of audits in
    `ops/state.md` (the ACE's file; the build engineer reports it, the ACE writes it). *Depends on U2 and U3.*
 
-**Points.** Sum 8 (1 + 1 + 4 + 1 + 1), above the plan's estimate, now 7 (`ops/work-packages/S0/plan.yaml`, itself above the
-original 5); no unit exceeds 8. The plan's estimate stays 7 until the ACE notes the change (IN-ACE-9); until then the
-difference of 1 point is a recorded variance.
+**Points.** Units U1 to U5 sum 8 (1 + 1 + 4 + 1 + 1); no unit exceeds 8. The plan's estimate was first 5; the ACE approved 7 at
+537d35c, then accepted U5 and set the plan's estimate (`ops/work-packages/S0/plan.yaml`) to 8, a recorded variance from 7.
 
 5. **S0/WP1a-U5 (1 point): the register's `gate` field (R14).** Add the optional `gate` field to
    `org/schemas/register.schema.yaml`, narrow the `record` requirement as R14 says, tests first. Blast zone inside the

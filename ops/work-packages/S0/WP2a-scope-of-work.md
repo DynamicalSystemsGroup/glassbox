@@ -262,6 +262,10 @@ blast_zone:   # exactly the paths the units name. Excluded: org/tools/scheduled/
   - "org/tools/records.py"
   - "org/tools/recordslib/**"
   - "org/tools/pyproject.toml"
+  - "org/records.yaml"            # U2: the `exempt_before` key only; the approved shared-file change, part of U2's review
+  - "org/schemas/records.schema.yaml"   # U2: the same key
+  - "org/gates.yaml"              # U4: the `decisions` lists only; the approved shared-file change, part of U4's review
+  - "org/schemas/gates.schema.yaml"     # U4: the same lists
   - "pyproject.toml"      # the root workspace stub only (U1); a shared file, requested below
   - "uv.lock"             # the root lock, rewritten by uv for the member's dependencies only (U1); a shared file, requested below
   - "org/tools/prose-allow.yaml"
@@ -294,14 +298,14 @@ factoring:
       edit of org/tools/records.py (a shared file) likewise
     - >-
       org/records.yaml and org/schemas/records.schema.yaml: one key, `exempt_before` (a UTC time to the second, with
-      the mission-merge commit's id beside it), so the cutoff of open decision 1 is data the tool reads. Needed
-      before U2 starts. Carried by an S0 shared-file unit outside this blast zone
+      the mission-merge commit's id beside it), so the cutoff the ACE confirmed is data the tool reads. Made by U2,
+      in its blast zone, as the approved shared-file change and part of U2's review
     - >-
       org/gates.yaml and org/schemas/gates.schema.yaml: on each gate that records in the register, a `decisions` list
       naming the register decisions it covers (work-package-approval: approved; work-package-acceptance: accepted,
       returned; contract: contract-decided; team-addition; subsystem-scope-revision: scope-revised; rules-and-library:
-      call), so R7 reads the mapping from data. Needed before U4 starts. Until it lands R7 runs only its schema and
-      self-approval parts
+      call), so R7 reads the mapping from data. Made by U4, in its blast zone, as the approved
+      shared-file change and part of U4's review
     - >-
       .gitattributes is read, not changed; docs/design/capability-map.yaml and each subsystem scope.md are read when they
       exist (S0/WP4a and phase 1); no change to them is requested
@@ -312,7 +316,7 @@ team:
   - {role: reviewer}
 depends_on:
   - S0/WP1a
-  - "the shared-file changes of factoring (the root workspace stub in U1; records.yaml before U2; gates.yaml before U4), approved by the ACE"
+  - "the shared-file changes of factoring, each made by the unit that needs it (the root workspace stub in U1; `exempt_before` in U2; `decisions` in U4) and approved by the ACE"
 ---
 
 # S0/WP2a — the records tool's core, part a (check and append)
@@ -346,9 +350,9 @@ history rules, one unit of 3 points in the first draft, are now two (U6 and U7),
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
 | U1 | build-engineer | 2 | pyproject.toml (the workspace stub), uv.lock, org/tools/pyproject.toml, org/tools/tests/toolchain/** | the root uv workspace with member `glassbox-records`, the first lock, the two documented commands of R16, the clean-clone, lock and dependency-set tests | S0/WP1a |
-| U2 | python-developer | 3 | org/tools/records.py, org/tools/recordslib/*.py (core: cli, loader, cutoff, schemas, findings, rule discovery), org/tools/tests/core/** | `check` driver, exit codes, `-h`, the catalogue-driven loader, schema registry with `$ref`, per-record validation, the cutoff (R1, R2, R3 in part, R17); clean on the merged tree | U1, records.yaml `exempt_before` |
+| U2 | python-developer | 3 | org/records.yaml and org/schemas/records.schema.yaml (`exempt_before` only), org/tools/records.py, org/tools/recordslib/*.py (core: cli, loader, cutoff, schemas, findings, rule discovery), org/tools/tests/core/** | `check` driver, exit codes, `-h`, the catalogue-driven loader, schema registry with `$ref`, per-record validation, the cutoff (R1, R2, R3 in part, R17); clean on the merged tree | U1 |
 | U3 | python-developer | 2 | org/tools/recordslib/rules/worklog.py, org/tools/tests/worklog/** (with its corpus fixtures) | worklog replay against lifecycle.yaml, the cadence-step skip, the bootstrap-window rule (package events in state order until WP2a's `accepted` line), est and corrects rules (R6, R19) | U2 |
-| U4 | python-developer | 3 | org/tools/recordslib/rules/register.py, alarms.py, inbox.py, org/tools/tests/register/** | gates and self-approval, alarm closers, the inbox's completeness (R7, R8, R9) | U2, gates.yaml `decisions` |
+| U4 | python-developer | 3 | org/gates.yaml and org/schemas/gates.schema.yaml (`decisions` lists only), org/tools/recordslib/rules/register.py, alarms.py, inbox.py, org/tools/tests/register/** | gates and self-approval, alarm closers, the inbox's completeness (R7, R8, R9) | U2 |
 | U5 | python-developer | 2 | org/tools/recordslib/rules/catalogue.py, xref.py, org/tools/tests/catalogue/** | union and schema-exists and enum coherence; the cross-references that can run (R4, R12) | U2 |
 | U6 | python-developer | 2 | org/tools/recordslib/rules/prose.py, org/tools/prose-allow.yaml, org/tools/tests/documents/** | file names in the prose documents, with the allow-list (R13) | U2 |
 | U7 | python-developer | 3 | org/tools/recordslib/rules/evalcards.py, rulechange.py, history.py, org/tools/tests/history/** | runs before cards, rule changes against schema and diff, shallow-clone detection (R10, R11, R18); builds git repositories in temporary directories | U2 |
@@ -365,6 +369,13 @@ rules are what phase 0's gate and R-31 need), then U3 and U5 (1 hour each), with
 slots the first of those frees, so the wave ends about 2 hours after it starts; then U9 (1). That is about 5.5 agent
 hours of build in four steps in series; a fresh reviewer for each unit before the next that needs it adds a hand-off at the gate target (1 hour) per
 step, so about 9 to 10 hours end to end. U1 and the shared-file units of factoring start at once.
+
+## Team (T8 template, with additions)
+
+- **build-engineer** (the template's role), 1 unit, 2 points (U1): the root workspace stub, the member's pins and the lock tests.
+- **python-developer**, 7 units, 17 points (U2 to U8). *Addition, with its reason:* the T8 template has no Python author; the checker is Python code on a stated dependency set (pyyaml, jsonschema), 17 of the 21 points, and the role file says Python only through uv with tier 0 as in org/PROTOCOL.md §7. The library holds the role.
+- **test-engineer**, 1 unit, 2 points (U9). *Addition, with its reason:* the planted-defect corpus runner and its coverage test are test work, and the authors of the checks should not write the only proof that each check can fail. The library holds the role.
+- **reviewer**, every unit; specialist: code-reviewer (T8). No trust-reviewer: no boundary B1 to B13 is touched.
 
 ## Definition of good
 
