@@ -17,7 +17,7 @@ work_packages:
   depends_on:
   - gate:mission-merge
   state: proposed
-  est: 7
+  est: 8
   critical: true
 - id: S0/WP1b
   type: T8

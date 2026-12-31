@@ -30,6 +30,7 @@ deliverables:
   - {id: S0/WP1a-D5, path: "org/tools/scheduled/ (committed definitions: Claude Code scheduled tasks for standup, sync, reporting window, register audit, watercooler, watch and chief engineer report; host-level jobs for the mechanical ones: watchdog, clean rebuild, running skeleton)", serves: [S0/WP1a-G5]}
   - {id: S0/WP1a-D6, path: "org/tools/scheduled/watchdog.py (a PEP 723 script) with its lock file (uv lock --script), the launchd user agent definition (org/tools/scheduled/launchd/), its tests (org/tools/scheduled/tests/) and ops/inbox/chief-engineer.yaml (the kill test's entry); the heartbeat is an untracked state file outside the repository", serves: [S0/WP1a-G6]}
   - {id: S0/WP1a-D7, path: "ops/records/S0/WP1a.yaml (the delivery record, with the fixture kill test's transcript and the wall-clock time the live run takes)", serves: [S0/WP1a-G6]}
+  - {id: S0/WP1a-D9, path: "org/schemas/register.schema.yaml (an optional gate field, and the record requirement narrowed)", serves: [S0/WP1a-G1]}
   - {id: S0/WP1a-D8, path: "org/schemas/inbox.schema.yaml (watchdog_last_run removed from the inbox; an optional gate_pm_stamp field on the ACE's inbox) and org/signals.yaml (the watchdog's heartbeat wording)", serves: [S0/WP1a-G6]}
 requirements:
   - id: S0/WP1a-R1
@@ -151,6 +152,20 @@ requirements:
       under the merge lock, and the push is not a force-push; the state file's path is outside git rev-parse --show-toplevel
       and is not tracked
     validated_by: "dev's history shows watchdog commits only at raised or escalated entries over the shown period"
+  - id: S0/WP1a-R14
+    text: >-
+      The register requires `record` only for an accepted entry with a package, and for a returned entry with a package
+      unless it carries `gate: approval`: the register entry gains an optional `gate` field (enum: approval, acceptance),
+      so that a scope returned at approval, before any delivery record exists, can be entered
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      validated with uv run --no-project --with pyyaml --with jsonschema python -I against register.schema.yaml as it
+      stands on dev (U1's lettered patterns in place), with tests shown failing before and passing after: a returned entry
+      with a package, gate approval and no record passes; a returned entry with a package, no gate and no record fails
+      (unchanged); a returned entry with a package, gate acceptance and a record passes, and without the record fails; an
+      accepted entry with a package and no record fails; every existing line of ops/logs/register.jsonl still validates
+      (three returns with package null)
+    validated_by: "a return of a scope at approval can be recorded in the register without a delivery record, and an acceptance still cannot"
   - id: S0/WP1a-R11
     text: "Public repository hygiene holds in everything written here: no secrets, no private paths, no personal names beyond published authorship, no AI attribution lines in commits or documents, product documents name no model vendor, and every Python invocation goes through uv"
     traces_to: [R-29, MG9]
@@ -187,10 +202,11 @@ factoring:
   shared_file_requests:
     - "org/schemas/_defs.schema.yaml lines 11 and 14, org/schemas/delivery.schema.yaml line 25 and org/schemas/register.schema.yaml line 16: allow a lowercase letter after the work package number (S0/WP1a-U1; the ACE approves)"
     - "org/schemas/inbox.schema.yaml: remove watchdog_last_run (the heartbeat is now an untracked state file outside the repository) and add an optional gate_pm_stamp (utc) to the ACE's inbox; org/signals.yaml: the watchdog's wording on the heartbeat and on the gate PM's activity signal (ACE-approved shared-file changes, IN-ACE-9; they pass schema and diff checks and are listed in the chief engineer's next report; S0/WP1a-U3)"
+    - "org/schemas/register.schema.yaml: an optional gate field and a narrowed record requirement (R14; ACE-approved under IN-ACE-9; S0/WP1a-U5)"
     - "org/records.yaml: a line naming org/tools/scheduled/** as S0's, only if the ACE prefers the path listed in the catalogue (default: it is not a shared file, since only S0 writes it)"
     - "none to .claude/agents/**, org/*.yaml rules, lockfiles, pins or .github/: those are S0/WP15 and S0/WP3"
 team:
-  - {role: build-engineer, units: 4, points: 7}
+  - {role: build-engineer, units: 5, points: 8}
   - {role: reviewer}
 depends_on: ["gate:mission-merge"]
 ---
@@ -233,9 +249,13 @@ Each unit is at most 8 points and sized for `unit_target_hours` (2). Units after
    expected time, `ops/records/S0/WP1a.yaml` (with the live run named as a follow-up before the gate), the end of the bootstrap dispatch of audits in
    `ops/state.md` (the ACE's file; the build engineer reports it, the ACE writes it). *Depends on U2 and U3.*
 
-**Points.** The units sum to 7 (1 + 1 + 4 + 1), above the plan's estimate of 5 (`ops/work-packages/S0/plan.yaml`);
-no unit exceeds 8. The delivery PM revises the plan's estimate to 7 at approval, or the ACE holds it at 5 and the overrun
-is recorded as a variance.
+**Points.** Sum 8 (1 + 1 + 4 + 1 + 1), above the plan's estimate, now 7 (`ops/work-packages/S0/plan.yaml`, itself above the
+original 5); no unit exceeds 8. The plan's estimate stays 7 until the ACE notes the change (IN-ACE-9); until then the
+difference of 1 point is a recorded variance.
+
+5. **S0/WP1a-U5 (1 point): the register's `gate` field (R14).** Add the optional `gate` field to
+   `org/schemas/register.schema.yaml`, narrow the `record` requirement as R14 says, tests first. Blast zone inside the
+   package's: `org/schemas/register.schema.yaml`. *Depends on U1 (merged on `dev`, a04a87a); independent of U2 to U4.*
 
 Units merge into `dev` as `org/PROTOCOL.md` §12 says, each reviewed.
 
@@ -317,6 +337,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 - *(default)* `dev` is created by pushing `main`'s tip to `refs/heads/dev` as the first act of U1, since every unit
   lands there; the equality check applies at creation and the §12 count afterwards. A non-file deliverable: a git ref.
 - *(default)* An empty plan is `subsystem: <S>`, `name: <the subsystem's name from mission.yaml>`, `work_packages: []`.
+- *(default)* Package-null returns in `ops/logs/register.jsonl` (today's three) already validate; R14 fixes returns that name a package.
 - *(default)* A manual cadence or tool step is a worklog line with event `done`, unit empty, package `S0/WP1a`, type
   `T8`, actor `S0`, note `manual: <what>` (worklog.schema.yaml has no event for it).
 - *(default)* The kill test is accepted on a fixture copy; one live run on the real gate PM follows in the first quiet
