@@ -436,3 +436,41 @@ def test_write_helper_appends_and_creates(tree):
     ap._write_line(f, b"a\n")
     ap._write_line(f, b"b\n")
     assert f.read_bytes() == b"a\nb\n"
+
+
+# --- non-regular files and honest error messages --------------------------------------------------------------------
+
+
+def test_a_fifo_as_the_record_is_refused_not_hung(tree):
+    import os
+    import threading
+
+    (tree / "ops/logs").mkdir(parents=True)
+    os.mkfifo(tree / WORKLOG)
+    result = []
+    t = threading.Thread(
+        target=lambda: result.append(run(tree, WORKLOG, WORKLOG_LINE, "S3")),
+        daemon=True,
+    )
+    t.start()
+    t.join(5)
+    assert not t.is_alive(), "append hung on a FIFO"
+    code, _, err = result[0]
+    assert code == 2 and "regular file" in err
+
+
+def test_a_directory_as_the_record_is_refused(tree):
+    (tree / WORKLOG).mkdir(parents=True)
+    assert run(tree, WORKLOG, WORKLOG_LINE, "S3")[0] == 2
+
+
+def test_permission_denied_does_not_blame_a_symlink(tree):
+    import os
+
+    if os.geteuid() == 0:
+        pytest.skip("root ignores file modes")
+    f = put(tree, WORKLOG, "")
+    f.chmod(0o444)
+    code, _, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
+    assert code == 2 and "ermission" in err and "symlink" not in err
+    assert f.read_text() == ""
