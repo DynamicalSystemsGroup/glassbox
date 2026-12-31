@@ -58,11 +58,12 @@ items:
       before the cutoff (counted by script) and `check` on the merged tree passes them (test_real_worklog_legacy_lines_pass).
       Merged as 8d1ef96.
   - ref: S0/WP2a-R3
-    status: unmet
-    missing: >-
-      the second half of the verified_by: "a test greps the library source and fails if a state name, event name or
-      alarm trigger from the data appears as a literal list". No such test exists in org/tools/tests (grep for it finds
-      none). Done by hand instead, once, and not kept as a test: a scan of every line of org/tools/recordslib for two or
+    status: met
+    evidence: >-
+      MOVED to S0/WP2c R9 by the ACE (not unmet): the second half of the verified_by, "a test greps the library source
+      and fails if a state name, event name or alarm trigger from the data appears as a literal list", does not exist in
+      org/tools/tests; it is built in S0/WP2c-U5 before WP2c's acceptance. Shown by hand meanwhile: no library line holds
+      the property false. Done by hand, once, and not kept as a test: a scan of every line of org/tools/recordslib for two or
       more state, event or trigger names of org/lifecycle.yaml and org/signals.yaml as string literals on one line
       finds none (the library has single literals such as `"approved"` and `"done"` where a rule has a meaning of its
       own, and no list of them). The first half holds, shown by hand on copies of the tree, each change flipping the verdict:
@@ -214,9 +215,12 @@ items:
       "does not match" and "is not one of ..."), so a bump of either library in uv.lock can break them without any defect in
       the tool. Merged as 34d7887.
   - ref: S0/WP2a-R16
-    status: unmet
-    missing: >-
-      (1) `uv run ruff check` at the repository root, as R16's verified_by and the Definition of good enough word it, is not
+    status: met
+    evidence: >-
+      Judged on org/tools, by the ACE's call: (1) is WP15's to settle (it owns the root command; the likely answer is to
+      exclude spikes/ in the root ruff configuration); (2) the closure and wheels toolchain test is MOVED to S0/WP2c R10
+      (S0/WP2c-U5, before WP2c's acceptance), with the by-hand evidence below; (3) is deferred to WP15's CI by the scope.
+      The original wording of the gaps and what was shown: (1) `uv run ruff check` at the repository root, as R16's verified_by and the Definition of good enough word it, is not
       green: 35 errors in 13 files, all under spikes/ (spike1, spike2, spike2-mathlib, spike3), product code outside this
       package's blast zone, which has no ruff configuration to exclude it; `uv run ruff check org/tools` and
       `uv run ruff format --check org/tools` (57 files) are clean, and `uv run ruff format --check` at the root would
@@ -323,7 +327,11 @@ items:
       U7 (two reviews in all) and U8 (three reviews, so two rounds); U1, U4, U5, U6 and U9 passed at their first review as
       the worklog states them. All nine units were reviewed before they merged. Only U9's worklog
       line says the reviewer was fresh ("fresh reviewer"); for U1 to U8 no record this unit could read names the reviewer or
-      says it was fresh, so freshness for those eight is as the PM states it, not confirmed here.
+      says it was fresh, so freshness for those eight is as the PM states it, not confirmed here. The delivery PM states the gap
+      plainly: each of U1 to U8 was reviewed by a fresh reviewer agent started for that review (the subagent transcripts of this
+      session are the only record, and they carry the reviewers' reports), but the worklog lines do not name the reviewer's
+      agent or the commit it reviewed. From 2026-12-31 each review's line names the reviewer's agent id and the commit reviewed.
+      Variance, logged as such: 25 realized points against 21 planned.
       Rule breaches logged as pushbacks against the host-Python rule (Python only through uv, AGENTS.md), three, all
       logged for acceptance: (1) the U5 builder ran one text substitution with the host python3, no effect in the diff, no
       rework (worklog pushback on S0/WP2a-U5); (2) the delivery PM's own session ran small text edits and worklog appends
