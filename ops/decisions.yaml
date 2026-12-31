@@ -970,3 +970,17 @@ records:
   outcome: >-
     decided. Installed in the order register audit, its first audit, then the watchdog; the installed list and removal
     commands recorded in S0/WP1a's delivery record.
+- id: OD-30
+  kind: decision
+  title: A project guard that refuses the host's Python
+  asked_at: 2026-12-31T13:15Z
+  asked: >-
+    whether S0's delivery PM builds a project PreToolUse hook that refuses bare python, python3 and pip shell commands
+    before they run, after seven breaches of the uv-only rule on day one (builders, reviewers and the delivery PM;
+    none had an effect)
+  answer_verbatim: Build the guard
+  outcome: >-
+    decided. Built by S0's delivery PM as a small S0 unit with a fresh reviewer: a committed project hook in
+    .claude/settings.json and a uv-run script that refuses bare python, python3 and pip (and their pathless or
+    host-path forms) while letting uv run, uvx and uv pip through, tested on planted commands. It only tightens; no
+    permission is widened.
