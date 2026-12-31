@@ -314,10 +314,13 @@ def _added_findings(root, rel, existing, data, now):
             ):  # rule warnings name the scratch root
                 return run_check(scratch, now)[0]
 
-    after = findings(existing + data)
-    if not after:  # the usual case: a clean tree stays clean, one run
-        return []
-    before = set(findings(existing))
+    try:
+        after = findings(existing + data)
+        if not after:  # the usual case: a clean tree stays clean, one run
+            return []
+        before = set(findings(existing))
+    except (OSError, shutil.Error) as e:  # e.g. a file of the tree that cannot be read
+        raise Refusal(2, f"cannot run check: {e}") from e
     return [f for f in after if f not in before]
 
 
