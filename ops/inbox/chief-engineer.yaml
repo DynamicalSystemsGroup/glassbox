@@ -46,7 +46,10 @@ items:
   text: 'watchdog audit-missed: work is moving and no register audit has run (cadence 6 h); age 0.0 h; count 1'
   refs:
   - watchdog:audit-missed
-  state: open
+  state: done
+  closed_at: '2026-12-31T20:42:10Z'
+  outcome: 'A false alarm: the first register audit ran at 13:20Z, but auditors could not yet write their own register entries,
+    so the watchdog saw none. Fixed by IN-ACE-34 (cff72b9); register-audit run 2 wrote 16 auditor entries at 17:14Z (a58f58c).'
 - id: IN-CE-5
   ts: '2026-12-31T17:40:02Z'
   source: watchdog
@@ -63,7 +66,11 @@ items:
     age 2.4 h; count 1'
   refs:
   - watchdog:gate-pm-silent
-  state: open
+  state: done
+  closed_at: '2026-12-31T20:42:10Z'
+  outcome: 'Real, and used: the gate PM went silent after 15:17Z while work moved, and this entry at 17:40Z is the phase-0
+    gate''s live kill test at the real 2 h threshold, 2 h 23 min wall-clock. The ACE''s call is on ace/wp1a-live-kill (c7603e5).
+    The ACE woke both PMs at 20:32Z.'
 - id: IN-CE-7
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
