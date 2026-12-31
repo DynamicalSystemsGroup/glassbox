@@ -731,9 +731,9 @@ records:
 - id: DIR-23
   kind: direction
   title: The interpreter depends on and leverages a trusted prover
-  asked_at: 2026-12-31T00:04Z
-  asked: during the walkthrough, on the mission's intent line "glassbox is an interactive theorem interpreter, not
-    a prover"
-  answer_verbatim: 'it depends on and leverages a trust theorem prover Lean 4. / *trusted'
-  outcome: MISSION.md intent and owner-statements line and the README's opening now say glassbox depends on and
-    leverages a trusted theorem prover, Lean 4.
+  said_at: 2026-12-31T00:04Z
+  said_verbatim: 'it depends on and leverages a trust theorem prover Lean 4. / *trusted'
+  said_context: during the walkthrough, on the mission's intent line "glassbox is an interactive theorem interpreter, not a prover"
+  outcome: >-
+    MISSION.md's intent and its list of owner statements, the README's opening and docs/users.md §1 now say glassbox
+    depends on and leverages a trusted theorem prover, Lean 4.
