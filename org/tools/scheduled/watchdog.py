@@ -23,9 +23,11 @@ Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watch
 someone else is indistinguishable from the gate PM's (the known limitation of the kill test). Work is moving if any
 commit other than the watchdog's, or any worklog line, is newer than gates.moving_hours.
 
-Known limitation: a SIGKILL (or power loss) while the run holds the merge lock leaves a stale glassbox-merge.lock in the
-repository's common git directory. Every later run then fails closed on the lock timeout, with the alarm and the
-notification of any failed run, until a person removes the file after checking that no merge is in progress.
+The merge lock is taken and released through org/tools/records_lock.py (a token): a SIGKILL (or power loss) while the
+run holds it leaves a lock that records the watchdog's pid, so the next taker reclaims it as soon as that process is
+dead, or after the time to live. Only a legacy mkdir directory at the lock name still needs a person to remove it
+(after checking that no merge is in progress); until then every run fails closed on the lock timeout, with the alarm and
+the notification of any failed run.
 Every git call has a timeout (GIT_TIMEOUT), so a hung fetch or push fails the run loudly instead of holding the lock.
 """
 
@@ -35,6 +37,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -207,26 +210,95 @@ def last_not_ours(root, *paths):
     return None
 
 
+RECORDS_LOCK = (
+    Path(__file__).resolve().parent.parent / "records_lock.py"
+)  # the same worktree's, never another's
+LOCK_HELD, LOCK_NOT_HOLDER = 3, 4  # records_lock's exit statuses: held; not the holder
+
+
+def tool_path():
+    """The PATH for the lock tool: absolute entries only, never "." or an empty entry (which mean the repository).
+
+    The directory of the git the watchdog uses (resolved now, only when absolute), then /usr/bin and /bin as fallbacks,
+    then the inherited PATH's absolute entries."""
+    entries = []
+    found = shutil.which(GIT)
+    if found and os.path.isabs(found):
+        entries.append(str(Path(found).parent))
+    entries += ["/usr/bin", "/bin"]
+    entries += [
+        e
+        for e in os.environ.get("PATH", "").split(os.pathsep)
+        if e and os.path.isabs(e)
+    ]
+    return os.pathsep.join(dict.fromkeys(entries))
+
+
+def lock_tool(root, *args):
+    """Run `records_lock.py <args>` in `root`, with the interpreter that runs the watchdog.
+
+    The launchd agent's PATH is the uv directory alone, so the tool is given the git and ps it needs (it runs bare `git`
+    and `ps`); a hung tool fails the run on the timeout like any git call."""
+    env = dict(os.environ)
+    env["PATH"] = tool_path()
+    try:
+        return subprocess.run(
+            [sys.executable, str(RECORDS_LOCK), *args],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT,
+            env=env,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as e:
+        raise WatchdogError(f"the merge lock tool could not run: {e}") from e
+
+
 @contextlib.contextmanager
 def merge_lock(root, timeout):
-    common = Path(git(root, "rev-parse", "--git-common-dir"))
-    path = (common if common.is_absolute() else Path(root) / common) / LOCK_NAME
+    """Take the merge lock through records_lock (a token), keep it for the block, release it by that token.
+
+    A lock held by anyone else, a legacy directory included, is waited for (retrying every 0.25 s) until the timeout.
+    If the lock was reclaimed meanwhile (held past the time to live), the release is refused by the tool and nothing
+    is deleted: the new holder's lock stays."""
     deadline = time.monotonic() + timeout
     while True:
-        try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        r = lock_tool(root, "take", "--as", f"watchdog pid {os.getpid()}")
+        if r.returncode == 0:
+            try:
+                # (if the tool took the lock but printed no token, the run fails with the lock held until its ttl)
+                token = json.loads(r.stdout)["token"]
+            except (ValueError, KeyError, TypeError) as e:
+                raise WatchdogError(
+                    f"the merge lock tool printed no token: {r.stdout!r}"
+                ) from e
             break
-        except FileExistsError:
-            if time.monotonic() >= deadline:
-                raise WatchdogError(f"the merge lock {path} is held")
-            time.sleep(0.25)
+        if r.returncode != LOCK_HELD:
+            raise WatchdogError(
+                f"the merge lock could not be taken (exit {r.returncode}): {r.stderr.strip()}"
+            )
+        if time.monotonic() >= deadline:
+            raise WatchdogError(f"the merge lock is held: {r.stderr.strip()}")
+        time.sleep(0.25)
     try:
-        os.write(fd, (f"watchdog pid {os.getpid()}\n").encode())
-        os.close(fd)
         yield
     finally:
-        with contextlib.suppress(FileNotFoundError):
-            path.unlink()
+        # a failed release is a warning, never an exception that masks the block's own
+        try:
+            rel = lock_tool(root, "release", "--token", token)
+            problem = (
+                None
+                if rel.returncode == 0
+                else f"exit {rel.returncode}: {rel.stderr.strip()}"
+            )
+        except WatchdogError as e:
+            problem = str(e)
+        if problem:
+            print(
+                f"watchdog: the merge lock was not released by this run ({problem})",
+                file=sys.stderr,
+            )
 
 
 # ---------------------------------------------------------------- notification --------------------------------------
