@@ -6,6 +6,7 @@ clean twins that differ only by having the python word as an argument, in quotes
 """
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -294,21 +295,6 @@ def test_deep_nesting_does_not_crash_or_block():
     assert run_guard(bash(command)).returncode == 0
 
 
-def test_settings_json_has_exactly_the_one_hook():
-    data = json.loads(SETTINGS.read_text())
-    assert list(data) == ["hooks"]
-    assert list(data["hooks"]) == ["PreToolUse"]
-    entries = data["hooks"]["PreToolUse"]
-    assert len(entries) == 1
-    assert entries[0]["matcher"] == "Bash"
-    assert len(entries[0]["hooks"]) == 1
-    hook = entries[0]["hooks"][0]
-    assert hook["type"] == "command"
-    assert "host_python_guard.py" in hook["command"]
-    assert "uv run" in hook["command"]
-    assert "$CLAUDE_PROJECT_DIR" in hook["command"]
-
-
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not on PATH")
 @pytest.mark.parametrize(
     ("command", "code"), [("python3 -c 1", 2), ("uv run python -c 1", 0)]
@@ -343,14 +329,122 @@ HOOK_COMMAND = (
 )
 
 
+# Command words (or word runs) that run code. A wildcard Bash entry is refused when its words before the first `*`
+# and one of these runs are prefixes of one another: `uv *` and `uv run *` and `uv run x *` all reach `uv run`.
+RUNNER_WORDS = (
+    "python bash sh zsh fish dash ksh csh tcsh eval exec ssh node bun bunx deno ruby perl php lua npx uvx "
+    "pip pip3 pipx make just sudo doas su env xargs nohup timeout nice time command builtin source . "
+    "tsx ts-node java dotnet mvn gradle rake irb Rscript julia lake lean awk gawk osascript scp rsync"
+).split()
+RUNNERS = [
+    *([w] for w in RUNNER_WORDS),
+    ["uv", "run"],
+    ["uv", "tool"],
+    ["uv", "pip"],
+    ["poetry", "run"],
+    ["pdm", "run"],
+    ["hatch", "run"],
+    ["npm", "run"],
+    ["npm", "exec"],
+    ["npm", "x"],
+    ["yarn", "run"],
+    ["yarn", "dlx"],
+    ["yarn", "exec"],
+    ["pnpm", "run"],
+    ["pnpm", "exec"],
+    ["pnpm", "dlx"],
+    ["bun", "run"],
+    ["bun", "x"],
+    ["cargo", "run"],
+    ["go", "run"],
+    ["gh", "api"],
+    ["docker", "run"],
+    ["docker", "exec"],
+    ["kubectl", "exec"],
+    ["kubectl", "run"],
+]
+# Only these tools may be named bare (without parentheses): they are read-only.
+BARE_TOOLS_OK = {"Read", "Glob", "Grep", "LS"}
+SHELL_METACHARACTERS = (";", "&", "|", "<", ">", "`", "$(", "\n")
+
+
+def _command_word(token: str) -> str:
+    """`/usr/bin/python3.12` -> `python`; other words are returned by basename."""
+    base = token.rsplit("/", 1)[-1]
+    match = re.fullmatch(r"(python|pypy)[0-9.]*", base)
+    return match.group(1) if match else base
+
+
+def _bad_bash_pattern(inner: str) -> bool:
+    pattern = inner.strip()
+    if pattern.endswith(":*"):  # legacy prefix form: `git log:*`
+        pattern = pattern[:-2] + " *"
+    if "*" not in pattern:
+        return (
+            pattern == ""
+        )  # an exact command is fine; an empty one is a bare wildcard
+    if any(m in pattern for m in SHELL_METACHARACTERS):
+        return True
+    words = []
+    for token in pattern.split():
+        if "*" in token:
+            break
+        words.append(token)
+    if not words:
+        return True  # `*`, `* --version`: the command word itself is open
+    words[0] = _command_word(words[0])
+    for runner in RUNNERS:
+        n = min(len(words), len(runner))
+        if words[:n] == runner[:n]:
+            return True
+    return False
+
+
 def bad_allow_entries(allow: list[str]) -> list[str]:
-    """Stub: replaced in the next commit."""
-    return []
+    """The entries of a permissions.allow list that widen more than a read-only allowlist may."""
+    bad = []
+    for entry in allow:
+        if not isinstance(entry, str) or not _allow_entry_ok(entry):
+            bad.append(entry)
+    return bad
+
+
+def _allow_entry_ok(entry: str) -> bool:
+    entry = entry.strip()
+    if entry == "*" or entry == "":
+        return False
+    if entry.startswith("mcp__"):
+        parts = entry.split("__")
+        return len(parts) >= 3 and parts[2] != "" and "*" not in entry
+    match = re.fullmatch(r"([A-Za-z_]+)(?:\((.*)\))?", entry, re.DOTALL)
+    if match is None:
+        return False
+    tool, inner = match.groups()
+    if inner is None:
+        return tool in BARE_TOOLS_OK
+    if inner.strip() in ("", "*", "**"):
+        return False  # `Tool(*)` is the whole tool
+    if tool == "Bash":
+        return not _bad_bash_pattern(inner)
+    return True
 
 
 def permission_problems(permissions: object) -> list[str]:
-    """Stub: replaced in the next commit."""
-    return []
+    """Why a `permissions` value is refused (none, or `None`, is fine): only `allow`, and a safe one."""
+    if permissions is None:
+        return []
+    if not isinstance(permissions, dict):
+        return ["permissions is not an object"]
+    problems = [
+        f"permissions key {k!r} is not allowed" for k in permissions if k != "allow"
+    ]
+    if "allow" in permissions:
+        allow = permissions["allow"]
+        if not isinstance(allow, list):
+            problems.append("permissions.allow is not a list")
+        else:
+            problems += [f"unsafe allow entry {e!r}" for e in bad_allow_entries(allow)]
+    return problems
 
 
 def test_settings_json_hook_entry_is_present_and_unchanged():
