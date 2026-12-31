@@ -335,3 +335,149 @@ def test_hook_command_as_configured_runs_through_uv(command, code, tmp_path):
     assert r.returncode == code, (r.stdout, r.stderr)
     if code == 2:
         assert MESSAGE in r.stderr
+
+
+HOOK_COMMAND = (
+    "UV_PYTHON_PREFERENCE=only-managed uv run --no-project --quiet python "
+    '"$CLAUDE_PROJECT_DIR/.claude/hooks/host_python_guard.py"'
+)
+
+
+def bad_allow_entries(allow: list[str]) -> list[str]:
+    """Stub: replaced in the next commit."""
+    return []
+
+
+def permission_problems(permissions: object) -> list[str]:
+    """Stub: replaced in the next commit."""
+    return []
+
+
+def test_settings_json_hook_entry_is_present_and_unchanged():
+    """OD-30: exactly one PreToolUse entry, matcher Bash, one command hook, the command byte for byte."""
+    data = json.loads(SETTINGS.read_text())
+    assert list(data["hooks"]) == ["PreToolUse"]
+    entries = data["hooks"]["PreToolUse"]
+    assert len(entries) == 1
+    assert entries[0]["matcher"] == "Bash"
+    assert len(entries[0]["hooks"]) == 1
+    hook = entries[0]["hooks"][0]
+    assert hook["type"] == "command"
+    assert hook["command"] == HOOK_COMMAND
+
+
+def test_settings_json_permissions_widen_nothing_but_a_safe_allowlist():
+    """No `permissions` key passes; one that is present holds only `allow`, with no code runner or bare wildcard."""
+    data = json.loads(SETTINGS.read_text())
+    assert permission_problems(data.get("permissions")) == []
+
+
+BAD_ALLOW = [
+    "Bash(python3 *)",
+    "Bash(python *)",
+    "Bash(python3:*)",
+    "Bash(/usr/bin/python3.12 *)",
+    "Bash(bash *)",
+    "Bash(sh *)",
+    "Bash(zsh *)",
+    "Bash(eval *)",
+    "Bash(exec *)",
+    "Bash(ssh *)",
+    "Bash(node *)",
+    "Bash(bun *)",
+    "Bash(uv run *)",
+    "Bash(uv *)",
+    "Bash(uvx *)",
+    "Bash(npx *)",
+    "Bash(bunx *)",
+    "Bash(pipx run *)",
+    "Bash(npm run *)",
+    "Bash(yarn run *)",
+    "Bash(pnpm run *)",
+    "Bash(bun run *)",
+    "Bash(make *)",
+    "Bash(just *)",
+    "Bash(cargo run *)",
+    "Bash(go run *)",
+    "Bash(gh api *)",
+    "Bash(docker run *)",
+    "Bash(docker exec *)",
+    "Bash(kubectl exec *)",
+    "Bash(sudo *)",
+    "Bash(env *)",
+    "Bash(xargs *)",
+    "Bash(* --version)",
+    "Bash(git log *; python3 x)",
+    "Bash(git log * && rm x)",
+    "Bash",
+    "Bash(*)",
+    "Bash()",
+    "*",
+    "Edit",
+    "Read(*)",
+    "mcp__slack__*",
+    "mcp__slack",
+]
+
+CLEAN_ALLOW = [
+    "Bash(git log *)",
+    "Bash(git status)",
+    "Bash(rg *)",
+    "Bash(ls *)",
+    "Bash(bun run typecheck)",
+    "Bash(git log)",
+    "Bash(uv run pytest -q)",
+    "Bash(gh pr view *)",
+    "Bash(docker ps *)",
+    "Bash(makefile-lint *)",
+    "Read",
+    "Read(docs/**)",
+    "WebFetch(domain:example.org)",
+    "mcp__slack__slack_read_thread",
+]
+
+
+@pytest.mark.parametrize("entry", BAD_ALLOW)
+def test_bad_allow_entry_is_refused(entry):
+    assert bad_allow_entries([entry]) == [entry]
+
+
+@pytest.mark.parametrize("entry", CLEAN_ALLOW)
+def test_clean_allow_entry_is_admitted(entry):
+    assert bad_allow_entries([entry]) == []
+
+
+def test_bad_entries_are_named_among_clean_ones():
+    mixed = ["Bash(git log *)", "Bash(npx *)", "Bash(rg *)", "mcp__x__*"]
+    assert bad_allow_entries(mixed) == ["Bash(npx *)", "mcp__x__*"]
+
+
+@pytest.mark.parametrize(
+    "permissions",
+    [
+        None,
+        {},
+        {"allow": []},
+        {"allow": CLEAN_ALLOW},
+    ],
+)
+def test_clean_permissions_pass(permissions):
+    assert permission_problems(permissions) == []
+
+
+@pytest.mark.parametrize(
+    "permissions",
+    [
+        {"allow": ["Bash(git log *)"], "deny": ["Bash(rm *)"]},
+        {"allow": ["Bash(git log *)"], "ask": ["Bash(git push *)"]},
+        {"defaultMode": "bypassPermissions"},
+        {"allow": [], "defaultMode": "acceptEdits"},
+        {"allow": [], "additionalDirectories": ["/"]},
+        {"allow": ["Bash(bash *)"]},
+        {"allow": "Bash(git log *)"},
+        {"allow": [1]},
+        ["Bash(git log *)"],
+    ],
+)
+def test_bad_permissions_are_refused(permissions):
+    assert permission_problems(permissions) != []
