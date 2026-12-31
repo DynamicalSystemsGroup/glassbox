@@ -7,10 +7,10 @@ organisation of agents under a chief engineer; you are part of it.
    - Product: `docs/`, `src/`, `tests/`, `evaluation/`, `build/`, `.github/`, `spikes/`, `README.md`.
    - Organisation, stable: `org/`, `.claude/agents/`. Change only by the chief engineer's decision or a logged ACE call.
    - Organisation, working data: `ops/`. Write only the records your role owns (`org/PROTOCOL.md` §12).
-2. **Start from your role.** Read your file in `.claude/agents/`, `org/PROTOCOL.md` §6 (every agent), and your
+2. **Start from your role.** Read your file in `.claude/agents/`, item 3 below (every agent), and your
    brief. The map of the organisation, with a reading order per role, is [`org/README.md`](org/README.md).
-   - A unit agent or reviewer (any role with a file in `.claude/agents/`): `.claude/agents/<role>.md`, `org/PROTOCOL.md`
-     §6, then your brief.
+   - A unit agent or reviewer (any role with a file in `.claude/agents/`): `.claude/agents/<role>.md`, item 3,
+     then your brief.
    - A PM: `.claude/agents/pm.md`, then the PM row of `org/README.md`.
    - A consultant: `.claude/agents/consultant.md`, `org/PROTOCOL.md` §18, then your brief.
    - The ACE, the chief engineer, or a session started without a role (no role file): `org/README.md`.
