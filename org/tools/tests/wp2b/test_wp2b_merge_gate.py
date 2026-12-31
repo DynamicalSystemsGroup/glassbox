@@ -29,6 +29,7 @@ from wp2bhelpers import (
 )
 
 MG = TOOLS / "merge_gate.py"
+MSG = "S0/WP2b-U7: merge the units"
 NAMES = ["ruff-check", "ruff-format", "pytest", "scheduled-pytest", "records-check"]
 
 
@@ -102,13 +103,15 @@ class World:
     def logged(self):
         return self.log.read_text(encoding="utf-8").split()
 
-    def run(self, checks, *branches, extra=(), timeout=60):
+    def run(self, checks, *branches, extra=(), timeout=60, message=MSG):
+        msg = [] if message is None else ["--message", message]
         r = subprocess.run(
             [
                 sys.executable,
                 str(MG),
                 "--checks-file",
                 str(checks),
+                *msg,
                 *extra,
                 *branches,
             ],
@@ -262,7 +265,7 @@ def test_sigterm_mid_run_releases_the_lock(world):
     slow = {"name": "pytest", "argv": [sys.executable, "-c", src, str(marker)]}
     chk = world.checks(pytest=slow)
     p = subprocess.Popen(
-        [sys.executable, str(MG), "--checks-file", str(chk), "unit-a"],
+        [sys.executable, str(MG), "--checks-file", str(chk), "-m", MSG, "unit-a"],
         cwd=str(world.work),
         env=clean_env(),
         stdout=subprocess.PIPE,
@@ -366,3 +369,179 @@ def test_default_run_does_not_use_a_checks_file():
     mod = load_module()
     assert mod.checks_for(None) is mod.CHECKS
     assert ROOT.exists()
+
+
+# ------------------------------------------------------------------------------------ review round: U7 pushback
+
+
+def held(world):
+    """A planted foreign lock: a run that reaches `take` exits 3, one refused before it exits 2."""
+    plant_lock(world.repo, holder="other-pm")
+    return world.lock_file.read_bytes()
+
+
+def test_missing_message_exits_2_before_the_lock(world):
+    raw = held(world)
+    r = world.run(world.checks(), "unit-a", message=None)
+    assert r.code == 2, r.text
+    assert "--message" in r.text
+    assert world.lock_file.read_bytes() == raw
+    assert world.logged() == []
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["fix stuff", "S0/WP2b-U7:", "S0/WP2b-U7:x", "S0/WP2b-U7: ", "wp2b: thing", ""],
+)
+def test_malformed_message_is_refused_before_the_lock(world, bad):
+    raw = held(world)
+    before = world.origin_dev()
+    r = world.run(world.checks(), "unit-a", message=bad)
+    assert r.code == 2, r.text
+    assert world.lock_file.read_bytes() == raw
+    assert world.origin_dev() == before
+
+
+@pytest.mark.parametrize("msg", ["S0/WP2b-U7: x", "S12/WP3-U10: y z", "S0/records: z"])
+def test_the_merge_commit_subject_is_the_message(world, msg):
+    r = world.run(world.checks(), "unit-a", "unit-b", message=msg)
+    assert r.code == 0, r.text
+    assert git(world.origin, "log", "-1", "--format=%s", "dev") == msg
+    assert git(world.origin, "log", "-1", "--format=%s", "dev~1") == msg, (
+        "the same message is used for each merge"
+    )
+
+
+def test_dirty_untracked_file_exits_2_and_releases(world):
+    before = world.origin_dev()
+    (world.work / "stray.txt").write_text("never pushed\n", encoding="utf-8")
+    r = world.run(world.checks(), "unit-a")
+    assert r.code == 2, r.text
+    assert "dirty" in r.text
+    assert world.origin_dev() == before
+    assert not world.lock_file.exists()
+    assert world.logged() == []
+
+
+def test_dirty_modified_tracked_file_exits_2_and_releases(world):
+    before = world.origin_dev()
+    (world.work / "README").write_text("edited\n", encoding="utf-8")
+    r = world.run(world.checks(), "unit-a")
+    assert r.code == 2, r.text
+    assert "dirty" in r.text
+    assert world.origin_dev() == before
+    assert not world.lock_file.exists()
+    assert world.logged() == []
+
+
+def test_a_check_that_dirties_the_tree_is_refused(world):
+    before = world.origin_dev()
+    src = "open('made-by-check.txt', 'w').write('x')"
+    bad = {"name": "pytest", "argv": [sys.executable, "-c", src]}
+    r = world.run(world.checks(pytest=bad), "unit-a")
+    assert r.code == 5, r.text
+    assert "pytest" in r.text and "dirty" in r.text
+    assert world.origin_dev() == before
+    assert not world.lock_file.exists()
+
+
+def test_a_check_that_moves_head_is_refused(world):
+    before = world.origin_dev()
+    src = "import subprocess; subprocess.run(['git','commit','-q','--allow-empty','-m','x'], check=True)"
+    bad = {"name": "records-check", "argv": [sys.executable, "-c", src]}
+    r = world.run(world.checks(**{"records-check": bad}), "unit-a")
+    assert r.code == 5, r.text
+    assert "HEAD" in r.text
+    assert world.origin_dev() == before
+    assert not world.lock_file.exists()
+
+
+def test_base_main_is_refused_before_the_lock(world):
+    raw = held(world)
+    r = world.run(world.checks(), "unit-a", extra=["--base", "main"])
+    assert r.code == 2, r.text
+    assert "main" in r.text
+    assert world.lock_file.read_bytes() == raw
+
+
+@pytest.mark.parametrize("ref", ["v1", "origin/unit-a", "HEAD"])
+def test_only_local_branch_names_are_accepted(world, ref):
+    git(world.work, "tag", "v1", "unit-a")
+    before = world.origin_dev()
+    r = world.run(world.checks(), ref)
+    assert r.code == 2, r.text
+    assert world.origin_dev() == before
+    assert not world.lock_file.exists()
+
+
+def test_a_sha_is_not_a_branch(world):
+    sha = git(world.work, "rev-parse", "unit-a")
+    r = world.run(world.checks(), sha)
+    assert r.code == 2, r.text
+    assert not world.lock_file.exists()
+
+
+def test_test_mode_is_loud(world):
+    chk = world.checks()
+    r = world.run(chk, "unit-a")
+    assert r.code == 0, r.text
+    assert f"TEST MODE: checks replaced by {chk}" in r.stderr
+
+
+def _in_process(world, monkeypatch, wrapper):
+    mod = load_module()
+    monkeypatch.chdir(world.work)
+    real = mod.lock_cli
+
+    def lock_cli(top, *args):
+        return wrapper(real, top, *args)
+
+    monkeypatch.setattr(mod, "lock_cli", lock_cli)
+    return mod
+
+
+def test_unparseable_take_output_is_exit_2_and_our_own_lock_is_released(
+    world, monkeypatch
+):
+    def wrapper(real, top, *args):
+        r = real(top, *args)
+        if args[0] == "take":
+            return subprocess.CompletedProcess(r.args, 0, "not json", "")
+        return r
+
+    mod = _in_process(world, monkeypatch, wrapper)
+    code = mod.main(
+        ["--checks-file", str(world.checks()), "-m", MSG, "unit-a"],
+    )
+    assert code == 2
+    assert not world.lock_file.exists(), "a lock this process just took is released"
+
+
+def test_signal_between_take_and_token_releases_our_own_lock(world, monkeypatch):
+    box = []
+
+    def wrapper(real, top, *args):
+        r = real(top, *args)
+        if args[0] == "take":
+            raise box[0].Stopped(143)
+        return r
+
+    mod = _in_process(world, monkeypatch, wrapper)
+    box.append(mod)
+    code = mod.main(["--checks-file", str(world.checks()), "-m", MSG, "unit-a"])
+    assert code == 143
+    assert not world.lock_file.exists()
+
+
+def test_an_unparseable_take_never_releases_another_holders_lock(world, monkeypatch):
+    planted = plant_lock(world.repo, holder="other-pm")
+
+    def wrapper(real, top, *args):
+        if args[0] == "take":
+            return subprocess.CompletedProcess(args, 0, "not json", "")
+        return real(top, *args)
+
+    mod = _in_process(world, monkeypatch, wrapper)
+    code = mod.main(["--checks-file", str(world.checks()), "-m", MSG, "unit-a"])
+    assert code == 2
+    assert json.loads(world.lock_file.read_text())["token"] == planted["token"]
