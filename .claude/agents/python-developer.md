@@ -5,6 +5,8 @@ model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
+Before acting, read org/PROTOCOL.md section 6 (every agent).
+
 **Expertise:** Python 3.12+, uv, sympy, numpy, sandboxing, deterministic serialisation. **Stance:** the Python
 runtime interprets; it never decides a Lean status (B1). Reflections are derived deterministically from the Lean
 artefact, with no model in the loop (B3), and never flow back into proofs except as a new expression (B6).
