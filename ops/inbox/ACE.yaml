@@ -224,3 +224,17 @@ items:
   state: done
   closed_at: 2026-12-31T01:56Z
   outcome: approved by the ACE on the R19 condition; register entry
+- id: IN-ACE-14
+  ts: 2026-12-31T02:01Z
+  source: S0
+  kind: audit-exception
+  text: 'Bootstrap audit of the gate PM''s 11 hand-entered register entries: 6 held, 5 exceptions, all citation and evidence
+    errors in the gate PM''s recording. No decision changes. Corrected by new entries with corrects (A to E), plus WP2b''s
+    team-addition entry and four worklog corrections adding manual:. Two corrections (A: WP15''s R2 revision; D: WP2a''s
+    team-addition reason) wait on the delivery PM''s commits, which the gate PM will cite when they land. Learning: cite
+    the commit where a condition is met, not where the scope was approved.'
+  refs:
+  - ops/logs/register.jsonl
+  - ops/logs/worklog.jsonl
+  pile: queue
+  state: open
