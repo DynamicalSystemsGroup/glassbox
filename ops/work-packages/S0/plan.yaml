@@ -64,12 +64,12 @@ work_packages:
     the records tool's core, part c: close the four supersede gaps the WP2a-U2 reviews and the U4 build found (a correction dated
     before the cutoff hiding a later bad line; a `corrects` that matches no earlier line; a correction dated before
     its target; a correction matching an unrelated line that shares its package, unit, event and ts), each with a
-    planted-defect test
+    planted-defect test; and a test that read the live records under a moved clock (R6)
   phase: 0
   depends_on:
   - S0/WP2a
   state: proposed
-  est: 2
+  est: 3
   critical: false
 - id: S0/WP15
   type: T8
