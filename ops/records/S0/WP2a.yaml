@@ -224,7 +224,7 @@ items:
       (worklog.py 218, 226, 236, 255 of worklog-illegal-move; evalcards.py 122 of run-no-card, 145 of run-before-card, 100 of card-no-trigger;
       validate.py 132 of schema-missing and 51 of yaml-unreadable; catalogue.py 121, 135, 218, 251 of catalogue-data-unreadable, 198 of
       catalogue-schema-missing, 275 of catalogue-enum-state; prose.py 158, 166, 176 of prose-allow-invalid; rulechange.py 193, 209 of
-      rule-change-invalid; register.py 165 of register-by-gate), so a mutation of such a site alone is not caught (tables below);
+      rule-change-invalid; register.py 165 of register-by-gate), so a mutation of such a site alone is not caught (tables below); MOVED to S0/WP2c R11 (unit S0/WP2c-U6) by the ACE (register line 43), WP2a's R15 being met as written;
       (e) the corpus' error-message cases embed PyYAML and jsonschema wording (for example the `schema` cases quote
       "does not match" and "is not one of ..."), so a bump of either library in uv.lock can break them without any defect in
       the tool. Merged as 34d7887.
