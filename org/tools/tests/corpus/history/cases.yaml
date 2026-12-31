@@ -93,3 +93,49 @@ cases:
   git:
   - message: tighten
     edits: [{path: org/schemas/worklog.schema.yaml, old: "required: [ts, subsystem", new: "required: [zzz, ts, subsystem"}]
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: run-directory-is-not-date-and-card
+  rule: run-no-card
+  exit: 1
+  message: "run-no-card evaluation/runs/notes: the directory name is not <date>-<card>, so it names no card"
+  git:
+  - {message: run, tree: {evaluation/runs/notes/report.md: "data\n"}}
+- id: card-never-committed
+  rule: run-before-card
+  exit: 1
+  message: "run-before-card evaluation/runs/2027-01-04-TC-1: its card evaluation/cards/TC-1.md has no commit, so it was not registered before the run"
+  tree:
+    .gitignore: "evaluation/cards/\n"
+  git:
+  - {message: run, tree: {<<: [*card, *triggers, *run]}}
+- id: card-with-no-triggers-file
+  rule: card-no-trigger
+  exit: 1
+  message: "card-no-trigger evaluation/cards/TC-1.md: evaluation/triggers.yaml does not exist, so the card has no row"
+  tree: *card
+- id: changed-schema-is-not-a-json-schema
+  rule: rule-change-invalid
+  exit: 1
+  message: "rule-change-invalid org/schemas/limits.schema.yaml: is not a valid JSON Schema: 5 is not valid under any of the given schemas"
+  args: [--base, "{base}"]
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: ""
+  git:
+  - message: break limits schema
+    tree:
+      org/schemas/limits.schema.yaml: "type: 5\n"
+      ops/logs/register.jsonl: [*logged]
+- id: changed-rule-file-breaks-its-schema
+  rule: rule-change-invalid
+  exit: 1
+  message: "rule-change-invalid org/gates.yaml: breaks org/schemas/gates.schema.yaml at /: 'gates' is a required property"
+  args: [--base, "{base}"]
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: ""
+  git:
+  - message: empty gates
+    tree:
+      org/gates.yaml: "nonsense: 1\n"
+      ops/logs/register.jsonl: [*logged]
