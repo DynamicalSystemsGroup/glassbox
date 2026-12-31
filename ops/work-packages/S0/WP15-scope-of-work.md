@@ -61,6 +61,11 @@ requirements:
     traces_to: [S0/WP2a-R16, R-13, R-14, MG4]
     verified_by: "both legs' logs show the suite's command and its pass count, equal on the two; the toolchain test's wheel check (all locked distributions have linux/arm64 and linux/amd64 wheels or are pure Python) runs on both"
     validated_by: "this is the evidence S0/WP2a-R16 defers to this package: the tool that guards the records builds the same way on both architectures"
+  - id: S0/WP15-R9
+    text: "CI runs the two pytest suites, `org/tools/tests` and `org/tools/scheduled/tests`, as separate steps, never in one pytest invocation: both directories hold a `conftest.py`, and one run over both fails at collection with an ImportError on the `conftest` module name (found by the delivery PM at the WP1a-U3 merge, 2026-12-31)"
+    traces_to: [S0/WP15-R7, S0/WP15-R8, R-31]
+    verified_by: "`ci.yml` has two steps, one per directory, each run through uv; the logs show both pass counts (107 and 60 at the time of writing, or what they are then)"
+    validated_by: "a new suite added under either directory cannot turn the other's step red by a name collision"
   - id: S0/WP15-R6
     text: "`build/pins.md` lists every pin: its file, what it fixes, how it is bumped, and whether it is phase 0's or due by M1, stating exactly D-2's split: phase 0 delivers `dev`, CI, `lean-toolchain` and `uv.lock` (with the Python and uv pins they need, and the actions' SHAs); `Cargo.lock`, `lake-manifest.json` and the image's digests are due by M1, and S0/WP10 and the first crates own their arrival"
     traces_to: [R-13, MG4]
@@ -126,7 +131,7 @@ checker is small enough to read in one sitting and is exactly what R5 lists.
 
 ## Definition of good enough
 
-S0/WP15-R1 to R8 met, shown by three runs on throwaway `ci-trial/**` branches of a clean clone, each linked in
+S0/WP15-R1 to R9 met, shown by three runs on throwaway `ci-trial/**` branches of a clean clone, each linked in
 the units' reports: (1) the clean tree, green on both legs, with the records suite and the host-job tests passing on both; (2) a planted broken record, red on both; (3) a planted
 dead link, red on both (a dead anchor and a missing file name in prose may share one run each or be shown by the
 local checks, the reviewer's choice). The checker's own tests were red before the change and green after. Every unit
