@@ -220,7 +220,7 @@ items:
       caught by its own case(s) and none over-caught, and each second site of the three named ids separately; its tables are
       pasted below. So all 52 rule ids are mutated at source level and caught; the per-site result is a KNOWN LIMIT (c) below. This unit repeated two source mutants in a scratch copy: `alarm-closer` (the closer test made
       always false) and the `planned` site of `worklog-est`; the cases register/spend-alarm-closed-by-s0 and
-      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed.       KNOWN LIMITS: (c) per-site coverage: every id has a case that catches at least one site, but 22 finding sites across 14 ids have no case that catches them alone
+      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed.       KNOWN LIMITS: (c) per-site coverage: every id has a case that catches at least one site, but 21 finding sites across 12 rule ids (first counted as 22 across 14, a miscount the ACE corrected: register entry e544cda, branch ace/r11-count, confirmed by S0/WP2c-U6's sweep of all 75 `Finding(` sites) have no case that catches them alone
       (worklog.py 218, 226, 236, 255 of worklog-illegal-move; evalcards.py 122 of run-no-card, 145 of run-before-card, 100 of card-no-trigger;
       validate.py 132 of schema-missing and 51 of yaml-unreadable; catalogue.py 121, 135, 218, 251 of catalogue-data-unreadable, 198 of
       catalogue-schema-missing, 275 of catalogue-enum-state; prose.py 158, 166, 176 of prose-allow-invalid; rulechange.py 193, 209 of
