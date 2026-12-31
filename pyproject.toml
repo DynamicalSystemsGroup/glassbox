@@ -2,7 +2,7 @@
 name = "glassbox"
 version = "0.0.0"
 description = "glassbox: the root uv workspace (the pins are listed in build/pins.md)"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = ["glassbox-records"]
 
 [dependency-groups]
