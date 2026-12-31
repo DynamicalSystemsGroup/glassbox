@@ -16,8 +16,9 @@ items:
   - org/schemas/register.schema.yaml
   - org/schemas/worklog.schema.yaml
   pile: now
-  state: delegated
-  delegated_to: S0
+  state: done
+  closed_at: 2026-12-31T01:54Z
+  outcome: settled by S0/WP1a U1, approved
 - id: IN-ACE-2
   ts: 2026-12-31T01:41Z
   source: S0
@@ -170,32 +171,35 @@ items:
   pile: queue
   state: open
 - id: IN-ACE-11
-  ts: '2026-12-31T01:54Z'
+  ts: 2026-12-31T01:54Z
   source: S0
   kind: gate
-  text: >-
-    S0/WP1a revision at 537d35c, resubmitted after the ACE's 6 return items. Gate PM recommends APPROVE: each item is
-    met in the diff (launchd agent with HOME and uv-only PATH, R8's env -i in it; PEP 723 locked offline, R12 a failed
-    run alarms and leaves the heartbeat stale; a dedicated dev worktree, R13, heartbeat outside the repository, inbox
-    schema and signals.yaml amended under IN-ACE-9; notification plus inbox entry committed only on raise or step;
-    kill test on a fixture with one live run before the gate, U4 records wall-clock; U3 4 points). For the ACE: est
-    rises from 5 to 7 (plan.yaml changed; take 7 or hold 5 with a variance); open decision 1 (a Claude Code task's
-    definition is a committed spec, registered by hand). Notes, not items: until S0/WP2b's lock tool lands, the
-    watchdog's dev commits hold the lock by convention; a failed git fetch before a run falls under R12 (alarm, not
-    health).
-  refs: ['claude/s0-delivery-9c0f66@537d35c:ops/work-packages/S0/WP1a-scope-of-work.md']
+  text: 'S0/WP1a revision at 537d35c, resubmitted after the ACE''s 6 return items. Gate PM recommends APPROVE: each item
+    is met in the diff (launchd agent with HOME and uv-only PATH, R8''s env -i in it; PEP 723 locked offline, R12 a failed
+    run alarms and leaves the heartbeat stale; a dedicated dev worktree, R13, heartbeat outside the repository, inbox schema
+    and signals.yaml amended under IN-ACE-9; notification plus inbox entry committed only on raise or step; kill test on
+    a fixture with one live run before the gate, U4 records wall-clock; U3 4 points). For the ACE: est rises from 5 to 7
+    (plan.yaml changed; take 7 or hold 5 with a variance); open decision 1 (a Claude Code task''s definition is a committed
+    spec, registered by hand). Notes, not items: until S0/WP2b''s lock tool lands, the watchdog''s dev commits hold the
+    lock by convention; a failed git fetch before a run falls under R12 (alarm, not health).'
+  refs:
+  - claude/s0-delivery-9c0f66@537d35c:ops/work-packages/S0/WP1a-scope-of-work.md
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:54Z
+  outcome: approved by the ACE, est 7; register entry
 - id: IN-ACE-12
-  ts: '2026-12-31T01:54Z'
+  ts: 2026-12-31T01:54Z
   source: S0
   kind: gate
-  text: >-
-    S0/WP15 revision at 537d35c, resubmitted after the ACE's 6 return items. Gate PM recommends APPROVE: native arm64
-    on ubuntu-24.04-arm; root uv workspace (created by S0/WP2a U1, pins added here; the pin checker refuses a second
-    uv.lock); fetch-depth 0 in U3; R7 runs org/tools/scheduled/tests/; R8 runs WP2a's suite on both legs; lychee by SHA
-    with --offline --include-fragments; ci-trial/** pushed and deleted. Now depends on S0/WP1a too. No open
-    decisions remain. R2's command is assumed until S0/WP2a's revision states it.
-  refs: ['claude/s0-delivery-9c0f66@537d35c:ops/work-packages/S0/WP15-scope-of-work.md']
+  text: 'S0/WP15 revision at 537d35c, resubmitted after the ACE''s 6 return items. Gate PM recommends APPROVE: native arm64
+    on ubuntu-24.04-arm; root uv workspace (created by S0/WP2a U1, pins added here; the pin checker refuses a second uv.lock);
+    fetch-depth 0 in U3; R7 runs org/tools/scheduled/tests/; R8 runs WP2a''s suite on both legs; lychee by SHA with --offline
+    --include-fragments; ci-trial/** pushed and deleted. Now depends on S0/WP1a too. No open decisions remain. R2''s command
+    is assumed until S0/WP2a''s revision states it.'
+  refs:
+  - claude/s0-delivery-9c0f66@537d35c:ops/work-packages/S0/WP15-scope-of-work.md
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:54Z
+  outcome: approved by the ACE on one condition (R2 cites WP2a's command once approved); register entry
