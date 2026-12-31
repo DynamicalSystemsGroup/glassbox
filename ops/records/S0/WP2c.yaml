@@ -1,0 +1,339 @@
+# The delivery record of S0/WP2c (org/PROTOCOL.md section 8), written by a records unit for the gate PM and the ACE's
+# decision. It carries no verdict: the ACE decides. Evidence was gathered on the tree at 49cca39 (dev at 948547a, the
+# merge of U6, plus the later records commits), in a worktree of it; every verified_by below was re-run by this unit on
+# that tree and its output is pasted in the transcript at the end, unless an item says it was not. "Before" runs were
+# made on scratch copies (git archive of the tree, with the source or schema of the base d492862 put back), never on the
+# real tree and never against the real ops/logs.
+package: S0/WP2c
+reviewed_at: "2026-12-31T08:14Z"
+# The merge commits on dev that delivered each unit, in the order they landed: U2 08b4b8a, U3 d23e188, U5 9f227be,
+# U1 9536145, U4 5e3afe1, U7 b861561, U6 948547a. The "merge claude/s0-delivery-9c0f66 into dev" commits (ea9eee2,
+# d9e69a8, f6bf3ef, 1cc570a, a805641) and d46c5ae ("S0/WP2c-U4: merge dev") only brought records or dev into a branch
+# and delivered no code of this package. Units' own commits are named in the items (tests-first: 9191fca, 417332d,
+# 613bf81, d8f1a57, 637440b, 6893aa2).
+commits: ["08b4b8a", "d23e188", "9f227be", "9536145", "5e3afe1", "b861561", "948547a"]
+files:
+  - org/tools/recordslib/validate.py
+  - org/tools/recordslib/append.py
+  - org/tools/recordslib/rules/clock.py
+  - org/schemas/work-package-scope.schema.yaml
+  - org/tools/tests/core/
+  - org/tools/tests/clock/
+  - org/tools/tests/append/
+  - org/tools/tests/toolchain/test_runtime_closure.py
+  - org/tools/tests/corpus/
+  - ops/records/S0/WP2c.yaml
+ci_run: "none: there is no CI yet (S0/WP15 delivers it); the checks were run by hand on the exact tree and are listed in the items"
+reviewers: [reviewer]
+items:
+  - ref: S0/WP2c-D1
+    status: met
+    evidence: >-
+      org/tools/recordslib/validate.py carries the supersede rules (`_superseded` names the one line a correction
+      corrects, falls through to none, honours dating; the new finding `correction-dated-before`); delivered by 9536145
+      (commits a3dafea, fd87844; 48 insertions and 7 deletions in validate.py in all, all in the supersede rules).
+  - ref: S0/WP2c-D2
+    status: met
+    evidence: >-
+      org/tools/tests/core/ holds test_supersede.py (8 tests, R1 to R4), test_cli.py (R6, the `--now` test on a fixture
+      tree), test_no_literal_lists.py (R9, 3 tests), and the fixture-dating edits to conftest.py, test_cutoff.py, test_ids.py
+      (U4); delivered by 9536145, 08b4b8a, 9f227be, 5e3afe1.
+  - ref: S0/WP2c-D3
+    status: met
+    evidence: >-
+      org/schemas/work-package-scope.schema.yaml has the two id patterns (diff against d492862: `goals[].id`
+      `^S([0-9]|10)/WP[0-9]+[a-z]?-G[0-9]+$`, `deliverables[].id` `-D[0-9]+$`); org/tools/tests/corpus/ids/cases.yaml
+      has the two planted cases (scope-goal-with-a-requirement-letter, scope-deliverable-with-an-unknown-letter); delivered
+      by d23e188 (613bf81 tests first, c1a1af7 the schema).
+  - ref: S0/WP2c-D4
+    status: met
+    evidence: >-
+      org/tools/recordslib/rules/clock.py (52 lines, rule `ts-in-future`), org/tools/recordslib/append.py (the clock
+      refusal, then the `check` refusal), org/tools/tests/clock/ (8 tests) and org/tools/tests/append/ (test_append.py
+      and test_append_check.py, 5 tests of R12); delivered by 5e3afe1 (U4) and b861561 (U7). The U7 delta f2bbfec was not
+      reviewed by a fresh agent (see R12).
+  - ref: S0/WP2c-D5
+    status: met
+    evidence: >-
+      org/tools/tests/core/test_no_literal_lists.py (R9) and org/tools/tests/toolchain/test_runtime_closure.py (R10, 5
+      tests); delivered by 9f227be (af33537, one commit: tests only, so no tests-first split).
+  - ref: S0/WP2c-R1
+    status: met
+    evidence: >-
+      core/test_supersede.py::test_r1_correction_dated_before_the_cutoff_cannot_supersede_a_later_line passes on the tree
+      (8 passed in test_supersede.py). Before: with the pre-change validate.py (8d1ef96's) restored in a scratch copy the same
+      file gives "4 failed, 4 passed", and R1's test is one of the four that fail. Tests first at 9191fca; the fix at a3dafea
+      (U1, merged as 9536145); reviewed pass by agent a7d607fc181f9b04e at fd87844 (first review by agent a7af3777b42d0e12e
+      at a3dafea pushed back on R3, below, and was taken). `check` on the real tree is clean (R5).
+  - ref: S0/WP2c-R2
+    status: met
+    evidence: >-
+      core/test_supersede.py::test_r2_corrects_naming_no_line_is_a_finding passes (it shows `worklog-corrects-dangling` at
+      the line). The overlap check U1 was asked to make: S0/WP2a-U3's worklog rules ALREADY report a dangling `corrects`
+      (worklog-corrects-dangling, WP2a-R6), so no code was added and the test is a regression guard only; it passes on the
+      pre-change validate.py too (4 passed in the "before" run, R2's among them), which is the scope's stated outcome.
+      A dangling `corrects` in a log other than the worklog is not reported (the scope's overlap default); the ACE should
+      know it is not.
+  - ref: S0/WP2c-R3
+    status: met
+    evidence: >-
+      core/test_supersede.py::test_r3_correction_dated_before_its_target_is_a_finding_and_supersedes_nothing (worklog:
+      `worklog-corrects-order` at the line, and the bad line keeps its `schema` finding) and
+      test_r3_backdated_correction_of_a_clean_register_line_is_a_finding (a log other than the worklog: new finding
+      `correction-dated-before`), with test_r3_a_correction_dated_after_its_target_has_no_such_finding and
+      test_r3_the_worklog_gets_its_own_finding_only; all pass. Before: both finding tests fail on the pre-change
+      validate.py ("assert 0 == 1" on the register case). The first review (a7af3777b42d0e12e at a3dafea) pushed back
+      because only the worklog gave a finding for a backdated correction; fixed at fd87844 by the new finding id
+      `correction-dated-before` (an IN-ACE-9 rule change, tests first at 417332d), re-reviewed pass by a7d607fc181f9b04e.
+      Limit: the dating check is off for the worklog replay (the worklog keeps `worklog-corrects-order`; the worklog rules
+      are untouched as the scope requires).
+  - ref: S0/WP2c-R4
+    status: met
+    evidence: >-
+      core/test_supersede.py::test_r4_a_correction_hides_only_the_line_it_names and
+      test_r4_a_second_correction_of_a_superseded_line_does_not_fall_through pass. Before: the second fails on the
+      pre-change validate.py (the first keeps passing: the old `_superseded` already took the nearest earlier match, so it
+      is a regression guard; the defect shows in the second, where a second correction fell through to an earlier line
+      sharing package, unit, event and `ts`). On the real register the fix stops lines 18 and 19 hiding lines 7 and 5:
+      the superseded count goes from 55 to 51 (`check` now says "51 superseded"). Data limit, no finding today: the
+      register's null-package lines 15 to 19 share one `ts`, so after R4 lines 21 to 23 do not bind to their real
+      targets; a future correction of those would need a distinct `ts`.
+  - ref: S0/WP2c-R5
+    status: met
+    evidence: >-
+      on 49cca39: `uv run org/tools/records.py check` "checked: 0 finding(s), 51 superseded" exit 0; `uv run pytest
+      org/tools/tests -q` 580 passed in 261.56 s, exit 0 (UV_PYTHON_PREFERENCE=only-managed); `uv run ruff check org/tools`
+      "All checks passed!"; `uv run ruff format --check org/tools` "64 files already formatted"; `uv lock --check` exit 0;
+      the scheduled suite (UV_PYTHON_PREFERENCE unset) 60 passed. The four fixes found no defect already hidden in the
+      repository's records. Limit: whole-repo `uv run ruff check` still fails, only under spikes/ (S0/WP15's item, as in
+      WP2a-R16), not under org/tools.
+  - ref: S0/WP2c-R6
+    status: met
+    evidence: >-
+      core/test_cli.py::test_now_is_parsed_and_bad_now_exits_two now takes the `tree` fixture and keeps both assertions
+      (`--now 2027-01-01T00:00:00Z` gives (0, []); `--now yesterday` exits 2); merged 08b4b8a, reviewed pass at 8166a77
+      (fresh reviewer; its audit found no other moved-clock test), done 03:44:56Z. Reproduced here on a scratch copy of
+      the tree with one open alarm line appended to ops/logs/alarms.jsonl (raised at the real clock, no inbox item
+      yet, which is legitimate within the hour): `check --now 2027-01-01T00:00:00Z` gives `inbox-missing
+      ops/logs/alarms.jsonl:3` (at the real clock it gives 0 findings); the UNCHANGED test (test_cli.py from 8166a77~1)
+      FAILS there ("1 failed, 17 passed"); the test as merged, and then the whole suite on that copy, at the real clock:
+      579 passed and 1 failed, the failure being test_rulechange.py::test_this_test_module_never_touches_the_real_history,
+      which needs the scratch copy to be a git repository with a commit; after `git init` and one commit in the copy it
+      passes, so 580 of 580 pass with the alarm in the tree. Limit, from U2's observation: the clock wiring of `--now` is
+      not proven by this test (other tests inject it); two real-tree tests named for the worklog assert the whole `check`
+      is green on the live tree (explicit live-tree checks at the real clock, which the scope lets stay).
+  - ref: S0/WP2c-R7
+    status: met
+    evidence: >-
+      corpus cases ids/scope-goal-with-a-requirement-letter (`S0/WP1a-X1`) and ids/scope-deliverable-with-an-unknown-letter
+      (`S0/WP1a-Z9`) pass: exit 1, rule `schema`, messages "schema ops/work-packages/S0/WP1a-scope-of-work.md:
+      /goals/0/id: 'S0/WP1a-X1' does not match '^S([0-9]|10)/WP[0-9]+[a-z]?-G[0-9]+$'" and the -D twin. Before: on a
+      scratch copy with the scope schema of d492862 both fail ("exit 0, expected 1; findings: []"). `check` on the real
+      tree exits 0 (every real scope's ids match). Merged as d23e188 (tests first 613bf81), reviewed pass by agent
+      a4ad2a91b00dd2ef2 at c1a1af7. The message shape carries the file and the path, no line: the tool's format for files
+      with front matter. The IN-ACE-9 schema change is for the chief engineer's report.
+  - ref: S0/WP2c-R8
+    status: met
+    evidence: >-
+      clock/test_clock_rules.py (8 tests) and test_append.py::test_ts_more_than_two_minutes_ahead_of_now_is_refused,
+      test_ts_one_minute_ahead_of_now_is_accepted, test_ts_ahead_is_judged_against_now_not_the_wall_clock pass; corpus
+      clock/three-minutes-ahead (exit 1, `ts-in-future ops/logs/worklog.jsonl:1: ... more than 2 minutes ahead of the
+      clock 2027-01-05T12:00:00Z`) and clock/one-minute-ahead pass. Before, with d492862's recordslib put back in a
+      scratch copy: the clock rule tests and the append test fail (6 failed with R12's, 59 passed) and the corpus case
+      three-minutes-ahead fails. `check` on the real tree exits 0 at the real clock. The 2-minute skew is one constant.
+      Merged as 5e3afe1. U4's first review (agent a4660a677c210ff95) found 4 failing tests once U1 and U4 were merged
+      (the test_supersede fixtures were dated 2027 with no injected clock); fixed at 272f81f and 219ec04, re-review pass
+      at 219ec04. U4 started at 06:38Z; an early `started` line had been logged ahead of the unit, noted in a pushback.
+  - ref: S0/WP2c-R9
+    status: met
+    evidence: >-
+      core/test_no_literal_lists.py (3 tests) pass: test_names_are_read_from_the_data (the names come from
+      org/lifecycle.yaml and org/signals.yaml, none written in the test), test_library_has_no_literal_list_of_data_names
+      (the library as merged), test_a_planted_literal_list_is_found. Shown on a scratch copy of the tree with
+      `_PLANTED = ["proposed", "scoped"]` appended to recordslib/check.py: test_library_has_no_literal_list_of_data_names
+      fails ("recordslib/check.py:91: ['proposed', 'scoped']"). Merged as 9f227be, reviewed pass by agent
+      aff9da4e2e216a07e at af33537. Limits, stated by the unit: it is an AST test of list, tuple and set literals; it cannot
+      see a list built by concatenation or split from a string, and a bare word that is also a state (`done`, `spend`) could in
+      principle give a false positive (none does today). One commit, no tests-first split (a tests-only unit).
+  - ref: S0/WP2c-R10
+    status: met
+    evidence: >-
+      toolchain/test_runtime_closure.py (5 tests) pass: the locked runtime set of glassbox-records is pyyaml, jsonschema and
+      their dependencies (7 distributions); every one is pure Python or has linux aarch64 and x86_64 wheels (pyyaml and
+      rpds-py are the platform wheels); it reads uv.lock only, no network. Shown on scratch copies: with `{ name =
+      "left-pad" }` added to glassbox-records' dependencies and a package entry for it, all 5 tests fail; with every rpds_py
+      aarch64 wheel line removed, 3 fail (the wheel test and the two planted-case tests). The wheels are checked per
+      architecture (one linux wheel per architecture), not per Python version. Merged as 9f227be (af33537), reviewed pass by
+      agent aff9da4e2e216a07e.
+  - ref: S0/WP2c-R11
+    status: met
+    evidence: >-
+      21 corpus cases were added (948547a, commit 07ca8d0): gitattributes-missing-in-a-checkout, gitattributes-is-not-text,
+      state-enum-has-no-enum, lifecycle-has-no-mappings, data-file-names-a-missing-schema, unit-state-missing-from-the-enum,
+      catalogue-names-a-missing-schema, record-file-is-not-text, run-directory-is-not-date-and-card, card-never-committed,
+      card-with-no-triggers-file, changed-schema-is-not-a-json-schema, changed-rule-file-breaks-its-schema,
+      allow-file-is-not-text, allow-file-is-not-yaml, allow-file-has-no-allow-list, auditor-decides-a-drop,
+      unit-move-with-an-empty-unit, package-move-naming-a-unit, unit-planned-twice, unit-moves-after-done (plus the fixture
+      core/fixtures/invalid-utf8.bin). The corpus passes: "186 passed" (`pytest org/tools/tests/corpus`), which includes the
+      per-rule harness test_with_the_rule_disabled_its_cases_fail. The COUNT was corrected by the ACE: the scope text still
+      says 22 sites across 14 rule ids; the real number is 21 sites across 12 rule ids (the ACE's register entry e544cda,
+      branch ace/r11-count; WP2a's known limit (c) was corrected to match at c35ec22). Reviewed pass by agent
+      ad7694aaf490bc32f at 07ca8d0, who mutated all 75 `Finding(` sites of the library one at a time and caught every one
+      (output was the reviewer's; this unit did not repeat the 75 mutations). Known limits: three cases pin CPython's utf-8
+      decode wording, one pins jsonschema's message wording, and one (card-never-committed) depends on .gitignore listing
+      evaluation/cards/. No rule and no recordslib file was changed by U6 (the merge touches only corpus files).
+  - ref: S0/WP2c-R12
+    status: met
+    evidence: >-
+      test_append_check.py (5 tests) pass: test_dangling_corrects_is_refused_and_writes_nothing,
+      test_illegal_move_is_refused_and_writes_nothing, test_valid_append_is_accepted_and_adds_exactly_one_line,
+      test_an_existing_unrelated_finding_does_not_block_a_valid_append, and test_an_unreadable_file_in_the_tree_is_exit_2_not_a_traceback.
+      Before, with d492862's recordslib in a scratch copy: the dangling-corrects, illegal-move and unreadable-file tests fail
+      (the other two pass: a valid append and an unrelated existing finding were already accepted). `check` on the real tree is
+      0 findings and the suite passes. The design is a scratch root and a set difference of findings, so only a finding the
+      new line adds blocks an append. Added by the ACE after the delivery PM's finding (ace/wp2c-r12, ad8b9f1; the finding is
+      a pushback on S0/WP2c at 06:38Z). Merged as b861561; U7's first build reviewed pass by agent ab7369d5bac4cb342 at
+      341cd80. NOT REVIEWED BY A FRESH AGENT: the delta f2bbfec (an unreadable file in the tree gave a traceback in `append`,
+      now exit 2; its test 6893aa2 was written first) came after that review; it is 7 insertions and 4 deletions in append.py.
+      The acceptance reviewer should read it. Known limits: `append` takes no lock, so two concurrent appends can both pass
+      the check (the window is now seconds, 2.6 to 3.6 s per append on a loaded machine); the ACE ruled the lock belongs to
+      S0/WP2b and the delivery PM proposes it there.
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      `git diff --name-only M^1 M` for each of the seven merge commits, ops/ paths aside, lists only paths in the scope's blast
+      zone: U1 (9536145) validate.py, tests/core/test_supersede.py, tests/corpus/core/cases.yaml; U2 (08b4b8a)
+      tests/core/test_cli.py; U3 (d23e188) the scope schema, tests/corpus/ids/cases.yaml; U4 (5e3afe1) recordslib/append.py,
+      rules/clock.py, tests/append/test_append.py, tests/clock/**, tests/core/{conftest,test_cutoff,test_ids,test_supersede}.py,
+      tests/corpus/clock/cases.yaml; U5 (9f227be) tests/core/test_no_literal_lists.py, tests/toolchain/test_runtime_closure.py;
+      U6 (948547a) corpus cases of catalogue, core, history, prose, register, worklog and the one fixture file; U7 (b861561)
+      recordslib/append.py, tests/append/**. No rule module other than the new clock.py was edited, no file under
+      org/tools/scheduled/** or of S0/WP2b, and the worklog rules (rules/worklog.py) were not touched. Scope-text note: R6's
+      blast-zone comment expected only core tests; the only other test file U4 touched were core fixtures (inside the zone).
+  - ref: team
+    status: met
+    evidence: >-
+      the team is the scope's: python-developer for U1 to U5 and U7 (6 units), test-engineer for U6 (2 points), a fresh
+      reviewer for every unit. Realized points per unit against the estimates: U1 3 (est 2), U2 1 (1), U3 1 (1), U4 2 (1),
+      U5 2 (2), U6 2 (2), U7 3 (3); total 14 realized against the package's approved est 13 (the units' planned estimates sum
+      to 12). The ACE has said the variance is within tolerance. Variance, logged as such: U1 +1 (the R3 push-back and the
+      new rule id), U4 +1 (the merge fix of the fixtures), and the 1 point of the package est not in any unit.
+      Reviewers (agent ids and the commit each named): U1 a7af3777b42d0e12e (a3dafea, push-back on R3), a7d607fc181f9b04e (pass
+      at fd87844); U2 pass at 8166a77 (the worklog names no agent id); U3 a4ad2a91b00dd2ef2 (c1a1af7); U4 a4660a677c210ff95
+      (first review, found 4 failing tests with U1 merged), pass at 219ec04 (agent id not stated in the worklog); U5
+      aff9da4e2e216a07e (af33537); U6 ad7694aaf490bc32f (07ca8d0); U7 ab7369d5bac4cb342 (341cd80), and the delta f2bbfec
+      has no fresh review.
+      Rule breaches against the host-Python rule (Python only through uv, AGENTS.md), logged for acceptance: the delivery PM's
+      `python3 --version` (self-reported pushback, 06:37Z); the U1 builder `python3 --version`; the U2 builder a bare `python -`
+      heredoc that hung and was killed by its own PID (logged as a pushback, 04:16Z); the U4 builder `python3 -` that hung and was
+      killed by its PID; the U7 reviewer `python3 -c 1`, blocked before it ran. No file content was affected. Separately, a U7 builder
+      timing probe that would have appended to the real worklog was blocked by auto mode and was not worked around (a scratch
+      copy was used). Origin note: R6's live-records fix moved from S0/WP2a (first planned as WP2a-U11).
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      every one of the seven units has planned, started and done lines in ops/logs/worklog.jsonl with realized points (U1 3,
+      U2 1, U3 1, U4 2, U5 2, U6 2, U7 3), and the package has proposed, scoped, approved (est 13, by corrections of the
+      earlier estimates), staffed and started lines; the log passes `check` (exit 0, 51 superseded). Condition: the package's
+      `delivered` line is the delivery PM's to write and was not in the log when this record was written, and its `accepted`
+      line follows the ACE's decision; this record does not write ops/logs.
+  - ref: verification
+    status: met
+    evidence: >-
+      run on the tree at 49cca39, UV_PYTHON_PREFERENCE=only-managed: `uv run pytest org/tools/tests -q` 580 passed in 261.56 s,
+      exit 0 (the expected figure was about 576); `uv run ruff check org/tools` "All checks passed!"; `uv run ruff format --check
+      org/tools` "64 files already formatted"; `uv run org/tools/records.py check` "checked: 0 finding(s), 51 superseded", exit 0;
+      `uv lock --check` exit 0. The scheduled suite, a separate run with UV_PYTHON_PREFERENCE unset, 60 passed. The per-requirement
+      runs and the "before" runs on scratch copies are in the transcript below. Not verified here: a clean clone (this tree is a
+      worktree of the repository), the 75-site mutation (the reviewer's, taken as stated), and any CI (none exists).
+  - ref: validation
+    status: met
+    evidence: >-
+      the validated_by lines that need time or other packages are conditions, not met by this package alone, as in WP2a's record:
+      R1 and R4, that a correction cannot hide a current record, hold on the real register today (51 superseded, 0 findings) and
+      are guarded by tests; R6 (a legitimate record in the live tree cannot fail a test of the tool) is shown by the scratch
+      alarm run; R8's, that a worklog written by estimate cannot be committed again unnoticed, holds for `check` and for `append`,
+      but a line written by hand without the tool would be caught only at the next `check`; R9 and R10 and R11 hold as the tests
+      show; R10's "builds the same way anywhere the project does" waits on S0/WP15 (CI on both architectures, and the Python and
+      image pins). R12's validated_by, that the tool never writes what the log's own checks reject, holds except for the
+      concurrent-append window (no lock; S0/WP2b, proposed by the delivery PM). WP2c's acceptance is a condition of
+      gate:phase-0-accepted (org/gates.yaml).
+      IN-ACE-9 rule changes for the chief engineer's report: the new rule ids `correction-dated-before` and `ts-in-future`;
+      the id patterns on the scope schema (R7); `append`'s new refusal behaviour (the clock and `check` refusals); and the
+      WP2c gate-list edit in org/gates.yaml.
+recommendation: accept   # the evidence supports acceptance; the ACE decides. Points for the acceptance reviewer: the f2bbfec delta, the data limit under R4, and the concurrent-append window under R12
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose). Scratch paths are <scratch>.
+# =============================================================================================================
+# evidence tree: 49cca39 (branch S0-WP2c-record, a worktree), export UV_PYTHON_PREFERENCE=only-managed
+# $ uv run org/tools/records.py check
+# checked: 0 finding(s), 51 superseded                                  (exit 0)
+# $ uv run ruff check org/tools          -> All checks passed!          (exit 0)
+# $ uv run ruff format --check org/tools -> 64 files already formatted  (exit 0)
+# $ uv lock --check                      -> Resolved 17 packages        (exit 0)
+# $ uv run pytest org/tools/tests -q     -> 580 passed in 261.56s (0:04:21)   (exit 0)
+# $ env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema \
+#       python -m pytest org/tools/scheduled/tests -q
+# 60 passed in 26.12s                                                   (exit 0)
+#
+# R1 to R4 (after, on the tree):
+# $ uv run pytest org/tools/tests/core/test_supersede.py -v
+#   test_r1_correction_dated_before_the_cutoff_cannot_supersede_a_later_line PASSED
+#   test_r2_corrects_naming_no_line_is_a_finding PASSED
+#   test_r3_correction_dated_before_its_target_is_a_finding_and_supersedes_nothing PASSED
+#   test_r4_a_correction_hides_only_the_line_it_names PASSED
+#   test_r4_a_second_correction_of_a_superseded_line_does_not_fall_through PASSED
+#   test_r3_backdated_correction_of_a_clean_register_line_is_a_finding PASSED
+#   test_r3_a_correction_dated_after_its_target_has_no_such_finding PASSED
+#   test_r3_the_worklog_gets_its_own_finding_only PASSED
+#   8 passed in 6.50s
+# R1 to R4 (before: scratch copy, org/tools/recordslib/validate.py put back to the version of 8d1ef96):
+#   FAILED test_r1_correction_dated_before_the_cutoff_cannot_supersede_a_later_line
+#   FAILED test_r3_correction_dated_before_its_target_is_a_finding_and_supersedes_nothing
+#   FAILED test_r4_a_second_correction_of_a_superseded_line_does_not_fall_through
+#   FAILED test_r3_backdated_correction_of_a_clean_register_line_is_a_finding   (assert 0 == 1)
+#   4 failed, 4 passed in 3.05s       (the 4 that pass: R2, R4 first test, R3 after-target, R3 worklog-own: regression guards)
+#
+# R6 (scratch copy of the tree, one open alarm line appended to the copy's ops/logs/alarms.jsonl at the real clock):
+# $ check --root <scratch> --now 2027-01-01T00:00:00Z
+# checked: 1 finding(s), 51 superseded
+# inbox-missing ops/logs/alarms.jsonl:3: A-S0-9 has no alarm item citing it in ops/inbox/ACE.yaml within 1:00:00 of the record
+# $ check --root <scratch>   (real clock)  -> checked: 0 finding(s), 51 superseded
+# the unchanged test (test_cli.py from 8166a77~1):
+#   FAILED org/tools/tests/core/test_cli.py::test_now_is_parsed_and_bad_now_exits_two      1 failed, 17 passed
+# the test as merged, whole suite on the copy: 579 passed, 1 failed (test_this_test_module_never_touches_the_real_history:
+#   `git rev-parse HEAD` exit 128 because the git-archive copy had no commit); after `git init` and one commit in the copy the
+#   test passes, so 580 of 580.
+#
+# R7 (before: scratch copy with the scope schema of d492862):
+#   FAILED ids/scope-goal-with-a-requirement-letter, ids/scope-deliverable-with-an-unknown-letter
+#   "ids/scope-deliverable-with-an-unknown-letter: exit 0, expected 1; findings: []"          2 failed
+# R7 (after, on the tree): 5 passed ("-k goal or deliverable"); corpus `pytest org/tools/tests/corpus` 186 passed in 97.19s
+#
+# R8 and R12 (before: scratch copy with org/tools/recordslib put back to d492862):
+# $ pytest org/tools/tests/clock org/tools/tests/append
+#   FAILED clock/test_clock_rules.py::test_three_minutes_ahead_is_a_finding
+#   FAILED clock/test_clock_rules.py::test_only_the_late_line_is_named
+#   FAILED append/test_append.py::test_ts_more_than_two_minutes_ahead_of_now_is_refused
+#   FAILED append/test_append_check.py::test_dangling_corrects_is_refused_and_writes_nothing
+#   FAILED append/test_append_check.py::test_illegal_move_is_refused_and_writes_nothing
+#   FAILED append/test_append_check.py::test_an_unreadable_file_in_the_tree_is_exit_2_not_a_traceback  (assert 0 == 2)
+#   6 failed, 59 passed in 14.03s
+#   corpus clock/three-minutes-ahead FAILED (1 failed, 1 passed)
+# R8, R9, R10, R12 (after, on the tree): `pytest org/tools/tests/clock org/tools/tests/append
+#   org/tools/tests/core/test_no_literal_lists.py org/tools/tests/toolchain/test_runtime_closure.py` 73 passed in 24.45s; corpus
+#   clock/one-minute-ahead PASSED, clock/three-minutes-ahead PASSED
+#
+# R9 (scratch copy, `_PLANTED = ["proposed", "scoped"]` appended to recordslib/check.py):
+#   FAILED core/test_no_literal_lists.py::test_library_has_no_literal_list_of_data_names
+#   E  first extra item: "recordslib/check.py:91: ['proposed', 'scoped']"        1 failed, 2 passed
+# R10 (scratch copy of uv.lock):
+#   rpds_py aarch64 wheel lines removed:   3 failed (every_locked_distribution..., a_distribution_added..., a_removed_platform_wheel...)
+#   `left-pad` added to glassbox-records' dependencies and as a package:   5 failed
+#
+# R11: the 21 cases of 948547a are listed in the item; `pytest org/tools/tests/corpus` 186 passed in 97.19s.
+# R12 on 49cca39: `git diff --stat f2bbfec^ f2bbfec` -> org/tools/recordslib/append.py, 7 insertions(+), 4 deletions(-)
+#
+# Could not verify here: the reviewer's 75-site mutation of R11 (taken from the worklog), the agent ids of U2's and U4's
+# second reviewer (the worklog does not name them), and the whole-repo `uv run ruff check` (fails under spikes/ only, WP15's).
