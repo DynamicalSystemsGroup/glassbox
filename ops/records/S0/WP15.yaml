@@ -208,12 +208,13 @@ items:
       record was written): 6 against the approved 8, the units' sum. U3b, the pin-check steps, was folded into U4 and has
       no line of its own. Reviews are in the worklog, not re-read here.
   - ref: worklog-closed
-    status: unmet
-    missing: >-
-      At e8fa354 the log holds planned lines for U1 to U4, and started and done lines with realized points for U1 (2), U3
-      (2) and U2 (1); U4 has a planned line only (no started or done), and the package has no `delivered` line. The
-      delivery PM appends U4's lines and the `delivered` line; `accepted` follows the ACE's decision. This record does not
-      write ops/logs. Rerun `uv run org/tools/records.py check` after those lines are in.
+    status: met
+    evidence: >-
+      After this record was first written the delivery PM appended U4's started and done lines (realized 1) and the
+      package's `delivered` line (realized 6 against the approved 8), at ops/logs/worklog.jsonl lines 269 to 271 on the
+      branch that carries this record; the log now holds planned lines for U1 to U4, started and done lines with
+      realized points for U1 (2), U2 (1), U3 (2) and U4 (1), and the delivered line. `accepted` follows the ACE's
+      decision. `uv run org/tools/records.py check` exits 0 with those lines in. This record does not write ops/logs.
   - ref: verification
     status: met
     evidence: >-
@@ -234,7 +235,8 @@ items:
       (2) the scope's R3 planted case of a missing file name in prose was not run. (3) the R4 pin rules were shown red
       by the checker's tests only: the pins trial 52990166758 failed at `Lock is current` (uv refused python 3.11.9
       before the checker ran) and pins2 52991287791 exercised an R5 rule, so no CI run shows an R4 rule red. (4) the
-      pins page's `>=3.11` cell contradicts `requires-python >=3.12` and nothing catches it. (5) Lean Beam bundling
+      pins page's `>=3.11` cell contradicted `requires-python >=3.12` and nothing caught it: the cell is corrected to
+      `>=3.12` in the same change as this record, but the checker still does not compare that prose. (5) Lean Beam bundling
       v4.37.0 is not verified; v4.37.0 stands because the REPL repository has no v4.37.1 tag. (6) a CI run at the dev
       head e8fa354 was not read. (7) tier 2 is live as a check, but tier 1 is not yet shown retired: it is the ACE's call,
       and CI re-confirms the merge gate's own checks rather than gating them. (8) the scope's good-enough asks a
