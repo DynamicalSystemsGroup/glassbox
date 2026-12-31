@@ -53,7 +53,7 @@ time_boxes:
   unit_target_hours: 2
   scout_hours: 1                  # a scout's try: thin and fast (DIR-28)
   spike_hours: 4
-  merge_lock_ttl_minutes: 10      # the merge lock's time to live; a holder past it may be reclaimed (S0/WP2b)
+  merge_lock_ttl_minutes: 20      # the merge lock's time to live; a holder past it may be reclaimed (S0/WP2b); a full merge step holds it about 8 minutes
   trade_study_hours: 8
 human:                           # human clock (OD-26)
   chief_engineer_hours_per_week: 5  # a rough guide, not a budget (DIR-36)
@@ -157,3 +157,7 @@ history:
     request); a comment on spend.extra_usage_windows saying how a window is counted (S0/WP1b request 3); no value changed
   reason: S0/WP2b's sampler and lock read them; probe P3 settled how extra usage is read
   call: register entry 2026-12-31T09:22:09Z
+- ts: "2026-12-31T10:51Z"
+  change: time_boxes.merge_lock_ttl_minutes 10 to 20
+  reason: a full merge step through merge_gate.py holds the lock about 8 minutes
+  call: register entry 2026-12-31T10:51:41Z
