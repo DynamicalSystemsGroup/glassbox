@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: 2026-12-31T12:53Z
+gate_pm_stamp: 2026-12-31T15:17Z
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -497,9 +497,10 @@ items:
   - ops/logs/register.jsonl@2026-12-31T07:56:51Z
   - ops/work-packages/S0/plan.yaml
   pile: office
-  state: delegated
+  state: done
   delegated_to: S0
-  outcome: 'Delegated to S0''s delivery PM: change "22 finding sites" to 21 in plan.yaml in the next records unit.'
+  closed_at: '2026-12-31T15:17:11Z'
+  outcome: 'Done by S0''s delivery PM: plan.yaml''s WP2c purpose says 21 finding sites across 12 rules (cc61750, on dev).'
 - id: IN-ACE-32
   ts: '2026-12-31T13:51:28Z'
   source: S0
@@ -542,6 +543,7 @@ items:
   - org/schemas/register.schema.yaml
   - org/tools/scheduled/watchdog.py
   pile: now
-  state: delegated
+  state: done
   delegated_to: S0
-  outcome: 'The ACE''s call (register 2026-12-31T14:10:59Z, ace/in-ace-28-34 861f0b1): option (a). The register schema and check allow by: auditor for audit-exception and a new audit-held decision, matching org/records.yaml''s writers and WP1a R7; the watchdog stays unchanged. Delegated to S0''s delivery PM as one small records unit. Until it lands, the gate PM marks watchdog audit-missed alarms false citing that entry.'
+  closed_at: '2026-12-31T15:17:11Z'
+  outcome: 'Done on the ACE''s call (register 2026-12-31T14:10:59Z, option a): cff72b9 on dev lets by: auditor write audit-exception and the new audit-held (both need corrects, evidence and note); fresh review pass at d83a20e. The watchdog is unchanged and counts any by: auditor entry, so audit-missed now resets when an auditor writes; only audit-exception entries are copied to this inbox. The gate PM stops marking audit-missed false for lack of a writer.'
