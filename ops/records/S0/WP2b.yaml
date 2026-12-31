@@ -1,0 +1,348 @@
+# The delivery record of S0/WP2b (org/PROTOCOL.md section 8), written by a records unit for the ACE's decision. It
+# carries no verdict: the ACE decides acceptance. Evidence was gathered on origin/dev at 3140acf (the merge of U8, the
+# last unit), in a clean clone of that commit made for this record; every verified_by below was run by this unit on that
+# clone unless an item says it was not. The live checks ran on THROWAWAY git repositories only: never the real repository's
+# merge lock, never `append` against the real ops/logs, never the real origin. "Before" runs were made on scratch clones
+# at an earlier commit, never on the real tree.
+#
+# The status field of a delivery item takes met, unmet or n/a only (org/schemas/delivery.schema.yaml). Where a requirement
+# is met but with a limit, the item is `met` and the limit is in its evidence text; what is open is an `unmet` item
+# (validation) with a `missing` field. The ACE should read the limits first: they are in every item and in the
+# transcript at the end.
+package: S0/WP2b
+reviewed_at: "2026-12-31T12:30Z"
+# The merge commits on dev that delivered each unit, in the order they landed: U1 52bfabe, U3 356549b, U2 d2ead81, U5
+# d6244d6, then the switch's prep merge 41b0d54 (PROTOCOL section 12 text, pm.md, the ttl raised to 20: delivered no
+# code), then U6 8a48957, U7 48e4002, U8 3140acf. Confirmed with `git merge-base --is-ancestor <sha> origin/dev` (all
+# eight are on dev) and by the parents of each merge. Units' own tip commits: U1 b8c7ee1, U2 ed18f77, U3 fc98417, U5
+# 152a00a, U6 2173d6d, U7 0307a98, U8 b8f8ffd. The scope's units are U1, U2, U3, U5, U6, U7, U8 (there is no U4). This
+# record is written by a records unit with no points, which is not one of the scope's units.
+commits: [52bfabe, 356549b, d2ead81, d6244d6, 41b0d54, 8a48957, 48e4002, 3140acf]
+files:
+  - org/tools/records_lock.py
+  - org/tools/records_sample.py
+  - org/tools/tests/wp2b/
+  - org/tools/recordslib/append.py
+  - org/tools/merge_gate.py
+  - org/tools/scheduled/watchdog.py
+  - org/tools/scheduled/tests/test_merge_lock.py
+  - org/tools/recordslib/cli.py
+  - org/tools/tests/core/test_cli.py
+  - org/PROTOCOL.md
+  - .claude/agents/pm.md
+  - ops/records/S0/WP2b.yaml
+ci_run: "none: there is no CI yet (S0/WP15 delivers it); the checks were run by hand on the exact commit and are listed in the items"
+reviewers: [reviewer]
+items:
+  - ref: S0/WP2b-D1
+    status: met
+    evidence: >-
+      org/tools/records_lock.py (594 lines on dev): take, release, status; delivered by d2ead81 (tip ed18f77; the first
+      build c0df293, the review fixes c412d15 and ed18f77). Its tests are D3's lock files (below).
+  - ref: S0/WP2b-D2
+    status: met
+    evidence: >-
+      org/tools/records_sample.py (401 lines on dev): `sample auditors` and `sample ace-calls`; delivered by 356549b (tip
+      fc98417).
+  - ref: S0/WP2b-D3
+    status: met
+    evidence: >-
+      org/tools/tests/wp2b/ holds 13 test files and wp2bhelpers.py; `uv run pytest org/tools/tests/wp2b -q` gives 575
+      passed in 130.92 s, exit 0 (UV_PYTHON_PREFERENCE=only-managed, clean clone of 3140acf). Per file (collected tests):
+      lock_files 20, lock_race 7, lock_stale 19, lock_review 36 (U2's, beyond U1's files), sample_auditors 195,
+      sample_classes 24, sample_rates 46, sample_repro 11, sample_ace 116, fixtures 12, registration 10 (U5), append_lock
+      19 (U6), merge_gate 60 (U7). Delivered by 52bfabe (U1: the fixtures, the race harness and the tests of R1 to R8,
+      written first), d2ead81, d6244d6, 8a48957, 48e4002. Before: at the tests-first commit b8c7ee1 in a scratch clone (no
+      records_lock.py, no records_sample.py) the same directory gives "12 passed, 438 xfailed" (the 438 behavioural tests
+      were strict-xfail until the modules existed; the 12 are the fixture tests that need no module). U1 was reviewed by a
+      fresh reviewer at b8c7ee1: pass (worklog).
+  - ref: S0/WP2b-D4
+    status: met
+    evidence: >-
+      org/tools/recordslib/append.py (635 lines on dev) takes the merge lock around read, check and write; delivered by
+      8a48957 (tip 2173d6d; tests first 3baefd5, 2f84152, 0af1100). The tidy of the unreadable-file refusal that the scope
+      note asked of U6 is in c9097a2 and is tested (test_an_unreadable_file_is_named_briefly_not_as_a_raw_error_list,
+      test_several_unreadable_files_are_summarised).
+  - ref: S0/WP2b-D5
+    status: met
+    evidence: >-
+      org/tools/merge_gate.py (360 lines on dev), standalone, not registered in records.py; delivered by 48e4002 (tip
+      0307a98; tests first e2cb01e, d9055ca, 11317ac). Run here with its REAL check list in a throwaway repository (see
+      R11).
+  - ref: S0/WP2b-D6
+    status: met
+    evidence: >-
+      org/tools/scheduled/watchdog.py: `merge_lock` takes and releases through records_lock by token (87 insertions and 15
+      deletions against 41b0d54: the module docstring, the imports, and the merge_lock region with its helpers; the launchd
+      plist was not touched); delivered by 3140acf (tip b8f8ffd; tests first
+      e103853, f39333b), tests in org/tools/scheduled/tests/test_merge_lock.py (10 tests). The first run of this code
+      under launchd has NOT been seen (see validation).
+  - ref: S0/WP2b-R1
+    status: met
+    evidence: >-
+      org/tools/tests/wp2b/test_wp2b_lock_race.py (7 tests, ROUNDS = 50) passes inside the 575 of D3. Live, on a
+      throwaway repository with two linked worktrees (`git worktree add` twice): two `take` processes, one per
+      worktree, released by a spin barrier, 10 rounds: every round exactly one exit 0 and one exit 3, one lock file, no
+      leftover temp file (exits "3 0", "0 3", ... in all 10 rounds; "R1 rounds ok=10 bad=0"). A refused take names the holder, its
+      worktree, pid, host and the time ("merge-lock: refused, the lock is held by pm1 (worktree <scratch>/wt1, pid ...,
+      host ...) took it at 2026-12-31T12:12:16Z, expires ..."), exit 3; `take --wait 2` against a held lock waits 2 s and
+      exits 3. Limit, found by the live check and stated by the module: the pid recorded is the nearest ancestor that is
+      not a short-lived wrapper. My first harness took the lock from a short-lived subshell; once that subshell exited
+      the next taker saw a dead holder and reclaimed (rounds with "0 0"; the first run is kept in the transcript). With the
+      taker's ancestor kept alive for the round the race is clean. A PM takes from its own session, which lives. Not done
+      here: the 50-round race in linux/arm64 and linux/amd64 containers (the scope's good enough; S0/WP15's CI).
+  - ref: S0/WP2b-R2
+    status: met
+    evidence: >-
+      test_wp2b_lock_files.py (20 tests) passes. Live, same throwaway: `take` in wt1, then `status` from the main
+      checkout, wt1 and wt2 print the same holder; the lock is one file `<common git dir>/glassbox-merge.lock`
+      (-rw-r--r--, 267 bytes); `git status --porcelain` is empty in all three trees while the lock is held; release with a
+      wrong token exits 4 and leaves the file (1 lock file after); release with the right token exits 0 (0 lock files after);
+      `status` then prints "free" (exit 0); release with nothing held exits 0 ("no lock is held; nothing to release"); a
+      second take then succeeds (exit 0).
+  - ref: S0/WP2b-R3
+    status: met
+    evidence: >-
+      test_wp2b_lock_stale.py (19 tests) and test_wp2b_lock_review.py (36 tests, U2's three reviews) pass. Live, on the
+      throwaway, with locks planted as files: (a) a lock one minute old whose pid had exited on this host: reclaimed, exit 0,
+      stderr "reclaimed a stale lock (its process N on this host no longer exists); previous holder: {...}"; (b) a
+      lock 30 minutes old with a LIVE pid: reclaimed ("older than the time to live (10 minutes; age 1800 s)", the
+      built-in, since the throwaway has no ops/limits.yaml); (c) a lock 2 minutes old with a live pid: refused, exit 3; (e)
+      `--ttl 1` on the same 2-minute lock: reclaimed ("1 minutes; age 121 s"); (f) the limit read from the throwaway's
+      ops/limits.yaml (merge_lock_ttl_minutes: 1) reclaims a 2-minute lock; (d) two takers racing over a planted stale
+      lock, 6 rounds: exactly one winner each time (exits "0 3" or "3 0"), one lock file. Limits, from the unit's done
+      note: the recorded pid is the nearest non-wrapper ancestor and the ttl is the backstop (a forgotten lock is held up
+      to the ttl; a detached all-wrapper chain records no pid, so only the ttl decides); there is no renewal, by design, so
+      a merge longer than the ttl can be reclaimed while running (R11 checks for it before the push). The ttl on dev's
+      ops/limits.yaml is 20 (the ACE raised it from 10 in 6767846; the built-in default stays 10 and the tests use it).
+  - ref: S0/WP2b-R4
+    status: met
+    evidence: >-
+      test_wp2b_sample_auditors.py (195 tests: 30 seeds x the always, class-count, rate-0, rate-1, other-day and
+      by-auditor checks) passes. Live, on the clean clone's own register and worklog (read only), `sample auditors --day
+      2026-12-31 --seed 1`: exit 0, JSON of the seed, day, rates as read (0.2 and 0.1), population counts per class
+      (contract 0, scope 22, other 36, always-trust 0, always-self-approval 0, merged-units 31) and 17 items each with a
+      `why` (13 `sampled`, 4 `merged-unit`). `--rates-from` a fixture with both rates 0: 0 items; with both rates 1: 89
+      items. Limit, from the scope's Open decisions and visible live: the register has no trust marker, so on the real
+      register the always-trust and always-self-approval populations for that day are 0; a trust-touching `call` or
+      `contract-decided` entry with no package and no trust reviewer would be classed `other`. The ACE was told this in the scope
+      and no marker has been added.
+  - ref: S0/WP2b-R5
+    status: met
+    evidence: >-
+      test_wp2b_sample_rates.py (46 tests) passes. Live with fixture limits files: register_sample_rate 1.5 exits 2,
+      "audit.register_sample_rate must be a number from 0 to 1, got 1.5"; the string "0.2" exits 2 naming the same key;
+      a file without merged_unit_sample_rate exits 2 "audit.merged_unit_sample_rate is missing from the limits file ...".
+      Rate 0 and rate 1 files change the draw size (0 and 89 items). The grep of the two modules for a decimal literal
+      finds only sleeps and a docstring, no rate. Limit: org/schemas/limits.schema.yaml was not given the new
+      `audit.ace_call_sample_rate` key (the scope's shared-file request named both files; ops/limits.yaml has the key at
+      0.2, and the tool itself validates it at each call, but the schema does not constrain it; time_boxes takes any number, so
+      merge_lock_ttl_minutes is covered).
+  - ref: S0/WP2b-R6
+    status: met
+    evidence: >-
+      test_wp2b_sample_repro.py (11 tests) passes. Live: `sample auditors --day 2026-12-31 --seed 1` twice gives byte-identical
+      output (cmp exit 0); seed 2 differs; seeds 1 to 20 give 20 distinct outputs; without `--seed` the tool prints a seed
+      (1917827573 in that run) and rerunning with it is byte-identical; the register and worklog with their lines
+      shuffled (`sort -R`) give the same output except for the `line` numbers (the output with the `line` lines removed is
+      identical: the unit's done note names this, "byte-equality holds modulo line").
+  - ref: S0/WP2b-R7
+    status: met
+    evidence: >-
+      test_wp2b_sample_ace.py (116 tests: 30 seeds for the rule changes, the rate, the window, the not_escalated_because
+      field, the empty window) passes. Live on the clean clone's register: `sample ace-calls --since 2026-12-24T00:00:00Z
+      --seed 1`: exit 0, population calls 22, rule-changes 12, other 10; items 12 `always-rule-change` and 2 `sampled`
+      (the rate 0.2 of 10 is 2); byte-identical twice; an empty window (`--since 2099-01-01T00:00:00Z`) gives
+      `"items": []` and exit 0. The default window, when `--since` is not given, depends on the clock (two runs a second apart
+      differ in `since`), so equality is shown with `--since` fixed. Limit from the unit's done note: `--since` and `--days`
+      exclusivity goes beyond the scope text. `sample ace-calls` exits 2 on a limits file without the key (the real
+      ops/limits.yaml has it now).
+  - ref: S0/WP2b-R8
+    status: met
+    evidence: >-
+      test_wp2b_sample_classes.py (24 tests) passes: one test per rule on the planted fixture (trust by reviewers, by a
+      T7 scope, by a listed boundary, a package with no scope file, T4 with no boundary, a PM self-approval, contract,
+      scope, other, merged unit, the day before), and test_each_decision_falls_in_exactly_one_class parametrized over every
+      `decision` value the register schema allows. The rule table is in one place in records_sample.py. Limit: the
+      rule-change test is path matching on evidence and note (org/*.yaml, org/schemas/*, ops/limits.yaml), as the scope
+      says; it relies on the ACE naming the path (live: 12 of the 22 calls of the last 7 days were recognised).
+  - ref: S0/WP2b-R9
+    status: met
+    evidence: >-
+      test_wp2b_registration.py (10 tests) passes. Live, from the clean clone: `uv run org/tools/records.py sample
+      auditors --day 2026-12-31 --seed 1` is byte-identical (cmp) to `records_sample.py auditors ...`; the same for
+      `sample ace-calls --since ... --seed 1`; on the throwaway `records.py merge-lock status` prints the same "free" as
+      the module (exit 0); a take then `records.py merge-lock take` against it exits 3 with the holder named; `records.py
+      merge-lock release --token` exits 0. The two modules import nothing from records.py or recordslib (grep: none).
+      The registration is in org/tools/recordslib/cli.py (a lazy-import dispatch), records.py is unchanged; that file and
+      org/tools/tests/core/test_cli.py (two parametrize lines that said the commands were not built) are outside the
+      declared blast zone, which named records.py: accepted by U5's reviewer as necessary and minimal (worklog). Usage errors
+      through records.py name the module (records_lock.py), as the module alone does (the unit's done note).
+  - ref: S0/WP2b-R10
+    status: met
+    evidence: >-
+      test_wp2b_append_lock.py (19 tests) passes. Live on a throwaway clone of the clean clone (a full tree with the real
+      records, never the real repository): after a `planned` for a new unit, two concurrent `append` of the same
+      `started` line: exits "1 0", exactly one line added, the refusal reads "append refused: worklog-illegal-move
+      ops/logs/worklog.jsonl:250: `started` is not a legal move for S0/WP2b-U9 from started (legal: done, dropped)", no lock
+      file left, and `records.py check` on that tree is 0 findings. Before, the same experiment on a clone at 41b0d54 (append
+      without the lock): exits "0 0", TWO lines added, and `check` then reports `worklog-illegal-move` at line 250. With the
+      lock held by another: `append --wait 2` waits 2 s, exits 2 and names the holder ("the merge lock is held by pmx
+      (worktree ..., pid ...) took it at ...; waited 2 s (a merge step can take minutes: try again, or raise --wait)"); with
+      `--lock-token` of the holder, append writes (exit 0) and the lock is still held afterwards; release exits 0. Limits,
+      from the unit's done note: a second signal in the microseconds between the lock being linked and its record being
+      bound, or during release, can leave the lock until its ttl (hardening by blocking signals there is optional); SIGKILL
+      leaves it until the ttl; a signal sent to the `uv` wrapper is not forwarded to the child, so callers signal the real
+      process. U6 pushed back once (SIGTERM left the lock; a failed git rev-parse skipped the lock silently; --wait validation
+      order), fixed, re-reviewed: pass at 2173d6d.
+  - ref: S0/WP2b-R11
+    status: met
+    evidence: >-
+      test_wp2b_merge_gate.py (60 tests) passes. Live, on a throwaway repository with a bare origin and the checks
+      replaced by stubs through `--checks-file` (test mode, announced on stderr "TEST MODE"): five green: exit 0, origin
+      moved, lock released; each of the five red in turn (exit 1): exit 5, naming the check ("check pytest was red (exit
+      status 1)"), origin unmoved, lock released; a check exiting 5: exit 5; a check printing "1 failed" but exiting 0: green,
+      pushed; a conflict: exit 4, origin unmoved, no MERGE_HEAD left, lock released; a lock held by another (a planted lock
+      file with a live pid): exit 3, origin unmoved, the working tree's HEAD unchanged, the other's lock still in place; a
+      check that replaces the lock by another taker's (the reclaimed-mid-run case): exit 3, "the merge lock was lost
+      (reclaimed by another taker); nothing is pushed", origin unmoved, the other's lock left alone; SIGTERM sent by PID to the running
+      gate during a `sleep 30` check: exit 143, lock released, origin unmoved; no `--message`, a message of the wrong
+      form, `--base main` and a remote ref (`origin/dev`) each exit 2 and never take the lock. The check list is one constant
+      (CHECKS in merge_gate.py, five entries). The REAL five checks were also run through the gate, in a throwaway repository
+      (a bare clone of the clean clone as origin, a second clone as the working repository, one unit branch adding a file): `uv
+      run merge_gate.py -m "S0/records: throwaway real-checks run" unit-x` ran ruff-check, ruff-format, pytest, scheduled-pytest
+      and records-check, exit 0, pushed (the throwaway origin's dev moved to the merge commit), no lock left. Limits, from
+      the unit's done note: a check followed by a push cannot be atomic (a plain push is fast-forward only, so git refuses it
+      if dev moved: exit 6); an unknown branch is found only after the lock is taken; a lock whose recorded pid is not
+      the gate's (a wrapper-only ancestry) after a signal in the take window stays until its ttl. NOT RE-REVIEWED: after
+      U7's review passed, the message regex was relaxed to also accept the package form `S<n>/WP<id>: <summary>` (commit
+      0307a98, a regex-only change checked by reading the diff); the acceptance reviewer should read it (the records form
+      `S<n>/records:` is in MESSAGE_RE today as well). Which merges on dev were actually made through the gate is not
+      established here.
+  - ref: S0/WP2b-R12
+    status: met
+    evidence: >-
+      org/tools/scheduled/tests/test_merge_lock.py (10 tests) passes; the scheduled suite (UV_PYTHON_PREFERENCE unset) gives 70
+      passed in 34.07 s, exit 0, and the main suite 1153 passed (see verification). The tests named by the scope: a
+      watchdog that holds the lock past the ttl and is then reclaimed leaves the new holder's lock
+      (test_a_lock_reclaimed_while_the_watchdog_holds_it_is_not_deleted_by_it), a normal run takes and releases, the
+      watchdog waits for a held lock and gets it after, times out as before, a leftover mkdir directory is refused without a
+      traceback (twice, one from the command line), plus U8's review additions (no relative PATH entry for the lock tool, a
+      failing release does not mask the error). Before: with the watchdog.py of 41b0d54 (before U8) in a scratch clone and
+      this test file from 3140acf: 9 of the 10 fail, the unchanged timeout test passes (some of those 9 fail on the new
+      interface, not only on the defect; the reclaimed-watchdog case is among them, as the scope says). U8's first review pushed
+      back (a relative PATH entry when git is not at /usr/bin/git; a release masking an error; a stale docstring); fixed,
+      re-reviewed: pass at b8f8ffd. The launchd plist was not touched. NOT SEEN: the first run of this code under launchd on
+      the chief engineer's machine (see validation).
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      `git diff --name-only M^1 M`, ops/ aside, for each merge: U1 (52bfabe) org/tools/tests/wp2b/* (the 9 test files and
+      wp2bhelpers.py); U2 (d2ead81) org/tools/records_lock.py and tests/wp2b/test_wp2b_lock_review.py; U3 (356549b)
+      org/tools/records_sample.py; U5 (d6244d6) org/tools/recordslib/cli.py, tests/core/test_cli.py,
+      tests/wp2b/test_wp2b_registration.py; prep (41b0d54) .claude/agents/pm.md and org/PROTOCOL.md; U6 (8a48957)
+      recordslib/append.py and tests/wp2b/test_wp2b_append_lock.py; U7 (48e4002) org/tools/merge_gate.py and
+      tests/wp2b/test_wp2b_merge_gate.py; U8 (3140acf) scheduled/watchdog.py and scheduled/tests/test_merge_lock.py. Outside the
+      scope's declared blast zone: org/tools/recordslib/cli.py and org/tools/tests/core/test_cli.py (U5; the zone names
+      records.py, which is unchanged; the unit's reviewer accepted it); the prep merge's org/PROTOCOL.md and
+      .claude/agents/pm.md (the ACE's section 12 text, a shared-file change the ACE directed, and the ACE's own ttl edit in
+      ops/limits.yaml). No other file outside the zone; records.py, the register and worklog schemas and the existing rules were not
+      touched by the code merges.
+  - ref: team
+    status: met
+    evidence: >-
+      the team is the scope's: test-engineer U1 (2 points), build-engineer U2 (2), python-developer U3 (3), U5 (1), U6 (2),
+      U7 (2), U8 (2), a fresh reviewer for every unit. Realized points against the plan: U1 2 (2), U2 2 (2), U3 3 (3), U5 1 (1),
+      U6 2 (2), U7 2 (2), U8 2 (2): 14 realized, the units' sum, against the approved est 21 (the scale rounds 14 up; the
+      worklog's approved line, corrected by the gate PM, says 21). No variance in any unit. Reviews (worklog): U1 pass at
+      b8c7ee1; U2 three reviews (the first found four defects, the second a live detached run that read stale, the third
+      pass at ed18f77); U3 pass at fc98417, no push-backs; U5 pass; U6 one push-back, then pass; U7 one push-back, then pass
+      (the later regex change not re-reviewed, see R11); U8 one push-back, then pass. Rule breaches against the host-Python
+      rule (Python only through uv), self-reported in the worklog: the U1 builder ran one bare python3 with an empty heredoc (no
+      effect) and the U8 builder one bare `python3 --version`; no file content was affected. This unit ran Python only through
+      `uv run`.
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      every one of the seven units has planned, started and done lines with realized points in ops/logs/worklog.jsonl (U1 2, U2
+      2, U3 3, U5 1, U6 2, U7 2, U8 2), and the package has proposed, scoped, approved (est 21, a correction of the est-8
+      line; the est-13 step was never logged, a gate PM miss named in that line), staffed and started lines; the log passes
+      `check` (exit 0, 61 superseded). Condition: the package's `delivered` line is the delivery PM's and was not in the log
+      when this record was written, and `accepted` follows the ACE's decision; this record does not write ops/logs.
+  - ref: verification
+    status: met
+    evidence: >-
+      run on a clean clone of origin/dev at 3140acf (git clone of the remote, branch dev, nothing else in the directory),
+      UV_PYTHON_PREFERENCE=only-managed: `uv run pytest org/tools/tests/wp2b -q` 575 passed in 130.92 s, exit 0; `uv run pytest
+      org/tools/tests -q` 1153 passed in 381.03 s, exit 0; the scheduled suite, `env -u UV_PYTHON_PREFERENCE uv run --no-project
+      --managed-python --with pytest --with pyyaml --with jsonschema python -m pytest org/tools/scheduled/tests -q`, 70 passed
+      in 34.07 s, exit 0; `uv run ruff check org/tools` "All checks passed!", exit 0; `uv run ruff format --check org/tools` "82
+      files already formatted", exit 0; `uv run org/tools/records.py check` "checked: 0 finding(s), 61 superseded", exit 0;
+      `uv lock --check` exit 0. The per-requirement live checks are in the items, the transcript below has the output. Not
+      verified here: any Linux run (arm64 or amd64), the unit reviewers' own mutation or review runs (taken as stated in the
+      worklog), and any CI (none exists). The wp2b suite ran alone first, then the whole suite and the scheduled suite one
+      after another, not in parallel.
+  - ref: validation
+    status: unmet
+    missing: >-
+      Open, not yet shown, and not for this package alone: (1) the race test and the lock tests on Linux. The scope's good
+      enough asks for the two-worktree race green 50 rounds on the host and in linux/arm64 and linux/amd64 containers; the
+      host (macOS, arm64) is shown; the directory flock was run only on macOS (the unit's limit 1) and the tool fails closed
+      (exit 2) if flock fails; this is an open item for S0/WP15's CI; I built no container. (2) the first run of the new
+      watchdog code under launchd: the code reached dev at 3140acf and the job picks it up within the hour; the first run
+      of it is due about 13:39Z and was not seen when this record was written. (3) no PM has yet used the lock or the gate
+      through a full unit cycle on the real repository (the live checks here are throwaway); the scope's switch plan called for
+      ONE switch merge moving the merge script, the gate PM's procedure and the watchdog together: the code landed as three
+      successive merges (U6 8a48957, U7 48e4002, U8 3140acf) after the prep merge 41b0d54, so PROTOCOL section 12 and pm.md named
+      merge_gate.py on dev for two merges before the script existed on dev; I did not establish which merge procedure
+      carried each of the three, and that is for the delivery PM to say.
+      Conditions that hold and are known limits, not new findings (also in the items): SIGKILL, or a second signal in the
+      take or release window, leaves the lock until its ttl; the watchdog-reclaim race accepted by the ACE at U2 (a writer
+      that does not take the flock can race a reclaim, kept visible by the displaced-lock warning; U8 moves the watchdog
+      onto the tool, so the remaining case is any writer that bypasses the tool; I did not test that residual); a merge
+      longer than the ttl can be reclaimed while running (no renewal, by design; R11 checks before the push); a check
+      followed by a push is not atomic (git refuses a non-fast-forward push, exit 6); a taker's recorded pid is its nearest
+      non-wrapper ancestor, so a lock taken from a process that exits at once is bounded by the ttl or looks dead (shown live
+      in R1).
+      Rule changes for the chief engineer's report (IN-ACE-9): none were made by these units to org/*.yaml or schemas; the
+      ACE's own limits (merge_lock_ttl_minutes 20, audit.ace_call_sample_rate 0.2) are in ops/limits.yaml with their history.
+      S0/WP2b's acceptance is a condition of gate:phase-0-accepted if org/gates.yaml names it (not checked here).
+recommendation: accept   # required by the schema, with no verdict. The evidence supports acceptance of R1 to R12 on the host; the ACE decides; the open points are in `validation`: Linux (WP15), the first launchd run of the watchdog, the three-merge switch
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose). <scratch> is the scratch
+# directory of this unit; <clone> is the clean clone of origin/dev at 3140acf; every live repository is under <scratch>/live.
+# =============================================================================================================
+# export UV_PYTHON_PREFERENCE=only-managed     (cwd <clone>)
+# $ uv run pytest org/tools/tests/wp2b -q              -> 575 passed in 130.92s (0:02:10)    exit 0
+# $ uv run pytest org/tools/tests -q                   -> 1153 passed in 381.03s (0:06:21)   exit 0
+# $ env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema \
+#       python -m pytest org/tools/scheduled/tests -q  -> 70 passed in 34.07s                exit 0
+# $ uv run ruff check org/tools                        -> All checks passed!                 exit 0
+# $ uv run ruff format --check org/tools               -> 82 files already formatted         exit 0
+# $ uv run org/tools/records.py check                  -> checked: 0 finding(s), 61 superseded   exit 0
+# $ uv lock --check                                    -> Resolved 17 packages               exit 0
+#
+# R1, first harness (the taker's ancestor was a short-lived subshell; kept as a finding, not as the R1 result):
+#   round 1: exits 0 0 ... rounds ok=6 bad=4 of 10. The recorded pid is the subshell; it exits when `take` returns, the next
+#   taker sees a dead holder on this host and reclaims it (by design, R3a). Harness fixed (the subshell waits for a "fin"
+#   file); R1 second run:
+#   round 1: exits 3 0 / round 2: 0 3 / ... / round 10: 0 3; every round one lock file, 0 leftover temp; "R1 rounds ok=10 bad=0"
+#
+# R2 (throwaway, three trees):
+#   status in main / wt1 / wt2: "held by pm1 (worktree <scratch>/live/lock/wt1, pid N, host H) took it at ..., expires ..."  (exit 0 each)
+#   git status --porcelain in main, wt1, wt2: []           release wrong token: exit 4, lock files 1
+#   release right token: exit 0, lock files 0              status: free (exit 0)     release with none held: exit 0
+#
+# R10 (throwaway clone of <clone>; the "before" is a clone at 41b0d54):
+#   [after]  two concurrent started appends: exits 1 0; lines added: 1     lock file left behind: 0    check: 0 finding(s)
+#   [before] two concurrent started appends: exits 0 0; lines added: 2     check: 1 finding(s), worklog-illegal-move ...:250
+#   held lock: append --wait 2 -> exit 2 after 2 s, "the merge lock is held by pmx (...)"; with --lock-token: exit 0, lock still held
+#
+# R11 (throwaway, stubs): green exit 0; red 1..5 exit 5 each (origin unmoved, lock 0); exit-5 check: 5; "failed" with exit 0: 0
+#   (pushed); conflict 4; held 3; lost 3; SIGTERM by PID: 143 (lock 0); bad command lines 2, 2, 2, 2 (no lock taken)
+# R11 (throwaway, REAL CHECKS):
+#   merge-gate: running ruff-check / ruff-format / pytest / scheduled-pytest / records-check ... <merge commit sha>   exit 0
+#
+# R12: scheduled test_merge_lock.py after: 10 passed. Before (watchdog.py of 41b0d54, tests of 3140acf): 9 failed, 1 passed.
+# D3 before (b8c7ee1, no modules): 12 passed, 438 xfailed.
