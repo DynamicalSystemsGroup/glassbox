@@ -75,6 +75,11 @@ items:
       T3 to `self_approval.types` in org/gates.yaml turns a PM's approval of a T3 package from `register-pm-tier` (exit 1)
       into exit 0. In the suite: test_closer_is_read_from_the_signals_data, test_cutoff_is_read_from_the_data_not_the_code,
       test_phase_addition_is_not_for_other_subsystems and test_s0_delivery_may_approve_t1_in_phase_1_only pass.
+  - ref: S0/WP2a-R3
+    status: n/a
+    why: >-
+      the second half of R3's verified_by (the library-source grep test for literal lists of state, event and trigger names)
+      is MOVED to S0/WP2c R9 (unit S0/WP2c-U5) by the ACE (register line 42); the first half is the `met` item above
   - ref: S0/WP2a-R4
     status: met
     evidence: >-
@@ -99,6 +104,12 @@ items:
       `goals[].id` and `deliverables[].id`. Shown by hand: a deliverable id `S0/WP-2a-DX` in the scope passes `check`
       (exit 0); a goal id `S0/WP2A-G1` is found only indirectly, because the deliverables' `serves` no longer resolve
       (`xref-trace-unresolved`), and would pass if nothing served it. WP2c R7 puts the patterns on both.
+  - ref: S0/WP2a-R5
+    status: n/a
+    why: >-
+      R5's malformed goal and deliverable ids are not refused by the scope schema (no id pattern); this is MOVED to
+      S0/WP2c R7 (unit S0/WP2c-U3) by the ACE (register line 42), as the ACE worded it, "moved, not unmet"; the id cases
+      R5 names are the `met` item above
   - ref: S0/WP2a-R6
     status: met
     evidence: >-
@@ -240,6 +251,13 @@ items:
       with pyyaml and jsonschema as its only dependencies, the root project holds the dev group (pytest, ruff), there is
       one lock (the root uv.lock), and the scope states the two commands word for word
       (test_scope_documents_the_two_commands_word_for_word). Merged as 39a91f6.
+  - ref: S0/WP2a-R16
+    status: n/a
+    why: >-
+      the locked-closure and wheels toolchain test is MOVED to S0/WP2c R10 (unit S0/WP2c-U5) by the ACE (register line 42);
+      the root `uv run ruff check` under spikes/ is WAIVED for WP2a by the ACE (tier 0 is judged on org/tools, clean; a
+      green root is S0/WP15's); the run on the other architecture is deferred to WP15's CI by the scope; the `met` item above is
+      the rest of R16
   - ref: S0/WP2a-R17
     status: met
     evidence: >-
@@ -447,3 +465,60 @@ recommendation: return
 # R16 by hand: runtime closure of glassbox-records in uv.lock = attrs, jsonschema, jsonschema-specifications, pyyaml,
 #   referencing, rpds-py, typing-extensions; pyyaml and rpds-py have linux aarch64 and x86_64 wheels, the rest are none-any wheels.
 # worklog: `ts` later than the clock at 04:09Z: 9 lines of 126, 6 of them S0/WP2a (see worklog-closed).
+
+# R15: the builder harness's per-rule output, all 52 rule ids, re-run on origin/dev at the time of writing:
+#   uv run pytest org/tools/tests/corpus -v -k test_with_the_rule_disabled_its_cases_fail
+# (the harness drops one rule's findings in the check run and requires that rule's cases to fail; it does not edit the rule)
+#   [alarm-close-missing] PASSED [  1%]
+#   [alarm-close-twice] PASSED [  3%]
+#   [alarm-closer] PASSED [  5%]
+#   [alarm-id-duplicate] PASSED [  7%]
+#   [alarm-trigger] PASSED [  9%]
+#   [card-no-trigger] PASSED [ 11%]
+#   [catalogue-data-unreadable] PASSED [ 13%]
+#   [catalogue-enum-event] PASSED [ 15%]
+#   [catalogue-enum-state] PASSED [ 17%]
+#   [catalogue-enum-trigger] PASSED [ 19%]
+#   [catalogue-schema-missing] PASSED [ 21%]
+#   [catalogue-threshold-unresolved] PASSED [ 23%]
+#   [catalogue-union-stray] PASSED [ 25%]
+#   [catalogue-union-unmarked] PASSED [ 26%]
+#   [frontmatter-missing] PASSED [ 28%]
+#   [history-unavailable] PASSED [ 30%]
+#   [inbox-late] PASSED [ 32%]
+#   [inbox-missing] PASSED [ 34%]
+#   [inbox-pile] PASSED [ 36%]
+#   [jsonl-malformed] PASSED [ 38%]
+#   [prose-allow-invalid] PASSED [ 40%]
+#   [prose-allow-stale] PASSED [ 42%]
+#   [prose-missing-path] PASSED [ 44%]
+#   [record-unknown] PASSED [ 46%]
+#   [register-by-gate] PASSED [ 48%]
+#   [register-gate-field] PASSED [ 50%]
+#   [register-pm-tier] PASSED [ 51%]
+#   [register-pm-unaudited] PASSED [ 53%]
+#   [register-record-missing] PASSED [ 55%]
+#   [rule-change-invalid] PASSED [ 57%]
+#   [rule-change-orphans] PASSED [ 59%]
+#   [rule-change-unlogged] PASSED [ 61%]
+#   [run-before-card] PASSED [ 63%]
+#   [run-no-card] PASSED [ 65%]
+#   [schema] PASSED [ 67%]
+#   [schema-invalid] PASSED [ 69%]
+#   [schema-missing] PASSED [ 71%]
+#   [ts-unreadable] PASSED [ 73%]
+#   [worklog-corrects-dangling] PASSED [ 75%]
+#   [worklog-corrects-order] PASSED [ 76%]
+#   [worklog-est] PASSED [ 78%]
+#   [worklog-illegal-move] PASSED [ 80%]
+#   [worklog-lifecycle-unreadable] PASSED [ 82%]
+#   [worklog-open-unit] PASSED [ 84%]
+#   [worklog-unit-unplanned] PASSED [ 86%]
+#   [worklog-unknown-event] PASSED [ 88%]
+#   [xref-blast-outside] PASSED [ 90%]
+#   [xref-capability-owner] PASSED [ 92%]
+#   [xref-data-unreadable] PASSED [ 94%]
+#   [xref-depends-unresolved] PASSED [ 96%]
+#   [xref-trace-unresolved] PASSED [ 98%]
+#   [yaml-unreadable] PASSED [100%]
+#   ===================== 52 passed, 106 deselected in 28.79s ======================
