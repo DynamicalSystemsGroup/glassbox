@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: 2026-12-31T15:17Z
+gate_pm_stamp: '2026-12-31T20:33:30Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -668,8 +668,10 @@ items:
     08:50Z.'
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:20:15Z
-  pile: queue
-  state: open
+  pile: office
+  state: done
+  closed_at: '2026-12-31T20:33:30Z'
+  outcome: 'Known cause, closed: the same fault as IN-ACE-27 (the ops/probes catalogue row 8296f4f was not an ancestor of the merge), now also naming the S0/WP1b-U3 merge 2a6fba9 beside the U2 merge 12eec4b. Both predate org/tools/merge_gate.py, which since runs all five checks by exit code and pushes only on green; dev is green today. No record to correct: the worklog done line was corrected at 08:47Z to 08:50Z. Triaged by S0''s gate PM.'
 - id: IN-ACE-42
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -706,5 +708,6 @@ items:
     before done, so the 1 point realized is not a measured clock; logged after the fact without a manual: note.'
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:28:47Z
-  pile: queue
-  state: open
+  pile: office
+  state: delegated
+  delegated_to: S0
