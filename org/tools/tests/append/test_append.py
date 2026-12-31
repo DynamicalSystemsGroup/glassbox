@@ -317,3 +317,70 @@ def test_the_real_tree_is_not_the_default_root_of_the_tests():
         text=True,
     )
     assert r.stdout == ""
+
+
+# --- review fixes: symlinks, backdated ts, answers ------------------------------------------------------------------
+
+
+def test_symlinked_log_is_refused_exit_2(tree, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside") / "elsewhere.jsonl"
+    outside.write_text("")
+    (tree / "ops/logs").mkdir(parents=True, exist_ok=True)
+    (tree / WORKLOG).symlink_to(outside)
+    code, _, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
+    assert code == 2 and "symlink" in err
+    assert outside.read_text() == ""
+
+
+def test_symlinked_directory_outside_the_root_is_refused_exit_2(tree, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside")
+    (tree / "ops").mkdir(exist_ok=True)
+    (tree / "ops/logs").symlink_to(outside, target_is_directory=True)
+    code, _, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
+    assert code == 2 and "outside" in err
+    assert list(outside.iterdir()) == []
+
+
+def test_backdated_ts_is_refused_exit_1_at_the_ts_path(tree):
+    put(tree, WORKLOG, "")
+    code, _, err = run(
+        tree, WORKLOG, {**WORKLOG_LINE, "ts": "2020-01-01T00:00:00Z"}, "S3"
+    )
+    assert code == 1 and "/ts" in err
+    assert (tree / WORKLOG).read_text() == ""
+
+
+def test_ts_at_or_after_the_cutoff_is_accepted_and_absent_ts_filled(tree):
+    cutoff = "2026-12-31T01:32:03Z"  # exempt_before of the copied catalogue
+    assert run(tree, WORKLOG, {**WORKLOG_LINE, "ts": cutoff}, "S3")[0] == 0
+    ts = "2026-12-31T01:32:04Z"
+    assert (
+        run(tree, WORKLOG, {**WORKLOG_LINE, "ts": ts, "unit": "S3/WP2-U5"}, "S3")[0]
+        == 0
+    )
+    assert run(tree, WORKLOG, {**WORKLOG_LINE, "unit": "S3/WP2-U6"}, "S3")[0] == 0
+    last = json.loads((tree / WORKLOG).read_text().splitlines()[-1])
+    assert last["ts"] == NOW
+
+
+def test_unreadable_cutoff_refuses_exit_2(tree):
+    text = (tree / "org/records.yaml").read_text()
+    (tree / "org/records.yaml").write_text(
+        "\n".join(x for x in text.splitlines() if not x.startswith("exempt_before"))
+    )
+    code, _, err = run(tree, WORKLOG, {**WORKLOG_LINE, "ts": NOW}, "S3")
+    assert code == 2 and "exempt_before" in err
+    assert not (tree / WORKLOG).exists()
+
+
+def test_answers_schema_violation_exit_1(tree):
+    rec = "ops/postboard/answers.jsonl"
+    code, _, err = run(
+        tree, rec, {"question": "bad", "by": "x", "text": "t"}, "answerer"
+    )
+    assert code == 1 and "/question" in err
+    assert not (tree / rec).exists()
+    assert (
+        run(tree, rec, {"question": "Q-S3-1", "by": "x", "text": "t"}, "answerer")[0]
+        == 0
+    )
