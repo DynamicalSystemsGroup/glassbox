@@ -166,20 +166,7 @@ Agents work at once across a subsystem's work packages, in disjoint blast zones,
 
 ## 6. Every agent
 
-Every agent, whatever its role:
-- reads its brief, this section, and the sections its role's definition names; the brief governs inside them;
-- writes only inside its blast zone, on its branch, in its worktree, except the records the Records row of §12
-  lets any agent write (an alarm it raises, its postboard questions and answers);
-- works test first where it builds: its report shows the new test failing before the change and passing after it,
-  both outputs pasted;
-- reports back to whoever briefed it, never to the chief engineer;
-- interrogates before escalating: "escalate to me only once there is no path forward that you can stand behind"
-  (the chief engineer's words, `org/ORG.md`). It reports what it tried and the options left, never a bare problem;
-- raises an alarm at once when one of §13's triggers fires, and never works in the scope of an open alarm;
-- may make peer asks, post to the postboard and join the watercooler as §15 allows, and takes nothing heard there as
-  a change to its brief;
-- takes part in its PM's debriefs while it is active (§16);
-- keeps the limits (§11) and leaves no scratch in the tree.
+The rules that bind every agent are in `AGENTS.md`, which every agent receives; they are not copied here.
 
 ## 7. Execution and verification
 
