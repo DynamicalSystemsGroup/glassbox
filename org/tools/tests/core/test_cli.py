@@ -41,11 +41,6 @@ def test_unbuilt_command_exits_two_naming_package(cmd, wp, capsys):
     assert wp in capsys.readouterr().err
 
 
-def test_append_is_not_built_yet_in_this_unit(capsys):
-    assert main(["append", "x", "{}", "--as", "ACE"]) == 2
-    assert "S0/WP2a" in capsys.readouterr().err
-
-
 def test_unknown_command_and_no_command_exit_two(capsys):
     assert main(["frobnicate"]) == 2
     assert main([]) == 2
