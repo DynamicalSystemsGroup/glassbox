@@ -984,3 +984,18 @@ records:
     .claude/settings.json and a uv-run script that refuses bare python, python3 and pip (and their pathless or
     host-path forms) while letting uv run, uvx and uv pip through, tested on planted commands. It only tightens; no
     permission is widened.
+- id: DIR-37
+  kind: direction
+  title: A first scout task on a related Lean 4 project
+  said_at: 2026-12-31T14:52Z
+  said_context: during phase 0, before the scouts are commissioned under S0/WP5
+  said_verbatim: >-
+    once they are up, i want one of the scouts to research this guy
+    https://github.com/NicolasRouquette/dimensional-calculus.lean4
+  outcome: >-
+    queued. When S0/WP5 starts, the Lean 4 ecosystem scout's first watch brief includes a read of
+    github.com/NicolasRouquette/dimensional-calculus.lean4 and of the author's related public Lean work: what it
+    states and proves, how mature it is, its licence, how it relates to glassbox's claims and domain modules (units
+    and dimensions for scientists and engineers), and whether it is a dependency, a reference or a possible
+    collaborator. The finding goes to ops/scouts/lean-ecosystem.md and is reported to the chief engineer. The
+    record names only published authorship.

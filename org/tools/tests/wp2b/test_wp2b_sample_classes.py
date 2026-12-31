@@ -9,6 +9,7 @@ reviewers alone. Entries by `auditor` are not classified at all. (The rule-chang
 
 import pytest
 from wp2bhelpers import (
+    AUDITOR,
     CONTRACT,
     DAY,
     DECISION_CLASS,
@@ -195,7 +196,7 @@ def test_a_unit_merged_the_day_before_is_that_days_not_this_days(plant):
 @pytest.mark.parametrize("decision", sorted(DECISION_CLASS))
 def test_each_decision_falls_in_exactly_one_class(tmp_path, decision):
     r = Reg()
-    by = "office" if decision == "audit-exception" else "ACE"
+    by = {"audit-exception": "office", "audit-held": "auditor"}.get(decision, "ACE")
     r.add(f"d:{decision}", DECISION_CLASS[decision], decision, by=by)
     p = make_plant(tmp_path / "p", reg=r, worklog=[])
     d = doc(
@@ -205,6 +206,11 @@ def test_each_decision_falls_in_exactly_one_class(tmp_path, decision):
     )
     pop = d["population"]
     counts = {c: pop[c] for c in (CONTRACT, SCOPE, OTHER)}
+    if (
+        DECISION_CLASS[decision] == AUDITOR
+    ):  # an auditor's own line is in no class and never drawn
+        assert counts == {c: 0 for c in counts} and entries(d) == []
+        return
     assert counts == {c: int(c == DECISION_CLASS[decision]) for c in counts}, (
         f"{decision}: {counts}"
     )

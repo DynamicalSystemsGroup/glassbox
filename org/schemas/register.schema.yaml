@@ -7,11 +7,11 @@ properties:
   ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
   subsystem: {$ref: "_defs.schema.yaml#/$defs/subsystem"}
   package: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/package"}, {type: "null"}]}
-  decision: {enum: [approved, accepted, returned, dropped, contract-decided, team-addition, scope-revised, overturned, call, audit-exception]}
+  decision: {enum: [approved, accepted, returned, dropped, contract-decided, team-addition, scope-revised, overturned, call, audit-exception, audit-held]}
   by: {enum: [office, ACE, PM, auditor]}
   reviewers: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/role"}}
   evidence: {type: array, items: {type: string}}
-  corrects: {type: string, description: "ts of the entry this one overturns or corrects"}
+  corrects: {type: string, description: "ts of the entry this one overturns, corrects or audits"}
   note: {type: string}
   record: {type: string, pattern: "^ops/records/S([0-9]|10)/WP[0-9]+[a-z]?\\.yaml$", description: "for accepted or returned: the delivery record that holds the verdict and its evidence"}
   gate: {enum: [approval, acceptance], description: "for returned: which gate the decision was taken at; a scope returned at the approval gate has no delivery record"}
@@ -25,7 +25,14 @@ allOf:
   - if: {properties: {decision: {const: overturned}}, required: [decision]}
     then: {properties: {by: {const: ACE}}, required: [corrects]}
   - if: {properties: {decision: {const: audit-exception}}, required: [decision]}
-    then: {properties: {by: {enum: [office, ACE]}}, required: [corrects]}
+    then: {properties: {by: {enum: [office, ACE, auditor]}}, required: [corrects]}
+  - if: {properties: {decision: {const: audit-held}}, required: [decision]}
+    then: {properties: {by: {const: auditor}}, required: [corrects]}
+  - if: {properties: {by: {const: auditor}, decision: {enum: [audit-exception, audit-held]}}, required: [by, decision]}
+    then:
+      properties:
+        evidence: {minItems: 1}
+        note: {minLength: 1}
   - if: {properties: {decision: {const: accepted}, package: {type: string}}, required: [decision, package]}
     then: {required: [record]}
   - if:
