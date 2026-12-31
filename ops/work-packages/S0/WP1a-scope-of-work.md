@@ -206,7 +206,7 @@ factoring:
     - "org/records.yaml: a line naming org/tools/scheduled/** as S0's, only if the ACE prefers the path listed in the catalogue (default: it is not a shared file, since only S0 writes it)"
     - "none to .claude/agents/**, org/*.yaml rules, lockfiles, pins or .github/: those are S0/WP15 and S0/WP3"
 team:
-  - {role: build-engineer, units: 5, points: 8}
+  - {role: build-engineer, units: 5, points: 7}
   - {role: reviewer}
 depends_on: ["gate:mission-merge"]
 ---
@@ -219,7 +219,7 @@ Phase 0's first work package. Before anything else is built, the repository need
 describe phase 0's own lettered work packages, true front doors, a folder per subsystem for the PMs who start in phase
 1, and the standing machinery that makes the organisation observable without anyone watching: scheduled tasks for the
 cadences and a model-free watchdog whose silence cannot be mistaken for health. It is on the critical path: S0/WP2a
-(the records tool) waits on it (`ops/work-packages/S0/plan.yaml`, estimate 8, critical). It serves D-1 (front doors and
+(the records tool) waits on it (`ops/work-packages/S0/plan.yaml`, estimate 8 as its upper estimate, critical). It serves D-1 (front doors and
 the records tree) and D-2 (`dev`) for MG9 and MG4, and the phase 0 gate's conditions on the scheduled tasks, the
 watchdog's kill test and the register audit task (`org/gates.yaml`, `phase-0-accepted`).
 
@@ -238,7 +238,7 @@ Each unit is at most 8 points and sized for `unit_target_hours` (2). Units after
    planted-defect corpus (the WP2a writer is told separately). The worklog's first line (R3).
 2. **S0/WP1a-U2 (1 point): the folders and the front doors.** `ops/work-packages/S1` to `S10` with empty `plan.yaml` and
    `board.yaml`; the review of the four front doors against R4, fixing what it finds. *Depends on U1.*
-3. **S0/WP1a-U3 (4 points, re-estimated from 2): the scheduled jobs and the watchdog.** The Claude Code task definitions
+3. **S0/WP1a-U3 (3 points, re-estimated from 2): the scheduled jobs and the watchdog.** The Claude Code task definitions
    for the model-driven cadences and the register-audit task dispatching the register auditors (registered by hand, names
    logged); the watchdog as a PEP 723 script with its lock, its launchd user agent, its dedicated worktree of `dev`, the
    heartbeat state file, the desktop notification, the commit under the merge lock; the heartbeat and stamp changes to
@@ -249,8 +249,10 @@ Each unit is at most 8 points and sized for `unit_target_hours` (2). Units after
    expected time, `ops/records/S0/WP1a.yaml` (with the live run named as a follow-up before the gate), the end of the bootstrap dispatch of audits in
    `ops/state.md` (the ACE's file; the build engineer reports it, the ACE writes it). *Depends on U2 and U3.*
 
-**Points.** Units U1 to U5 sum 8 (1 + 1 + 4 + 1 + 1); no unit exceeds 8. The plan's estimate was first 5; the ACE approved 7 at
-537d35c, then accepted U5 and set the plan's estimate (`ops/work-packages/S0/plan.yaml`) to 8, a recorded variance from 7.
+**Points.** Units U1 to U5 sum 7 (1 + 1 + 3 + 1 + 1), and the team's points are stated as 7; no unit exceeds 8. The plan's
+estimate was first 5; the ACE approved 7 at 537d35c, then accepted U5 and set the plan's estimate
+(`ops/work-packages/S0/plan.yaml`) to 8, which stays as the upper estimate because the plan's estimate scale has no 7. If U3
+overruns, the 2 + 2 split into the tasks and the watchdog (above) is the fallback.
 
 5. **S0/WP1a-U5 (1 point): the register's `gate` field (R14).** Add the optional `gate` field to
    `org/schemas/register.schema.yaml`, narrow the `record` requirement as R14 says, tests first. Blast zone inside the
