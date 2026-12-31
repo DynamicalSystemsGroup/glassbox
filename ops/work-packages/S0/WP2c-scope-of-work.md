@@ -1,0 +1,106 @@
+---
+id: S0/WP2c
+title: the records tool's core, part c (supersede gaps)
+type: T8
+subsystem: S0
+status: draft
+approval: the ACE (S0's own work package, org/gates.yaml work-package-approval, own_work); in the register
+acceptance: the ACE, in ops/records/S0/WP2c.yaml and the register; a condition of gate:phase-0-accepted (org/gates.yaml)
+goals:
+  - id: S0/WP2c-G1
+    text: >-
+      a correcting line in a JSON-lines log can no longer hide a defect: the three gaps the S0/WP2a-U2 reviews found in
+      `_superseded` are closed, each by a planted-defect test written first
+non_goals:
+  - "any rule beyond the three gaps below, any schema change, any change to the command line or exit codes of records.py"
+  - "the worklog replay rules (S0/WP2a-U3, org/tools/recordslib/rules/worklog.py): this package reads them, never edits them"
+  - "anything in org/records.yaml, which is read, not changed"
+deliverables:
+  - {id: S0/WP2c-D1, path: org/tools/recordslib/validate.py, serves: [S0/WP2c-G1]}   # the supersede rules only
+  - {id: S0/WP2c-D2, path: org/tools/tests/core/, serves: [S0/WP2c-G1]}
+requirements:
+  - id: S0/WP2c-R1
+    text: >-
+      A correcting line dated before `exempt_before` (org/records.yaml) never supersedes a line at or after it: a
+      correction must itself be at or after the cutoff to supersede a post-cutoff line, so a defect after the cutoff
+      cannot be hidden by a correction that escapes the cutoff's exemption
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      planted-defect test in org/tools/tests/core/: a post-cutoff bad line and a correcting line dated before the
+      cutoff naming it; fails before the change (no finding), passes after (the bad line's finding appears)
+    validated_by: "the exemption for the bootstrap era cannot be used to silence a current record (org/PROTOCOL.md §1)"
+  - id: S0/WP2c-R2
+    text: >-
+      A `corrects` naming a `ts` that matches no earlier line of the same package, unit and event is a finding naming
+      the line and the missing target; it supersedes nothing
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      planted-defect test: a correcting line whose `corrects` matches nothing; fails before, passes after. U1 first
+      checks whether S0/WP2a-U3's worklog rules already report it and states which; if they do, the test shows the
+      finding and no code is added
+    validated_by: "a mistyped `corrects` is noticed, not silently ignored"
+  - id: S0/WP2c-R3
+    text: >-
+      "Later" means later in file position, and a correction whose `ts` is earlier than its target's is a finding (it
+      does not supersede)
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      planted-defect test: a correction placed after its target in the file but dated before it; fails before, passes
+      after. Same first check against S0/WP2a-U3 as R2
+    validated_by: "a correction can only follow what it corrects, in time as in the file"
+  - id: S0/WP2c-R4
+    text: "The real tree stays clean and the toolchain green"
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      `uv run org/tools/records.py check` exits 0; `uv run pytest org/tools/tests -q` green; `uv run ruff check` and
+      `uv run ruff format --check` clean
+    validated_by: "the three fixes found no defect already hidden in the repository's records"
+blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**"]
+factoring:
+  boundaries: []
+  capabilities_touched: [{capability: records tool, owner: S0}]
+  contracts_consumed: []
+  contracts_provided: []
+  shared_file_requests: []
+team:
+  - {role: python-developer, units: 1, points: 1}
+  - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
+depends_on: [S0/WP2a]
+---
+
+# S0/WP2c — the records tool's core, part c (supersede gaps)
+
+## Purpose
+
+`_superseded` in `org/tools/recordslib/validate.py` (S0/WP2a-U2) lets a correcting line stand in for the line it
+corrects, so a log is never edited. The U2 reviews found three ways that can hide a defect. This package closes them,
+each with a planted-defect test written first. Gate holder: the ACE (S0's work). PM: S0's delivery PM. It is a
+condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
+already on dev) and does not wait for the other work.
+
+One unit, **U1** (python-developer, 1 point): the three tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the three passing. The glossary's words are not touched; this is organisation tooling.
+
+## Definition of good
+
+A correcting line supersedes only what it validly corrects: after the cutoff for a post-cutoff line, naming a real
+earlier line, and not dated before it. Anything else is a finding. The change is small and stays inside the supersede rules.
+
+## Definition of good enough
+
+S0/WP2c-R1 to R4 met; each of the three tests fails on the planted defect before the fix and passes after (the
+acceptance evidence, shown by the unit's review); the real tree clean; the unit reviewed and merged.
+
+## Definition of done
+
+Good enough is met, no open item remains, and the gate holder has accepted it by the record above.
+
+## Agent's defaults
+
+- **Overlap with S0/WP2a-U3.** R2 and R3 are built only if the worklog rules (`org/tools/recordslib/rules/worklog.py`, in progress) do not already report them; U1 checks first and says which in its worklog line. A gap already covered keeps its test, as a regression guard.
+- **Cutoff comparison.** As in S0/WP2a: by `ts`, lines without seconds or a `Z` read as UTC to the minute.
+- **Python** only through uv; no new dependency.
+
+## Open decisions
+
+None.
