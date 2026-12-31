@@ -139,3 +139,4 @@ principle. DIR-14: product and org trade analysts with tradespace (from PyPI, ne
 2026-12-31T00:11Z: walkthrough stop 1 answers: DIR-24 (architecture independent of primary user, R-39), DIR-25 (DSG client domains supported by the module contract, R-40), DIR-26 (docsite required, local for testers, published at first release by him; D-17, R-41, S0/WP16); stop 2 wording fixes (smoke claim false at n = 0; phase 4 modules).
 2026-12-31T00:16Z: DIR-27: documentation site on a standard toolchain (Sphinx or MkDocs Material, by trade study in S0/WP16), API reference from rustdoc, doc-gen4, Python autodoc or mkdocstrings.
 2026-12-31T00:18Z: DIR-28: scouts added to the office (role, PROTOCOL §7, limits scouts_in_flight 2, scout_hours 1).
+2026-12-31T00:20Z: DIR-29: release authority added to governance (MISSION, ORG protocols table, PROTOCOL §12).

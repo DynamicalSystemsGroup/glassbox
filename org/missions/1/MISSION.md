@@ -214,6 +214,11 @@ checked. Every work package traces its requirements to these ids and to the goal
   the office's decisions and the ACE's own calls recorded in the register (OD-18; the ACE's reasoning in
   `ops/driver-log.md`), each with
   its evidence.
+- **Release authority (DIR-29).** Releases are the chief engineer's. He decides whether and when a release is cut,
+  what version it carries, and when a `release/X.Y` branch opens; he pushes every release tag and publishes every
+  artefact (images, packages, `verify` binaries, the documentation site). The ACE recommends a release with the
+  rehearsal review below and its exit report (D-16); agents prepare it end to end and dry-run it, and never tag or
+  publish. A patch release on a `release/X.Y` branch follows the same rule.
 - **Traceability and V&V (OD-7).** Every work package, and every revision of a subsystem scope, carries a trace
   (its `requirements` entries): each of its requirements traces up to a mission requirement (R-n) and goal (MGn), and each states how it
   is verified (the check that it was built right) and validated (the evidence that it serves the mission's
@@ -225,7 +230,7 @@ checked. Every work package traces its requirements to these ids and to the goal
   quoted verbatim. Structured content (subsystems, goals, deliverables, requirements) lives in `org/missions/1/mission.yaml`,
   approved with this document.
 - **Rehearsal before every review he is asked for.** Before any request for the chief engineer's review (the
-  design review, a milestone PR, a mission change, an intent gap), the ACE runs a full rehearsal review itself, as
+  design review, a milestone PR, a release, a mission change, an intent gap), the ACE runs a full rehearsal review itself, as
   he would. It clears everything that does not need him. It then briefs him on what is needed from him and why,
   and gives him what he needs to make an informed call: the evidence, the options and their consequences, and its
   recommendation. What milestone merges rest on: OD-22, `org/PROTOCOL.md` §8.
@@ -321,7 +326,7 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   - components, assembly, labels and the floor, with unrolling supported, never forced (`docs/glossary.md` §0,
     §2).
 - **Licence and repository:** Apache-2.0, a public repository (2026-12-30).
-- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-28, recorded in `ops/decisions.yaml`.
+- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-29, recorded in `ops/decisions.yaml`.
 
 ## Open decisions (for the chief engineer)
 

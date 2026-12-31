@@ -515,6 +515,8 @@ test files until the change lands (`org/SCOPES.md` §2, rule 4).
 **Tags.** The ACE may push `divergence/DV-nnn` (before a ruling that changes direction, §9) and `archive/<branch>`.
 Milestone and release tags (`vX.Y.Z`, Semantic Versioning, `org/missions/1/mission.yaml` R-38) are the chief engineer's; agents
 prepare each release end to end (changelog, version, notes, a dry run of the release workflow) and he pushes the tag.
+Whether and when to release, the version and opening a `release/X.Y` branch are his decisions too (release authority,
+`org/missions/1/MISSION.md` Governance, DIR-29).
 
 **What stays elsewhere.** The git rules glassbox itself follows in users' repositories (the service writes only
 `glassbox/<session>`, and the rest of the five rules) are product behaviour, in `docs/interpretation-loop.md`; this

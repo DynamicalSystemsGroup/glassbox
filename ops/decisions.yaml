@@ -796,3 +796,12 @@ records:
     New role .claude/agents/scout.md; ORG.md roles and office; PROTOCOL §7 Scouts and §11 hygiene; limits scouts_in_flight
     2 and scout_hours 1; org glossary entry. No scope or gate; throwaway under spikes/scouts/; findings a decision
     rests on are rerun.
+- id: DIR-29
+  kind: direction
+  title: Governance includes release authority
+  said_at: 2026-12-31T00:20Z
+  said_context: walkthrough stop 3, governance
+  said_verbatim: governance includes release authority
+  outcome: MISSION Governance gains a release-authority item (whether, when, version, release branches, tags and
+    all publishing are his; agents prepare and dry-run); the rehearsal rule names releases; ORG.md's protocols table
+    gains a Release row; PROTOCOL §12 Tags points to it.
