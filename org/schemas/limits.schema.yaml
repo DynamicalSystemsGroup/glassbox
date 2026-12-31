@@ -13,6 +13,7 @@ properties:
       lean_heavy_processes: {type: integer, minimum: 1}
       pm_sessions: {type: integer, minimum: 1}
       step_back_units: {type: integer, minimum: 1}
+      scouts_in_flight: {type: integer, minimum: 0}
   gates:
     type: object
     required: [latency_target_hours, office_inbound_queue]

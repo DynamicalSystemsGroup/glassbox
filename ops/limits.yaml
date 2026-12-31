@@ -9,6 +9,7 @@ concurrency:
   work_packages_in_flight_per_subsystem: 2
   lean_heavy_processes: 4        # Lean needs 2 to 4 GB each; 32 GB shared with everything else
   pm_sessions: 6                 # active PM sessions at once, S0's two included; the rest queue, critical path first
+  scouts_in_flight: 2            # the office's scouts running at once (DIR-28)
   step_back_units: 50            # a step-back after this many units land across the team (also each window)
 gates:
   latency_target_hours: 1          # office gates, run by agents
@@ -38,6 +39,7 @@ scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
 time_boxes:
   unit_target_hours: 2
+  scout_hours: 1                  # a scout's try: thin and fast (DIR-28)
   spike_hours: 4
   trade_study_hours: 8
 lateral:
@@ -89,3 +91,7 @@ history:
     for 14 days; red-dev alarm counts unreverted time
   reason: the third consultant round
   call: OD-24
+- ts: "2026-12-31T00:18Z"
+  change: scouts_in_flight 2; scout_hours 1
+  reason: the office's scouts (DIR-28)
+  call: DIR-28

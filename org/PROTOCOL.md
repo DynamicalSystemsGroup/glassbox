@@ -224,6 +224,14 @@ Every agent, whatever its role:
 The PM never fixes the work itself. Two push-backs for the same reason mean the unit contract is suspect, and it
 goes to the office of the ACE.
 
+**Scouts** (DIR-28). Before a scope, contract, requirement or trade study rests on an assumption nobody has tried,
+the office sends a scout (`.claude/agents/scout.md`) to try it: one question, a time box (`time_boxes.scout_hours`),
+a throwaway folder under `spikes/scouts/`, and a `LOG.md` of what happened. The ACE and S0's PMs commission scouts
+directly, any other PM through the office, with at most `concurrency.scouts_in_flight` at once. A scout needs no
+scope of work and no gate; its code is never merged, cited as acceptance evidence or depended on, and a finding a
+decision rests on is rerun as a spike (T1) or by a reviewer. Reviewers of scopes and contracts ask whether a scout
+has tried the riskiest assumption, and the scope writer links the scout's log where one has.
+
 **Verification tiers.**
 - **Tier 0, the author, before each commit**, on the changed parts:
   - Rust: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`;
@@ -437,7 +445,7 @@ restart or compaction.
 - **Containers, images and volumes** an agent creates are named with a `glassbox-` prefix and removed when the
   unit is done. Ones kept on purpose (the pinned image, the Mathlib cache) are listed in the driver log with why.
   Containers, images and volumes belonging to other projects are never touched.
-- **No scratch** in the tree. Spikes live under `spikes/`, each with its log.
+- **No scratch** in the tree. Spikes live under `spikes/`, each with its log; scouts' tries under `spikes/scouts/`.
 - **Negative edits are welcome.** Everything must earn its place, including what is already there.
 - **Processes.** No killing a process except by its PID.
 

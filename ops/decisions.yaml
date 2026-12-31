@@ -783,3 +783,16 @@ records:
   outcome: >-
     R-41 and D-17 require Sphinx (MyST, autodoc) or MkDocs Material (mkdocstrings), chosen by trade study in S0/WP16,
     with API reference from each language's standard tool: Python autodoc or mkdocstrings, rustdoc, doc-gen4.
+- id: DIR-28
+  kind: direction
+  title: 'Scouts: the office''s "just let me try it" agents'
+  said_at: 2026-12-31T00:18Z
+  said_context: during the walkthrough
+  said_verbatim: >-
+    one more thing. i think we should give the office of the ACE a kind of agent whose job is to run ahead and try
+    stuff and report back. these will always been thin sort of hacky tests but in my experience its one of the best
+    ways to avoid overspecifying or mispecifying. its the just let me try it guy
+  outcome: >-
+    New role .claude/agents/scout.md; ORG.md roles and office; PROTOCOL §7 Scouts and §11 hygiene; limits scouts_in_flight
+    2 and scout_hours 1; org glossary entry. No scope or gate; throwaway under spikes/scouts/; findings a decision
+    rests on are rerun.
