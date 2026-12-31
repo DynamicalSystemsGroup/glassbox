@@ -246,3 +246,12 @@ def test_no_failures_log_beside_a_heartbeat_inside_the_repository(fx):
     fx.state = fx.root / "state" / "watchdog-last-run"
     assert fx.run() != 0
     assert not (fx.root / "state" / "watchdog-failures.log").exists()
+
+
+def test_the_watchdogs_commit_carries_the_clock_it_was_given(fx):
+    """With --now the commit is dated by it, so the tests do not depend on the real date."""
+    silent_gate_pm(fx)
+    assert fx.run(extra=["--commit"]) == 0
+    assert fx.git("log", "-1", "--format=%an") == AUTHOR
+    assert fx.git("log", "-1", "--format=%cI") == "2027-01-10T12:00:00+00:00"
+    assert fx.git("log", "-1", "--format=%aI") == "2027-01-10T12:00:00+00:00"

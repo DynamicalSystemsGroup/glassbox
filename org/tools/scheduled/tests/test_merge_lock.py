@@ -160,3 +160,55 @@ def test_a_failing_release_does_not_mask_the_original_error(
     assert "not released" in capsys.readouterr().err
     # the lock lingers until its ttl (the tool could not be reached to release it): clean it for the test
     tool(repo, "release", "--token", json.loads(lock_file(repo).read_text())["token"])
+
+
+# ---- the run waits for a merge-gate hold, up to LOCK_WAIT_SECONDS (named constant, injected small here) -------------
+def _held_run(tmp_path, wd, monkeypatch, release_after):
+    """A run that must publish (so it needs the lock) while another taker holds it; release_after None = never."""
+    from test_git import remote_setup, silent_gate_pm
+
+    monkeypatch.setattr(wd, "LOCK_WAIT_SECONDS", 4)
+    fx, _bare = remote_setup(tmp_path, wd)
+    silent_gate_pm(fx)
+    fx.git("push", "-q", "origin", "dev")
+    taken = tool(fx.root, "take", "--as", "pm-gate")
+    assert taken.returncode == 0, taken.stderr
+    token = json.loads(taken.stdout)["token"]
+    timer = None
+    if release_after is not None:
+        timer = threading.Timer(
+            release_after, lambda: tool(fx.root, "release", "--token", token)
+        )
+        timer.start()
+    try:
+        rc = fx.run(extra=["--sync", "--commit", "--push"])  # no --lock-timeout: the constant is the default
+    finally:
+        if timer:
+            timer.join()
+    return fx, rc
+
+
+def test_the_wait_bound_is_a_named_constant_of_25_minutes(wd):
+    assert wd.LOCK_WAIT_SECONDS == 1500
+
+
+def test_a_lock_released_inside_the_bound_lets_the_run_finish_and_stamp(
+    tmp_path, wd, monkeypatch
+):
+    fx, rc = _held_run(tmp_path, wd, monkeypatch, release_after=1.0)
+    assert rc == 0
+    assert fx.state.exists()
+    assert fx.ce_items("gate-pm-silent")
+    assert not lock_file(fx.root).exists()
+
+
+def test_a_lock_not_released_inside_the_bound_fails_logs_and_alarms_as_before(
+    tmp_path, wd, monkeypatch
+):
+    fx, rc = _held_run(tmp_path, wd, monkeypatch, release_after=None)
+    assert rc != 0
+    assert not fx.state.exists()
+    log = (fx.state.parent / "watchdog-failures.log").read_text()
+    assert "the merge lock is held" in log
+    assert any("the merge lock is held" in n for n in fx.notified())
+    assert json.loads(lock_file(fx.root).read_text())["holder"] == "pm-gate"
