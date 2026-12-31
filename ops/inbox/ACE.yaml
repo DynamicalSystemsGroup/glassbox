@@ -240,3 +240,30 @@ items:
   state: done
   closed_at: 2026-12-31T02:02Z
   outcome: acknowledged by the ACE; corrections stand; A and D closed citing 85edd10; E amended at the ACE's word
+- id: IN-ACE-15
+  ts: 2026-12-31T02:37Z
+  source: S0
+  kind: other
+  text: 'S0/WP2a R13 amended at ba7e850 after U6''s review: it now states that ops/consultations/ and spikes/ are not scanned,
+    and corrects the count of missing tokens from 11 to 6 (2 allow-listed, 4 named by the data). Both were already in the
+    approved scope at 715a672, in the agent''s defaults (''Prose check''), so the amendment moves an approved default into
+    the requirement and fixes a number. It approves nothing new. Gate PM''s view: editorial, no gate needed; accepted. For
+    the ACE''s next look; it may say otherwise.'
+  refs:
+  - claude/s0-delivery-9c0f66@ba7e850
+  - ops/work-packages/S0/WP2a-scope-of-work.md
+  pile: queue
+  state: open
+- id: IN-ACE-16
+  ts: 2026-12-31T02:37Z
+  source: S0
+  kind: other
+  text: 'Proposed hardening from U6''s review: the prose rule''s list of top-level directories is hard-coded (the approved
+    default at 715a672 lists them), so a new top-level directory would go unchecked. This is new scope, not a defect. Gate
+    PM recommends not adding it to S0/WP2a (at the 21-point cap) or S0/WP2c (whose blast zone excludes the prose rule).
+    Instead, note it in plan.yaml under S0/WP17, which moves rules into data, as deriving the list from the tree with a
+    test that fails when a new top-level directory appears. For the ACE to confirm.'
+  refs:
+  - claude/s0-delivery-9c0f66@ba7e850
+  pile: queue
+  state: open
