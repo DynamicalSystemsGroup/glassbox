@@ -38,7 +38,7 @@ def test_malformed_ids_refused(registry, name, value):
 def test_ref_resolves_across_schema_files(registry):
     """worklog.schema.yaml refers to _defs.schema.yaml#/$defs/...: a malformed package is caught through the ref."""
     line = {
-        "ts": "2027-01-04T15:12:00Z",
+        "ts": "2026-12-31T03:12:00Z",
         "subsystem": "S0",
         "package": "S0/WP1A",
         "unit": "",

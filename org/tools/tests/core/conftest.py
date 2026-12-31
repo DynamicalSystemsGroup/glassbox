@@ -13,7 +13,7 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 WORKLOG_LINE = {
-    "ts": "2027-01-04T15:12:00Z",
+    "ts": "2026-12-31T03:12:00Z",
     "subsystem": "S3",
     "package": "S3/WP2",
     "unit": "S3/WP2-U4",

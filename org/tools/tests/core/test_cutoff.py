@@ -122,7 +122,7 @@ def test_real_worklog_legacy_lines_pass(root):
 
 def test_line_superseded_by_a_later_correcting_line_is_skipped(tree):
     bad = dict(WORKLOG_LINE, est=4)
-    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    fix = dict(WORKLOG_LINE, est=3, ts="2026-12-31T04:00:00Z", corrects=bad["ts"])
     put(tree, "ops/logs/worklog.jsonl", jl(bad, fix))
     assert run_check(tree) == (0, [])
     assert run_check(tree, "-v")[0] == 0
@@ -132,7 +132,7 @@ def test_supersede_is_noted_with_verbose(tree, capsys):
     from recordslib.cli import main
 
     bad = dict(WORKLOG_LINE, est=4)
-    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    fix = dict(WORKLOG_LINE, est=3, ts="2026-12-31T04:00:00Z", corrects=bad["ts"])
     put(tree, "ops/logs/worklog.jsonl", jl(bad, fix))
     assert main(["check", "--root", str(tree), "-v"]) == 0
     assert "superseded" in capsys.readouterr().err
@@ -140,7 +140,7 @@ def test_supersede_is_noted_with_verbose(tree, capsys):
 
 def test_correction_must_come_later_and_match_package_unit_event(tree):
     bad = dict(WORKLOG_LINE, est=4)
-    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    fix = dict(WORKLOG_LINE, est=3, ts="2026-12-31T04:00:00Z", corrects=bad["ts"])
     # earlier in the file than the line it names: not a supersede
     put(tree, "ops/logs/worklog.jsonl", jl(fix, bad))
     assert run_check(tree)[0] == 1
@@ -157,7 +157,7 @@ def test_correction_must_come_later_and_match_package_unit_event(tree):
 def test_one_correcting_line_supersedes_only_the_nearest_target(tree):
     first = dict(WORKLOG_LINE, est=4)
     second = dict(WORKLOG_LINE, subsystem="S11", unit="S3/WP2-U5")
-    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=first["ts"])
+    fix = dict(WORKLOG_LINE, est=3, ts="2026-12-31T04:00:00Z", corrects=first["ts"])
     put(tree, "ops/logs/worklog.jsonl", jl(second, first, fix))
     code, lines = run_check(tree)
     assert code == 1
@@ -171,7 +171,7 @@ def test_summary_line_counts_superseded_by_default(tree, capsys):
     from recordslib.cli import main
 
     bad = dict(WORKLOG_LINE, est=4)
-    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    fix = dict(WORKLOG_LINE, est=3, ts="2026-12-31T04:00:00Z", corrects=bad["ts"])
     put(tree, "ops/logs/worklog.jsonl", jl(bad, fix))
     assert main(["check", "--root", str(tree)]) == 0
     err = capsys.readouterr().err
