@@ -26,7 +26,10 @@ def test_unmarked_union_path_is_refused(tmp_path):
     code, lines = check(t)
     assert code == 1
     (ln,) = rule(lines, "catalogue-union-unmarked")
-    assert "ops/logs/channel.jsonl" in ln and ln.split()[1] == "org/records.yaml"
+    assert (
+        "ops/logs/channel.jsonl" in ln
+        and ln.split()[1].rstrip(":") == "org/records.yaml"
+    )
 
 
 def test_stray_mark_is_refused(tmp_path):
@@ -39,7 +42,7 @@ def test_stray_mark_is_refused(tmp_path):
     )
     _, lines = check(t)
     (ln,) = rule(lines, "catalogue-union-stray")
-    assert "ops/state.md" in ln and ln.split()[1] == ".gitattributes"
+    assert "ops/state.md" in ln and ln.split()[1].rstrip(":") == ".gitattributes"
 
 
 def test_a_mark_that_covers_a_union_path_by_pattern_is_not_stray(tmp_path):
@@ -71,6 +74,8 @@ def test_missing_gitattributes_is_silent_with_no_union_record_but_not_with_one(
     (t / ".gitattributes").unlink()
     assert check(t) == (0, [])
     put(t, "ops/logs/channel.jsonl", jl())
+    assert check(t) == (0, [])  # a bare tree of records, no .git: a note only
+    (t / ".git").mkdir()
     code, lines = check(t)
     assert code == 1 and rule(lines, "catalogue-data-unreadable")
 
@@ -98,7 +103,7 @@ def test_a_schema_named_by_a_data_file_must_exist(tmp_path):
     (t / "org/schemas/lifecycle.schema.yaml").unlink()
     _, lines = check(t)
     (ln,) = rule(lines, "catalogue-schema-missing")
-    assert ln.split()[1] == "org/lifecycle.yaml"
+    assert ln.split()[1].rstrip(":") == "org/lifecycle.yaml"
 
 
 def test_a_state_missing_from_the_enum_is_refused(tmp_path):
@@ -148,7 +153,7 @@ def test_a_trigger_missing_from_the_enum_is_refused(tmp_path):
     edit(t, "org/schemas/alarm.schema.yaml", ", restarts]", "]")
     _, lines = check(t)
     (ln,) = rule(lines, "catalogue-enum-trigger")
-    assert "restarts" in ln and ln.split()[1] == "org/signals.yaml"
+    assert "restarts" in ln and ln.split()[1].rstrip(":") == "org/signals.yaml"
 
 
 def test_a_trigger_in_the_enum_and_not_in_signals_is_refused(tmp_path):
@@ -176,6 +181,7 @@ def test_a_threshold_naming_a_limit_whose_value_is_null_passes(tmp_path):
 
 def test_limits_missing_while_signals_names_thresholds_is_a_finding(tmp_path):
     t = make_tree(tmp_path)
+    (t / ".git").mkdir()
     (t / "ops/limits.yaml").unlink()
     _, lines = check(t)
     assert rule(lines, "catalogue-data-unreadable")
@@ -191,6 +197,7 @@ def test_lifecycle_unreadable_with_a_worklog_present_is_a_finding(tmp_path):
 
 def test_lifecycle_missing_with_a_worklog_present_is_a_finding(tmp_path):
     t = make_tree(tmp_path)
+    (t / ".git").mkdir()
     put(t, "ops/logs/worklog.jsonl", jl(WORKLOG))
     (t / "org/lifecycle.yaml").unlink()
     code, lines = check(t)
@@ -207,6 +214,7 @@ def test_lifecycle_missing_with_nothing_that_needs_it_says_so_in_verbose(tmp_pat
 
 def test_signals_missing_with_an_alarm_log_present_is_a_finding(tmp_path):
     t = make_tree(tmp_path)
+    (t / ".git").mkdir()
     put(t, "ops/logs/alarms.jsonl", jl())
     (t / "org/signals.yaml").unlink()
     _, lines = check(t)

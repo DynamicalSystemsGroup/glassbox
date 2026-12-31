@@ -71,6 +71,7 @@ def test_the_unrun_subsystem_trace_is_listed_in_verbose(tmp_path, capsys):
 
 def test_mission_file_missing_with_a_scope_present_is_a_finding(tmp_path):
     t = tree_with_scope(tmp_path)
+    (t / ".git").mkdir()
     (t / "org/missions/1/mission.yaml").unlink()
     code, lines = check(t)
     assert code == 1 and rule(lines, "xref-data-unreadable")
@@ -102,7 +103,7 @@ def test_dependency_on_a_missing_package_is_refused(tmp_path):
     code, lines = check(t)
     assert code == 1
     (ln,) = rule(lines, "xref-depends-unresolved")
-    assert "S3/WP7" in ln and ln.split()[1] == f"{WP}/S3/plan.yaml"
+    assert "S3/WP7" in ln and ln.split()[1].rstrip(":") == f"{WP}/S3/plan.yaml"
 
 
 def test_dependency_on_a_dropped_package_is_refused(tmp_path):
@@ -136,6 +137,7 @@ def test_dependency_on_an_unknown_gate_is_refused(tmp_path):
 
 def test_gates_file_missing_while_a_gate_is_named_is_a_finding(tmp_path):
     t = make_tree(tmp_path)
+    (t / ".git").mkdir()
     put(
         t,
         f"{WP}/S3/plan.yaml",
@@ -244,3 +246,19 @@ def test_missing_capability_map_runs_nothing_and_says_so(tmp_path, capsys):
     t = make_tree(tmp_path)
     assert run_cli(t, "-v")[0] == 0
     assert "capability-map" in capsys.readouterr().err
+
+
+def test_mission_file_unreadable_is_a_finding_even_in_a_bare_tree(tmp_path):
+    t = tree_with_scope(tmp_path)
+    put(t, "org/missions/1/mission.yaml", "goals: [unclosed\n")
+    code, lines = check(t)
+    assert code == 1 and rule(lines, "xref-data-unreadable")
+
+
+def test_mission_file_missing_in_a_bare_tree_is_a_note_only(tmp_path, capsys):
+    from chelpers import run_cli
+
+    t = tree_with_scope(tmp_path)
+    (t / "org/missions/1/mission.yaml").unlink()
+    assert run_cli(t, "-v")[0] == 0
+    assert "mission.yaml" in capsys.readouterr().err
