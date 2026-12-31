@@ -365,10 +365,10 @@ The service's own machinery. Users meet none of these words.
 | **sandbox** | the service's Python runtime as an isolated place for thinking: user code runs there with capped network, CPU, memory and time, supervised by the orchestration runtime | — | — |
 | **worker** | a supervised Lean or Python process serving sessions | a REPL or language-server process | — |
 | **round trip** | reflecting a Lean statement and checking, in Lean or on sample points, that the reflection says the same thing; tests reflection, not projection | an `↔` proof, or `#eval` comparisons | — |
-| **interface contract** | a typed, language-neutral definition of what may pass between runtimes and in which direction (WIT or JSON Schema), enforced by the orchestration runtime | — | — |
+| **interface contract** | a typed, language-neutral definition of what may pass between runtimes, or between subsystems, and in which direction (WIT or JSON Schema), enforced by the orchestration runtime; each names its provider, consumers and version (`org/missions/1/MISSION.md`, Subsystems) | — | — |
 | **WIT** | WebAssembly Interface Types, the component model's interface language: a candidate for interface contracts | — | — |
 | **driver** | glassbox's Rust code in the orchestration runtime that speaks Lean's own protocols (the REPL, the language server, Lean Beam); carries projection and reflection traffic, implements neither, never runs inside the Python sandbox. The Python drivers (LeanInteract, leanclient, lean-lsp-mcp) are **reference implementations**, not dependencies | — | — |
-| **reference implementation** | an existing tool read as a blueprint: what glassbox needs and which issues to pre-empt, without depending on it or covering all its features (`tools-inventory.md` §13) | — | "prior art" |
+| **reference implementation** | an existing tool read as a blueprint: what glassbox needs and which issues to pre-empt, without depending on it or covering all its features (`tools-inventory.md` §13); lean-lsp-mcp is the exception, with parity required (R-37) | — | "prior art" |
 | **projection interface** | glassbox's typed tools through which the drafter (or the user) reads the context bundle and builds Lean: they wrap and expose Lean-native construction methods, which glassbox does not build | — | — |
 | **reflection engine** | glassbox's deterministic code computing reflections (core Lean logic and arithmetic; domain modules add entries) | in spike 2, a Lean metaprogram | — |
 | **context bundle** | what Ingest produces: a live Python runtime holding the inputs as given (code callable, data loaded, sympy unevaluated), the structure tools read off them, and the narration; makes no claim about meaning in Lean | outside Lean | "my inputs, with my note on what I'm getting at" |
@@ -415,6 +415,11 @@ named here. Concept source: `interpretation-loop.md`.
 | **entry point** | — (glassbox) | where on the chain of transitions the loop starts | — | practitioner-first (expression; typical of C1, C2) or Lean-first (import of existing Lean, then analysis; typical of C8); C5 either | — |
 | **domain module** (B8) | — (glassbox) | the per-domain link between Lean and the domain's Python (defined in §5) | — | adds to every transition; never adds authority | "the control-theory pack" |
 | **DSG** | DynamicalSystemsGroup | the owner's organisation, whose house discipline this is | — | — | — |
+
+### Building glassbox (the organisation)
+
+The organisation's vocabulary (chief engineer, ACE, work package, unit, board, register, worklog and the rest) is in
+`org/glossary.md`. It never appears in user-facing content.
 
 AICC's source: DSG house discipline (eBike-library design principles; byoo); term "AICC" (DSG); glassbox prose uses the plain step names; ask any source; ingest; conform via typed tool calls (verify); confirm with a designated responsible agent (validate); refusal returns to ask. Fidelity: exact (owner's framework); the asymmetry is glassbox's application of it.
 
@@ -554,7 +559,7 @@ but is what users bring.
 | **environment** | Py: the uv virtual environment; L: Lean's `Environment` (the declarations in scope) | the service's three components are *runtimes*; "environment" means uv's or Lean's |
 | **approximately equal** | P: `≈`, within tolerance; L: `=` is exact; approximation needs explicit bounds | numeric pictures are "cross-checked only" unless promoted to proven bounds |
 | **client** | C: whatever presents glassbox to the user; AI: an MCP client, the connector inside a host | in builder content say "MCP client" for the protocol sense |
-| **session** | C: a stateful working context with a session branch, which outlives connections; AI: one MCP connection | in builder content say "MCP session" for the protocol sense |
+| **session** | C: a stateful working context with a session branch, which outlives connections; AI: one MCP connection; DSG: a PM's or the ACE's app session | in builder content say "MCP session" for the protocol sense |
 | **tool** | AI: an MCP tool; L: tactics and automation are not "tools"; I: entries in the tools inventory | say "MCP tool", "tactic", or "building block" |
 | **context** | L: a goal's local context (hypotheses); AI: a model's context window; I: the context bundle | always qualify |
 | **agent** | D/C: the responsible agent, designated by the user; AI: an LLM acting with tools; C: a user may be an agent | "responsible agent" only for the designated confirmer |
@@ -581,15 +586,18 @@ but is what users bring.
 | **record** | C: the loop record; I: `record/`; L: a structure; P: a system of record | "the loop record" is the core sense; say "structure" for Lean's |
 | **audit** | C: what a result rests on (§3); P: a financial or compliance audit | core sense in requirements |
 | **exploration** | C: trying routes in the Lean runtime (§2); N: SLAM's mapping while exploring | core sense; SLAM is attributed |
-| **scope** | C: a pin's scope; L: a namespace, a naming scope | the core's **district** is the naming sense |
+| **scope** | C: a pin's scope; L: a namespace, a naming scope; DSG: a scope of work (`org/SCOPES.md`) | the core's **district** is the naming sense; in work records write "scope of work" |
 | **resource**, **prompt**, **runtime** | AI: MCP resources and prompts; P: any resource, a prompt to a person; I: the three runtimes; P: a program's running time | qualify "MCP resource", "MCP prompt"; "runtime" alone means one of the three |
 | **opaque** | C/P: what a black box is, packaged and openable on request (§2); L: the `opaque` keyword, a sealed constant, part of the floor | in user-facing text say "black box"; "opaque" appears only as Lean's `opaque` |
-| **package** | C: to close a route or assembly into a component (§2); Py: a Python distribution package (uv); L: a Lake package | in builder content say "Python package" or "Lake package" for those |
+| **package** | C: to close a route or assembly into a component (§2); Py: a Python distribution package (uv); L: a Lake package; DSG: a work package (`org/glossary.md`) | in builder content say "Python package", "Lake package" or "work package" for those |
 | **component** | C: a packaged claim or definition (§2); I: a WebAssembly component (WIT) | in builder content say "WebAssembly component" |
 | **module** | Mod: a domain module (§5); L: a Lean source file and its module system (`module`, `@[expose]`); Py: a Python module | never used for components; "module" alone means a domain module |
 | **assembly** | C: combining components (§2); P: assembly language; SysML assembly | core sense |
 | **expose**, **seal** | L: `@[expose]`, `unseal` (open to the reasoner); C: "open" means open to the reader | the core says "open", qualified as to the reader or to the reasoner |
-| **plan** | N: a proof plan (Bundy), a plan (Green); everyday: an intention | the core says **route** |
+| **plan** | N: a proof plan (Bundy), a plan (Green); everyday: an intention; DSG: a subsystem's `plan.yaml` of work packages | the core says **route**; "plan" appears only in work records |
+| **driver** | I: the Rust code that speaks Lean's protocols (§10); DSG: the driver log, the ACE's log | "driver" alone means the internals' sense; say "driver log" for the other |
+| **unit** | DSG: the smallest piece of a work package (`org/glossary.md`); L: the type `Unit` | in work records only; Lean's is always `Unit` in code font |
+| **type** | L: a Lean type; Py: a Python type; DSG: a work package type, T1 to T11 | say "work package type" in work records |
 
 ## 16. Practitioner vocabulary → Lean
 
@@ -624,4 +632,5 @@ but is what users bring.
 | interpretation and Confirm (Python → inside the user) | core, modules | — | cognition; foundations (validation) |
 | orchestration, persistence | internals, git, MCP | commit messages and the loop record in core, human-readable | — |
 | the API (MCP tools) | core in content; MCP in protocol | — | — |
+| work records (`org/missions/1/MISSION.md`, `org/ORG.md`, `org/PROTOCOL.md`, `org/SCOPES.md`, `ops/`) | the organisation's words (`org/glossary.md`), with the other namespaces qualified | — | — |
 

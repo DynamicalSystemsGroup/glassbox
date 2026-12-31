@@ -1,0 +1,53 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: gates.schema.yaml
+title: org/gates.yaml, every gate and who holds it (org/ORG.md, org/PROTOCOL.md §4, §8, §9)
+$defs:
+  actor: {enum: [chief-engineer, ACE, S0-gate, S0-delivery, own-PM, S10, scheduled-task]}
+type: object
+required: [gates, self_approval, named_gates]
+properties:
+  gates:
+    type: array
+    items:
+      type: object
+      required: [id, decides, run_by, held_by, record]
+      properties:
+        id: {type: string, pattern: "^[a-z][a-z0-9-]*$"}
+        decides: {type: string}
+        run_by: {$ref: "#/$defs/actor"}
+        held_by: {$ref: "#/$defs/actor"}
+        exercised_by: {$ref: "#/$defs/actor"}
+        own_work: {$ref: "#/$defs/actor"}
+        self_approval: {type: boolean}
+        when: {type: string}
+        reviewers: {type: array, items: {anyOf: [{type: string}, {type: object, minProperties: 1, maxProperties: 1, additionalProperties: {type: string}}]}}
+        checks: {type: array, items: {type: string}}
+        first_pass: {type: object, required: [types, rule], properties: {types: {type: array, items: {type: string}}, subsystem: {type: string}, rule: {type: string}}, additionalProperties: false}
+        record: {type: array, items: {type: string}, minItems: 1}
+        note: {type: string}
+      additionalProperties: false
+  self_approval:
+    type: object
+    required: [statement, types, all_of, audit]
+    properties:
+      statement: {type: string}
+      types: {type: array, items: {type: string, pattern: "^T([1-9]|1[01])$"}}
+      all_of: {type: array, items: {type: string}, minItems: 1}
+      audit: {enum: [all]}
+      phase_additions:
+        type: array
+        items: {type: object, required: [phase, who, extra_types], properties: {phase: {type: integer}, who: {$ref: "#/$defs/actor"}, extra_types: {type: array, items: {type: string}}, note: {type: string}}, additionalProperties: false}
+    additionalProperties: false
+  named_gates:
+    type: array
+    items:
+      type: object
+      required: [id, held_by]
+      properties:
+        id: {type: string}
+        held_by: {$ref: "#/$defs/actor"}
+        when: {type: string}
+        all_of: {type: array, items: {type: string}}
+        note: {type: string}
+      additionalProperties: false
+additionalProperties: false

@@ -8,7 +8,7 @@ boundaries that keep Lean canonical while the practitioner works in their own me
 (crosswalk in its §9).
 
 **Marking.** **[owner]** = the owner's stated intent (2026-12-30). **[proposal]** =
-Claude's proposal, open to correction.
+a proposal, open to correction.
 
 **Source.** The loop and its principles are DSG house discipline: the
 Ask–Ingest–Conform–Confirm (AICC) loop, as stated in DSG's eBike-library design
@@ -80,7 +80,8 @@ the Rust layer handles by passing the files to the Lean runtime; Python never to
 them.
 
 **[proposal] Native Rust, with WebAssembly where it helps.** WebAssembly is a
-direction for keeping the layer fast and tight, not a requirement. The default is
+direction for keeping the layer fast and tight, not a requirement, and is deferred
+until a trade study finds a concrete case for it. The default is
 native Rust: it starts and supervises the Lean and Python workers, reaches git and
 serves the API. Rule logic that benefits from isolation can run as WebAssembly
 components inside it (for example on wasmtime), granted only the capabilities they
@@ -488,7 +489,7 @@ custom code grows with the domains actually used, not in advance.
 | **B2** | **Determinism boundary** | Lean and other deterministic tools make authoritative claims. LLMs may *draft* (projection) and mediate, through named, typed tool calls (MCP); a draft is never authoritative until Lean checks it, and never means what was intended until the user confirms it. | DSG-P4, DSG-P9 |
 | **B3** | **View integrity** | Every reflection is derived deterministically from the Lean artefact, LLM-free, human-interpretable whatever the form of user, and reaches the responsible agent unaltered, as structured content with an id, which any client presents without altering it. Its plain-language text comes from deterministic templates. An assistant's explanations are not reflections (§2, assistant support) and never stand in for one. | DSG-P10 |
 | **B4** | **V&V boundary through semantics** | Conform and analysis verify (syntax, theoretical semantics: valid, then proved); Confirm validates (interpretive semantics, pragmatics); DSG's terms, after Morris (`glossary.md` §12). Neither can be skipped; unconfirmed claims do not advance as "meaning what was intended". | DSG-P1, DSG-P3 |
-| **B5** | **Responsible agent** | Every Confirm names its responsible agent, designated by the user through the API and recorded in the loop record, never inferred by an LLM: the user whose intent is being validated, or whoever they designate. **[owner]** The user may be a human, a human's assistant or an autonomous agent; the channel, the reflection it receives and the requirements on recording a Confirm are the same for all three. The responsible agent receives the reflection unaltered (B3) and issues the Confirm itself, through the API; the orchestration runtime records it unaltered in `links/` and `record/`, and the next commit saves it (a commit is never the Confirm); no other party issues it on their behalf. **[owner]** Whether a person confirms for themselves or delegates the Confirm to their assistant or agent (for the owner, ACE, the assistant to the chief engineer that drives DSG's agentic engineering org: byoo `ORG.md`) is their choice; glassbox has no opinion about which, and adds no step either way. | DSG-P1b |
+| **B5** | **Responsible agent** | Every Confirm names its responsible agent, designated by the user through the API and recorded in the loop record, never inferred by an LLM: the user whose intent is being validated, or whoever they designate. **[owner]** The user may be a human, a human's assistant or an autonomous agent; the channel, the reflection it receives and the requirements on recording a Confirm are the same for all three. The responsible agent receives the reflection unaltered (B3) and issues the Confirm itself, through the API; the orchestration runtime records it unaltered in `links/` and `record/`, and the next commit saves it (a commit is never the Confirm); no other party issues it on their behalf. **[owner]** Whether a person confirms for themselves or delegates the Confirm to their assistant or agent is their choice; glassbox has no opinion about which, and adds no step either way. | DSG-P1b |
 | **B6** | **No back-flow** | Reflected objects can be used freely in the Python runtime, but never feed into proofs. Anything built from them reaches Lean only as a new expression, through projection. | glassbox; from B1, B3 |
 | **B7** | **Wrap and expose; never build Lean tools** **[owner]** | glassbox does not build Lean-native construction, import or analysis tools: it wraps and exposes them through its API. Lean metaprograms that extract or format Lean's outputs (for reflection and directions) are glassbox's own code and allowed; provers, elaborators, checkers, search and construction tactics are not built. Lean-native construction methods serve projection (whoever performs it: the drafter or the user); proof search, automation and checking implement analysis. Provers and drafting agents are plug-ins behind typed interfaces. glassbox's own code is as listed in §3. | glassbox; from B2 |
 | **B8** | **Modules extend, never add authority** **[proposal]** | A domain module adds readers, Lean definitions, reflection entries, drafter context and checks. Its Lean is checked like any other; its reflection entries are deterministic (B3); its drafter context is guidance only (B2). It never adds a Lean `axiom` (B1) and never bypasses Confirm. | glassbox; from B1–B3 |
@@ -502,7 +503,8 @@ custom code grows with the domains actually used, not in advance.
 
 As in byoo, loops sit inside the stages of a larger procedure. Each `users.md` journey
 is a stage with its own request, Lean-side work, Confirm question and responsible
-agent.
+agent. Mission 1's acceptance test runs the worked example through all eight journeys
+(**[owner]**, OD-6); the table's details stay proposals until the design settles them.
 
 | Journey (`users.md` §4) | Ask (typical source) | Conform and analysis | Confirm question | Responsible agent (any kind of user, B5) |
 |---|---|---|---|---|

@@ -1,0 +1,93 @@
+# Every record the organisation keeps: where it lives, its format and schema, who writes it, how, and how concurrent
+# writes merge. The one statement of who writes what (org/PROTOCOL.md §1, §12). records.py append and set refuse a write
+# by anyone not listed as a writer of that record; check verifies that every merge: union path is so marked in
+# .gitattributes and that every schema named exists. Schema: org/schemas/records.schema.yaml.
+#
+# Writer tokens: own-PM (the PM of the subsystem <S> in the path; for S0, S0's delivery PM), any-PM, S0-gate (S0's gate
+# PM, the ACE's chief of staff, exercising the office's authority), S0-delivery (S0's delivery PM), ACE, auditor (a fresh
+# register auditor, for its audit entries), any-agent (any agent, PM or the ACE), asker, answerer, scout (the scout
+# keeping <beat>), org-trade-analyst, chief-engineer, watchdog (the mechanical scheduled check, no model, org/signals.yaml).
+#
+# Ids: in an id pattern, <writer> is an agent's name, a subsystem's PM (S3) or ACE, and <n> counts that writer's own
+# records, so ids unique across writers need no lock. Where a section is given, it is the PROTOCOL section that says
+# what the record is for.
+exempt: >-
+  Records written before the mission merge, whatever their form, are exempt from their schemas and count as S0;
+  so are the times in the driver log and decisions.yaml written before then (org/PROTOCOL.md §10).
+records:
+# What we committed to
+- {path: "ops/work-packages/<S>/scope.md", kind: md+frontmatter, schema: subsystem-scope.schema.yaml, writers: [own-PM], via: edit, note: "drafted by the scope writer; initial version approved by the chief engineer at M1"}
+- {path: "ops/work-packages/<S>/plan.yaml", kind: yaml, schema: plan.schema.yaml, writers: [own-PM], via: set}
+- {path: "ops/work-packages/<S>/board.yaml", kind: yaml, schema: board.schema.yaml, writers: [own-PM], via: set}
+- {path: "ops/work-packages/<S>/WPn-scope-of-work.md", kind: md+frontmatter, schema: work-package-scope.schema.yaml, writers: [own-PM], via: edit, note: "its revisions are its change log"}
+# What we delivered
+- {path: "ops/records/<S>/WPn.yaml", kind: yaml, schema: delivery.schema.yaml, writers: [S0-gate], via: edit, note: "for S0's work it carries the ACE's verdict"}
+# Logs: append-only, union-merged, batched hourly by each PM (an alarm at once)
+- {path: ops/logs/register.jsonl, kind: jsonl, schema: register.schema.yaml, writers: [S0-gate, ACE, own-PM, auditor], via: append, merge: union, batch: hourly, note: "a PM writes only its own by: PM entries"}
+- {path: ops/logs/channel.jsonl, kind: jsonl, schema: channel.schema.yaml, writers: [any-PM], via: append, merge: union, batch: hourly}
+- {path: ops/logs/worklog.jsonl, kind: jsonl, schema: worklog.schema.yaml, writers: [any-PM, ACE], via: append, merge: union, batch: hourly, section: "§10"}
+- {path: ops/logs/alarms.jsonl, kind: jsonl, schema: alarm.schema.yaml, writers: [any-agent], via: append, merge: union, batch: immediate, id: "A-<writer>-<n>", section: "§13", note: "closing records by the closer org/signals.yaml names"}
+- {path: ops/logs/learnings.jsonl, kind: jsonl, schema: learning.schema.yaml, writers: [any-PM], via: append, merge: union, batch: hourly, section: "§16"}
+- {path: ops/logs/human-tasks.jsonl, kind: jsonl, schema: human-task.schema.yaml, writers: [ACE], via: append, merge: union, batch: hourly, id: "HT-<n>", section: "§17", note: "defined by the PM that needs it; recorded and posted by the ACE"}
+# Lateral information
+- {path: "ops/postboard/<id>.yaml", kind: yaml, schema: postboard.schema.yaml, writers: [asker], via: post, id: "Q-<writer>-<n>", section: "§15"}
+- {path: ops/postboard/answers.jsonl, kind: jsonl, schema: answer.schema.yaml, writers: [answerer], via: post, merge: union, batch: hourly}
+- {path: "ops/teams/<S>.yaml", kind: yaml, schema: team.schema.yaml, writers: [own-PM], via: set, section: "§15"}
+- {path: ops/teams/ACE.yaml, kind: yaml, schema: team.schema.yaml, writers: [ACE], via: set}
+# The ACE's and the office's own
+- {path: ops/decisions.yaml, kind: yaml, schema: decisions.schema.yaml, writers: [ACE], via: edit, note: "append-only; the chief engineer's words verbatim"}
+- {path: ops/limits.yaml, kind: yaml, schema: limits.schema.yaml, writers: [ACE], via: edit, section: "§14", note: "every change also appended to its history"}
+- {path: ops/risks.yaml, kind: yaml, schema: risks.schema.yaml, writers: [S0-delivery], via: edit, id: "RK-<n>", section: "§10"}
+- {path: ops/inbox/ACE.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [S0-gate, watchdog], via: set, note: "the watchdog writes only auditor exceptions missing from it (OD-27)"}
+- {path: ops/inbox/chief-engineer.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [ACE, watchdog], via: set, note: "the watchdog writes only its own alarm entries (OD-26)"}
+- {path: ops/state.md, kind: md, writers: [ACE], via: edit}
+- {path: ops/driver-log.md, kind: md, writers: [ACE], via: edit, note: "append-only"}
+- {path: "ops/scouts/<beat>.md", kind: md, writers: [scout], via: edit}
+- {path: "ops/debriefs/<S>/", kind: md, writers: [own-PM], via: edit, section: "§16"}
+- {path: ops/briefs/, kind: md, writers: [any-PM, ACE], via: edit, note: "handovers, each by the session handing over"}
+- {path: ops/consultations/, kind: md, writers: [ACE], via: edit, section: "§18", note: "consultants' reports verbatim, and the ACE's responses"}
+- {path: ops/trades/, kind: md, writers: [org-trade-analyst], via: edit, section: "§14", note: "commissioned by S0's delivery PM or the ACE"}
+# Product design records
+- {path: docs/design/capability-map.yaml, kind: yaml, schema: capability-map.schema.yaml, writers: [S0-delivery], via: edit, note: "a shared file: changes approved by the ACE"}
+- {path: docs/design/baseline.yaml, kind: yaml, schema: baseline.schema.yaml, writers: [S0-delivery], via: edit, note: "planned: first written by S0/WPn+2, its schema with it; updated at M1, M2 and M3 (OD-27)"}
+shared_files:
+  keeper: S0
+  approver: ACE
+  why: >-
+    Files every subsystem depends on have one keeper, so teams never thrash over them (org/SCOPES.md §2, rule 5). S0's
+    PMs edit them through units; the ACE approves each change, since they are the office's own work.
+  paths:
+  - org/missions/1/MISSION.md
+  - org/missions/1/mission.yaml   # changes only with the mission
+  - org/ORG.md
+  - org/SCOPES.md
+  - org/PROTOCOL.md
+  - org/work-package-types.yaml
+  - org/records.yaml
+  - org/gates.yaml
+  - org/lifecycle.yaml
+  - org/signals.yaml
+  - org/schemas/**
+  - org/tools/records.py
+  - .claude/agents/**
+  - docs/users.md
+  - docs/interpretation-loop.md
+  - docs/glossary.md
+  - docs/tools-inventory.md
+  - org/glossary.md
+  - Cargo.toml                    # the workspace root only; each crate's own manifest is its subsystem's
+  - Cargo.lock
+  - pyproject.toml                # the root only; each package's own is its subsystem's
+  - uv.lock
+  - lean-toolchain
+  - lake-manifest.json
+  - .github/workflows/**
+  - .gitattributes
+  - docs/design/capability-map.yaml
+  - ops/risks.yaml
+  mechanical_exceptions:
+  - {path: Cargo.lock, when: "the unit changes a dependency in its own crate's manifest; the tool's own rewrite only, counted as inside its blast zone (OD-20)"}
+  - {path: uv.lock, when: "the unit changes a dependency in its own package's manifest; the tool's own rewrite only, counted as inside its blast zone (OD-20)"}
+  contracts: >-
+    Interface contracts (docs/design/contracts/) are drafted by S0 in phase 1, then belong to their providing
+    subsystem and change only under org/SCOPES.md §2, rule 7.

@@ -1,9 +1,8 @@
 # glassbox
 
-**An interactive theorem interpreter for scientists and engineers: Google Maps for
-proofs.** Lean 4 draws the formally correct blue line; glassbox turns it into directions
-a person can follow, explore and reuse, while they keep working in their own notation
-and their own Python. In short: **Lean checks; Python explains.**
+**An interactive theorem interpreter for scientists and engineers.** It depends on and
+leverages a trusted theorem prover, Lean 4: Lean draws the formally correct line; glassbox turns it into directions a person can follow, explore and
+reuse, while they keep working in their own notation and their own Python.
 
 glassbox is a service with three runtimes: a **Lean runtime**, the only trust root; a
 **Python runtime**, where work is interpreted and experimented with; and a thin **Rust**
@@ -13,20 +12,35 @@ work as git commits that the user fetches into their own repository.
 
 ## Status
 
-**Pre-implementation.** There is no product code yet. This repository holds the context
-documents and the throwaway spikes that tested them. The next step is the mission, after
-which an agentic engineering team builds v1.
+**Pre-implementation.** There is no product code yet. Mission 1 builds v1, to be released as **0.1.0**: local only,
+with a small set of thin domain modules. This repository holds the context documents, the throwaway spikes that
+tested them, and the folders the product will grow into. A documentation site, generated on a standard toolchain
+from these documents and the Python, Rust and Lean API references, is served locally for testers during
+development and published with the first release.
 
 ## Read in this order
 
 | Document | What it settles |
 |---|---|
-| [`docs/users.md`](docs/users.md) | who glassbox is for, use contexts, UX goals, the theory core, build constraints, and the decisions left to the mission (§8) |
+| [`docs/users.md`](docs/users.md) | who glassbox is for, use contexts, UX goals, the theory core, build constraints, and the open design items (§8) |
 | [`docs/interpretation-loop.md`](docs/interpretation-loop.md) | what glassbox is, the interpretation loop (six transitions), projection and reflection, domain modules, persistence and git, and the architectural boundaries B1–B13 |
-| [`docs/glossary.md`](docs/glossary.md) | the vocabulary, kept in eleven namespaces (§0), with a conflict index (§15) |
+| [`docs/glossary.md`](docs/glossary.md) | the vocabulary, kept in namespaces (§0), with a conflict index (§15) |
 | [`docs/tools-inventory.md`](docs/tools-inventory.md) | the Lean ecosystem building blocks, their maturity, gaps glassbox fills, and how Rust drives Lean |
 
 Markings: **[owner]** is the owner's stated intent; **[proposal]** is open to correction.
+
+## Repository layout
+
+| Folder | What |
+|---|---|
+| `docs/` | the context documents; `docs/design/` for design records |
+| `src/` | product source |
+| `tests/` | tests across subsystems and fixtures |
+| `evaluation/` | user-test cards and runs |
+| `build/` | container definition and pins |
+| `.github/` | CI, release workflow, templates |
+| `spikes/` | throwaway spikes |
+| [`org/`](org/README.md), [`ops/`](ops/README.md) | the organisation that builds glassbox and its working records; [`AGENTS.md`](AGENTS.md) for agents |
 
 ## Spikes
 

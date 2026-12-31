@@ -1,0 +1,31 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: _defs.schema.yaml
+title: Shared definitions for glassbox records
+$defs:
+  subsystem: {type: string, pattern: "^S([0-9]|10)$"}
+  type: {type: string, pattern: "^T([1-9]|1[01])$"}
+  goal: {type: string, pattern: "^MG[1-9][0-9]*$"}
+  requirement: {type: string, pattern: "^R-[1-9][0-9]*$"}
+  deliverable: {type: string, pattern: "^D-[1-9][0-9]*$"}
+  package: {type: string, description: "S3/WP2; S0/WP5..n allowed while proposed", pattern: "^S([0-9]|10)/WP[0-9a-z.+]+$"}
+  unit: {type: string, pattern: "^S([0-9]|10)/WP[0-9]+-U[0-9]+$"}
+  agent: {type: string, description: "a team registry name, e.g. S3-rust-developer-2", pattern: "^(S([0-9]|10)|ACE)-[a-z][a-z-]*-[0-9]+$"}
+  actor: {type: string, description: "an agent name, a PM (S0 to S10), ACE or office", pattern: "^((S([0-9]|10)|ACE)-[a-z][a-z-]*-[0-9]+|S([0-9]|10)|ACE|office|[a-z][a-z-]*)$"}
+  scope_id: {type: string, description: "<S>-Gn, <S>-Dn, <S>-Rn or <S>/WPn-Gn, -Dn, -Rn", pattern: "^S([0-9]|10)(/WP[0-9]+)?-[GDR][0-9]+$"}
+  trace_target: {anyOf: [{$ref: "#/$defs/scope_id"}, {$ref: "#/$defs/requirement"}, {$ref: "#/$defs/goal"}]}
+  owner: {type: string, pattern: "^(S([0-9]|10)|office|ACE)$"}
+  role: {type: string, description: "a file .claude/agents/<role>.md", pattern: "^[a-z][a-z-]*$"}
+  points: {enum: [1, 2, 3, 5, 8]}
+  utc: {type: string, description: "from date -u; tools write seconds", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$"}
+  glob: {type: string, minLength: 1}
+  state: {enum: [proposed, scoped, approved, staffed, in execution, delivered, accepted, returned, dropped]}
+  unit_state: {enum: [planned, started, done, dropped]}
+  trace:
+    type: object
+    required: [id, text, traces_to, verified_by, validated_by]
+    properties:
+      id: {$ref: "#/$defs/scope_id"}
+      text: {type: string}
+      traces_to: {type: array, minItems: 1, items: {$ref: "#/$defs/trace_target"}}
+      verified_by: {type: string}
+      validated_by: {type: [string, "null"]}

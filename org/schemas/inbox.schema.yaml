@@ -1,0 +1,45 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: inbox.schema.yaml
+title: >-
+  ops/inbox/<owner>.yaml, an inbox kept as data: one entry per item, updated in place as it moves. ACE.yaml is written
+  by S0's gate PM (the ACE's chief of staff), and by the watchdog only for a missing auditor exception (OD-27); chief-engineer.yaml by the ACE, and by the watchdog for its own alarms (OD-26) (org/PROTOCOL.md §10, DIR-31,
+  DIR-33)
+type: object
+required: [owner, items]
+properties:
+  owner: {enum: [ACE, chief-engineer]}
+  watchdog_last_run: {$ref: "_defs.schema.yaml#/$defs/utc", description: "chief-engineer.yaml only: the watchdog's heartbeat (OD-27)"}
+  items:
+    type: array
+    items:
+      type: object
+      required: [id, ts, source, kind, text, state]
+      properties:
+        id: {type: string, pattern: "^IN-(ACE|CE)-[0-9]+$", description: "IN-ACE-<n> or IN-CE-<n>, numbered by the writer"}
+        ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+        source: {$ref: "_defs.schema.yaml#/$defs/actor"}
+        kind:
+          enum: [alarm, acceptance, step-back-pack, report-draft, escalation, intent-gap, audit-exception,
+                 rule-change, limit-change, gate, checkpoint, release, other]
+        text: {type: string}
+        refs: {type: array, items: {type: string}, description: "the records it points to: a register entry, an alarm id, a delivery record, a PR"}
+        pile: {enum: [office, queue, now], description: "the ACE's inbox only: where the gate PM triaged it"}
+        delegated_to: {$ref: "_defs.schema.yaml#/$defs/actor"}
+        state: {enum: [open, delegated, done, moved]}
+        moved_reason: {type: string, description: "when the ACE moved it between piles: why (the gate PM records a learning)"}
+        closed_at: {$ref: "_defs.schema.yaml#/$defs/utc"}
+        outcome: {type: string}
+      additionalProperties: false
+      allOf:
+        - if: {properties: {state: {const: done}}, required: [state]}
+          then: {required: [closed_at, outcome]}
+        - if: {properties: {state: {const: delegated}}, required: [state]}
+          then: {required: [delegated_to]}
+        - if: {properties: {state: {const: moved}}, required: [state]}
+          then: {required: [moved_reason]}
+additionalProperties: false
+allOf:
+  - if: {properties: {owner: {const: ACE}}}
+    then: {properties: {items: {items: {required: [pile], properties: {id: {pattern: "^IN-ACE-"}}}}}}
+  - if: {properties: {owner: {const: chief-engineer}}}
+    then: {properties: {items: {items: {properties: {id: {pattern: "^IN-CE-"}}}}}}

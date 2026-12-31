@@ -1,0 +1,15 @@
+name: A claim I could not state
+description: A claim from your own work that glassbox could not state or reflect faithfully.
+labels: [user-feedback, fidelity]
+body:
+  - type: textarea
+    id: claim
+    attributes: {label: The claim, description: "in your own notation, as you would write it"}
+    validations: {required: true}
+  - type: input
+    id: domain
+    attributes: {label: Field, description: "for example optimisation, control, dynamical systems"}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "could it not be stated, or did the reflection show something other than you meant?"}
+    validations: {required: true}

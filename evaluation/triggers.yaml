@@ -1,0 +1,74 @@
+# What each test card's failure changes (OD-24). One row per card; every card in evaluation/cards/ has a row, and
+# records.py check refuses a run in evaluation/runs/ that predates its card's first commit (OD-26).
+# A trigger fires from the card's pre-registered fail line; the decider acts within days_to_decide days of the
+# result, by a logged call or, for a mission change, by asking the chief engineer. A result in a row's inconclusive
+# band takes the named default; the bands are defaults each card may sharpen before its data is gathered (OD-26).
+# Every trigger fired, and every inconclusive result, is listed in the chief engineer's next report.
+- card: TC-1
+  fail_line: >-
+    1 or fewer of 12 name a real instance, that is a named person who wrote, within the last year, a claim of the kind
+    glassbox would state (with at least 6 of 12 unconnected to the chief engineer)
+  inconclusive: 2 to 5 of 12; keep U1 first and re-run with a different recruit pool before M1
+  changes: >-
+    R-32: the acceptance test and journeys lead with U4 and U2 if TC-3 passes (10 or more); otherwise U1 is kept
+    provisionally and the primary user is raised to him at M1 as an intent gap (R-32's table, OD-27)
+  decider: chief engineer, at M1
+  days_to_decide: 3
+- card: TC-2
+  fail_line: >-
+    reflection's margin over the LLM arm under 10 points, or any vendor's drafter miss rate above the threshold
+    set at M1
+  changes: R-34 and the reflection design reopened by trade study; R-36's matrix reports the vendor
+  inconclusive: a margin of 10 to 15 points; keep the design and rerun with more claims in phase 2
+  decider: ACE; mission change to him
+  days_to_decide: 2
+- card: TC-3
+  fail_line: 3 or fewer public incidents
+  inconclusive: 4 to 9 incidents; U4's emphasis stays as planned and R-32's branch does not fire
+  changes: R-32's branch does not fire; U4's emphasis drops
+  decider: ACE
+  days_to_decide: 2
+- card: TC-4
+  fail_line: reflection and audit do not change what assistants choose (no success gain, or more tokens)
+  changes: 'R-35: J2 and J4 stay thin; positioning reviewed'
+  inconclusive: a gain within run-to-run noise; J2 and J4 as planned, re-tested in phase 3
+  decider: ACE
+  days_to_decide: 2
+- card: TC-5
+  fail_line: median over 60 minutes, or under half succeed (time split by step, the site's included; raw times reported)
+  changes: >-
+    R-33: phase 4 adds the hosted trial path, but only after one more round once the blocking problems found are fixed;
+    with 5 people TC-5 is a screen for blocking problems, not a measurement
+  inconclusive: 2 or 3 of 5 succeed; fix what blocked, then one more round
+  decider: ACE (in the mission already)
+  days_to_decide: 2
+- card: TC-6
+  fail_line: under 25% of claims statable
+  inconclusive: 25% to 40%; modules keep their planned first content and the gaps are recorded
+  changes: the affected module's first content narrowed to what Mathlib states; the module stays (OD-23)
+  decider: ACE
+  days_to_decide: 2
+- card: TC-7
+  fail_line: fewer than 3 of the collected optimisation claims fall within the module's thin content
+  inconclusive: 3 to 5 claims; the worked example kept, the content's gaps recorded
+  changes: the worked example re-chosen within the module, or the module's content widened
+  decider: ACE; mission change to him
+  days_to_decide: 2
+- card: TC-8
+  fail_line: under 30% use an MCP-capable client weekly
+  inconclusive: 30% to 50%; the client assumption stands, setup guides as planned
+  changes: R-36's setup guides and RK-12's response raised; client assumption reviewed
+  decider: ACE; mission change to him
+  days_to_decide: 2
+- card: TC-9
+  fail_line: comprehension gain under +0.25
+  inconclusive: +0.25 to +0.5; the overview kept, a redesign optional
+  changes: 'R-9: the linked overview redesigned by trade study before M2'
+  decider: ACE
+  days_to_decide: 2
+- card: TC-10
+  fail_line: 1 or fewer of 12 keep and reuse a library
+  changes: 'R-35: J5 stays thin'
+  inconclusive: 2 or 3 of 12; J5 as planned
+  decider: ACE
+  days_to_decide: 2

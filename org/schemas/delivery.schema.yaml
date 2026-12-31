@@ -1,0 +1,43 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: delivery.schema.yaml
+title: ops/records/<S>/WPn.yaml, the delivery record of a work package, accepted or not (org/PROTOCOL.md §1, §8)
+type: object
+required: [package, commits, files, ci_run, reviewers, items, recommendation]
+properties:
+  package: {$ref: "_defs.schema.yaml#/$defs/package"}
+  reviewed_at: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  commits: {type: array, minItems: 1, items: {type: string, pattern: "^[0-9a-f]{7,40}$"}, description: "the merge commits that delivered it"}
+  files: {type: array, minItems: 1, items: {type: string}, description: "paths delivered, as in the scope's deliverables"}
+  ci_run: {type: string, description: "the CI run on the exact commit (URL or run id)"}
+  verdict: {enum: [accepted, returned], description: "the gate holder's decision"}
+  decided_by: {$ref: "_defs.schema.yaml#/$defs/actor"}
+  decided_at: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  reviewers: {type: array, minItems: 1, items: {$ref: "_defs.schema.yaml#/$defs/role"}}
+  items:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required: [ref, status]
+      properties:
+        ref:
+          anyOf:
+            - {type: string, pattern: "^S([0-9]|10)(/WP[0-9]+)?-[DR][0-9]+$", description: "a deliverable or requirement id from the scope"}
+            - {enum: [blast-radius, team, worklog-closed, verification, validation]}
+        status: {enum: [met, unmet, n/a]}
+        evidence: {type: string}
+        missing: {type: string}
+        why: {type: string}
+      additionalProperties: false
+      allOf:
+        - if: {properties: {status: {const: met}}}
+          then: {required: [evidence]}
+        - if: {properties: {status: {const: unmet}}}
+          then: {required: [missing]}
+        - if: {properties: {status: {const: n/a}}}
+          then: {required: [why]}
+  recommendation: {enum: [accept, return]}
+additionalProperties: false
+allOf:
+  - if: {required: [verdict]}
+    then: {required: [decided_by, decided_at]}

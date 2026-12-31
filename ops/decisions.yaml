@@ -1,0 +1,945 @@
+# Mission 1 decision records. Schema: org/schemas/decisions.schema.yaml. Append-only.
+mission: 1
+about: >-
+  The chief engineer's answers through the decision loop, quoted verbatim. Records typed by the ACE. They are posted
+  to the mission's PR thread when it opens. Verbatim fields (answer_verbatim, said_verbatim) are never edited; new
+  records are appended. Times before 2026-12-30T21:00Z are local (YYYY-MM-DD HH:MM), exempt like all records
+  written before the mission merge; later times are UTC.
+records:
+- id: OD-1
+  kind: decision
+  title: The approval and acceptance records
+  asked_at: 2026-12-30 15:53
+  asked: >-
+    how his approval of the mission and his acceptance of each milestone are recorded: his merge of a PR into `main`,
+    or verbal approval quoted with the time in this file.
+  answer_verbatim: >-
+    i will merge it but not until you've walked me through it an i am happy. And we've resolved any ripple effects
+    from iterations on the machine impacting the repo state
+  outcome: >-
+    decided. Approval is his merge of the PR that adds `MISSION.md` and `ORG.md` to `main`. Before that PR is merged,
+    the ACE walks him through the mission, and any ripple effects of iterations on the machine on the repository's
+    state are resolved. Milestone acceptance is his merge of each milestone PR from `dev`.
+- id: OD-2
+  kind: decision
+  title: v1 hosting
+  asked_at: 2026-12-30 15:54
+  asked: >-
+    which hosting v1 targets: a local single-user container, a hosted service, or local first and hosted-ready.
+  answer_verbatim: Local first, hosted-ready
+  outcome: >-
+    decided. v1 ships as a local single-user container (MCP over stdio). Its contracts are designed so that hosting
+    needs no redesign, but none of hosting's authentication, limits or network transport is built in v1.
+- id: OD-3
+  kind: decision
+  title: The first worked example and domain module
+  asked_at: 2026-12-30 15:55
+  asked: >-
+    which domain comes first for the worked example and the first domain module: dynamical systems and control (an
+    hc-marimo lemma), optimization, or machine learning and statistics.
+  answer_verbatim: Optimization
+  outcome: >-
+    decided. The first domain module is optimization, and the first worked example is an optimization claim. The
+    particular claim is chosen in phase 1 *(default)*.
+- id: OD-3a
+  kind: extension
+  extends: OD-3
+  title: three thin modules
+  raised_by: OD-3
+  said_at: 2026-12-30 15:56
+  said_context: in place of an answer to OD-4
+  said_verbatim: >-
+    dynamical systems and topology are my next most important modules. we don't need full fleshout optimization,
+    dynamical systems or topology modules. just add enough content to demonstrate and test the module based architecture
+  outcome: >-
+    decided. v1 has three domain modules: optimization, dynamical systems and topology. Each is thin, with just
+    enough content to demonstrate and test the module architecture; none is fleshed out. The first worked example
+    stays an optimization claim (OD-3).
+  notes:
+  - 'OD-4 remains open: this message did not settle the v1 slice or its acceptance test.'
+- id: OD-3b
+  kind: extension
+  extends: OD-3
+  title: a machine-learning module, nice to have
+  said_at: 2026-12-30 15:56
+  said_verbatim: a machine learning module would be a nice to have
+  outcome: >-
+    decided. A thin machine-learning module is a stretch item: added if time allows, on the same contract, and not
+    part of good enough.
+- id: OD-3c
+  kind: extension
+  extends: OD-3
+  title: a game-theory module, nice to have
+  said_at: 2026-12-30 15:57
+  said_verbatim: game theory goes in the nice to have list too
+  outcome: >-
+    decided. A thin game-theory module joins machine learning as a stretch item: added if time allows, on the same
+    contract, and not part of good enough.
+- id: OD-4
+  kind: decision
+  title: The v1 slice and its acceptance test
+  asked_at: 2026-12-30 16:00
+  asked: which goals, principles and journeys ship in v1, and the acceptance test that decides good enough.
+  answer_verbatim: >-
+    decompose the problem into seperate scopes of work each of which covers a subsystem, our mission calls for the
+    subsystems to be built and tested individually and integration tested. each gets its own PM but the ACE coordinates
+    to make sure they negotiate and abide by their interface contracts.
+  outcome: >-
+    decided in part. The mission is decomposed into subsystems. Each subsystem has its own scope of work and its
+    own PM, and is built and tested on its own. The subsystems are then integration tested. The ACE coordinates
+    the interface contracts between subsystems: their PMs negotiate them, and every subsystem keeps to them. Each
+    subsystem's slice of the goals is set in its own scope. **Raised by OD-4:** the end-to-end acceptance test of
+    the integrated system, which is still open (OD-6).
+- id: OD-4a
+  kind: extension
+  extends: OD-4
+  title: no duplicated work; the ACE preserves the system architecture
+  said_at: 2026-12-30 16:01
+  said_verbatim: >-
+    we need to avoid duplicated work and the ace enforces that the system level architecture is preserved so we
+    don't do a bunch of duplicated work
+  outcome: >-
+    decided. Each capability has exactly one owning subsystem. The ACE preserves the system-level architecture:
+    it refuses a subsystem scope or package that overlaps another subsystem's capability or rebuilds something another
+    provides, and sends it back to use that subsystem's interface contract.
+- id: OD-6
+  kind: decision
+  title: The end-to-end acceptance test
+  raised_by: OD-4
+  asked_at: 2026-12-30 16:02
+  asked: >-
+    the acceptance test of the integrated system: the docs' proposed run (J1, J3, J6, J7), that run plus AI user
+    tests and his walkthrough, or all eight journeys.
+  answer_verbatim: All eight journeys
+  outcome: >-
+    decided. The acceptance test runs the worked example through all eight journeys, J1 to J8, end to end, from
+    two different MCP clients, once with a human and once with an agent as the user. It includes fetch, merge, a
+    clean rebuild and `verify`.
+- id: OD-5
+  kind: decision
+  title: The agent's defaults
+  asked_at: 2026-12-30 16:04
+  asked: approve the Agent's defaults as one item.
+  answer_verbatim: >-
+    yes and make sure that there is always a full rehearsehal review by the ACE for any request for me to review.
+    the ACE clears anything that doesn't really need me and briefs me on what is needed from and why, plus gives
+    me what i need to make an informed call
+  outcome: >-
+    decided. The defaults are approved as listed. Added rule: before any request for his review, the ACE runs a
+    full rehearsal review itself. It clears everything that does not need him, and briefs him on what is needed
+    from him and why, with what he needs to make an informed call.
+- id: CLOSE-1
+  kind: loop-close
+  title: Close of the loop
+  text: >-
+    None open. Every item was resolved through the decision loop: 6 decided (OD-1 to OD-6), 0 deferred, 1 raised
+    (OD-6, by OD-4); OD-3 and OD-4 were extended by his further statements above.
+- id: DIR-1
+  kind: direction
+  title: hygiene, step-backs and worklogs
+  said_at: 2026-12-30 16:06
+  said_verbatim: >-
+    make sure to keep your workspace clean up worktrees and containers and do periodic step back and look at the
+    big picture. keep worklogs so i can get burndown charts.
+  outcome: >-
+    decided. Worktrees and containers the team creates are removed when no longer needed. The ACE takes periodic
+    step-backs to look at the whole system. The team keeps append-only worklogs from which burndown charts can be
+    drawn.
+- id: HYG-1
+  kind: record
+  title: Kept on purpose (hygiene record)
+  text: >-
+    - Docker volume `mlvol` (7.7 GB): the Mathlib cache from spike 2, for toolchain v4.37.0. Kept so that Mathlib
+    is never rebuilt or re-downloaded on the Mac. Remove it if the pin moves past v4.37.0.
+- id: OD-7
+  kind: decision
+  title: The delegation
+  raised_by: the rehearsal review
+  asked_at: 2026-12-30 16:12
+  asked: >-
+    confirm that he holds the mission, its changes, the M1 design review and the milestone merges, and delegates
+    everything else (subsystem and package scopes, interface contracts, acceptance) to the ACE.
+  answer_verbatim: >-
+    i will approve the mission and the initial scopes for the subsystems but going forward you can update the subsystem
+    scopes and further breakthem down into smaller workpages, or define new work packages on your own as long as
+    they are demonstrable in service to the mission (think requirements traceability, an V&V model). you cannot
+    change the mission scope without my explicit approval.
+  outcome: >-
+    decided. He approves the mission and the **initial** scope of each subsystem. After that, the ACE may update
+    subsystem scopes, break them into smaller work packages, and define new work packages on its own, as long as
+    each is demonstrably in service to the mission: every work package traces to mission requirements and goals,
+    and states how it is verified and validated. The mission's scope changes only with his explicit approval.
+- id: OD-8
+  kind: decision
+  title: The human in the acceptance test
+  raised_by: the rehearsal review
+  asked_at: 2026-12-30 16:12
+  asked: who is the human user in R-28's human run.
+  answer_verbatim: Me or my designee
+  outcome: decided. The chief engineer, or someone he designates, decided when phase 5 starts.
+- id: CLOSE-2
+  kind: loop-close
+  title: Close of the loop, updated (2026-12-30 16:12)
+  text: >-
+    None open. 8 decided (OD-1 to OD-8), 0 deferred, 3 raised (OD-6 by OD-4; OD-7 and OD-8 by the rehearsal review).
+- id: DIR-2
+  kind: direction
+  title: the protocol, the taxonomy and the agent library
+  said_at: 2026-12-30 16:20
+  said_verbatim: >-
+    you have MISSION.md for the top level mission and ORG.md for the organization structure. do you need PROTOCOL.md
+    for the rules regarding scoping and approving work packages as well as reviewing and accepting delivery? it
+    might also help to have a taxonomy of work package types. and to have a library of agents by role/expertise
+    that can be provisioned to make up the teams that perform the workpages. basically we're just building the rest
+    of the resource allocation system that allows work to happen autonomously as a workforce provision to accomplish
+    the mission. the kinds of work and kinds of agents we'll need are bounded by our mission and the org
+  outcome: >-
+    done in the same PR. `PROTOCOL.md` holds how work is done: the work package lifecycle, eleven types (T1 to T11)
+    each with its verification, validation and team template, scoping, approval, provisioning, execution, review
+    and acceptance, change control, records, limits and hygiene. `ORG.md` keeps who and who answers for what, with
+    an index of the workforce. The agent library is seventeen role definitions in `.claude/agents/`, which Claude
+    Code can provision directly. Types and roles are bounded by the mission; adding one is a logged ACE call, and
+    one outside the mission is refused.
+- id: DIR-3
+  kind: direction
+  title: SCOPES.md
+  said_at: 2026-12-30T21:28Z
+  said_verbatim: >-
+    SCOPES.md would be a good addition its the meta for a work package. this should provide a taxonomy of scopes
+    including work package templates and examples, system level (like our subsystems) and mission level. it describes
+    how they fit together and helps make sure we're breaking work down well, and keeping our blast radius small,
+    identifying and respecting interface contracts. it ensures factoring work across teams doesn't lead to thrashing
+  outcome: >-
+    done. `SCOPES.md` holds the three levels (mission, subsystem, work package) and how they nest; eight factoring
+    rules against thrashing, with a worked example; the eleven work package types (moved from `PROTOCOL.md`); the
+    rules every scope keeps (moved from `PROTOCOL.md`); a template for each level; and worked examples (the mission,
+    subsystem S8, work package S8/WP2).
+- id: DIR-4
+  kind: direction
+  title: git
+  said_at: 2026-12-30T21:28Z
+  said_verbatim: >-
+    should scopes or protocol contain rules about git branching and merging? or another file. we've been mostly
+    trunk based but with all this explicit org, scope and protocol specified we can be quite direct about how git
+    should be used
+  outcome: >-
+    `PROTOCOL.md` §12 gathers the git rules in one place, mapped to the levels of scope: `main` takes only his merges;
+    `dev` is the trunk; work packages have no branch of their own; each unit is a short-lived branch and worktree,
+    merged `--no-ff`; a unit's blast zone is its branch's diff; tags limited to `divergence/` and `archive/`.
+- id: OD-9
+  kind: decision
+  title: How the chief engineer appears
+  raised_by: the second rehearsal review
+  asked_at: 2026-12-30T21:29Z
+  asked: name and handle, or handle only, in the public org chart.
+  answer_verbatim: Handle only
+  outcome: decided. The chief engineer appears as `mzargham` only.
+- id: OD-10
+  kind: decision
+  title: Who runs S0
+  raised_by: the third rehearsal review
+  asked_at: 2026-12-30T21:34Z
+  asked: >-
+    S0, the mission office, was drafted as run by the ACE with no PM, against OD-4's "each gets its own PM". ACE
+    runs S0, or S0 gets a PM?
+  answer_verbatim: S0 gets a PM
+  outcome: >-
+    decided. S0 has its own PM session, reporting to the ACE, like S1 to S10. Its PM starts at the mission merge,
+    runs phases 0 and 1, and keeps the shared files through units; the ACE approves each change.
+- id: DIR-5
+  kind: direction
+  title: the topology, the PMs' channel and sync
+  said_at: 2026-12-30T21:39Z
+  said_verbatim: >-
+    make sure the PMs get a reoccuring sync and a shared communication channel. they work together to maintain the
+    board but the may need to talk to each other directly. the topology is: chief engieer (me) interfaces with ACE
+    (assistant to the chief engineer) the office of the ACE is the team directly supporting the ACE and the ACE
+    has a PM that runs that office. there is also a PM for each subsystem, the PMs work together to maintain the
+    board and a clean git state per the protocol. PMs negotiate scopes with each other and the ACE PMs provision
+    their own teams to deliver on the scopes they own, the office of the ACE accepts scopes on the ACEs authority
+    but escalate to the ACE, the ACE can escalate to me. mission changes and mission acceptance can only come fr
+    me (the chief engineer)
+  outcome: >-
+    `ORG.md` states the topology as given. S0 is the office of the ACE, run by its PM: it approves scopes and accepts
+    work on the ACE's authority (its own work goes to the ACE), keeps the shared files, convenes the sync, and does
+    phase 0, 1 and 5 mission-wide work. The PMs talk directly, keep the shared board and a clean git state together,
+    and negotiate scopes and contracts with each other and the office. The channel is `work-packages/channel.jsonl`
+    (append-only, union-merged), plus direct messages through the app with agreements posted to the channel. The
+    sync is a daily asynchronous stand-up and a weekly round at each iteration boundary, convened by the office's
+    PM. Escalation: office → ACE → chief engineer. Mission changes and mission acceptance only from him.
+- id: DIR-6
+  kind: direction
+  title: the ACE tracks its office's work; specialist reviewers
+  said_at: 2026-12-30T21:40Z
+  said_verbatim: >-
+    ACE is responsible for anything its office approves so it should be tracking all that work but it has its own
+    PM and likely needs specialized agents to help it review given the breadth of work ehre
+  outcome: >-
+    the office records every decision it makes on the ACE's authority in `work-packages/register.jsonl`. The ACE
+    reads every entry, re-examines in full every entry touching trust, a contract or a subsystem scope plus at least
+    one in five of the rest *(default)*, takes back by logged call any it does not stand behind, and reports from
+    the register. Three specialist reviewers join the library for the office (architecture, trust, code), and the
+    vocabulary reviewer covers documents too; acceptance pairs the acceptance reviewer with the specialist for the
+    work package's type.
+- id: DIR-7
+  kind: direction
+  title: the board is the union of the PMs' boards
+  said_at: 2026-12-30T21:41Z
+  said_verbatim: >-
+    each PM can have a board but really the board is the union of the PMs boards and since we need to track dependencies
+    and identify conflicts etc they need to share the whole board (read) even if their write limits are for subsystems
+    they own
+  outcome: >-
+    the board is the union of every subsystem's `board.md`; there is no separate shared board file. Each PM writes
+    only its own and reads all. Rows carry blast zones, dependencies (across subsystems) and waits. `work-packages/board.py`
+    (phase 0) prints the union and flags overlapping blast zones, dependency cycles, dependencies on dropped or
+    returned work, and unmatched waits; PMs run it before planning and before each merge, and a flagged conflict
+    blocks the merge gate.
+- id: DIR-8
+  kind: direction
+  title: records as YAML
+  said_at: 2026-12-30T21:49Z
+  said_verbatim: >-
+    i have one lingering concern. i think you have some parts of this documented as markdown when they should be
+    yaml. this keeps it readable as text but equips us with better parsing and addressing, and database operations
+    for reading and writing where needed
+  notes:
+  - >-
+    Asked (decision loop): where the mission's subsystems, goals, deliverables and requirements live. Answer: mission.yaml
+    + MISSION.md
+  outcome: >-
+    Structured content moves to YAML with schemas: mission.yaml (subsystems, goals, deliverables, requirements;
+    MISSION.md keeps the narrative and both are approved by the same merge), work-package-types.yaml, work-packages/decisions.yaml
+    (this file), each subsystem's plan.yaml and board.yaml, scope front matter, and the capability map and trace
+    in docs/design/. The worklog, register and PMs' channel stay JSON lines (a YAML subset, union-merged). Narrative
+    stays markdown. One records tool reads, checks and appends.
+- id: OD-11
+  kind: decision
+  title: Where the mission's structured content lives
+  raised_by: DIR-8
+  asked_at: 2026-12-30T21:57Z
+  asked: >-
+    where the mission's subsystems, goals, deliverables and requirements live: moved to mission.yaml with MISSION.md
+    keeping the narrative, or kept as tables in MISSION.md.
+  answer_verbatim: mission.yaml + MISSION.md
+  answer_after: (the option he chose in the decision loop)
+  outcome: >-
+    decided. mission.yaml holds subsystems, goals, deliverables and requirements; MISSION.md holds the narrative;
+    both are approved by the same merge.
+- id: OD-12
+  kind: decision
+  title: Responding to the VSM and agile/PMP reviews
+  raised_by: the consultants' reviews
+  asked_at: 2026-12-30T22:15Z
+  asked: >-
+    apply the proposed wording fixes (A, CH-1 and CH-2) and process changes (B, CH-3 to CH-16); take the mission
+    changes (C, CH-17 to CH-24) to him.
+  answer_verbatim: >-
+    apply A and B. C recommendations look good too. defining who owns maintainance is fine but for now that needs
+    to be role based since we don't know who will fill those roles.
+  outcome: >-
+    decided. A, B and C are applied. CH-21's post-M3 owner is defined as roles (who holds them is decided later),
+    not named people. CH-20 is applied as proposed: phase 1 may merge subsystems, each subsystem keeping its own
+    PM (OD-4 unchanged).
+- id: OD-13
+  kind: decision
+  title: What binds the mission
+  asked_at: 2026-12-30T22:15Z
+  asked: 'which binds most: his hours, the token budget, or the calendar (D-1).'
+  answer_verbatim: >-
+    i don't know that hours token budget or calendar is really binding. it can vary. i want this system set up in
+    such away that it doesn't make hard assumptions about which binding but do some relatively low cost tuning/calibration
+    if one is hard binding us.
+  outcome: >-
+    decided. No constraint is assumed binding. All three are measured (asks of his time, token and compute cost,
+    wall-clock cycle time), the tunable limits live in one file (work-packages/limits.yaml), and each step-back
+    checks which is closest to binding and, if one is, retunes the limits by a logged ACE call.
+- id: OD-14
+  kind: decision
+  title: Where the organisation runs
+  asked_at: 2026-12-30T22:15Z
+  asked: how many sessions run at once, on what hardware (D-2).
+  answer_verbatim: right now everthing is running out of claude code.
+  outcome: >-
+    decided. Every session (ACE, PMs, agents) runs in Claude Code on the chief engineer's machine (Apple M1 Max,
+    10 cores, 32 GB RAM, about 180 GB disk free on 2026-12-30). Concurrency limits start conservative in limits.yaml
+    and are calibrated from measurements.
+- id: OD-15
+  kind: decision
+  title: Starting PM sessions
+  asked_at: 2026-12-30T22:15Z
+  asked: may the ACE start replacement PMs without his click (D-3).
+  answer_verbatim: yes ACE may create new PMs without my click.
+  outcome: decided. The ACE starts PM sessions, new and replacement, without his click.
+- id: OD-16
+  kind: decision
+  title: While he is unreachable
+  asked_at: 2026-12-30T22:15Z
+  asked: what continues and what halts while he is unreachable, and whether he names a deputy (D-4).
+  answer_verbatim: anything can continue accept no changes to mission level scope without me.
+  outcome: >-
+    decided. Everything continues while he is away except changes to the mission's scope, which wait for him. No
+    deputy is named.
+- id: OD-17
+  kind: decision
+  title: Cadence and the collective checkpoint
+  asked_at: 2026-12-30T22:15Z
+  asked: >-
+    whether scheduled tasks wake the ACE and office for the cadences, or they run only when he opens the app (D-5).
+  answer_verbatim: >-
+    i will keep this computer on 24-7, and if it needs to sleep i will give time for all the agents to wind down
+    into a collective checkpoint that i approve.
+  outcome: >-
+    decided. The machine stays on; cadences are driven by scheduled tasks in Claude Code. Before the machine sleeps,
+    every session winds down into a collective checkpoint (PROTOCOL.md §10), which he approves; work resumes from
+    it.
+- id: OD-18
+  kind: decision
+  title: Auditing what the ACE does not escalate
+  asked_at: 2026-12-30T22:15Z
+  asked: whether he audits a sample of what the ACE chose not to escalate (D-6).
+  answer_verbatim: i will audit what the ace chose not to escalate.
+  outcome: >-
+    decided. The ACE records every call it decides without escalating in the register (decision: call, by: ACE),
+    so that he can sample them; records.py sample draws his sample.
+- id: COR-1
+  kind: correction
+  title: File names in DIR-7's outcome
+  corrects: DIR-7
+  outcome: >-
+    DIR-7's outcome names `board.md` and `board.py`. Since DIR-8 they are each subsystem's `board.yaml` and `records.py
+    board`. DIR-7's decision (the board is the union of the PMs' boards, writable only by each owner, readable by
+    all) is unchanged.
+- id: OD-19
+  kind: decision
+  title: His gates under OD-16
+  asked_at: 2026-12-30T23:05Z
+  asked: >-
+    whether the milestone merges (M1 to M3), the initial subsystem scopes at M1 and outward acts stay his under
+    OD-16, with work that does not depend on them continuing while M1 waits (the rehearsal review's finding).
+  answer_verbatim: Yes, they stay mine
+  outcome: >-
+    decided. OD-16 is read with OD-1 and OD-7: the milestone merges, the initial scopes and outward acts stay his;
+    nothing else waits on him. While a gate of his waits, work that does not depend on it continues (spikes, preparation
+    for the next phase, the outside watch, user evidence).
+- id: DIR-9
+  kind: direction
+  title: 'Lateral information: the team registry, the postboard and the watercooler'
+  said_at: 2026-12-30T23:05Z
+  said_verbatim: >-
+    i think we need team registry. its a bit like the board but instead of focused on work its focused on the active
+    agents and what they are assigned to. this is a prereq for being able to accomplish an "ask so and so" move,
+    which is a natural consequence of this architecture. one performer may hit a question best answered by another
+    performer. we do not want all to all all the time but we do want to support lateral information movement. we
+    also allow "watercooler" and "postboard" spaces. watercooler supports agent to agent conversations that are
+    informal. the cannot alter scopes but they are ephemeral chats. we give this to our org to make sure there is
+    a basic information mixing opportunity but we bound the cycles any agent can spend there to 10% or less. we
+    also provide postboard which is just a place for async questions. think like a mini stack overflow native to
+    this project.
+
+
+    the agent registry needs to be yaml
+
+    the postboard needs to be yaml
+
+    the watercooler is probably a schuled process that randomly samples active agents and gives them a space to
+    chat but with a limited window of time.
+  outcome: >-
+    applied. The team registry: each subsystem's `work-packages/<S>/team.yaml` (written by its PM; the ACE's own
+    agents in `work-packages/ace-team.yaml`), read as one by `records.py team`. Asks between agents through it (PROTOCOL.md
+    §15). The postboard: one YAML file per question in `work-packages/postboard/`. The watercooler: a scheduled
+    process that samples active agents at random into a time-boxed, ephemeral chat; nothing said there changes a
+    scope or a decision; at most 10% of any agent's tokens in a reporting window. None of the three is a channel
+    for decisions, which still go up the chain.
+- id: DIR-10
+  kind: direction
+  title: Direct asks versus the postboard
+  said_at: 2026-12-30T23:20Z
+  said_verbatim: >-
+    postboard questions are broadcast, it means you don't know who to ask. asking an agent directly should mean
+    you have a concrete reason to ask that specific agent. likely because of the scope they are assigned to. the
+    limit of 3 asks is free. if you want more you need to get permission from a PM
+  outcome: >-
+    applied (PROTOCOL.md §15). A direct ask names a concrete reason to ask that agent, normally its assignment in
+    the team registry; without one, the question goes to the postboard, which is broadcast. Three direct asks per
+    unit are free; more need the asker's PM's permission, which the PM records.
+- id: DIR-11
+  kind: direction
+  title: Tuning lateral messaging; debriefs; the collective learnings log
+  said_at: 2026-12-30T23:35Z
+  said_verbatim: >-
+    ace can increase or decrease the watercooler sample frequency. the ace may also adjust rules regarding messaging
+    other agents. i expect this may need some calibration. PMs also need to do periodic feedback sessions with their
+    direct reports. ideally coupled with milestone delivery (debrief regardless of whether the delivery was accepted).
+    there needs to be a collective learnings log which the PMs post to. these should be abstract not the full details
+    of the debrief, its for identifying common patterns and learnings. helping other avoid repeating problems or
+    adopting successful strategies
+  outcome: >-
+    applied. The ACE tunes the watercooler's cadence and the rules for messaging other agents by logged calls in
+    limits.yaml (PROTOCOL.md §14, §15); the 10% ceiling (DIR-9) stays his. Each PM debriefs its direct reports at
+    every work package delivery, whatever the decision, and at each milestone (PROTOCOL.md §8, §16); the debrief's
+    notes stay in the subsystem's folder. PMs post abstract lessons to work-packages/learnings.jsonl, which every
+    PM reads before planning and the ACE reviews at step-backs for common patterns.
+- id: COR-2
+  kind: correction
+  title: Hand-typed times on OD-12 to OD-19 and DIR-9 to DIR-11
+  corrects: OD-12, OD-13, OD-14, OD-15, OD-16, OD-17, OD-18, OD-19, DIR-9, DIR-10, DIR-11
+  outcome: >-
+    Their asked_at and said_at times were typed by hand instead of read from `date -u` (PROTOCOL.md §10), and those
+    on OD-19 and DIR-9 to DIR-11 lie after the time they were written. The exact times are not recoverable. Bounds
+    from the worklog, whose times came from the clock: OD-12 to OD-18 no later than 2026-12-30T22:21Z; OD-19 and
+    DIR-9 no later than 2026-12-30T22:30Z; DIR-10 no later than 2026-12-30T22:32Z; DIR-11 no later than 2026-12-30T22:36Z.
+    The decisions themselves are unchanged. Recorded 2026-12-30T22:45Z, from the records audit.
+- id: DIR-12
+  kind: direction
+  title: 'Human tasks: posted as issues, never blocking'
+  said_at: 2026-12-30T22:51Z
+  said_verbatim: >-
+    none agent work can be defined and posted to the github repo issues. it needs to be non blocking because allocating
+    human time to do the interviews may be trumped by other necessities. we want to support that pattern of directing
+    work to humans while avoiding allowing it to stop progress
+  outcome: >-
+    applied (PROTOCOL.md §17). Work only a human can do is defined as a human task and posted as an issue on the
+    repository, labelled human-task, with a fallback. Nothing waits on it: depending work proceeds on the fallback,
+    marked provisional, and the human result is folded in when it arrives. Posting an issue is outward-facing: the
+    ACE asks him before the first one, and he may give standing approval.
+- id: OD-20
+  kind: decision
+  title: 'The second consultant round: A to C'
+  asked_at: 2026-12-30T22:55Z
+  asked: >-
+    whether to apply A to C of work-packages/consultations/round-2-response.md (serial points, integration, quieter
+    signals and lighter process), while he considers D, E and the market and UX proposals.
+  answer_verbatim: Apply A to C
+  outcome: >-
+    decided. A1 to A6, B1, B2 and C1 to C7 applied. D (lateral channels, debriefs), E (M1 tranches, what M2 is)
+    and the market and UX proposals remain open.
+- id: OD-21
+  kind: decision
+  title: Lateral channels and debriefs (round 2, D1 and D2)
+  asked_at: 2026-12-30T23:00Z
+  asked: >-
+    D1: run the lateral channels as calibrated experiments (peer asks through PMs by default; the watercooler samples
+    PMs and long-lived agents, starting once S0/WP1 shows sessions can talk; a hypothesis and review point; the
+    registry lists PMs and standing roles, unit agents derived from the board). D2: debriefs at every work package
+    delivery, or at each milestone, each returned work package and long work packages with one learnings line per
+    accepted one.
+  answer_verbatim: 'D1. accept
+
+    D2. accept the consultants recommendation'
+  outcome: >-
+    decided. D1 applied as proposed. D2: debriefs at each milestone, each returned work package and each work package
+    that runs longer than a reporting window; an accepted work package gets one learnings line instead.
+- id: OD-22
+  kind: decision
+  title: 'His gates: M1 in tranches, consultants, spot checks (round 2, E1 and E2)'
+  asked_at: 2026-12-30T23:00Z
+  asked: >-
+    E1: whether scopes and the design reach him in tranches for pre-reading before M1. E2: what the M2 merge rests
+    on.
+  answer_verbatim: >-
+    E1. scopes can reach me in tranches but don't assume i will clear them as they come. i want them prescreened
+    for me. You can spin consultants as needed to help avoid creep or issues where the ACE grades their own own
+    homework. systems engineering, software architecture and cybersecurity expert consultants may be useful for
+    technical work. we also can do user testing simulations with made up use cases regularly, as soon as we have
+    the skeleton implementation.
+
+    E2. ill do spot checks and we can spin consultants. consultants are intentionally ephemeral, we don't assume
+    we'll take everything they say but they help keep us from getting to convinced we're awesome
+  outcome: >-
+    decided. Scopes and the design reach him in prescreened tranches (rehearsal review and, where useful, a consultant),
+    with no assumption that he clears each as it arrives; his decisions come at M1. The ACE may commission ephemeral
+    outside consultants at will (PROTOCOL.md §18), for example systems engineering, software architecture and cybersecurity
+    for technical work, so the ACE never grades its own work; their advice is non-binding. Simulated user tests
+    on made-up use cases run each reporting window once the walking skeleton exists. Milestone merges rest on his
+    spot checks, the ACE's rehearsal review and consultants' reviews.
+- id: DIR-13
+  kind: direction
+  title: Find the limits and work within them
+  said_at: 2026-12-30T23:00Z
+  said_verbatim: >-
+    we are taking an approach where we know there are limits and we want to find them and work within them, not
+    pretend they don't exist
+  outcome: >-
+    applied. Stated as the principle of PROTOCOL.md §14: limits are assumed to exist, are looked for, measured and
+    recorded, and the work is fitted to them; a limit not yet found is a reason to measure, not to assume there
+    is none.
+- id: DIR-14
+  kind: direction
+  title: Two trade-study experts using tradespace
+  said_at: 2026-12-30T23:01Z
+  said_verbatim: >-
+    you can have a trade study expert agent who uses tradespace to assess when we start to encounter high dimensional
+    tradeoffs, they can be in the design space or in the org management. data driven quant trade studies help us
+    avoid limit cycles near where requirements are competing
+
+
+    we can have too different experts one conditioned to do product tradestudies and the other on the org
+  outcome: >-
+    applied. The library's trade analyst becomes the product trade expert (design-space trade studies, T2), and
+    a new org trade analyst studies trade-offs in how the organisation is run (limits, gates, lateral channels).
+    Both use the published tradespace package (PyPI, through uv) on tables of evaluated designs or observed cases
+    to find which metrics contend and how many (a dilemma, a trilemma or more), and so warn before a trade-off becomes
+    high-dimensional; quantitative studies settle competing requirements so that retuning does not cycle (PROTOCOL.md
+    §14). The tradespace repository itself is never run from a local clone.
+- id: DIR-15
+  kind: direction
+  title: A bot org runs 10 to 100 times faster than a human one
+  said_at: 2026-12-30T23:06Z
+  said_verbatim: >-
+    some of your time parameters are clearly designed for human orgs. my experience is that a bot org has between
+    a 10x and 100x speedup relative to a human dev org
+  outcome: >-
+    applied. Two clocks (PROTOCOL.md §14): the agent clock, for everything agents do, rescaled to start at about
+    10 times a human org's pace, running around the clock, and measured toward his 10 to 100 times range; and the
+    human clock, unscaled, for the chief engineer's time, human tasks and the outside world (upstream releases).
+    Reporting window one day; stand-ups every 2 hours; sync round each window; office gate target 1 hour; red dev
+    and guard-block alarms at 15 minutes; spikes 4 hours, trade studies 8; clean rebuild every 6 hours; running
+    skeleton every 2 hours; register audit every 6 hours. His report, his audit sample, human-task staleness and
+    the outside watch stay weekly.
+- id: DIR-16
+  kind: direction
+  title: Policy parameters are a design space to calibrate
+  said_at: 2026-12-30T23:06Z
+  said_verbatim: >-
+    these policy params are a design space we can calibrate so you don't need to get it perfectly but ballpark the
+    numbers for agents
+  outcome: >-
+    applied. PROTOCOL.md §14 states that limits.yaml's values are ballpark starting figures to be calibrated toward
+    what the worklog measures, with the org trade analyst's studies where limits trade; agent-clock values ballparked
+    under DIR-15.
+- id: OD-23
+  kind: decision
+  title: 'The market and UX review: requirements, scope, modules, positioning'
+  asked_at: 2026-12-30T23:15Z
+  asked: >-
+    Which of work-packages/consultations/market-ux-response.md's mission changes to adopt: RQ-1 to RQ-5 (requirements);
+    SC-1 (J2, J4, J5: keep, thin unless evidenced, or drop); SC-2 (a demand test per module, a failed one shrinking
+    it to a stub) and SC-3 (U3's outcomes stated as U2's); SC-4 (positioning).
+  answer_verbatim: "Requirements: RQ-1 and RQ-2, RQ-3, RQ-4, RQ-5\nJourneys: Thin unless evidenced\nModules/U3:\
+    \ i am the user for the fields i named so i don't really want to drop them. i can do user tests but be aware\
+    \ that i don't want blockers. \n- dynamical systems\n- optimization\n- machine learning\n- control theory\n\
+    - topology\n- game theory\n\nthese are areas i have enough knowledge. i also have other team members who can.\
+    \ category theory and cryptography i'd need to ask friend with more first hand experience, i am knowledgable\
+    \ but not expert. we can also take on some easier stuff. like work on basic set theory, algebra, geometry, stuff\
+    \ people learn younger. the point is that we need to be able to build modules. i see the most important modules\
+    \ are for areas in science and engineering practice but it can help a lot to do basic maths as test cases since\
+    \ it may be easier to validate.\nTagline: remove the taglines we can come back to marketing another time. first\
+    \ i want something that works"
+  outcome: >-
+    decided. RQ-1 to RQ-5 added (R-9's pass line; R-30's pre-registered cards, human result decides; R-32 primary-user
+    branch; R-33 hosted trial path if trial fails; R-34 fidelity). SC-1 option 2 (R-35). SC-2 not adopted: no module
+    is dropped or shrunk on market evidence; he and his team are the practitioner users for the domains he named,
+    and his module user tests are non-blocking human tasks. His domains recorded in docs/users.md. A thin basic-maths
+    test module (set theory, algebra, geometry) is added as the contract's easiest-to-validate test case; science
+    and engineering modules stay the priority; control theory joins the stretch items; category theory and cryptography
+    need an outside expert. SC-3 not answered, so U3 is unchanged. The taglines are removed; positioning waits until
+    something works. The ACE's own items (C, D) applied under its delegation.
+- id: DIR-17
+  kind: direction
+  title: Assume an MCP-capable client; make that easy to satisfy
+  said_at: 2026-12-30T23:19Z
+  said_verbatim: >-
+    explain. are providing a think marimo based client? i want to assume users have a MCP-capable client. but to
+    help make sure that is easy to satisfy
+  outcome: >-
+    applied. No glassbox client is built (there never was one; RK-12's marimo path was only a proposed fallback,
+    now withdrawn). Users are assumed to have an MCP-capable client (R-36). Making that easy: tested, step-by-step
+    setup for at least the two clients the acceptance test uses, and the trial time (TC-5, R-33) counts connecting
+    the client. RK-12 becomes the risk that client setup is hard, with that response.
+- id: DIR-18
+  kind: direction
+  title: Any conforming MCP client works; test across vendors
+  said_at: 2026-12-30T23:21Z
+  said_verbatim: >-
+    we should be using standards that allow us to test the integration in chatgpt and codex as well as with third
+    party models and harnesses as long as they conform to mcp standards. any system that can register an mcp server,
+    work with tools, etc should work.
+  outcome: >-
+    applied. R-36: glassbox depends only on the MCP specification (pinned version), with no client- or vendor-specific
+    extension; any client that can register an MCP server and use its tools works. A client matrix (Claude, ChatGPT,
+    Codex, and at least one third-party model in an open harness) is tested over the same server; R-28's two clients
+    come from different vendors. A conformance check against the specification runs in CI (S1).
+- id: DIR-19
+  kind: direction
+  title: Not Claude-specific, as not Mac-specific
+  said_at: 2026-12-30T23:21Z
+  said_verbatim: i don't want this to be claude specific anymore than i want it to be mac specific
+  outcome: >-
+    applied. The product depends on no model vendor, as it depends on no host OS: R-36 names vendor neutrality alongside
+    portability; the agent user of the acceptance test and the agent user-testers run on more than one vendor's
+    model through the client matrix; the context documents' proposal marking no longer names a model. The organisation
+    that builds glassbox runs on Claude Code (OD-14 and the org decisions), which stays and does not reach the product.
+- id: DIR-20
+  kind: direction
+  title: 'Subsume lean-lsp-mcp''s capability: adopt, don''t reinvent'
+  said_at: 2026-12-30T23:25Z
+  said_verbatim: >-
+    btw, in case i didn't make it clear we need to subsume this capability: SC-4. Positioning. "Explain" is already
+    free and over MCP (lean-lsp-mcp).
+
+
+    its part of adopt don't reinvent
+  outcome: >-
+    applied. R-37: glassbox offers what lean-lsp-mcp already offers over MCP (goals, diagnostics, search, verification,
+    explanation) by adopting it, not by reimplementing it, and adds reflection and the computed audit on top. Whether
+    that is wrapping, composing beside it, or depending on its parts is settled by a phase-1 trade study under the
+    decision rule (S0/WP11..n); its maintainer concentration is RK-13. RK-10's response changes from competing with
+    the incumbent to including it.
+- id: DIR-21
+  kind: direction
+  title: Parity with lean-lsp-mcp is the requirement; how is decided later
+  said_at: 2026-12-30T23:29Z
+  said_verbatim: >-
+    if the tool proves too immature we can just do our own implementation instead of depending on it. the requirement
+    is that we need to parity. how that parity is achieved can be determined in due course
+  outcome: >-
+    applied. R-37 now requires capability parity with lean-lsp-mcp; adopting it is the first option under the decision
+    rule, and glassbox's own implementation is allowed if the tool proves too immature; the choice is made by trade
+    study in due course. RK-13's response includes switching to an own implementation.
+- id: DIR-22
+  kind: direction
+  title: Releases under open-source release practice; 0.1.0 is local only
+  said_at: 2026-12-30T23:46Z
+  said_verbatim: >-
+    do we have space set aside for github actions? ci/cd and eventually we're going to need to do releases. our
+    very first full release will be 0.1.0 but we should be working on the assumption this will be improved and maintained
+    long term within open source software release control practices
+
+
+    the first release is the local only 0.1.0 with a small set of thin initial modules.
+  outcome: >-
+    applied. Mission 1 ends with glassbox 0.1.0 ready to release: local only, with the thin initial modules (D-16,
+    R-38). Open-source release practice: Semantic Versioning, one version across the workspace, a kept changelog,
+    signed artefacts with a bill of materials and provenance, a release workflow dry-run green on the M3 commit,
+    community files. Agents prepare a release end to end; pushing the version tag and publishing stay his acts.
+    After 0.1.0, release branches take patch fixes. A release manager joins the maintenance roles (D-14). The layout
+    gains .github/, build/ and the community files at the root.
+- id: OD-24
+  kind: decision
+  title: 'The third consultant round: apply all'
+  asked_at: 2026-12-31T00:01Z
+  asked: >-
+    whether to apply the ACE's response to the third VSM, agile/PMP and market reviews (ops/consultations/*-review-3.md):
+    mission items 1-5 (builder-user label; expiring provisional locks; independent recruiting; human results reported
+    at 0.1.0; per-vendor TC-2 in R-36) and delegated items 6-11 (lean-lsp-mcp wording in the context documents;
+    evidence triggers, user-evidence summary, TC-4 retargeted, feedback templates; S0/WP2 split as a hard phase-0
+    gate; PM start order, a spend cap until measured, token proof in S0/WP1; unit target and red-dev alarm on the
+    agent clock; gate PM closes non-trust alarms, gates-by-age report line, daily watch for two weeks).
+  answer_verbatim: Apply all
+  outcome: decided. All eleven applied.
+- id: DIR-23
+  kind: direction
+  title: The interpreter depends on and leverages a trusted prover
+  said_at: 2026-12-31T00:04Z
+  said_verbatim: 'it depends on and leverages a trust theorem prover Lean 4. / *trusted'
+  said_context: during the walkthrough, on the mission's intent line "glassbox is an interactive theorem interpreter, not a prover"
+  outcome: >-
+    MISSION.md's intent and its list of owner statements, the README's opening and docs/users.md §1 now say glassbox
+    depends on and leverages a trusted theorem prover, Lean 4.
+- id: DIR-24
+  kind: direction
+  title: The architecture does not depend on who the primary user is
+  said_at: 2026-12-31T00:11Z
+  said_context: walkthrough stop 1, on U1 being listed first on thin evidence
+  said_verbatim: >-
+    ideally our design is robust enough that changes in who the primary users are don't change the architecture,
+    just which features we prioritize
+  outcome: >-
+    R-39 added; R-32 cites it; MISSION Users states it; S0/WP4's design record walks U1 to U4 through the same capability
+    map and contracts.
+- id: DIR-25
+  kind: direction
+  title: Support DSG's client domains so demos can be written
+  said_at: 2026-12-31T00:11Z
+  said_context: walkthrough stop 1, on control theory being stretch only
+  said_verbatim: >-
+    control theory, game theory, market design, and machine learning systems with human behavior in the loop are
+    DSGs client work so we want examples in these domains (and we have lived experience with them) so even if they
+    are not hard requirements for v1 we want to be able to support them so we can write demos and sell our services
+  outcome: >-
+    R-40 added: the module contract shown to fit each client domain on paper at M1; their thin modules stay stretch.
+    MISSION scope and non-goals, S9, docs/users.md, ORG.md and the domain modeller updated.
+- id: DIR-26
+  kind: direction
+  title: A documentation site is required; published only with the first release
+  said_at: 2026-12-31T00:11Z
+  said_context: walkthrough stop 1, on the documentation-site non-goal marked as a default
+  said_verbatim: >-
+    a docsite is required. its pretty much a must have to attract users. it doesn't go up on github pages until
+    the first release so its gated on me, but a local hosted version should be generated so user testers can see
+    it
+  outcome: >-
+    The non-goal removed; D-17 and R-41 added; S0/WP16 builds the skeleton in phase 1; publishing the site joins
+    his outward acts.
+- id: DIR-27
+  kind: direction
+  title: The documentation site uses a standard toolchain
+  said_at: 2026-12-31T00:16Z
+  said_context: walkthrough, on D-17's "generated from the repository's Markdown"
+  said_verbatim: >-
+    "it's generated from the repository's Markdown," this feels a bit bushleague we need to use a standard mkdocs,
+    autodocs, sphinx or something
+  outcome: >-
+    R-41 and D-17 require Sphinx (MyST, autodoc) or MkDocs Material (mkdocstrings), chosen by trade study in S0/WP16,
+    with API reference from each language's standard tool: Python autodoc or mkdocstrings, rustdoc, doc-gen4.
+- id: DIR-28
+  kind: direction
+  title: 'Scouts: the office''s "just let me try it" agents'
+  said_at: 2026-12-31T00:18Z
+  said_context: during the walkthrough
+  said_verbatim: >-
+    one more thing. i think we should give the office of the ACE a kind of agent whose job is to run ahead and try
+    stuff and report back. these will always been thin sort of hacky tests but in my experience its one of the best
+    ways to avoid overspecifying or mispecifying. its the just let me try it guy
+  outcome: >-
+    New role .claude/agents/scout.md; ORG.md roles and office; PROTOCOL §7 Scouts and §11 hygiene; limits scouts_in_flight
+    2 and scout_hours 1; org glossary entry. No scope or gate; throwaway under spikes/scouts/; findings a decision
+    rests on are rerun.
+- id: DIR-29
+  kind: direction
+  title: Governance includes release authority
+  said_at: 2026-12-31T00:20Z
+  said_context: walkthrough stop 3, governance
+  said_verbatim: governance includes release authority
+  outcome: MISSION Governance gains a release-authority item (whether, when, version, release branches, tags and
+    all publishing are his; agents prepare and dry-run); the rehearsal rule names releases; ORG.md's protocols table
+    gains a Release row; PROTOCOL §12 Tags points to it.
+- id: DIR-30
+  kind: direction
+  title: Scouts are standing roles; the first beat is the Lean 4 ecosystem
+  said_at: 2026-12-31T00:24Z
+  said_context: walkthrough, after DIR-28
+  said_verbatim: >-
+    the office of the ace needs to keep an eye on the lean 4 ecosystem; probably a different kind of scout or maybe
+    better if the scouts are persistent roles and one of their responsibility is maintaining awareness of the ecosytem
+    of lean 4 tools
+  outcome: >-
+    Scouts become standing roles persisting through beat files in ops/scouts/; the Lean 4 ecosystem beat carries
+    the outside watch (moved from S0's delivery PM, which keeps user evidence and the risk register); watch cadence
+    daily; scout.md, ORG, PROTOCOL §7, §10, §11, §12, pm.md, ops/README, glossary, limits and S0/WP5 updated.
+- id: DIR-31
+  kind: direction
+  title: The ACE runs on events only; the gate PM is its chief of staff
+  said_at: 2026-12-31T00:33Z
+  said_context: walkthrough stop 4, on the ACE as a single point of failure; confirmed by "Apply both"
+  said_verbatim: >-
+    the best way to keep the ACE from getting locked up is to make sure has no running tasks only the event driven
+    ones. there are a lot of event driven ones and the ACE relies on the PM for his office to help him triage tasks,
+    delegate them to the team members within his office and to determine what he really needs to do. this is similar
+    in some way to the ACE making sure i only do what i actually really need to do. we can workshop this a little
+    if needed / Apply both
+  outcome: >-
+    The ACE's inbox (PROTOCOL §10): the gate PM triages every event into office, queue or now; register audits dispatched
+    by a scheduled task, sampling the triage; the delivery PM assembles step-back packs and drafts the weekly report;
+    the org trade analyst proposes limit changes; S0's delivery records filed by the gate PM with the ACE's verdict.
+    ORG, PROTOCOL §8, §10, §12, §14, §16, pm.md, register-auditor.md, glossary and state.md updated.
+- id: DIR-32
+  kind: direction
+  title: The gate PM runs on Opus 5.5 at medium effort
+  said_at: 2026-12-31T00:33Z
+  said_context: walkthrough stop 4, after the Opus and Sonnet trade-off
+  said_verbatim: >-
+    i am open to going with opus here but i also i want to make sure we don't inadvertantly create overthinking.
+    opus vs sonnet tradeoff please / Apply both
+  outcome: >-
+    Gate PM session on Opus 5.5 at medium effort with a bounded stance in pm.md; limits.models.gate_pm records it,
+    to be compared with Sonnet after the first windows on gate wait, overturn and audit-exception rate, and tokens
+    per decision.
+- id: DIR-33
+  kind: direction
+  title: Alarms go through the ACE's inbox
+  said_at: 2026-12-31T00:39Z
+  said_context: walkthrough stop 5, on every alarm notifying the chief engineer within the hour
+  said_verbatim: change the alarm rule to be inbox based
+  outcome: >-
+    An alarm still blocks merges at once; it lands at the head of the ACE's inbox and is triaged at once. Trust
+    breaches and spend go to the ACE now, and the chief engineer is notified the same hour; the rest are handled
+    and closed by the gate PM, go to the ACE if open past alarm_open_hours (1), and reach him in his weekly report.
+    PROTOCOL §10, §13, ORG, glossary and limits updated.
+- id: DIR-34
+  kind: direction
+  title: Inboxes are data, not documents
+  said_at: 2026-12-31T00:51Z
+  said_context: walkthrough stop 5, while the alarm rule was being made inbox-based
+  said_verbatim: btw if its not obvious inboxes are more like databases than documents so they should be yaml
+  outcome: >-
+    ops/inbox/ACE.yaml (written by S0's gate PM) and ops/inbox/chief-engineer.yaml (written by the ACE), schema
+    org/schemas/inbox.schema.yaml; the queue section left ops/state.md; the weekly report opens with what his inbox
+    holds.
+- id: OD-25
+  kind: decision
+  title: Factor the rules' data out of the prose
+  asked_at: 2026-12-31T00:51Z
+  asked: >-
+    whether to do the factoring audit's moves 1-4 now on mission/1 (org/records.yaml, org/gates.yaml, org/lifecycle.yaml,
+    org/signals.yaml with schemas, the prose cut to context and pointers) and put moves 5-10 in a phase-0 documentation
+    work package
+  answer_verbatim: Yes, do both
+  outcome: >-
+    decided. Moves 1-4 applied, with cross-checks against the schemas, limits and .gitattributes; a fresh review's
+    fixes applied. S0/WP2 now reads the four files; S0/WP17 (T10, phase 0) takes moves 5-10.
+- id: DIR-35
+  kind: direction
+  title: Spend limits are guidance; throttle only on recurring extra cost
+  said_at: 2026-12-31T00:55Z
+  said_context: walkthrough stop 6, on the token cap and the session-hour spend cap
+  said_verbatim: >-
+    for token caps we can leave them as guidance not hard rule unless we blow through our max allocation into extra
+    usage i need to pay for. this means i can tolerate occasional heavy spikes. i don't want to rate limit unless
+    we start consistently incurring extra costs
+  outcome: >-
+    limits.yaml's tokens_per_window_max and session_hours_per_window_max replaced by guidance (spend block); the
+    spend alarm fires only on paid extra usage in 2 reporting windows within 7 days (defaults); a single window
+    goes to his inbox and weekly report. S0/WP1 checks whether extra usage can be detected. PROTOCOL §13, §14, signals.yaml,
+    state.md updated.
+- id: OD-26
+  kind: decision
+  title: 'The fourth consultant round: apply all'
+  asked_at: 2026-12-31T01:11Z
+  asked: >-
+    whether to apply the ACE's response to the fourth round (ops/consultations/round-4-response.md): mission items
+    M1 to M12 (phase-0 parts of D-1 and D-2; fakes not service code; requirement data fields and a phase-1 split;
+    R-42 for B4 and a B8 negative test; M1 to M3 exit criteria; a thin optimization claim before M2; a wider walking
+    skeleton with 0.x contracts; imported Lean sandboxed; the image carried without a registry; the parity study
+    may revisit how glassbox drives Lean; a first 90 days after 0.1.0; his weekly hours as a limit) and the items
+    within the ACE's delegation
+  answer_verbatim: Apply all
+  outcome: >-
+    decided. All applied: mission.yaml (D-1, D-2, D-13, D-14, R-13, R-20, R-22, R-24, R-37, R-42, statuses) and
+    its schema; MISSION.md (phase table, requirements, good enough, after 0.1.0); gates.yaml (phase-0 gate, M1 to
+    M3); the watchdog (signals.yaml, records.yaml, limits); RK-14 and RK-11; PROTOCOL §9, §10, §13; ORG audit dispatch;
+    pm, scout and register-auditor roles; a second scout beat; the S0 plan (WP1a/b, WP2a/b, WP18, WP19, estimates,
+    critical path, architecture inputs to WP4, WP7, WP10, WP11..n); evaluation triggers. human.chief_engineer_hours_per_week
+    stays null until he states it.
+- id: DIR-36
+  kind: direction
+  title: His availability is cadence, ad hoc and bursty, estimated after the fact
+  said_at: 2026-12-31T01:13Z
+  said_context: after OD-26, asked for his weekly hours for the mission
+  said_verbatim: >-
+    its less bout total hours and more about cadence. we can say 5 but the key is my availability is a weird mix
+    of ad hoc and bursty so to be totally honest we'll need to estimate after the fact
+  outcome: >-
+    limits.yaml human.chief_engineer_hours_per_week 5 as a guide, and chief_engineer_availability: ad hoc and bursty,
+    estimated after the fact from when he answered; his inbox kept current and batched so a burst can clear it;
+    RK-14 reads his measured cadence; PROTOCOL §10 updated.
+- id: OD-27
+  kind: decision
+  title: 'The fifth consultant round: apply all'
+  asked_at: 2026-12-31T01:23Z
+  asked: >-
+    whether to apply N1 to N5 of the ACE's response to the fifth round (ops/consultations/round-5-response.md):
+    reflection in the walking skeleton and the thin optimization claim in phase 2's running skeleton; R-37's revisit
+    of how glassbox drives Lean made mandatory with a wrapping spike; a 90-day floor after 0.1.0 with a dated sweep;
+    R-32's decision table; two more M1 criteria (README first reader and quickstart; hazards mapped and failures
+    read unknown), together with the items within the ACE's delegation, then open the pull request from mission/1
+    to main
+  answer_verbatim: Apply all
+  outcome: >-
+    decided. All applied: mission.yaml (D-13, R-32, R-37), MISSION.md (phase 1 and 2 rows, after 0.1.0), triggers
+    TC-1; gates (phase-0 gate tidied, kill test, bootstrap end; M1 to M3 criteria made checkable); PROTOCOL §9 baselines
+    and baseline.yaml, §10 burst brief, blocked-gate rule, report lines; the watchdog (moving, heartbeat, de-duplication,
+    new checks, auditor exceptions); limits; RK-14, RK-15, review dates; scout coverage; the S0 plan (WP4a and WP4b,
+    contracts split, WP19 before the contracts, WP8 before WP18, estimates). The watchdog, rather than the scheduled
+    audit task, copies a missing auditor exception into the ACE's inbox, so one mechanical writer serves both inboxes.

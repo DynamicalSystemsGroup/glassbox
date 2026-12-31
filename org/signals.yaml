@@ -1,0 +1,77 @@
+# The signals that skip the queue: alarms and thrash signals (org/PROTOCOL.md §13, org/SCOPES.md §2 rule 8).
+# records.py check verifies that each alarm id matches alarm.schema.yaml's trigger enum, that each threshold names a key
+# in ops/limits.yaml, and that each closing record comes from a listed closer (an alarm record
+# written by S0's gate PM carries raised_by: S0). Adding a trigger is a logged ACE call;
+# the triggers stay few, so an alarm is never noise. Schema: org/schemas/signals.schema.yaml.
+routing: >-
+  Every alarm blocks merges in its scope at once, with no one's decision needed, and lands at the head of the ACE's
+  inbox, triaged at once (DIR-33). An alarm triaged to the office goes to the ACE if it stays open past
+  alarms.alarm_open_hours. The chief engineer's weekly report lists every alarm of the period with its time to close.
+alarms:
+- id: trust-breach
+  when: a breach of a trust boundary (B1 to B13), including a planted failure that is not caught
+  triage: now
+  closers: [ACE]
+  chief_engineer: same-hour
+- id: spend
+  when: paid extra usage, beyond the chief engineer's plan allocation, recurring (DIR-35)
+  threshold: [spend.extra_usage_windows, spend.extra_usage_lookback_days]
+  note: >-
+    the token and session-hour figures are guidance, never a trigger; a single window of extra usage is entered in his
+    inbox and his weekly report and looked at in the next step-back, without stopping work
+  effect: new work stops and units in flight drain; the ACE retunes or asks him
+  triage: now
+  closers: [ACE]
+  chief_engineer: same-hour
+- id: dev-red
+  when: dev red and unreverted past the limit
+  threshold: [alarms.dev_red_hours]
+  counts_from: the first failing check, not the start of a build
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+- id: restarts
+  when: a session crashed or hung more than the limit in a window
+  threshold: [alarms.session_restarts_max]
+  effect: not restarted again until S0's gate PM or the ACE has looked
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+- id: guard-refusal
+  when: a guard or permission refusal blocks a unit past the limit, or touches the trust path
+  threshold: [alarms.guard_block_hours]
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+- id: thrash-repeat
+  when: the same thrash signal twice
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+watchdog:
+  what: >-
+    a scheduled task that uses no model, run at the watchdog cadence (ops/limits.yaml) at all times, so that silence
+    is never read as health (OD-26, the VSM review). Only gate-pm-silent and audit-missed need work to be moving: any
+    agent has committed or written the worklog within gates.moving_hours, a signal independent of the gate PM (OD-27).
+    It reads the records, writes only its own entries, and stamps its last run (watchdog_last_run in
+    ops/inbox/chief-engineer.yaml), which his report shows with any missed runs.
+  checks:
+  - {id: inbox-stale, when: "an item in ops/inbox/ACE.yaml in the queue pile older than gates.queue_max_hours"}
+  - {id: alarm-stale, when: "an open alarm older than alarms.alarm_open_hours that has not reached the ACE"}
+  - {id: gate-pm-silent, when: "work is moving and S0's gate PM has written nothing for gates.gate_pm_silent_hours"}
+  - {id: inbox-incomplete, when: "an alarm, PM escalation, register-auditor exception or scout finding addressed to the ACE that is not in ops/inbox/ACE.yaml within gates.latency_target_hours; the watchdog copies a missing auditor exception there itself"}
+  - {id: audit-missed, when: "the register_audit cadence passed with no audit run while work is moving"}
+  - {id: chief-engineer-waiting, when: "the oldest item in his inbox is older than human.chief_engineer_silent_days and blocks a phase"}
+  effect: >-
+    one open entry per check in ops/inbox/chief-engineer.yaml, updated in place with its age and a count; he is
+    notified through the app when it is first raised and again only at each step in gates.watchdog_notify_hours; the
+    ACE is told too
+thrash_signals:
+  detect_note: the detect methods are defaults for records.py; S0/WP2a may refine them
+  rule: each is a step-back trigger (org/PROTOCOL.md §10); the same one twice raises a thrash-repeat alarm
+  signals:
+  - {id: repeat-pushback, what: two push-backs on a unit for the same reason, detect: "worklog pushback events, same unit, same reason"}
+  - {id: contested-file, what: the same file wanted by two work packages, detect: "records.py board, overlapping blast zones"}
+  - {id: unit-churn, what: a unit dropped and replaced twice, detect: "worklog dropped events on replacement units"}
+  - {id: internals-ask, what: a consumer asking for a provider's internals, detect: "by judgment, at review or in the channel"}
+  - {id: contract-churn, what: a contract changed twice in a phase, detect: "register contract decisions, same contract, same phase"}
