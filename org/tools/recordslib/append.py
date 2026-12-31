@@ -1,0 +1,389 @@
+"""`append <record-path> '<json>' --as <writer>`: one line to a JSON-lines record, if the writer may (S0/WP2a R14).
+
+Exit codes: 0 written; 1 the line breaks the record's schema (or names an alarm that cannot be closed), the failing
+path on standard error; 2 the tool cannot write (an unknown record, a record whose `via` is not append or post or that
+is not JSON lines, unreadable data, bad arguments); 3 the writer is not listed for the record. On any refusal nothing
+is written. The file is opened for append and never rewritten, so an earlier line cannot change. A record that is a
+symlink, or whose directories resolve outside the root, is refused (2); a caller-supplied `ts` before `exempt_before`
+is refused (1, `/ts`). The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a
+symlink after the early check cannot redirect the write. Accepted limits: the directory components are checked early,
+not race-free, and hard links are not detected.
+
+Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
+alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
+guard and not authentication.
+
+Writers (`--as`): `ACE`; a PM, `S0` to `S10` (`S0` is S0's delivery PM, as in org/records.yaml; `S0-delivery` says the
+same; S0's gate PM is `S0-gate`); any other agent by its name (`python-developer`, `auditor`, `watchdog`,
+`chief-engineer`, and the role tokens `asker`, `answerer`, `scout`). A writer holds these tokens of org/records.yaml:
+ACE: ACE, any-agent. A PM: any-PM, any-agent, and own-PM for its subsystem (S0: S0-delivery too). S0-gate: any-PM,
+any-agent, S0-gate. An agent: its own name and any-agent.
+
+Beyond the token, three rules of the entry itself (R14), checked once the line is valid:
+- own-PM: in a path with `<S>`, the path's subsystem is the PM's own; in a record with no `<S>` (the register), the
+  entry's `subsystem` is the PM's own and its `by` is `PM`;
+- the register's `by` is the writer's: ACE is ACE, S0-gate is office, a PM is PM, the auditor is auditor;
+- an alarm record that closes an alarm comes from a closer org/signals.yaml names for that alarm's trigger, and its
+  `raised_by` is that closer.
+"""
+
+import argparse
+import errno
+import json
+import os
+import re
+import stat
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+from recordslib.cutoff import load_cutoff, parse_ts
+from recordslib.errors import ToolError
+from recordslib.loader import SCHEMAS, load_catalogue, pattern_regex
+from recordslib.schemas import SchemaRegistry
+from recordslib.yamlio import YamlError, load_yaml, read_jsonl
+
+DEFAULT_ROOT = Path(__file__).resolve().parents[3]
+VIA = ("append", "post")
+_PM = re.compile(r"^S([0-9]|10)$")
+_NAME = re.compile(r"^[a-z][a-z-]*$")
+# The register's `by` for each writer (as the register rules read it).
+_REGISTER_BY = {"ACE": "ACE", "S0-gate": "office", "auditor": "auditor"}
+# A closing alarm's `raised_by` names its closer: ACE is ACE, S0 is S0's gate PM.
+_CLOSER_OF_RAISED_BY = {"ACE": "ACE", "S0": "S0-gate"}
+
+
+class Refusal(Exception):
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+class Who:
+    """A writer, as `--as` names it, and the tokens of org/records.yaml it holds."""
+
+    def __init__(self, name: str):
+        self.name = name
+        self.subsystem: str | None = (
+            None  # set for a PM that is the own-PM of its subsystem
+        )
+        self.is_pm = False
+        if name == "ACE":
+            self.tokens = {"ACE", "any-agent"}
+        elif name == "S0-gate":
+            self.is_pm = True
+            self.tokens = {"S0-gate", "any-PM", "any-agent"}
+        elif name in ("S0", "S0-delivery"):
+            self.is_pm, self.subsystem = True, "S0"
+            self.tokens = {"S0-delivery", "any-PM", "any-agent"}
+        elif _PM.match(name):
+            self.is_pm, self.subsystem = True, name
+            self.tokens = {"any-PM", "any-agent"}
+        elif _NAME.match(name):
+            self.tokens = {name, "any-agent"}
+        else:
+            raise Refusal(
+                2,
+                f"--as {name!r} is not a writer: ACE, S0 to S10, S0-gate, S0-delivery or an agent's name",
+            )
+
+    @property
+    def own_pm(self) -> bool:
+        return self.subsystem is not None
+
+
+def _find_record(root: Path, catalogue: dict, arg: str):
+    p = Path(arg)
+    if p.is_absolute():
+        try:
+            p = p.relative_to(root)
+        except ValueError:
+            raise Refusal(2, f"{arg}: outside the root {root}") from None
+    parts = p.as_posix().split("/")
+    if ".." in parts or "" in parts or parts[0] == ".":
+        raise Refusal(2, f"{arg}: not a path inside the repository (relative, no `..`)")
+    rel = "/".join(parts)
+    for spec in catalogue["records"]:
+        if pattern_regex(spec["path"]).fullmatch(rel):
+            return rel, spec
+    raise Refusal(2, f"{rel}: not a record of org/records.yaml")
+
+
+def _no_escape(root: Path, rel: str):
+    """Refuse (2) a record that is a symlink, or whose directories lead outside the root."""
+    target = root / rel
+    if target.is_symlink():
+        raise Refusal(2, f"{rel} is a symlink; append writes only a regular file")
+    try:
+        mode = os.lstat(target).st_mode
+    except FileNotFoundError:
+        mode = None
+    except OSError as e:
+        raise Refusal(2, f"cannot read {rel}: {e}") from e
+    if mode is not None and not stat.S_ISREG(mode):
+        raise Refusal(2, f"{rel} is not a regular file; append writes only a log")
+    real_root = root.resolve()
+    try:
+        target.parent.resolve().relative_to(real_root)
+    except ValueError:
+        raise Refusal(
+            2, f"{rel}: its directory resolves outside the root {real_root}"
+        ) from None
+
+
+def _write_line(target: Path, data: bytes):
+    """Append `data` to a regular file, never following a symlink in the final component (exit 2 on refusal).
+
+    O_NOFOLLOW makes the open itself refuse a symlink, so a swap between the early check and here cannot redirect the
+    write; the descriptor is then checked to be a regular file before anything is written.
+    """
+    try:
+        fd = os.open(
+            target,
+            os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK,
+            0o644,
+        )
+    except OSError as e:
+        why = " (a symlink is refused)" if e.errno == errno.ELOOP else ""
+        raise Refusal(2, f"cannot write {target.name}: {e}{why}") from e
+    with os.fdopen(fd, "ab") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise Refusal(2, f"{target.name} is not a regular file")
+        try:
+            f.write(data)
+        except OSError as e:
+            raise Refusal(2, f"cannot write {target.name}: {e}") from e
+
+
+def _path_subsystem(pattern: str, rel: str) -> str | None:
+    if pattern.endswith("/"):
+        return None
+    ps, rs = pattern.split("/"), rel.split("/")
+    if len(ps) != len(rs):
+        return None
+    for a, b in zip(ps, rs, strict=True):
+        if a == "<S>":
+            return b
+    return None
+
+
+def _writer_check(who: Who, spec: dict, rel: str, writers: list):
+    """Refuse (3) a writer holding no listed token; return whether the listing rests on own-PM."""
+    held = [t for t in writers if t in who.tokens]
+    if held:
+        return
+    if "own-PM" in writers and who.own_pm:
+        sub = _path_subsystem(spec["path"], rel)
+        if sub is not None and sub != who.subsystem:
+            raise Refusal(
+                3,
+                f"{who.name} is the PM of {who.subsystem} only; {rel} belongs to {sub}",
+            )
+        return
+    raise Refusal(
+        3,
+        f"{who.name} is not a writer of {spec['path']} (writers: {', '.join(writers)})",
+    )
+
+
+def _entry_checks(who: Who, spec: dict, rel: str, line: dict, root: Path):
+    """The rules of the entry itself, for a line that has passed its schema (exit 3 on a breach)."""
+    writers = spec.get("writers") or []
+    held = [t for t in writers if t in who.tokens]
+    # listed only as own-PM, and the record has no `<S>` in its path: the entry says whose it is
+    entry_scoped = (
+        not held
+        and "own-PM" in writers
+        and who.own_pm
+        and _path_subsystem(spec["path"], rel) is None
+    )
+    if entry_scoped and line.get("subsystem") != who.subsystem:
+        raise Refusal(
+            3,
+            f"{who.name} writes only entries about {who.subsystem}, not {line.get('subsystem')!r}",
+        )
+    if entry_scoped and "by" in line and line["by"] != "PM":
+        raise Refusal(
+            3, f"{who.name} writes only `by: PM` entries, not `by: {line['by']}`"
+        )
+    if spec.get("schema") == "register.schema.yaml":
+        expected = "PM" if who.is_pm and who.name != "S0-gate" else None
+        expected = _REGISTER_BY.get(who.name, expected)
+        if expected is not None and line.get("by") != expected:
+            raise Refusal(
+                3,
+                f"{who.name} writes register entries `by: {expected}`, not `by: {line.get('by')}`",
+            )
+    if spec.get("schema") == "alarm.schema.yaml" and line.get("state") == "closed":
+        _closing_check(who, rel, line, root)
+
+
+def _closing_check(who: Who, rel: str, line: dict, root: Path):
+    sig = root / "org/signals.yaml"
+    try:
+        signals = load_yaml(sig.read_text(encoding="utf-8"))
+        closers = {a["id"]: a.get("closers") or [] for a in signals["alarms"]}
+    except (OSError, UnicodeDecodeError, YamlError, KeyError, TypeError) as e:
+        raise Refusal(
+            2, f"cannot read the alarms of org/signals.yaml to find the closers: {e}"
+        ) from e
+    log = root / rel
+    raised: dict[str, dict] = {}
+    closed: set[str] = set()
+    if log.is_file():
+        try:
+            text = log.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            raise Refusal(2, f"cannot read {rel}: {e}") from e
+        for _, obj, err in read_jsonl(text):
+            if err is not None or not isinstance(obj, dict):
+                continue
+            if obj.get("state") == "closed":
+                closed.add(obj.get("closes"))
+            else:
+                raised[obj.get("id")] = obj
+    target = line["closes"]
+    if target not in raised:
+        raise Refusal(1, f"/closes: {target} is not an alarm raised in {rel}")
+    if target in closed:
+        raise Refusal(1, f"/closes: {target} is already closed")
+    trigger = raised[target].get("trigger")
+    if trigger not in closers:
+        raise Refusal(
+            1,
+            f"/closes: {target} has trigger {trigger!r}, not an alarm of org/signals.yaml",
+        )
+    listed = closers[trigger]
+    as_token = who.name if who.name in ("ACE", "S0-gate") else None
+    claimed = _CLOSER_OF_RAISED_BY.get(line.get("raised_by"))
+    if as_token not in listed:
+        raise Refusal(
+            3,
+            f"{who.name} may not close {target} ({trigger}); org/signals.yaml allows {', '.join(listed) or 'no one'}",
+        )
+    if claimed != as_token:
+        raise Refusal(
+            3,
+            f"/raised_by: {line.get('raised_by')!r} is not the closer {who.name} (ACE for ACE, S0 for S0-gate)",
+        )
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="records.py append",
+        description="append one line to a JSON-lines record, if the writer is listed for it in org/records.yaml",
+    )
+    p.add_argument("record", help="the record's path, relative to the root")
+    p.add_argument("json", help="the line, a JSON object")
+    p.add_argument("--as", dest="writer", required=True, help="the writer")
+    p.add_argument(
+        "--root",
+        default=str(DEFAULT_ROOT),
+        help="the repository root (default: this checkout)",
+    )
+    p.add_argument(
+        "--now", help="the time to use as now, UTC (default: the clock), for `ts`"
+    )
+    return p
+
+
+def _no_constant(name):
+    raise ValueError(f"{name} is not JSON")
+
+
+def _append(args) -> str:
+    root = Path(args.root)
+    if not root.is_dir():
+        raise Refusal(2, f"--root {root} is not a directory")
+    if args.now is None:
+        now = datetime.now(UTC).replace(microsecond=0)
+    else:
+        now = parse_ts(args.now)
+        if now is None:
+            raise Refusal(2, f"--now {args.now!r} is not a UTC time")
+    who = Who(args.writer)
+    try:
+        line = json.loads(args.json, parse_constant=_no_constant)
+    except ValueError as e:
+        raise Refusal(2, f"the line is not JSON: {e}") from e
+    catalogue = load_catalogue(root)
+    rel, spec = _find_record(root, catalogue, args.record)
+    _no_escape(root, rel)
+    if spec.get("via") not in VIA:
+        raise Refusal(2, f"{rel}: its `via` is {spec.get('via')!r}, not append or post")
+    if spec["kind"] != "jsonl":
+        raise Refusal(2, f"{rel}: a {spec['kind']} record, not a JSON-lines log")
+    writers = spec.get("writers")
+    if not isinstance(writers, list) or not writers:
+        raise Refusal(2, f"{rel}: org/records.yaml lists no writers for it")
+    _writer_check(who, spec, rel, writers)
+    schema = spec.get("schema")
+    if not schema:
+        raise Refusal(2, f"{rel}: org/records.yaml names no schema for it")
+    registry = SchemaRegistry(root / SCHEMAS)
+    if not registry.exists(schema):
+        raise Refusal(2, f"org/schemas/{schema} does not exist")
+    bad = registry.invalid(schema)
+    if bad is not None:
+        raise Refusal(2, f"org/schemas/{schema} is not a valid schema: {bad}")
+    cutoff = load_cutoff(catalogue)
+    if cutoff is None:
+        raise Refusal(
+            2, "org/records.yaml has no readable `exempt_before` (the cutoff for `ts`)"
+        )
+    given_ts = isinstance(line, dict) and "ts" in line
+    if isinstance(line, dict) and not given_ts:
+        line = {"ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **line}
+    errors = [f"{ptr}: {msg}" for ptr, msg in registry.validate(schema, line)]
+    if not errors and given_ts:
+        ts = parse_ts(line["ts"])
+        if ts is not None and cutoff.exempts(ts):
+            errors.append(
+                f"/ts: {line['ts']} is before exempt_before {cutoff.utc:%Y-%m-%dT%H:%M:%SZ}; a line is never backdated into the exempt past"
+            )
+    if errors:
+        raise Refusal(1, "\n".join(errors))
+    _entry_checks(who, spec, rel, line, root)
+    target = root / rel
+    existing = b""
+    if target.exists():
+        try:
+            existing = target.read_bytes()
+        except OSError as e:
+            raise Refusal(2, f"cannot read {rel}: {e}") from e
+        if existing and not existing.endswith(b"\n"):
+            raise Refusal(
+                2,
+                f"{rel} does not end with a newline; append never repairs an earlier line",
+            )
+    data = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise Refusal(2, f"cannot write {rel}: {e}") from e
+    _write_line(target, data)
+    number = existing.count(b"\n") + 1
+    return f"appended {rel}:{number}"
+
+
+def main(argv) -> int:
+    try:
+        args = _parser().parse_args(argv)
+    except SystemExit as e:
+        if e.code in (0, None):
+            raise
+        return 2
+    try:
+        done = _append(args)
+    except Refusal as e:
+        print(f"records.py: append refused: {e}", file=sys.stderr)
+        return e.code
+    except ToolError as e:
+        print(f"records.py: append cannot run: {e}", file=sys.stderr)
+        return 2
+    print(done)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
