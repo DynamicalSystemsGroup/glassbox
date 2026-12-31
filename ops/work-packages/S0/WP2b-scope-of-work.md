@@ -11,6 +11,7 @@ goals:
   - {id: S0/WP2b-G2, text: "the register auditors' sample is drawn by a tool, reproducibly: every trust-touching entry and every PM self-approval always, plus the stated rates of the other entries and of the units merged that day"}
   - {id: S0/WP2b-G3, text: "the chief engineer's audit sample of the ACE's calls is drawn by a tool, reproducibly, and always contains every rule change"}
   - {id: S0/WP2b-G4, text: "both are reachable as records.py merge-lock and records.py sample, with tests that plant their failures"}
+  - {id: S0/WP2b-G5, text: "`append` cannot be raced into writing what `check` rejects: it takes the merge gate's own lock around its read, check and write (the ACE, 2026-12-31, after S0/WP2c-R12)"}
 non_goals:
   - "records.py's check, append, set and its schemas (S0/WP2a); this work package edits records.py only for U5's registration lines"
   - "query, board, trace, burnup and forecast (S0/WP8); team, post, watercooler, learnings and human (S0/WP9)"
@@ -22,7 +23,8 @@ non_goals:
 deliverables:
   - {id: S0/WP2b-D1, path: org/tools/records_lock.py, serves: [S0/WP2b-G1, S0/WP2b-G4]}
   - {id: S0/WP2b-D2, path: org/tools/records_sample.py, serves: [S0/WP2b-G2, S0/WP2b-G3, S0/WP2b-G4]}
-  - {id: S0/WP2b-D3, path: org/tools/tests/wp2b/, serves: [S0/WP2b-G1, S0/WP2b-G2, S0/WP2b-G3]}
+  - {id: S0/WP2b-D3, path: org/tools/tests/wp2b/, serves: [S0/WP2b-G1, S0/WP2b-G2, S0/WP2b-G3, S0/WP2b-G5]}
+  - {id: S0/WP2b-D4, path: org/tools/recordslib/append.py, serves: [S0/WP2b-G5]}
 requirements:
   - id: S0/WP2b-R1
     text: >-
@@ -140,7 +142,25 @@ requirements:
       after U5: `uv run python org/tools/records.py merge-lock status` and `... sample auditors --seed 1` equal
       the modules' own output on the same inputs; before it, the same checks through `uv run python org/tools/records_lock.py` and `uv run python org/tools/records_sample.py`
     validated_by: "org/PROTOCOL.md §1 and §12 name `records.py merge-lock` and `records.py sample` as the way"
+  - id: S0/WP2b-R10
+    text: >-
+      `append` takes the merge gate's own lock (the file R1 to R3 define, under the same name, not a second lock or a
+      per-file flock) around its read, its check (S0/WP2c-R12) and its write, so that two concurrent appends cannot
+      both pass the check. It holds the lock only for those seconds, waits for it up to a bounded time (default 30
+      seconds, `--wait` overrides) and then refuses with exit 2 and a message naming the holder; it releases it on
+      success, on refusal and on any exception. A caller that already holds the lock (it passes its token, as a PM does
+      for the whole merge step) is not made to take it again, so a PM appending inside its own merge never deadlocks;
+      a lock held by another PM for a whole merge step (minutes) is waited for only up to the bound, and the refusal
+      says so. Starts after U2 (the lock) has landed
+    traces_to: [MG9]
+    verified_by: >-
+      tests, first, on a scratch tree: two concurrent appends of the same illegal move (a `started` for one unit):
+      exactly one line is written and the other is refused by the check (today both are written); the lock is released
+      after a refusal and after an exception; a held lock makes append wait then refuse with exit 2 naming the holder; a
+      caller passing its own token appends while holding it; the full suite and `check` stay green
+    validated_by: "the worklog and the register are only ever written through the tool (R14 of S0/WP2a), and the tool cannot be raced into writing what its own check rejects (the ACE, 2026-12-31)"
 blast_zone:
+  - "org/tools/recordslib/append.py"   # shared with S0/WP2a and S0/WP2c (both delivered): unit U6 only, the lock around read, check and write
   - "org/tools/records_lock.py"
   - "org/tools/records_sample.py"
   - "org/tools/tests/wp2b/**"
@@ -157,7 +177,7 @@ factoring:
 team:
   - {role: test-engineer, units: 1, points: 2}
   - {role: build-engineer, units: 1, points: 2}
-  - {role: python-developer, units: 2, points: 4}
+  - {role: python-developer, units: 3, points: 6}
   - {role: reviewer}
 depends_on: [S0/WP2a, "S0/WP2a's records.py CLI entry (subcommand registration), for U5 only; U5 starts after S0/WP2a is accepted"]
 ---
@@ -231,7 +251,7 @@ missed) and each is caught.
 
 ## Definition of good enough
 
-S0/WP2b-R1 to R9 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
+S0/WP2b-R1 to R10 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
 linux/amd64 container (S0/WP15's CI runs it from a clean clone); the planted-fixture sample tests green for 30 seeds;
 tier 0 clean (`uv run ruff check`, `uv run ruff format --check`, `uv run pytest`); every unit reviewed; U5
 landed and R-9 shown; the register-auditor brief (`.claude/agents/register-auditor.md`) and `org/PROTOCOL.md` §12 need no
@@ -250,6 +270,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 | S0/WP2b-R5 | `org/PROTOCOL.md` §14 (limits are tunable data) | MG9 | rate-reading tests | the ACE retunes by editing data |
 | S0/WP2b-R7 (the chief engineer's sample) | R-31, OD-18, OD-20 | MG9 | planted-fixture test | his audit of the ACE's calls |
 | S0/WP2b-R9 | D-1 | MG9 | CLI equivalence | the commands named in PROTOCOL.md exist |
+| S0/WP2b-R10 (append under the lock) | D-1, the ACE's ruling of 2026-12-31 | MG9 | concurrent-append test | the tool cannot be raced into writing what its check rejects |
 
 D-1 serves MG9 (`org/missions/1/mission.yaml`); R-29 (the worklog, burnup and forecast) is WP8's and is not claimed here.
 
@@ -265,7 +286,7 @@ D-1 serves MG9 (`org/missions/1/mission.yaml`); R-29 (the worklog, burnup and fo
 - **reviewer**, every unit; specialist: code-reviewer (T8). No trust-reviewer: no boundary B1 to B13 is touched (the
   sample is of audit coverage over the register, not a status).
 
-Total 8 points, which equals the plan's estimate and is under the 21-point cap.
+Total 10 points (8, and 2 for U6 added by the ACE on 2026-12-31, register entry f9568cd on ace/wp2b-append-lock), which the plan's estimate rounds up to 13 (the scale is 1, 2, 3, 5, 8, 13, 21; 10 is not on it, as for S0/WP2c) and is under the 21-point cap.
 
 ### Indicative units *(default)*
 
@@ -274,6 +295,7 @@ Total 8 points, which equals the plan's estimate and is under the 21-point cap.
 | S0/WP2b-U1 | test-engineer | 2 | `org/tools/tests/wp2b/**` | fixtures (planted register of every decision kind, a worklog, a limits file, scope files of type T7, with a boundary, and absent); the race harness; the tests of R-1 to R-8 written first, failing |
 | S0/WP2b-U2 | build-engineer | 2 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
 | S0/WP2b-U3 | python-developer | 3 | `org/tools/records_sample.py` | R-4 to R-8 until their tests pass |
+| S0/WP2b-U6 | python-developer, a fresh reviewer of its own | 2 | `org/tools/recordslib/append.py`, `org/tools/tests/wp2b/**` (a new test file) | R-10: `append` under the merge gate's lock, tests first; starts after U2 has landed (the lock exists) |
 | S0/WP2b-U5 | python-developer, a fresh reviewer of its own | 1 | `org/tools/records.py`, the registration lines only (two imports, two subparsers); the file is shared with S0/WP2a, so U5 starts only after S0/WP2a is accepted | register `merge-lock` and `sample`; R-9 shown; starts after S0/WP2a is accepted and U2 and U3 have landed |
 
 U2 and U3 touch disjoint files and run in parallel after U1. A unit stays local until its merge, and the merge takes the
