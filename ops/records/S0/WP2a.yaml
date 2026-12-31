@@ -79,7 +79,7 @@ items:
     status: n/a
     why: >-
       the second half of R3's verified_by (the library-source grep test for literal lists of state, event and trigger names)
-      is MOVED to S0/WP2c R9 (unit S0/WP2c-U5) by the ACE (register line 42); the first half is the `met` item above
+      is MOVED to S0/WP2c R9 (unit S0/WP2c-U5) by the ACE (register 2026-12-31T04:14:37Z, calls 2026-12-31T04:22:21Z); the first half is the `met` item above
   - ref: S0/WP2a-R4
     status: met
     evidence: >-
@@ -108,7 +108,7 @@ items:
     status: n/a
     why: >-
       R5's malformed goal and deliverable ids are not refused by the scope schema (no id pattern); this is MOVED to
-      S0/WP2c R7 (unit S0/WP2c-U3) by the ACE (register line 42), as the ACE worded it, "moved, not unmet"; the id cases
+      S0/WP2c R7 (unit S0/WP2c-U3) by the ACE (register 2026-12-31T03:34:49Z, calls 2026-12-31T04:22:21Z), as the ACE worded it, "moved, not unmet"; the id cases
       R5 names are the `met` item above
   - ref: S0/WP2a-R6
     status: met
@@ -254,8 +254,8 @@ items:
   - ref: S0/WP2a-R16
     status: n/a
     why: >-
-      the locked-closure and wheels toolchain test is MOVED to S0/WP2c R10 (unit S0/WP2c-U5) by the ACE (register line 42);
-      the root `uv run ruff check` under spikes/ is WAIVED for WP2a by the ACE (tier 0 is judged on org/tools, clean; a
+      the locked-closure and wheels toolchain test is MOVED to S0/WP2c R10 (unit S0/WP2c-U5) by the ACE (register 2026-12-31T04:14:37Z);
+      the root `uv run ruff check` under spikes/ is WAIVED for WP2a by the ACE (register 2026-12-31T04:22:21Z; tier 0 is judged on org/tools, clean; a
       green root is S0/WP15's); the run on the other architecture is deferred to WP15's CI by the scope; the `met` item above is
       the rest of R16
   - ref: S0/WP2a-R17
