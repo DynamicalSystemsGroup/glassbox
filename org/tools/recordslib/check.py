@@ -27,6 +27,7 @@ class Context:
     registry: SchemaRegistry
     records: list[Record] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    superseded: int = 0
 
     def note(self, text: str) -> None:
         """Something a rule did not run, or did not find; printed (to standard error) by `check -v`."""
@@ -36,7 +37,7 @@ class Context:
 def run_check(
     root, now, base=None, strict_history=False, verbose=False, rules_dir=None
 ):
-    """Return (findings in the order of the files, notes). Raises ToolError when the tool cannot run."""
+    """Return (findings in the order of the files, notes, count of superseded lines). Raises ToolError when the tool cannot run."""
     root = Path(root)
     if not root.is_dir():
         raise ToolError(f"--root {root} is not a directory")
@@ -78,7 +79,7 @@ def run_check(
     findings.sort(
         key=Finding.sort_key
     )  # stable: the order of the files, then of the lines
-    return findings, ctx.notes
+    return findings, ctx.notes, ctx.superseded
 
 
 def all_rule_ids(rules_dir=None) -> dict[str, str]:

@@ -107,7 +107,7 @@ def _check(argv) -> int:
             )
             return 2
     try:
-        findings, notes = run_check(
+        findings, notes, superseded = run_check(
             args.root, now, args.base, args.strict_history, args.verbose, args.rules_dir
         )
     except (ToolError, RuleError) as e:
@@ -118,7 +118,9 @@ def _check(argv) -> int:
     if args.verbose:
         for n in notes:
             print(f"note: {n}", file=sys.stderr)
-        print(f"checked: {len(findings)} finding(s)", file=sys.stderr)
+    print(
+        f"checked: {len(findings)} finding(s), {superseded} superseded", file=sys.stderr
+    )
     return 1 if findings else 0
 
 

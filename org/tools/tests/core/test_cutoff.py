@@ -152,3 +152,28 @@ def test_correction_must_come_later_and_match_package_unit_event(tree):
     other = dict(fix, event="started", est=None)
     put(tree, "ops/logs/worklog.jsonl", jl(bad, other))
     assert run_check(tree)[0] == 1
+
+
+def test_one_correcting_line_supersedes_only_the_nearest_target(tree):
+    first = dict(WORKLOG_LINE, est=4)
+    second = dict(WORKLOG_LINE, est=7)
+    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=first["ts"])
+    put(tree, "ops/logs/worklog.jsonl", jl(second, first, fix))
+    code, lines = run_check(tree)
+    assert code == 1
+    assert len(lines) == 1
+    # the nearest earlier line (est 4, line 2) is superseded; the est 7 line (line 1) keeps its finding
+    assert lines[0].startswith("schema ops/logs/worklog.jsonl:1: ")
+    assert "7" in lines[0]
+
+
+def test_summary_line_counts_superseded_by_default(tree, capsys):
+    from recordslib.cli import main
+
+    bad = dict(WORKLOG_LINE, est=4)
+    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    put(tree, "ops/logs/worklog.jsonl", jl(bad, fix))
+    assert main(["check", "--root", str(tree)]) == 0
+    err = capsys.readouterr().err
+    assert "checked: 0 finding(s), 1 superseded" in err
+    assert "superseded by the correcting line" not in err  # per-line notes need -v
