@@ -7,6 +7,7 @@ clean twins that differ only by having the python word as an argument, in quotes
 
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -419,7 +420,22 @@ RUNNERS = [
 ]
 # Only these tools may be named bare (without parentheses): they are read-only.
 BARE_TOOLS_OK = {"Read", "Glob", "Grep", "LS"}
-ENV_ASSIGNMENT = re.compile(r"\w+=\S*")
+ENV_ASSIGNMENT = re.compile(r"\w+=.*", re.DOTALL)
+# Variables that change what a command runs: refused as a leading assignment on a wildcard entry.
+REDIRECTING_ENV = re.compile(
+    r"PATH|LD_.*|DYLD_.*|PYTHON.*|GIT_.*|BASH_ENV|ENV|IFS|SHELL|PAGER|EDITOR|VISUAL"
+    r"|NODE_OPTIONS|PERL5OPT|RUBYOPT|UV_.*"
+)
+# git flags that write a file or run a program, refused anywhere in a git wildcard.
+GIT_BAD_FLAGS = (
+    "--output",
+    "--ext-diff",
+    "--textconv",
+    "--exec",
+    "--upload-pack",
+    "--receive-pack",
+    "--open-files-in-pager",
+)
 # The git subcommands a wildcard may cover: they read and never reach out. Anything else (branch, remote, tag,
 # stash, config, push, fetch, ...) can write or reach out and is allowed only as an exact entry.
 GIT_READ_ONLY = {
@@ -452,8 +468,13 @@ def _bad_bash_pattern(inner: str) -> bool:
         )  # an exact command is fine; an empty one is a bare wildcard
     if any(m in pattern for m in SHELL_METACHARACTERS):
         return True
-    tokens = pattern.split()
+    try:
+        tokens = shlex.split(pattern)  # a quoted value is one token
+    except ValueError:
+        return True  # unbalanced quotes: refuse rather than guess
     while tokens and ENV_ASSIGNMENT.fullmatch(tokens[0]):
+        if REDIRECTING_ENV.fullmatch(tokens[0].split("=", 1)[0]):
+            return True  # `PATH=x ls *`, `GIT_PAGER=sh git log *`: the variable changes what runs
         tokens.pop(0)  # `FOO=1 python *` is `python *`
     words = []
     for token in tokens:
@@ -474,11 +495,13 @@ def _bad_bash_pattern(inner: str) -> bool:
 
 def _bad_git_wildcard(tokens: list[str], words: list[str]) -> bool:
     """A git wildcard is admitted only over a named read-only subcommand, with no `-c` or `--config-env` anywhere."""
-    if any(t.startswith(("-c", "--config-env", "--exec-path")) for t in tokens):
-        return True  # `git -c core.pager=x log` runs what the config says
+    if any(t.startswith(GIT_BAD_FLAGS) for t in tokens):
+        return True  # flags that write a file or run a program, wherever they stand
     rest = words[1:]
     i = 0
     while i < len(rest) and rest[i].startswith("-"):
+        if rest[i].startswith(("-c", "--config-env", "--exec-path")):
+            return True  # git-level `-c core.pager=x log` runs what the config says
         # `-C <path>` takes a value; other leading options stand alone
         i += 2 if rest[i] == "-C" else 1
     if i >= len(rest):
