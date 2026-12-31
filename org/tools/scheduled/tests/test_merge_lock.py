@@ -80,20 +80,16 @@ def test_the_watchdog_times_out_on_a_lock_that_stays_held(repo, wd):
     taken = tool(repo, "take", "--as", "pm-a")
     assert taken.returncode == 0, taken.stderr
     start = time.monotonic()
-    with pytest.raises(wd.WatchdogError, match="held"):
-        with wd.merge_lock(repo, 0.6):
-            pytest.fail("the lock must not be taken")
+    with pytest.raises(wd.WatchdogError, match="held"), wd.merge_lock(repo, 0.6):
+        pytest.fail("the lock must not be taken")
     assert time.monotonic() - start >= 0.5
     assert json.loads(lock_file(repo).read_text())["holder"] == "pm-a"
 
 
-def test_a_leftover_directory_is_refused_as_a_legacy_lock_without_a_traceback(
-    repo, wd
-):
+def test_a_leftover_directory_is_refused_as_a_legacy_lock_without_a_traceback(repo, wd):
     lock_file(repo).mkdir()
-    with pytest.raises(wd.WatchdogError, match="legacy"):
-        with wd.merge_lock(repo, 0.4):
-            pytest.fail("the lock must not be taken")
+    with pytest.raises(wd.WatchdogError, match="legacy"), wd.merge_lock(repo, 0.4):
+        pytest.fail("the lock must not be taken")
     assert lock_file(repo).is_dir()  # never removed
 
 
