@@ -16,7 +16,7 @@ _FINDING = re.compile(r"^(\S+) (\S+?)(?::(\d+))?: ")
 
 
 def build_tree(tmp_path, worklog_text):
-    (tmp_path / "org").mkdir()
+    (tmp_path / "org").mkdir(parents=True)
     for name in ("records.yaml", "lifecycle.yaml"):
         shutil.copy(ROOT / "org" / name, tmp_path / "org" / name)
     shutil.copytree(ROOT / "org" / "schemas", tmp_path / "org" / "schemas")
