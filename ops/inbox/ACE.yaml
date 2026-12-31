@@ -237,4 +237,6 @@ items:
   - ops/logs/register.jsonl
   - ops/logs/worklog.jsonl
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T02:02Z
+  outcome: acknowledged by the ACE; corrections stand; A and D closed citing 85edd10; E amended at the ACE's word
