@@ -204,8 +204,8 @@ checked. Every work package traces its requirements to these ids and to the goal
 
 ## Governance
 
-- **Sign-offs (the delegation, OD-7).** The chief engineer signs off on this mission and every change to its scope
-  (only with his explicit approval), on the **initial scope of each subsystem**, on the design review at M1, and on
+- **Sign-offs (the delegation, OD-7).** The chief engineer signs off on this mission and every change to the
+  mission's own scope (only with his explicit approval; subsystem and work package scopes are not mission scope), on the **initial scope of each subsystem**, on the design review at M1, and on
   each milestone, by merging its PR (OD-1). After a subsystem's initial scope is approved, the ACE may update that
   scope, break it into smaller work packages, and define new work packages on its own, as long as each is
   demonstrably in service to the mission (**traceability**, below). He delegates every other sign-off to the ACE,
