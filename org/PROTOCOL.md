@@ -23,7 +23,7 @@ is outside the mission, or the library needs a new entry, which is an ACE call (
 WP9), the scheduled tasks and worktrees (S0/WP1a), the `dev` branch and the front doors (S0/WP1a). Until each is
 accepted, its job is done by hand, by the same writer: records are appended as YAML or JSON lines and validated
 against their schemas with a pinned `uv run … jsonschema` command; the board is read by opening each `board.yaml`;
-the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; S0's
+the merge lock is taken through `records.py merge-lock` and `merge_gate.py` from S0/WP2b's switch onward; before that it was held by convention (only S0's two PMs merged); human tasks are recorded by hand; S0's
 gate PM runs the cadences by hand, the register audits included (the ACE runs none, DIR-31), except audits of its
 own approvals, which the delivery PM dispatches until S0/WP1a's scheduled task exists (OD-26). Each manual step is logged in the worklog with `note: manual`. Records written before
 the mission merge are exempt from the worklog schema, and `records.py check` applies that cutoff.
@@ -189,8 +189,8 @@ Every agent, whatever its role:
    stated checks and the thing itself. Defects against a stated requirement are fixed and re-reviewed without
    asking anyone.
 3. The PM's merge gate (below).
-4. The PM runs tier 1 on the unit merged onto the current `dev`, then takes the merge lock, re-merges and pushes,
-   and cleans up, as §12 says; then updates its board and appends to the
+4. The PM merges the unit through the merge gate (`merge_gate.py`, §12): lock, merge onto the current `dev`, the five
+   checks, push, release; then cleans up; then updates its board and appends to the
    worklog.
 
 **The merge gate.** The PM refuses the merge, with a push-back listing checkable items, if:
@@ -221,8 +221,8 @@ has tried the riskiest assumption, and the scope writer links the scout's log wh
   - Rust: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`;
   - Python: `uv run ruff check`, `uv run ruff format --check`, `uv lock --check`, `uv run pytest`;
   - Lean: `lake build`, with no `sorry` outside fixtures that are meant to contain one.
-- **Tier 1, the PM, before taking the merge lock:** the full suite, on the unit merged onto the current `dev`
-  (§12).
+- **Tier 1, the PM:** the full suite, on the unit merged onto the current `dev`; the merge gate (§12) runs it under the
+  merge lock, and a PM may run it earlier to fail sooner.
 - **Tier 2, at each acceptance:** CI green on the exact commit, on linux/arm64 and linux/amd64. The rebuild from a
   clean clone in the image (identified by its recorded digest, once S0/WP10 delivers it) runs on `dev` at the `clean_rebuild` cadence (`limits.yaml`) and before each
   milestone PR (OD-20), not at each acceptance; a failure is a red `dev`. Until CI and the pins are
@@ -501,11 +501,14 @@ is accepted; units keep landing on `dev` while its PR is open, and the PR does n
 asks for land on `dev` and are merged into `milestone/Mn`.
 
 **Merging into `dev` with many PMs** (OD-20). Each PM merges from its own worktree, `../glassbox-wt/<S>-pm`, never
-from a shared checkout. First, outside any lock: `git fetch`, `git checkout --detach origin/dev`, merge the unit,
-run tier 1. Then it takes the merge lock (`records.py merge-lock`, a lock file in the repository's common git
-directory), fetches again, re-merges and runs only the affected tests if `dev` moved, runs `git push origin
-HEAD:dev`, and releases the lock. The lock is held only for that short step, so PMs never race and tier 1 never
-runs under it. On a rejected push it fetches and merges again; it never rebases or force-pushes `dev`.
+from a shared checkout. The PM merges through `uv run org/tools/merge_gate.py -m "<S>/WPn-Uk: <summary>" <branch>...`.
+It takes the merge lock (a lock file in the repository's common git directory, `records.py merge-lock`), fetches,
+detaches on `origin/dev`, merges the named branches `--no-ff`, runs the five checks (`ruff check`, `ruff format
+--check`, the main and the scheduled test suites, `records.py check`), each decided by its exit status alone, and pushes
+`HEAD:dev` only if all pass, checking by token that it still holds the lock before the push. It releases the lock in
+every case. The lock is held for the whole step, so the tree pushed is the tree tested. Appends wait up to 30 s, then
+refuse, and are retried. It never rebases or force-pushes `dev`; a refused push is merged again. A PM may still run
+tier 1 earlier, outside the lock, to find a failure sooner; the gate runs the checks again under the lock.
 Every append-only log is marked `merge=union` in `.gitattributes` (the records with `merge: union` in
 `org/records.yaml`; `check` keeps the two in step), so concurrent appends never conflict. Record appends are batched:
 each PM commits its records at most once an hour (an alarm at once), not one commit per record. Ids that must be

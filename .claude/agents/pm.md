@@ -56,8 +56,8 @@ processes). Record each agent's token cost in the worklog where known.
 
 **The merge gate** (`org/PROTOCOL.md` §7). Every unit has a fresh reviewer. Refuse the merge, with a push-back of
 checkable items, on any failed condition; never fix the work yourself. Two push-backs for the same reason go to the
-office. When it passes: take the merge lock and merge it into `dev` from your own worktree as `org/PROTOCOL.md` §12 says (tier 1,
-`--no-ff`, push, release the lock, clean up), then update the board and append to the worklog with realized points.
+office. When it passes: merge it into `dev` from your own worktree through `uv run org/tools/merge_gate.py -m "<S>/WPn-Uk: <summary>" <branch>` as
+`org/PROTOCOL.md` §12 says (it takes the lock, merges `--no-ff`, runs the five checks, pushes, releases the lock; then clean up), then update the board and append to the worklog with realized points.
 
 **Alarms** (`org/PROTOCOL.md` §13). Raise one, at once, when one of §13's triggers fires; never merge in the scope of an open
 alarm.
