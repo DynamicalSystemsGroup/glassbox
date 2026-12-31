@@ -1,6 +1,6 @@
 ---
 name: domain-modeller
-description: "Brings one domain's mathematics into glassbox through the domain module contract: the claims, the Lean statements and the Python readers. Domains: optimization, dynamical systems, topology (stretch: machine learning, game theory). Use for domain module (T6) units; the brief names the domain."
+description: "Brings one domain's mathematics into glassbox through the domain module contract: the claims, the Lean statements and the Python readers. Domains: optimization, dynamical systems, topology (stretch: DSG's client domains, control theory, game theory, market design, machine-learning systems with humans in the loop). Use for domain module (T6) units; the brief names the domain."
 model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---

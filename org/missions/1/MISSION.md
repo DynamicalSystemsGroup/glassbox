@@ -56,6 +56,8 @@ channel under the same requirements. Everything that crosses the boundary stays 
 - **The situations:** C1 to C8, from working a derivation to making sense of someone else's result
   (`docs/users.md` §3).
 - **Not the design target:** formal-methods experts. They are welcome, and Lean stays reachable at full zoom.
+- **The architecture serves them all:** evidence may change which user comes first (R-32), and so which features
+  are prioritised, but never the architecture (R-39, DIR-24).
 
 Who builds glassbox, and who answers for it, is in `org/ORG.md`; how work is cut into scopes is in `org/SCOPES.md`; how it moves is in `org/PROTOCOL.md`.
 
@@ -81,8 +83,9 @@ correct according to Lean and what the user meant according to the user (`docs/i
 | Driving Lean from Rust: the REPL, Lean Beam, the language server, Loogle (`docs/users.md` §8 item 1) | Building Lean tools; Python drivers; a glassbox Python client library |
 | The six transitions, with projection and reflection as separate components (B9) | A universal Lean ↔ Python mapping (`docs/interpretation-loop.md` §4) |
 | Persistence through the user's git repository: the five rules, the repository template, the loop record and links (B12) | A hosted hub; storing users' work on the service |
-| Three thin domain modules, **optimization**, **dynamical systems** and **topology**, each with just enough content to demonstrate and test the module architecture; a thin **basic-maths** test module (set theory, algebra, geometry), the contract's easiest-to-validate test case (OD-23); the first worked example, an optimization claim (OD-3) | Fleshed-out modules; modules for his other domains, except thin machine-learning, game-theory and control-theory modules as stretch items (if time allows; not part of good enough); category theory and cryptography, which need an outside expert |
+| Three thin domain modules, **optimization**, **dynamical systems** and **topology**, each with just enough content to demonstrate and test the module architecture; a thin **basic-maths** test module (set theory, algebra, geometry), the contract's easiest-to-validate test case (OD-23); the first worked example, an optimization claim (OD-3) | Fleshed-out modules; thin modules for DSG's client domains (control theory, game theory, market design, and machine-learning systems with human behaviour in the loop): the contract is shown to fit them on paper (R-40) and their thin modules are stretch items (if time allows; not part of good enough); category theory and cryptography, which need an outside expert |
 | The UX goals and practice principles, each subsystem's slice set in its own scope (OD-4) | Future-proofing beyond v1 |
+| A documentation site generated from the repository, served locally for user testers (R-41, D-17) | Publishing it before the first release |
 | A local single-user container, with contracts that leave room for hosting (OD-2) | Building hosting in v1: network transport, authentication, multi-user limits; and the later projects (a private hosted team instance, paid single- or multi-tenant access) |
 
 ## Goals
@@ -99,11 +102,10 @@ rebuilt; the user experience; a repository others can build on, and a team that 
 - Hosting of any kind in v1: streamable HTTP, authentication and multi-user limits are designed for but not built (OD-2); multi-tenant or paid service; a hosted hub. The one exception: a hosted trial path, only if the trial test fails (R-33).
 - WebAssembly as a requirement (it is a direction, `docs/users.md` §8 item 15).
 - Natural language as a source of truth (B2).
-- Fleshed-out domain modules: v1's three are thin, for demonstrating and testing the architecture (OD-3). Thin
-  machine-learning, game-theory and control-theory modules are stretch items, built on the same contract if time allows, and are
-  not part of good enough.
-- Publishing: pushing the release tag, publishing images or packages, and deploying anything are his acts. Everything up to them is in scope: 0.1.0 is prepared and dry-run (D-16, R-38).
-- A documentation site; v1's documents are Markdown in the repository *(default)*.
+- Fleshed-out domain modules: v1's three are thin, for demonstrating and testing the architecture (OD-3). DSG's
+  client domains (control theory, game theory, market design, and machine-learning systems with human behaviour in the loop) are supported by the contract (R-40), so demos can follow;
+  their thin modules are stretch items, built on the same contract if time allows, and are not part of good enough.
+- Publishing: pushing the release tag, publishing images or packages or the documentation site, and deploying anything are his acts. Everything up to them is in scope: 0.1.0 is prepared and dry-run (D-16, R-38).
 
 ## Subsystems
 
@@ -154,10 +156,10 @@ State lives in files.
 |---|---|---|---|
 | **0. Opening** | `dev` created from `main`; front doors and work records; CI and the pins (all S0) | D-1, D-2 | ACE |
 | **1. Architecture and contracts** | Confirm the subsystem decomposition and write the capability map. Resolve the open design items of `docs/users.md` §8 by trade studies under the decision rule (list below). S0 drafts the interface contracts and the ACE decides them (the office's own work goes to the ACE). Build the **walking skeleton**: the smoke claim end to end through minimal real components, throwaway under the spike rules, against which the contracts are checked before they freeze. Run the **user-evidence test plan** (the market review's test cards) to confirm or revise the primary user and set MG8's outcome thresholds. Write the initial scope of work for each subsystem (for his approval at M1), the trace from them to the mission, and the integration test plan. Open the custom-code ledger and the risk register; draft the maintenance roles. Interviews, human tests and recruiting are human tasks, posted as issues and never blocking (`org/PROTOCOL.md` §17) | D-3, D-12 (opened), D-13, D-14 (draft), D-15 | **His design review**; **M1**, his merge |
-| **2. Subsystems, built and tested individually** | S1 to S9 in parallel, each by its own PM, each tested against its contracts. Each provider ships the contract fake its consumers test against; no consumer builds its own. S9 builds the module contract, the basic-maths test module as its first and easiest-to-validate client, and a second thin module (dynamical systems), so the contract's generality is tested before M2. Integration (S10) starts with the phase: the walking skeleton's smoke claim `n - 1 + 1 = n` *(default)* runs end to end daily, its parts replaced by each subsystem's first cut as it lands (`org/PROTOCOL.md` §8) | D-4, D-5, D-6, D-11 (first cut) | the ACE accepts each subsystem |
+| **2. Subsystems, built and tested individually** | S1 to S9 in parallel, each by its own PM, each tested against its contracts. Each provider ships the contract fake its consumers test against; no consumer builds its own. S9 builds the module contract, the basic-maths test module as its first and easiest-to-validate client, and a second thin module (dynamical systems), so the contract's generality is tested before M2. Integration (S10) starts with the phase: the walking skeleton's smoke claim `n - 1 + 1 = n` *(default; false at n = 0, which reflection must show)* runs end to end daily, its parts replaced by each subsystem's first cut as it lands (`org/PROTOCOL.md` §8) | D-4, D-5, D-6, D-11 (first cut) | the ACE accepts each subsystem |
 | **3. Integration** | The subsystems joined; integration tests for every contract pair; the six transitions end to end on the smoke claim through the basic-maths test module; Confirm and refusal; both statuses at every level; fetch, merge and rebuild | D-11 | ACE; **M2**, his merge |
-| **4. Domain modules and worked example** | The three thin modules through one contract, optimization first; the worked example through the integrated system | D-7 | ACE |
-| **5. Acceptance** | The acceptance test (OD-6); the documents brought to the as-built state; the ledger reviewed; the maintenance roles handed over; a fresh acceptance review | D-8, D-9, D-10, D-12, D-14, D-16 | **His acceptance**; **M3**, his merge; the 0.1.0 tag, his |
+| **4. Domain modules and worked example** | Optimization and topology join dynamical systems through the one contract, optimization first; the paper fits for DSG's client domains (R-40) are confirmed against the built contract; the worked example through the integrated system | D-7 | ACE |
+| **5. Acceptance** | The acceptance test (OD-6); the documents brought to the as-built state; the ledger reviewed; the maintenance roles handed over; a fresh acceptance review | D-8, D-9, D-10, D-12, D-14, D-16, D-17 | **His acceptance**; **M3**, his merge; the 0.1.0 tag, his |
 
 **Phase 1 settles these open items of `docs/users.md` §8:**
 - item 1: driver pools and how sessions map onto Lean processes;
@@ -184,11 +186,11 @@ State lives in files.
 
 ## Deliverables
 
-Sixteen deliverables, D-1 to D-16, in `org/missions/1/mission.yaml` (`deliverables`), each with the goals it serves.
+Seventeen deliverables, D-1 to D-17, in `org/missions/1/mission.yaml` (`deliverables`), each with the goals it serves.
 
 ## Requirements
 
-Thirty-eight requirements, R-1 to R-38, in `org/missions/1/mission.yaml` (`requirements`), each with its source and how it is
+Forty-one requirements, R-1 to R-41, in `org/missions/1/mission.yaml` (`requirements`), each with its source and how it is
 checked. Every work package traces its requirements to these ids and to the goals. R-28 is the acceptance test
 (OD-6).
 
@@ -197,7 +199,7 @@ checked. Every work package traces its requirements to these ids and to the goal
 - **Good:** a practitioner who is not a formal-methods expert works a claim from their own notation to a confirmed
   result through any MCP client, follows and audits every step, and trusts it for the right reasons. An agent
   does the same over the same channel. The custom code is small.
-- **Good enough:** R-1 to R-38 met (R-28 is the acceptance test); D-1 to D-16 complete; every subsystem accepted; the integration suite green.
+- **Good enough:** R-1 to R-41 met (R-28 is the acceptance test); D-1 to D-17 complete; every subsystem accepted; the integration suite green.
 - **Done:** good enough, no open item, and his acceptance by the record above.
 
 ## Governance
@@ -315,7 +317,7 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   - components, assembly, labels and the floor, with unrolling supported, never forced (`docs/glossary.md` §0,
     §2).
 - **Licence and repository:** Apache-2.0, a public repository (2026-12-30).
-- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-23, recorded in `ops/decisions.yaml`.
+- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-26, recorded in `ops/decisions.yaml`.
 
 ## Open decisions (for the chief engineer)
 

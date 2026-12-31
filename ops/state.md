@@ -4,7 +4,7 @@ Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compactio
 `ops/driver-log.md` and `ops/decisions.yaml`.
 
 - **Now:** Mission 1 on the branch `mission/1` (snapshot `eef822c`, then the layout change into product, `org/`
-  and `ops/`), decided through OD-24 and DIR-22; awaiting the chief engineer's walkthrough and merge (OD-1).
+  and `ops/`), decided through OD-24 and DIR-26; awaiting the chief engineer's walkthrough and merge (OD-1).
 - **Open calls:** none.
 - **Watching:** the consultants' findings are adopted or answered (OD-12, OD-20 to OD-23); nothing pending.
 - **Alarms held:** none.

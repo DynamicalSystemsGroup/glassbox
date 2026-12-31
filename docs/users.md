@@ -65,7 +65,10 @@ fully reachable on zoom, but no part of the experience may *require* their exper
 **Owner's domains (first problems):** dynamical systems, optimization, machine
 learning, control theory, topology and game theory, where the owner and his team are
 practitioner users and run the module user tests themselves, as non-blocking human tasks
-(OD-23); category theory and cryptography, where an outside expert is needed. Basic
+(OD-23); category theory and cryptography, where an outside expert is needed. DSG's
+client work is in control theory, game theory, market design, and machine-learning
+systems with human behaviour in the loop: v1's module contract must support these
+domains, so that demos can be written in them (DIR-25). Basic
 mathematics (set theory, algebra, geometry) serves as easy-to-validate test cases for
 the module contract. Science and engineering modules matter most. **[owner]** Each is
 expected to need a **domain module**, because connecting Lean's formal semantics to
@@ -376,8 +379,9 @@ What these documents deliberately do not settle:
    **optimization first**; the particular claim is chosen in Mission 1's phase 1. Settled **[owner]**:
    v1 has three thin modules (optimization, dynamical systems, topology, his next most important), each
    with just enough content to demonstrate and test the module architecture, plus a thin
-   basic-maths test module (OD-23); thin machine-learning, game-theory and control-theory
-   modules are nice-to-have stretch items. **[proposal]** Add a smoke test from spike 2
+   basic-maths test module (OD-23); DSG's client domains (control theory, game theory, market
+   design, machine-learning systems with humans in the loop) are supported by the contract,
+   shown on paper, with thin modules as stretch items (DIR-25). **[proposal]** Add a smoke test from spike 2
    (`n - 1 + 1 = n`, where reflection must show the gap at n = 0).
 4. **v1 slice and acceptance test**: which of G1–G11 and P1–P15 ship first, and which
    journeys' loops (`interpretation-loop.md` §6). **[proposal]** Acceptance: the worked

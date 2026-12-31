@@ -737,3 +737,38 @@ records:
   outcome: >-
     MISSION.md's intent and its list of owner statements, the README's opening and docs/users.md §1 now say glassbox
     depends on and leverages a trusted theorem prover, Lean 4.
+- id: DIR-24
+  kind: direction
+  title: The architecture does not depend on who the primary user is
+  said_at: 2026-12-31T00:11Z
+  said_context: walkthrough stop 1, on U1 being listed first on thin evidence
+  said_verbatim: >-
+    ideally our design is robust enough that changes in who the primary users are don't change the architecture,
+    just which features we prioritize
+  outcome: >-
+    R-39 added; R-32 cites it; MISSION Users states it; S0/WP4's design record walks U1 to U4 through the same capability
+    map and contracts.
+- id: DIR-25
+  kind: direction
+  title: Support DSG's client domains so demos can be written
+  said_at: 2026-12-31T00:11Z
+  said_context: walkthrough stop 1, on control theory being stretch only
+  said_verbatim: >-
+    control theory, game theory, market design, and machine learning systems with human behavior in the loop are
+    DSGs client work so we want examples in these domains (and we have lived experience with them) so even if they
+    are not hard requirements for v1 we want to be able to support them so we can write demos and sell our services
+  outcome: >-
+    R-40 added: the module contract shown to fit each client domain on paper at M1; their thin modules stay stretch.
+    MISSION scope and non-goals, S9, docs/users.md, ORG.md and the domain modeller updated.
+- id: DIR-26
+  kind: direction
+  title: A documentation site is required; published only with the first release
+  said_at: 2026-12-31T00:11Z
+  said_context: walkthrough stop 1, on the documentation-site non-goal marked as a default
+  said_verbatim: >-
+    a docsite is required. its pretty much a must have to attract users. it doesn't go up on github pages until
+    the first release so its gated on me, but a local hosted version should be generated so user testers can see
+    it
+  outcome: >-
+    The non-goal removed; D-17 and R-41 added; S0/WP16 builds the skeleton in phase 1; publishing the site joins
+    his outward acts.

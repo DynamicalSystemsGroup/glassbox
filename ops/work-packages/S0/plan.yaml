@@ -37,6 +37,16 @@ work_packages:
   depends_on:
   - S0/WP2
   state: proposed
+- id: S0/WP16
+  type: T10
+  purpose: >-
+    the documentation site's skeleton (DIR-26, D-17, R-41): the generator chosen by a short trade study under the
+    decision rule, run through uv; built and link-checked in CI; one documented command to serve it locally for
+    user testers; publishing wired into the release workflow but run only by the chief engineer
+  phase: 1
+  depends_on:
+  - S0/WP15
+  state: proposed
 - id: S0/WP3
   type: T10
   purpose: try the agent library on S0/WP1 and S0/WP2 and revise it
@@ -47,7 +57,10 @@ work_packages:
   state: proposed
 - id: S0/WP4
   type: T3
-  purpose: confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`)
+  purpose: >-
+    confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`); the design record
+    walks each of U1 to U4 through the capability map and contracts (R-39) and works one representative claim per
+    DSG client domain through the module contract on paper (R-40)
   phase: 1
   depends_on:
   - gate:phase-0-accepted

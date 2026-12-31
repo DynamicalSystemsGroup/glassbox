@@ -78,7 +78,7 @@ the mission needs but the library lacks is added by a logged ACE call (`org/PROT
 | Rust developer | `rust-developer.md` | the orchestration runtime, the MCP server, the drivers, `verify` |
 | Lean engineer | `lean-engineer.md` | Lean projects, claims and fixtures; the sparing metaprogramming the ledger allows |
 | Python developer | `python-developer.md` | the interpretive runtime, reflection targets, domain modules' readers |
-| Domain modeller | `domain-modeller.md` | a domain's mathematics, as Lean claims and Python readers (optimization, dynamical systems, topology; stretch: machine learning, game theory) |
+| Domain modeller | `domain-modeller.md` | a domain's mathematics, as Lean claims and Python readers (optimization, dynamical systems, topology; DSG's client domains as stretch: control theory, game theory, market design, machine-learning systems with humans in the loop) |
 | Test engineer | `test-engineer.md` | contract tests, providers' fakes, integration tests, end-to-end runs |
 | Trust auditor | `trust-auditor.md` | adversarial checks of B1 to B13; planted failures |
 | Build engineer | `build-engineer.md` | CI, pins, the image, the rebuild script, the worklog tools |
