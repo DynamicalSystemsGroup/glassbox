@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2026-12-31T21:07:29Z'
+gate_pm_stamp: '2026-12-31T21:53:10Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -418,6 +418,8 @@ items:
   - ops/briefs/S0-step-back-window-1.md
   - ops/trades/limits-2026-12-31-window-1.md
   - ops/inbox/chief-engineer.yaml#IN-CE-1
+  - ops/decisions.yaml#DIR-38
+  - ops/briefs/S0-step-back-window-1-dir38.md
   pile: queue
   state: open
 - id: IN-ACE-27
