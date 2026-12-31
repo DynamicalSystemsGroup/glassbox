@@ -3,7 +3,13 @@
 Exit codes: 0 written; 1 the line breaks the record's schema (or names an alarm that cannot be closed), the failing
 path on standard error; 2 the tool cannot write (an unknown record, a record whose `via` is not append or post or that
 is not JSON lines, unreadable data, bad arguments); 3 the writer is not listed for the record. On any refusal nothing
-is written. The file is opened for append and never rewritten, so an earlier line cannot change.
+is written. The file is opened for append and never rewritten, so an earlier line cannot change. A record that is a
+symlink, or whose directories resolve outside the root, is refused (2); a caller-supplied `ts` before `exempt_before`
+is refused (1, `/ts`).
+
+Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
+alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
+guard and not authentication.
 
 Writers (`--as`): `ACE`; a PM, `S0` to `S10` (`S0` is S0's delivery PM, as in org/records.yaml; `S0-delivery` says the
 same; S0's gate PM is `S0-gate`); any other agent by its name (`python-developer`, `auditor`, `watchdog`,
@@ -26,7 +32,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from recordslib.cutoff import parse_ts
+from recordslib.cutoff import load_cutoff, parse_ts
 from recordslib.errors import ToolError
 from recordslib.loader import SCHEMAS, load_catalogue, pattern_regex
 from recordslib.schemas import SchemaRegistry
@@ -96,6 +102,20 @@ def _find_record(root: Path, catalogue: dict, arg: str):
         if pattern_regex(spec["path"]).fullmatch(rel):
             return rel, spec
     raise Refusal(2, f"{rel}: not a record of org/records.yaml")
+
+
+def _no_escape(root: Path, rel: str):
+    """Refuse (2) a record that is a symlink, or whose directories lead outside the root."""
+    target = root / rel
+    if target.is_symlink():
+        raise Refusal(2, f"{rel} is a symlink; append writes only a regular file")
+    real_root = root.resolve()
+    try:
+        target.parent.resolve().relative_to(real_root)
+    except ValueError:
+        raise Refusal(
+            2, f"{rel}: its directory resolves outside the root {real_root}"
+        ) from None
 
 
 def _path_subsystem(pattern: str, rel: str) -> str | None:
@@ -251,6 +271,7 @@ def _append(args) -> str:
         raise Refusal(2, f"the line is not JSON: {e}") from e
     catalogue = load_catalogue(root)
     rel, spec = _find_record(root, catalogue, args.record)
+    _no_escape(root, rel)
     if spec.get("via") not in VIA:
         raise Refusal(2, f"{rel}: its `via` is {spec.get('via')!r}, not append or post")
     if spec["kind"] != "jsonl":
@@ -268,11 +289,23 @@ def _append(args) -> str:
     bad = registry.invalid(schema)
     if bad is not None:
         raise Refusal(2, f"org/schemas/{schema} is not a valid schema: {bad}")
-    if isinstance(line, dict) and "ts" not in line:
+    cutoff = load_cutoff(catalogue)
+    if cutoff is None:
+        raise Refusal(
+            2, "org/records.yaml has no readable `exempt_before` (the cutoff for `ts`)"
+        )
+    given_ts = isinstance(line, dict) and "ts" in line
+    if isinstance(line, dict) and not given_ts:
         line = {"ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **line}
-    errors = list(registry.validate(schema, line))
+    errors = [f"{ptr}: {msg}" for ptr, msg in registry.validate(schema, line)]
+    if not errors and given_ts:
+        ts = parse_ts(line["ts"])
+        if ts is not None and cutoff.exempts(ts):
+            errors.append(
+                f"/ts: {line['ts']} is before exempt_before {cutoff.utc:%Y-%m-%dT%H:%M:%SZ}; a line is never backdated into the exempt past"
+            )
     if errors:
-        raise Refusal(1, "\n".join(f"{ptr}: {msg}" for ptr, msg in errors))
+        raise Refusal(1, "\n".join(errors))
     _entry_checks(who, spec, rel, line, root)
     target = root / rel
     existing = b""

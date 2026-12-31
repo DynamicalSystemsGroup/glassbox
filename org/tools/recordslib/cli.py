@@ -30,7 +30,7 @@ the organisation's records tool.
 
 commands built here:
   check    validate every record in org/records.yaml against its schema and the rules; exit 0 clean, 1 findings, 2 cannot run
-  append   append one line to a JSON-lines record if --as is a listed writer; exit 0 written, 1 schema violation, 2 cannot run, 3 not a writer
+  append   append one line to a JSON-lines record if --as is a listed writer; exit 0 written, 1 schema violation, 2 cannot run, 3 not a writer (--as is self-declared; check is the second gate)
 
 commands built elsewhere (exit 2 naming the package):
   query set board trace burnup forecast (S0/WP8); team post watercooler learnings human (S0/WP9);
