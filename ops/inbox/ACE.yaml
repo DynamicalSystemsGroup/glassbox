@@ -1,5 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
+gate_pm_stamp: 2026-12-31T02:38Z
 items:
 - id: IN-ACE-1
   ts: 2026-12-31T01:41Z
@@ -253,7 +254,9 @@ items:
   - claude/s0-delivery-9c0f66@ba7e850
   - ops/work-packages/S0/WP2a-scope-of-work.md
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T02:38Z
+  outcome: accepted by the ACE as editorial; register entry
 - id: IN-ACE-16
   ts: 2026-12-31T02:37Z
   source: S0
@@ -266,4 +269,6 @@ items:
   refs:
   - claude/s0-delivery-9c0f66@ba7e850
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T02:38Z
+  outcome: deferred by the ACE to S0/WP17; register entry
