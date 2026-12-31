@@ -31,7 +31,6 @@ properties:
     properties:
       register_sample_rate: {type: number, minimum: 0, maximum: 1}
       merged_unit_sample_rate: {type: number, minimum: 0, maximum: 1}
-      ace_call_sample_rate: {type: number, minimum: 0, maximum: 1}
   cadence: {type: object, required: [reporting_window, chief_engineer_report, watch]}
   alarms:
     type: object
@@ -41,11 +40,7 @@ properties:
       guard_block_hours: {type: number, minimum: 0}
       session_restarts_max: {type: integer, minimum: 0}
       alarm_open_hours: {type: number, minimum: 0}
-  time_boxes:
-    type: object
-    properties:
-      merge_lock_ttl_minutes: {type: number, exclusiveMinimum: 0}
-    additionalProperties: {type: number, minimum: 0}
+  time_boxes: {type: object, additionalProperties: {type: number, minimum: 0}}
   spend:
     type: object
     required: [tokens_per_window_guide, session_hours_per_window_guide, extra_usage_windows, extra_usage_lookback_days]
