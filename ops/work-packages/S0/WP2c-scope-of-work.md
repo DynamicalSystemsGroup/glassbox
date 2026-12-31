@@ -132,8 +132,8 @@ requirements:
     validated_by: "the tool builds and rebuilds the same way anywhere the project does (R-13, R-14)"
   - id: S0/WP2c-R11
     text: >-
-      Every finding site of every rule has a corpus case that catches a mutation of that site alone. Today 22 sites across
-      14 rule ids have none (found by the source-level mutation of S0/WP2a's R15, listed in ops/records/S0/WP2a.yaml, known
+      Every finding site of every rule has a corpus case that catches a mutation of that site alone. Today 21 sites across
+      12 rule ids have none (first counted 22 across 14, a miscount the ACE corrected: register entry e544cda) (found by the source-level mutation of S0/WP2a's R15, listed in ops/records/S0/WP2a.yaml, known
       limit (c)): worklog.py 218, 226, 236 and 255 (worklog-illegal-move); evalcards.py 122 (run-no-card), 145
       (run-before-card) and 100 (card-no-trigger); validate.py 132 (schema-missing) and 51 (yaml-unreadable); catalogue.py
       121, 135, 218 and 251 (catalogue-data-unreadable), 198 (catalogue-schema-missing) and 275 (catalogue-enum-state);
@@ -142,7 +142,7 @@ requirements:
     traces_to: [R-29, MG9]
     verified_by: >-
       one planted case per site in the corpus, each shown failing against a scratch copy in which that site alone is
-      mutated and passing on the tree as merged; the unit's fresh reviewer mutates each of the 22 sites alone and shows
+      mutated and passing on the tree as merged; the unit's fresh reviewer mutates each of the 21 sites alone and shows
       each caught (output pasted)
     validated_by: "every later gate reads these records, and a finding site that can break silently is an integrity gap (the ACE, 2026-12-31). WP2a's known limit (c) is moved here"
   - id: S0/WP2c-R12
