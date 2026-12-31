@@ -130,3 +130,50 @@ def test_sync_fast_forwards_the_worktree_before_the_run(tmp_path, wd):
     assert fx.run(extra=["--sync"]) == 0
     assert (fx.root / "NEW.txt").exists()
     assert fx.state.read_text().strip() == iso(NOW)
+
+
+def foreign_ce_edit(fx, bare, tmp_path):
+    """Another agent pushes an edit to the chief engineer's inbox that the watchdog's worktree has not fetched."""
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(bare), str(other)], check=True, env=fx.env)
+    f = other / "ops" / "inbox" / "chief-engineer.yaml"
+    f.write_text("# fixture\nowner: chief-engineer\nitems: []\n# foreign edit\n")
+    fx.git("add", "-A", cwd=other)
+    fx.git("-c", "user.name=a", "-c", "user.email=a@example.invalid", "commit", "-q", "-m", "S1/records: foreign", cwd=other)
+    fx.git("push", "-q", "origin", "dev", cwd=other)
+    return fx.git("rev-parse", "HEAD", cwd=other)
+
+
+def test_conflicting_upstream_edit_keeps_the_foreign_commit_and_leaves_no_rebase(tmp_path, wd):
+    fx, bare = remote_setup(tmp_path, wd)
+    silent_gate_pm(fx)
+    fx.git("push", "-q", "origin", "dev")
+    foreign = foreign_ce_edit(fx, bare, tmp_path)
+    assert fx.run(extra=["--commit", "--push"]) != 0            # no --sync: the worktree is behind, the push is rejected
+    gitdir = fx.root / fx.git("rev-parse", "--git-dir")
+    assert not (gitdir / "rebase-merge").exists() and not (gitdir / "rebase-apply").exists()
+    assert fx.git("rev-parse", "dev", cwd=bare) != ""
+    subprocess.run(["git", "merge-base", "--is-ancestor", foreign, "dev"], cwd=bare, check=True)  # not dropped upstream
+    subprocess.run(["git", "merge-base", "--is-ancestor", foreign, "HEAD"], cwd=fx.root, check=True)  # nor locally
+    assert fx.porcelain() == ""
+    failed = fx.ce_items("watchdog-failed")
+    assert len(failed) == 1                                      # the failure entry could still be written
+    assert "# foreign edit" in (fx.root / "ops" / "inbox" / "chief-engineer.yaml").read_text()
+
+
+def test_hung_git_call_times_out_and_fails_the_run(tmp_path, wd, monkeypatch):
+    fx, bare = remote_setup(tmp_path, wd)
+    silent_gate_pm(fx)
+    fx.git("push", "-q", "origin", "dev")
+    hook = bare / "hooks" / "pre-receive"  # slow only for the watchdog's push
+    hook.write_text("#!/bin/sh\nsleep 30\n")
+    hook.chmod(0o755)
+    monkeypatch.setattr(wd, "GIT_TIMEOUT", 1)
+    assert fx.run(extra=["--commit", "--push"]) != 0
+    assert any("timed out" in n[1] for n in [l.split("|", 1) for l in fx.notified()])
+
+
+def test_no_failures_log_beside_a_heartbeat_inside_the_repository(fx):
+    fx.state = fx.root / "state" / "watchdog-last-run"
+    assert fx.run() != 0
+    assert not (fx.root / "state" / "watchdog-failures.log").exists()
