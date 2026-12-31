@@ -28,6 +28,7 @@ Beyond the token, three rules of the entry itself (R14), checked once the line i
 """
 
 import argparse
+import errno
 import json
 import os
 import re
@@ -113,6 +114,14 @@ def _no_escape(root: Path, rel: str):
     target = root / rel
     if target.is_symlink():
         raise Refusal(2, f"{rel} is a symlink; append writes only a regular file")
+    try:
+        mode = os.lstat(target).st_mode
+    except FileNotFoundError:
+        mode = None
+    except OSError as e:
+        raise Refusal(2, f"cannot read {rel}: {e}") from e
+    if mode is not None and not stat.S_ISREG(mode):
+        raise Refusal(2, f"{rel} is not a regular file; append writes only a log")
     real_root = root.resolve()
     try:
         target.parent.resolve().relative_to(real_root)
@@ -131,13 +140,12 @@ def _write_line(target: Path, data: bytes):
     try:
         fd = os.open(
             target,
-            os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW,
+            os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK,
             0o644,
         )
     except OSError as e:
-        raise Refusal(
-            2, f"cannot write {target.name}: {e} (a symlink is refused)"
-        ) from e
+        why = " (a symlink is refused)" if e.errno == errno.ELOOP else ""
+        raise Refusal(2, f"cannot write {target.name}: {e}{why}") from e
     with os.fdopen(fd, "ab") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
             raise Refusal(2, f"{target.name} is not a regular file")
