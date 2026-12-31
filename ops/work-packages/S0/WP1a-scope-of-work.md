@@ -120,8 +120,9 @@ requirements:
       The kill test passes on a fixture copy with lowered thresholds: with work moving, stopping the gate PM (its
       stamps and inbox writes end) leads to a gate-pm-silent entry in ops/inbox/chief-engineer.yaml and a desktop
       notification. One live run at the real thresholds follows in the first quiet window before gate:phase-0-accepted
-      and its wall-clock time is recorded (the ACE accepts this package on the fixture; the live run is a named follow-up the
-      gate waits on, in the delivery record)
+      and its wall-clock time is recorded (revised 2026-12-31 at the ACE's direction: the live run is a condition of
+      gate:phase-0-accepted, in org/gates.yaml, and not of this package's acceptance, which rests on the fixture and the
+      other items)
     traces_to: [R-31, MG9]
     verified_by: >-
       the procedure below on the fixture: the entry appears no later than the fixture's gate_pm_silent threshold plus one
@@ -129,7 +130,7 @@ requirements:
       gate-pm-silent; the control run (gate PM stamping) adds no such entry; the notification time is recorded; U4 records
       the wall-clock time the whole procedure takes, fixture and the live run's expected 3 hours (gate_pm_silent_hours 2 plus
       the hourly interval)
-    validated_by: "the ACE accepts gate:phase-0-accepted's kill-test condition on the fixture transcript and then on the live run's"
+    validated_by: "the ACE accepts this package on the fixture transcript, and gate:phase-0-accepted's kill-test condition on the live run's"
   - id: S0/WP1a-R12
     text: >-
       A failed watchdog run alarms and never reads as health: the heartbeat is updated only by a run that completed every
