@@ -23,7 +23,7 @@ is outside the mission, or the library needs a new entry, which is an ACE call (
 WP9), the scheduled tasks and worktrees (S0/WP1a), the `dev` branch and the front doors (S0/WP1a). Until each is
 accepted, its job is done by hand, by the same writer: records are appended as YAML or JSON lines and validated
 against their schemas with a pinned `uv run … jsonschema` command; the board is read by opening each `board.yaml`;
-the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; S0's
+the merge lock is taken through `records.py merge-lock` and `merge_gate.py` from S0/WP2b's switch onward; before that it was held by convention (only S0's two PMs merged); human tasks are recorded by hand; S0's
 gate PM runs the cadences by hand, the register audits included (the ACE runs none, DIR-31), except audits of its
 own approvals, which the delivery PM dispatches until S0/WP1a's scheduled task exists (OD-26). Each manual step is logged in the worklog with `note: manual`. Records written before
 the mission merge are exempt from the worklog schema, and `records.py check` applies that cutoff.
