@@ -203,3 +203,21 @@ items:
   state: done
   closed_at: 2026-12-31T01:54Z
   outcome: approved by the ACE on one condition (R2 cites WP2a's command once approved); register entry
+- id: IN-ACE-13
+  ts: '2026-12-31T01:55Z'
+  source: S0
+  kind: gate
+  text: >-
+    S0/WP2a revision at 715a672, resubmitted after the ACE's 3 return items. All 3 are met: R18 tests that a shallow
+    clone gives history-unavailable; R16 fixes the two commands from the root workspace (uv run
+    org/tools/records.py check; uv run pytest org/tools/tests), with the --project forms tested from another directory
+    in a clean clone; U6 is split (9 units, none above 3 points, 21 in total) and the critical path is redone. Gate PM
+    recommends APPROVE on one condition, checked at U3: R19 ends the bootstrap window at "the first worklog line that
+    is not noted manual:". The gate PM's hand-entered approved lines (01:52Z) are not noted manual:, so the window
+    would close before the delivery PM's late proposed and scoped lines, and R19's own corpus case (today's real
+    lines) would fail. The order of lines in a union-merged log is also not reliable. End the window at a point the
+    data marks instead, such as S0/WP2a's accepted line. Future hand-entered lifecycle lines by the gate PM will be
+    noted manual:.
+  refs: ['claude/s0-delivery-9c0f66@715a672:ops/work-packages/S0/WP2a-scope-of-work.md']
+  pile: now
+  state: open
