@@ -118,27 +118,57 @@ items:
   - ref: S0/WP1a-R6
     status: unmet
     missing: >-
-      the run-time half is only partly shown. What the record shows (checked 2026-12-31T08:05Z, local time 03:05):
-      the stand-up task has run on its schedule twice, standup 3 at 05:02:06Z (commit a305311, merged 0557123, worklog
-      line "posted ... by the scheduled stand-up job") and standup 4 at 07:02:20Z (commit 52098d2, merged 9ec276d, worklog line
-      of the same wording): two runs at the interval, each about 2 min after the hour in the registered cadence, no gap
-      longer than 2 hours between scheduled runs. The watchdog (host job) has run every hour: its commits on dev are
-      ed09e4d (02:37Z), 39533ea (03:39Z), 2a7fcf4 (04:39Z) and f35ad65 (06:39Z), and its heartbeat file reads
-      2026-12-31T07:39:41Z. What is not shown: (1) the register-audit task: it started at 05:12Z and stopped at its first
-      shell command, waiting for an approval no one gave, so no register auditor was dispatched and no audit ran (the ACE's
-      note on IN-CE-1, commit a9f860e); the ACE ruled that the audit is not to be run any other way and that no
-      auditors are dispatched in its place; so verified_by's "dispatched at least one register auditor for an entry that
-      exists in phase 0, recorded in the worklog" is not met; (2) sync, reporting-window, watch: their first runs (08:30,
-      07:00 and 06:00 local, that is 13:30Z, 12:00Z and 11:00Z) had not come when this was written, and
-      glassbox-chief-engineer-report runs on Mondays (this is Thursday) and the watercooler is disabled; no run of any of
-      the four is in dev's history; (3) the app's own last-run stamps of the tasks are not in the repository and were not read; the
-      evidence above is the commits and worklog lines the tasks left; (4) the gate PM still ran cadences by hand after
-      the tasks existed: a manual standup 2 at 03:35:23Z and a manual standup 3 at 06:04:14Z (posted 30 minutes late,
-      beside the scheduled standup 3 of 05:02Z), so validated_by (the gate PM stops running the cadences by hand) is
-      not met; and no scheduled standup is recorded at 03:00Z, the first interval after registration. Needed: the audit
-      task to run through to its first dispatch (it waits on the chief engineer allowing its commands, IN-CE-1, a decision the
-      record does not hold), the first runs of sync, reporting-window and watch (after 13:30Z today at the latest), and
-      the gate PM stopping the by-hand cadences. The static half is met: org/tools/scheduled/jobs/
+      the run-time half is shown for every cadence but one, and one gap and one stamp are still open. Evidence read on
+      origin/dev at ee2137e, 2026-12-31T22:25Z (local 17:25); times are Z, commits are given as work commit, merge commit.
+      Stand-ups, each worklog line "manual: standup N (cadence every 2 hours) posted to ops/logs/channel.jsonl by the
+      scheduled stand-up job through records.py append" (worklog ts; commit, merge in dev; the scheduled slot is each
+      odd hour Z, since the cron is local): standup 3 05:02:06Z (a305311, 0557123), 4 07:02:20Z (52098d2, 9ec276d), 5
+      09:02:39Z (157912d, 5e5c1f2), 6 11:02:25Z (30b38cc, 9246a9b), 7 13:06:55Z (6247c78, b4b86e6), 8 15:08:31Z (c45cce4,
+      95f040d; the channel post is 15:02:58Z, the worklog line 5 min later), 9 17:02:20Z (59b070b, 92802a2), 10 19:02:19Z
+      (3e374de, c999d83), 11 22:01:23Z (ef224bd, ee2137e). By the channel posts the intervals between runs are 2:00:13,
+      2:00:20, 1:59:46, 2:04:30, 1:56:03, 1:59:18, 2:00:00 and then 2:59:03: no standup of the 21:00Z slot is in dev, the
+      worklog or the channel, one gap of 2 h 59 min against the 2 h interval, and the records do not say why (no alarm,
+      inbox item or note names it). Before the tasks, standups 1 and 2 were by hand (01:41Z, 03:35:23Z) and the gate
+      PM's manual standups numbered 3 (06:04:14Z, 30 min late) and 4 (08:29:00Z, late) were posted beside the scheduled
+      ones; no manual standup, sync or audit is in the records after 08:29Z. No scheduled standup is recorded for the
+      03:00Z slot, the first after the 02:36Z registration.
+      Sync: sync 1 was by hand (01:41Z); sync 2, the first scheduled run (slot 13:30Z), channel minutes 13:42:33Z,
+      worklog line "sync 2 convened by the scheduled sync job" 14:02:19Z (a750487, 58b90a1 at 14:10:29Z). It is the only
+      scheduled sync so far; the next slot is 13:30Z on 2027-01-01.
+      Reporting window: first scheduled run (slot 12:00Z), end-of-window round in the channel 13:08:52Z, worklog "reporting
+      window 1 closed by the scheduled reporting-window job" 13:14:34Z (window 01:32Z to 12:50Z; 15d11b0, merge 7b97fd0 at
+      13:14:59Z); the only run so far.
+      Watch: first scheduled run (slot 11:00Z), worklog 13:46:15Z "outside watch (scheduled watch job, cadence daily) not
+      run: its home S0/WP5 is not yet scoped or approved" (1b15f95, merge 74455ef at 13:46:55Z): the task ran and recorded
+      that it surveyed nothing; the only run so far.
+      Register audit: slots 05:00Z, 11:00Z, 17:00Z, 23:00Z. The runs of 05:12Z and 11:12Z stopped at their first shell
+      command, waiting for an approval (IN-CE-1 outcome, ACE; a9f860e note). The first audit that completed was started by
+      hand with the chief engineer present (IN-CE-1: 13:20Z); its worklog lines are 13:38:39Z and 13:38:42Z (e1907f8,
+      merge c7ed8f2 "merge the first scheduled register-audit run into dev" at 13:39:06Z), 18 audited, 11 held, 7
+      exceptions. Run 2, the slot 17:00Z, wrote its 16 auditor lines 17:14:45Z to 17:28:47Z and its worklog line
+      17:29:24Z (7f4d6cd, merge a58f58c "merge register-audit run 2 into dev" at 17:29:46Z). Run 1 to run 2 is 3 h 51 min
+      by completion; the next slot, 23:00Z, had not come at 22:25Z. IN-CE-1 records that the chief engineer has since moved
+      every scheduled task from manual to auto permission mode (closed 13:55Z). Since then the records show no run that
+      failed, was held or waited on an approval, except the gap above, which the records neither explain nor mark as a
+      failure; the claim that every run succeeded is therefore not shown by the records for the 21:00Z standup.
+      Watchdog (host job, hourly): first run 02:37:44Z (heartbeat, committed ed09e4d); commits for its alarm entries are
+      ed09e4d 02:37Z, 39533ea 03:39Z, 2a7fcf4 04:39Z, f35ad65 06:39Z, 642a709 14:39Z, 43b2e0e 17:40Z, 7595f6d 18:40Z (an
+      alarm shows only the runs that raised one); its heartbeat file ~/.glassbox/watchdog-last-run reads 2026-12-31T20:40:11Z
+      (read only), and ~/.glassbox/watchdog-failures.log holds two failed runs, 03:37:48Z (IN-CE-2, transient: the merge
+      lock was held by a PM merge) and 21:40:12Z (the merge lock held by the merge gate; the failure could not be entered
+      in the inbox, ~/.glassbox/watchdog.log). The 21:40Z failure is the latest run; the 22:40Z run had not been
+      recorded at 22:25Z. glassbox-chief-engineer-report runs on Mondays (this is Thursday; first slot 2027-01-04)
+      and the watercooler is disabled, so neither has run.
+      What stays open: (1) verified_by's "each task's last-run stamp is later than its creation after one interval has
+      passed" is shown through the commits, worklog lines and channel posts the tasks left, not through the app's own
+      last-run stamps, which are not in the repository and were not read, and glassbox-chief-engineer-report has not
+      had a first run; (2) validated_by's "the cadence record in the worklog continues without a gap longer than one
+      interval" is not met for the standup (2 h 59 min, 19:02Z to 22:01Z) and is not shown for the daily and 6-hourly
+      cadences beyond the slots above; and "the gate PM stops running the cadences by hand" has no statement in the
+      records: the last manual cadence line is 08:29Z, which shows a stop only by absence. (3) verified_by's "the
+      register-audit task has dispatched at least one register auditor for an entry that exists in phase 0" is met by
+      run 2 (16 auditors, one per item, each wrote its own register line) but R7 stays unmet (see there), and its first
+      completed run was begun by hand. The static half is met: org/tools/scheduled/jobs/
       holds ten job files, one per key of cadence in ops/limits.yaml with debrief excluded (compared by script: none
       missing, none extra), no job restates an interval (test_no_job_restates_an_interval), and the model-driven
       cadences are claude-task jobs while watchdog, clean_rebuild and running_skeleton are host jobs.
@@ -155,22 +185,42 @@ items:
   - ref: S0/WP1a-R7
     status: unmet
     missing: >-
-      all of it; the register audit has never run. (checked 2026-12-31T08:05Z.) The task is registered (cadence 0 */6 * * *,
-      its job definition carries the bootstrap clause: test_register_audit_task_dispatches_register_auditors_and_ends_the_bootstrap
-      passes). Its first run started at 05:12Z and stopped at its first shell command, which waited for an approval no one
-      gave (the ACE's note on IN-CE-1, a9f860e); no register auditor was dispatched. The ACE ruled that the audit is not
-      to be run any other way and that no auditors are dispatched in its place. Shown by the files: ops/logs/register.jsonl
-      holds 45 lines and none has by: auditor (grep -c '"by": "auditor"' is 0), so no audit of the ACE's approval of
-      S0/WP1a or of any other entry exists; no worklog line says "first register-audit run; the delivery PM's bootstrap
-      dispatch ends" (grep finds none; the only register-audit lines are the manual audit 1 of 01:41Z by the gate PM,
-      which found the register empty); and ops/state.md does not say the bootstrap dispatch has ended (its only
-      mention of the bootstrap is the day-one list). The bootstrap-end worklog line, once written, must be an event done, unit empty, package
-      S0/WP1a, note "manual: first register-audit run; the delivery PM's bootstrap dispatch ends", as the job definition
-      says; it does not exist. The watchdog's audit-missed entry (IN-CE-1) is still open for the same reason (see R6).
-      Needed: the next register-audit run (06:00 local, 11:00Z, then each 6 hours) to get past its first shell command,
-      which waits on the chief engineer allowing the job's commands, then the audit of the ACE's S0/WP1a approval by a fresh auditor,
-      the bootstrap line, and the ACE's statement in ops/state.md. Time: not before the chief engineer acts; the
-      ACE's ruling above says how the audit is not to be obtained meanwhile.
+      half of it is shown; two parts of the item's text are not. Evidence read on origin/dev at ee2137e (register
+      lines counted on this branch, which holds dev), 2026-12-31T22:25Z. The task is registered (cadence 0 */6 * * *, its job
+      definition carries the bootstrap clause: test_register_audit_task_dispatches_register_auditors_and_ends_the_bootstrap
+      passes). Run 1: the scheduled runs of 05:12Z and 11:12Z stopped at an approval (IN-CE-1 outcome); the first audit to
+      complete was run by hand with the chief engineer present, 13:20Z (IN-CE-1), and its worklog lines are 13:38:39Z
+      "manual: first register-audit run; the delivery PM's bootstrap dispatch ends" and 13:38:42Z (the draw: seed
+      2156835082, register lines 3, 10, 22 to 25, 34, 36, 37, 43, 51, 53, 58, the ACE approval of S0/WP1a (line 9, "required
+      by the job"), merged units S0/WP2a-U3, S0/WP1b-U2, S0/WP2c-U7, S0/WP2b-U6): 18 fresh auditors dispatched, 11 held, 7
+      exceptions (the gate PM triaged them as IN-ACE-27 to 34). Run 1 wrote no auditor line in the register, since the
+      schema then refused one (IN-ACE-34, cff72b9, came afterwards, 15:00Z), and the watchdog's audit-missed fired again
+      at 14:39Z (IN-CE-4, closed 20:42Z as a false alarm for that reason). Run 2 (scheduled slot 17:00Z, worklog 17:29:24Z,
+      merge a58f58c, "S0/records: merge register-audit run 2 into dev"): drawn with records.py sample auditors --day
+      2026-12-31, seed 4072659117; 16 fresh auditors, 7 held and 9 exceptions, each auditor writing its own line, by:
+      auditor, reviewers [register-auditor]. The 16 lines of ops/logs/register.jsonl (lines 65 to 80; grep -c '"by":
+      "auditor"' is 16), ts and the entry each corrects: 17:14:45Z audit-held (2026-12-31T01:52Z, S0/WP2a), 17:14:46Z
+      audit-held (01:52Z, S0/WP2b), 17:14:57Z audit-exception (01:52Z), 17:15:27Z audit-held (01:59Z, S0/WP1a, the gate
+      field entry, register line 14), 17:16:03Z audit-held (02:01Z), 17:16:10Z audit-exception (02:38Z, S0/WP2c), 17:16:12Z
+      audit-exception (02:23Z, S0/WP2c), 17:16:21Z audit-exception (02:38Z, S0/WP1a), 17:16:36Z audit-held
+      (04:22:21Z, S0/WP2a), 17:17:07Z audit-exception (04:42:48Z, S0/WP1b), 17:17:42Z audit-exception (06:38:42Z, S0/WP2c),
+      17:20:15Z audit-exception (04:47:52Z, S0/WP1b), 17:23:20Z audit-exception (08:29:07Z, S0/WP2c), 17:24:21Z audit-held
+      (06:32:54Z, S0/WP2c), 17:25:13Z audit-held (07:10:51Z, S0/WP2c), 17:28:47Z audit-exception (14:10:29Z, S0/WP15).
+      The ACE's calls on run 2 are on ace/audit2-calls (8fe36da, merged f01fc0c). Shown by this: the task has dispatched
+      register auditors for entries that exist in phase 0, with their register lines, and the delivery PM's bootstrap
+      dispatch is stated as ended in the worklog at 13:38:39Z, before run 2 (the task's first fully unattended run).
+      What stays open: (1) verified_by's "the register entry of the ACE's approval of S0/WP1a itself (the line of
+      2026-12-31T01:54Z, register line 9) is audited by a fresh register auditor, and that audit's record names the entry
+      and the auditor the task dispatched": line 9 was drawn in run 1 and counted among its 18, but run 1's worklog lines
+      do not say which of the 11 held or 7 exceptions is its audit or name its auditor, no auditor line for it exists in
+      the register (run 1 wrote none), and run 2 skipped it as audited (the 17:15:27Z line above audits line 14, not
+      line 9); (2) verified_by's "ops/state.md records that the bootstrap dispatch has ended": ops/state.md has no
+      such statement (its only mention of the bootstrap is the day-one list; the file is the ACE's), only the worklog
+      line does; (3) the first audit to complete was started by hand, so "the task's first run audits an entry that
+      exists then" is shown by run 1 only as the hand-started run and fully by run 2; (4) validated_by, the
+      condition of gate:phase-0-accepted on the scheduled audit task (org/gates.yaml: "the scheduled audit task dispatches
+      every register audit; the delivery PM's bootstrap dispatch has ended"), is the ACE's to find met, and the records
+      hold no such finding; the next scheduled run (23:00Z) had not come.
   - ref: S0/WP1a-R8
     status: met
     evidence: >-
@@ -263,21 +313,27 @@ items:
   - ref: worklog-closed
     status: unmet
     missing: >-
-      the package's own accepted line, which follows the ACE's decision. The done lines of U1, U2, U3, U5 and U4 are in
+      the package's own accepted line, which follows the ACE's decision, and the package's delivered line, which the PM
+      appends separately (not written here). The done lines of U1, U2, U3, U5 and U4 are in
       ops/logs/worklog.jsonl (U4's: 2026-12-31T05:40Z, corrected to the commit minute 03:01Z); U4 merged as 4856d18.
   - ref: verification
     status: unmet
     missing: >-
-      the unmet items above: the scheduled tasks' last-run stamps and the first
-      register-audit run (R6, R7), the first runs of sync, reporting-window and watch, and WP1a's own accepted state
-      (R4 is now met by probe 4 and R10 by the real event of the ACE's call c7603e5). Run by hand on the exact commit for
+      the unmet items above: R6 (the app's own last-run stamps are not in the repository, glassbox-chief-engineer-report
+      has had no first run, its first slot being Monday 2027-01-04) and R7 (the audit record of the ACE's S0/WP1a
+      approval, line 9, and ops/state.md's statement that the bootstrap dispatch has ended), and WP1a's own accepted state.
+      The first runs of sync, reporting-window and watch are now in the records (13:42Z, 13:08Z, 13:46Z; see R6), as
+      are standups 3 to 11 and register-audit runs 1 and 2. R4 is met by probe 4 and R10 by the real event of the ACE's
+      call c7603e5. Run by hand on the exact commit for
       the earlier version of this record: records.py check exit 0; org/tools/tests 212
       passed; ruff check and ruff format --check on org/tools clean; the scheduled suite 60 passed.
   - ref: validation
     status: unmet
     missing: >-
-      the validated_by of R6 (the gate PM stopping by-hand cadences) and R7 (the audit task's first dispatch; as first
-      written the register audit had never run). R4 (probe 4) and R10 (the real event, c7603e5) are now met. Met: R1 (a worklog line, register entry and
+      the validated_by of R6 (the gate PM stopping by-hand cadences: no statement in the records, and a standup gap of
+      2 h 59 min, 19:02Z to 22:01Z, against the 2 h interval) and R7 (gate:phase-0-accepted's condition on the scheduled
+      audit task, the ACE's to find met; the audit task has dispatched auditors, runs 1 and 2, but ops/state.md does not
+      yet record the end of the bootstrap dispatch). R4 (probe 4) and R10 (the real event, c7603e5) are now met. Met: R1 (a worklog line, register entry and
       delivery record for S0/WP1a validate), R2 (a unit landed on dev by the merge procedure), R5, R8 (the heartbeat
       advanced from 02:37:44Z to 07:39:41Z with the agent running unattended), R9 (the fixture kill test shows the
       same), R12, R14 (this package's own delivery record validates).
