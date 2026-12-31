@@ -8,7 +8,7 @@ properties:
   subsystem: {$ref: "_defs.schema.yaml#/$defs/subsystem"}
   package: {anyOf: [{$ref: "_defs.schema.yaml#/$defs/package"}, {type: "null"}]}
   decision: {enum: [approved, accepted, returned, dropped, contract-decided, team-addition, scope-revised, overturned, call, audit-exception]}
-  by: {enum: [office, ACE, PM]}
+  by: {enum: [office, ACE, PM, auditor]}
   reviewers: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/role"}}
   evidence: {type: array, items: {type: string}}
   corrects: {type: string, description: "ts of the entry this one overturns or corrects"}
