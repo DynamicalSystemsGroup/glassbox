@@ -201,12 +201,13 @@ requirements:
     text: >-
       `check` flags every file name in the prose documents that does not exist: a backticked token that starts with a
       top-level directory of the repository and contains no wildcard or placeholder, in the documents listed in the
-      catalogue's `kind: md` records, README.md, AGENTS.md, CLAUDE.md, org/*.md, ops/README.md and docs/*.md, except tokens
+      catalogue's `kind: md` records (except `ops/consultations/` and `spikes/`, which are verbatim records of what was said
+      or tried, not statements about the tree), README.md, AGENTS.md, CLAUDE.md, org/*.md, ops/README.md and docs/*.md, except tokens
       the data already names as planned (a catalogue record path, a scope or plan deliverable, a shared-file path) and
       those in a short allow-list file in org/tools with a reason and a phase for each, which `check` fails on once the
       file exists
     traces_to: [R-29, MG9]
-    verified_by: "corpus: a document naming a missing file is refused with `prose-missing-path`; an allow-listed path that now exists with `prose-allow-stale`; the merged tree passes (11 distinct forward references today, listed in the allow-list or named by the data)"
+    verified_by: "corpus: a document naming a missing file is refused with `prose-missing-path`; an allow-listed path that now exists with `prose-allow-stale`; the merged tree passes (6 distinct missing tokens today: 2 in the allow-list, 4 named by the data)"
     validated_by: "the documents an agent reads do not point to files that are not there"
   - id: S0/WP2a-R14
     text: >-
