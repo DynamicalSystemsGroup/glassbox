@@ -58,6 +58,18 @@ work_packages:
   state: proposed
   est: 8
   critical: true
+- id: S0/WP2c
+  type: T8
+  purpose: >-
+    the records tool's core, part c: close the three supersede gaps the WP2a-U2 reviews found (a correction dated
+    before the cutoff hiding a later bad line; a `corrects` that matches no earlier line; a correction dated before
+    its target), each with a planted-defect test
+  phase: 0
+  depends_on:
+  - S0/WP2a
+  state: proposed
+  est: 1
+  critical: false
 - id: S0/WP15
   type: T8
   purpose: >-
