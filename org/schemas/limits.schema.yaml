@@ -33,11 +33,18 @@ properties:
     properties:
       dev_red_hours: {type: number, minimum: 0}
       guard_block_hours: {type: number, minimum: 0}
-      tokens_per_window_max: {type: [number, "null"], minimum: 0}
-      session_hours_per_window_max: {type: number, minimum: 0}
       session_restarts_max: {type: integer, minimum: 0}
       alarm_open_hours: {type: number, minimum: 0}
   time_boxes: {type: object, additionalProperties: {type: number, minimum: 0}}
+  spend:
+    type: object
+    required: [tokens_per_window_guide, session_hours_per_window_guide, extra_usage_windows, extra_usage_lookback_days]
+    properties:
+      tokens_per_window_guide: {type: [number, "null"], minimum: 0}
+      session_hours_per_window_guide: {type: number, minimum: 0}
+      extra_usage_windows: {type: integer, minimum: 1}
+      extra_usage_lookback_days: {type: number, minimum: 1}
+    additionalProperties: false
   scope_caps:
     type: object
     required: [work_package_max_points]

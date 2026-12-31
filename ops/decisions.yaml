@@ -879,3 +879,17 @@ records:
   outcome: >-
     decided. Moves 1-4 applied, with cross-checks against the schemas, limits and .gitattributes; a fresh review's
     fixes applied. S0/WP2 now reads the four files; S0/WP17 (T10, phase 0) takes moves 5-10.
+- id: DIR-35
+  kind: direction
+  title: Spend limits are guidance; throttle only on recurring extra cost
+  said_at: 2026-12-31T00:55Z
+  said_context: walkthrough stop 6, on the token cap and the session-hour spend cap
+  said_verbatim: >-
+    for token caps we can leave them as guidance not hard rule unless we blow through our max allocation into extra
+    usage i need to pay for. this means i can tolerate occasional heavy spikes. i don't want to rate limit unless
+    we start consistently incurring extra costs
+  outcome: >-
+    limits.yaml's tokens_per_window_max and session_hours_per_window_max replaced by guidance (spend block); the
+    spend alarm fires only on paid extra usage in 2 reporting windows within 7 days (defaults); a single window
+    goes to his inbox and weekly report. S0/WP1 checks whether extra usage can be detected. PROTOCOL §13, §14, signals.yaml,
+    state.md updated.

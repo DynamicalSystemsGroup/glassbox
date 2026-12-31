@@ -14,9 +14,11 @@ alarms:
   closers: [ACE]
   chief_engineer: same-hour
 - id: spend
-  when: spend over the limit in a reporting window
-  threshold: [alarms.tokens_per_window_max, alarms.session_hours_per_window_max]
-  note: the session-hours cap applies until tokens are measured
+  when: paid extra usage, beyond the chief engineer's plan allocation, recurring (DIR-35)
+  threshold: [spend.extra_usage_windows, spend.extra_usage_lookback_days]
+  note: >-
+    the token and session-hour figures are guidance, never a trigger; a single window of extra usage is entered in his
+    inbox and his weekly report and looked at in the next step-back, without stopping work
   effect: new work stops and units in flight drain; the ACE retunes or asks him
   triage: now
   closers: [ACE]

@@ -523,7 +523,7 @@ section is only about how glassbox is built.
 
 An alarm is a signal that skips the queue. Any agent, PM or the ACE appends one to `ops/logs/alarms.jsonl` (schema
 `org/schemas/alarm.schema.yaml`) when one of a few defined triggers fires, and only then: a trust breach, `dev` red
-too long, overspend, repeated session restarts, a guard refusal blocking a unit, or the same thrash signal twice.
+too long, recurring paid extra usage, repeated session restarts, a guard refusal blocking a unit, or the same thrash signal twice.
 Each trigger, its threshold in `limits.yaml`, its effect, its triage and who may close it are data, in
 `org/signals.yaml`.
 
@@ -563,6 +563,12 @@ gate-latency target and inbound queue, the register audit's sample rates (entrie
 and guard-block alarm thresholds, the lateral limits and their review points,
 time boxes for spikes and trade studies, and model choices. Their starting values are conservative, for one machine
 running everything in Claude Code (OD-14).
+
+**Spend is guidance, not a cap** (DIR-35). The token and session-hour figures in `limits.yaml` (`spend`) guide
+planning and show in each step-back pack; going over them stops nothing, and heavy spikes are tolerated. What costs
+the chief engineer money is paid extra usage beyond his plan's allocation: one window of it is entered in his inbox
+and his weekly report, and the next step-back looks at why; recurring extra usage (`extra_usage_windows` within
+`extra_usage_lookback_days`) raises the spend alarm (§13), and only then does new work stop.
 
 No constraint is assumed binding (OD-13). The worklog measures all three: the chief engineer's time (asks),
 tokens, and the calendar (throughput, cycle time, gate waits). Each step-back pack shows which is closest to

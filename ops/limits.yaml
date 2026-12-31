@@ -31,10 +31,13 @@ cadence:
 alarms:
   dev_red_hours: 0.25
   guard_block_hours: 0.25
-  tokens_per_window_max: null      # set by the ACE from S0/WP1's first measured window (about twice it)
-  session_hours_per_window_max: 60 # hard spend cap until tokens are measured: agent-session hours per window
   alarm_open_hours: 1              # a non-trust alarm open this long goes to the ACE (DIR-33)
   session_restarts_max: 3          # per session per reporting window
+spend:                           # guidance, not caps (DIR-35): heavy spikes are tolerated
+  tokens_per_window_guide: null    # set by the ACE from S0/WP1's first measured window; shown in each step-back pack
+  session_hours_per_window_guide: 60 # agent-session hours per window, the guide until tokens are measured
+  extra_usage_windows: 2           # paid extra usage (beyond his plan's allocation) in this many reporting windows...
+  extra_usage_lookback_days: 7     # ...within this many days raises the spend alarm; one such window does not
 scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
 time_boxes:
@@ -109,3 +112,9 @@ history:
   change: alarm_open_hours 1
   reason: alarms go through the ACE's inbox (DIR-33)
   call: DIR-33
+- ts: "2026-12-31T00:55Z"
+  change: >-
+    tokens_per_window_max and session_hours_per_window_max replaced by guidance (spend.tokens_per_window_guide,
+    spend.session_hours_per_window_guide); spend alarm only on paid extra usage in 2 windows within 7 days
+  reason: he tolerates heavy spikes; throttle only when extra costs recur (DIR-35)
+  call: DIR-35

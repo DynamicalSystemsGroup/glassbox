@@ -13,7 +13,8 @@ work_packages:
     `ops/README.md`); the S1 to S10 folders in `ops/work-packages/` with empty plans and boards; scheduled tasks
     in Claude Code for the cadences (OD-17); a check of whether agents in different sessions can reach each other
     directly; a proof that each agent's token count can be read in Claude Code (if not, recorded, and the watercooler
-    limit enforced by count and duration); accepted only once each agent's token count is shown readable, or a fallback
+    limit enforced by count and duration); whether paid extra usage beyond his plan's allocation can be detected (if
+    not, he tells the ACE, DIR-35); accepted only once each agent's token count is shown readable, or a fallback
     (session count and duration) is recorded (OD-24)
   phase: 0
   depends_on:
