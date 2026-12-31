@@ -95,7 +95,7 @@ factoring:
 team:
   - {role: build-engineer, units: 4, points: 6}
   - {role: reviewer, units: 4, points: 2}
-depends_on: [S0/WP2a, S0/WP1a]
+depends_on: [S0/WP2a]
 ---
 
 # S0/WP15 — CI on both architectures, and the phase-0 pins
