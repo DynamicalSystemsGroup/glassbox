@@ -16,7 +16,8 @@ items:
   - org/schemas/register.schema.yaml
   - org/schemas/worklog.schema.yaml
   pile: now
-  state: open
+  state: delegated
+  delegated_to: S0
 - id: IN-ACE-2
   ts: 2026-12-31T01:41Z
   source: S0
@@ -26,7 +27,9 @@ items:
   refs:
   - ops/state.md
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: the ACE updates ops/state.md once dev exists
 - id: IN-ACE-3
   ts: 2026-12-31T01:41Z
   source: S0
@@ -61,7 +64,9 @@ items:
   - claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP1a-scope-of-work.md
   - claude/s0-delivery-9c0f66@5f1ea0b
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: returned by the ACE with 6 items; register entry; revision expected from the delivery PM
 - id: IN-ACE-5
   ts: 2026-12-31T01:48Z
   source: S0
@@ -74,7 +79,9 @@ items:
   refs:
   - claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP1b-scope-of-work.md
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: approved by the ACE with two fixes before U1; register entry
 - id: IN-ACE-6
   ts: 2026-12-31T01:48Z
   source: S0
@@ -93,7 +100,9 @@ items:
   - claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP2a-scope-of-work.md
   - claude/s0-delivery-9c0f66@5f1ea0b
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: returned by the ACE with 3 items; team additions approved; register entries
 - id: IN-ACE-7
   ts: 2026-12-31T01:48Z
   source: S0
@@ -111,7 +120,9 @@ items:
   - claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP2b-scope-of-work.md
   - claude/s0-delivery-9c0f66@5f1ea0b
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: approved by the ACE on four conditions checked at its first unit; register entry
 - id: IN-ACE-8
   ts: 2026-12-31T01:48Z
   source: S0
@@ -126,7 +137,9 @@ items:
   refs:
   - claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP15-scope-of-work.md
   pile: now
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: returned by the ACE with 6 items (Actions already enabled; nothing to the chief engineer); register entry
 - id: IN-ACE-9
   ts: 2026-12-31T01:48Z
   source: S0
@@ -140,4 +153,19 @@ items:
   - org/gates.yaml
   - IN-ACE-4 to IN-ACE-8
   pile: now
+  state: done
+  closed_at: 2026-12-31T01:52Z
+  outcome: approved as a logged ACE call; register entry
+- id: IN-ACE-10
+  ts: 2026-12-31T01:52Z
+  source: S0
+  kind: other
+  text: 'Register schema gap: a scope returned at approval has no delivery record, but the schema requires record for a
+    returned package (and its pattern rejects lettered ids). Today the three returns are entered with package null and the
+    package named in the note. Recommended: S0/WP1a U1 (already widening the patterns) makes record required only for acceptance-stage
+    returns, or WP2a adds a distinct marker; under IN-ACE-9.'
+  refs:
+  - org/schemas/register.schema.yaml
+  - ops/logs/register.jsonl
+  pile: queue
   state: open
