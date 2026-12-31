@@ -17,7 +17,10 @@ reviewed_at: "2026-12-31T16:00Z"
 # 1b28e01, 27489ac, fb60c3a, are on dev at e8fa354) and by the parents of each merge (6065828 has parents eba1b07 and
 # 27489ac; 275f8e5 has parents cff72b9 and fb60c3a; 9ea6f63 has parents e4e3a3a and 4c098d4). Units: U1 2 points, U2 1,
 # U3 2, U4 1 (the trial runs; U3b, the pin-check steps, was folded into U4 and has no points of its own). This record
-# is written by a records unit with no points, which is not one of the scope's units.
+# is written by a records unit with no points, which is not one of the scope's units. The gate run that landed the
+# requires-python 3.12 change, U2 and U3 was one bundled merge titled for all three (IN-ACE-33): its first merge commit
+# eba1b07 (parents 611e5fb and U2's tip 1b28e01) carries the py312 change and U2, and its last, 6065828 (parents
+# eba1b07 and U3's tip 27489ac), adds U3.
 commits: ["9ea6f63", "6065828", "275f8e5"]
 files:
   - .github/workflows/ci.yml
@@ -75,7 +78,16 @@ items:
       R5/permissions, R5/publish, R5/python-via-uv, R5/runner-latest, R5/secrets, R5/uses-comment, R5/uses-sha, R5/yaml,
       R6/pins-md. Delivered by 6065828 (U2 tip 1b28e01; tests first 402ffe5, the build b61b4d1, review fixes f1b1dc9 and
       1b28e01). LIMIT: the checker does not catch shell evasions of the Python-through-uv and no-push rules (`bash -c
-      "python ..."`, an absolute path to a python, `git -C x push`).
+      "python ..."`, an absolute path to a python, `git -C x push`). LIMIT (twine): the publish rule does not see
+      `twine upload` behind a uv wrapper (`uv run twine upload`, `uvx twine upload`, `uv run --with twine twine
+      upload`), because the checker does not strip uv as a wrapper; U2b (branch S0-WP15-U2b, ad01643, fresh review
+      PASS, not merged: held) only widens the match to `upload` or `register` anywhere after `twine`, and does not
+      close this. LIMIT (M1): `env -u VAR cmd` is read wrongly: the wrapper skip at pin_check.py 384 to 389 drops `env`
+      and the `-u` flag but then takes `VAR` as the command, so the real command is skipped; `ci.yml`'s own host-job
+      step uses `env -u UV_PYTHON_PREFERENCE`, so the form is in use. The wider list of the code review (uv, uvx,
+      pipx and tool-run resolution; env and sudo option arguments; `-c` recursion; path basenames; git global options;
+      docker, buildx, `gh api -X POST` and xargs; the R6 literal check) goes to the pin-check hardening unit, due
+      before any release tag.
   - ref: S0/WP15-D5
     status: met
     evidence: >-
@@ -149,8 +161,12 @@ items:
       a tag-pinned action, a `-latest` runner, a `secrets.` reference, a `pip install`, a missing `permissions:` are in
       the suite). The checker runs as the `Pin check` CI step (275f8e5), green on both legs of the clean trial and red at
       `Pin check` on pins2 (52991287791, above). Limits: lychee, uv, the uv-managed CPython 3.12.12 and the runner
-      image are fixed by version or label, not by hash (build/pins.md, "Exceptions"); the checker does not catch shell
-      evasions (`bash -c "python ..."`, an absolute python path, `git -C x push`). The "red first" for the unit tests
+      image are fixed by version or label, not by hash (build/pins.md, "Exceptions"); M2: the host-job step's `--with
+      pytest --with pyyaml --with jsonschema` (ci.yml line 77 on dev) are floating, pinned neither by version nor by
+      hash, now stated in build/pins.md "Exceptions" and left to the pin-check hardening unit; the checker does not
+      catch shell evasions (`bash -c "python ..."`, an absolute python path, `git -C x push`), nor `twine upload`
+      behind `uv run`, `uvx` or `uv run --with` (U2b pending, held), nor `env -u VAR cmd` (M1, pin_check.py 384 to
+      389). The "red first" for the unit tests
       is as the unit's commits show (402ffe5 stub, then b61b4d1); this unit did not rerun them against the stub.
   - ref: S0/WP15-R7
     status: met
@@ -242,7 +258,15 @@ items:
       and CI re-confirms the merge gate's own checks rather than gating them. (8) the scope's good-enough asks a
       code-reviewer to rerun the three runs at acceptance, not done here. (9) the pins and checker are hermetic by
       version, not by hash, for lychee, uv, the managed CPython and the runner image. (10) the pin checker does not catch
-      shell evasions (bash -c, absolute python path, git -C x push). Conditions that hold and are known limits: the
+      shell evasions (bash -c, absolute python path, git -C x push), nor `twine upload` behind uv, uvx or uv run
+      --with (U2b, a narrower fix, is built and reviewed but held), nor `env -u VAR cmd` (M1). (11) the host-job
+      step's pytest, pyyaml and jsonschema float (M2, ci.yml line 77), stated in build/pins.md "Exceptions".
+      (12) the code review's wider list goes to the pin-check hardening unit, due before any release tag. (13) U2's
+      four late commits (1bf53b1, f1b1dc9, e4c3f14, 1b28e01) had no recorded re-review before merge eba1b07; a fresh
+      reviewer passed them at 1b28e01 after the merge (66 planted cases with 66 clean twins, 11 other tests, 143 in
+      all; 680 lines), with one finding, the narrowed twine rule, since fixed in U2b; that review's report is a
+      message to the delivery PM, not committed. The WP15 acceptance reports are committed at 2610cd2
+      (ops/briefs/S0-WP15-acceptance-review.md and S0-WP15-code-review.md). Conditions that hold and are known limits: the
       records suite is about 5 minutes of a roughly 6-minute run; no cache is used (a clean install each run).
 recommendation: accept   # required by the schema, with no verdict. The evidence supports acceptance of D1 to D5 and R1 to R9 as delivered; the ACE decides; the open points are in `worklog-closed` and `validation`
 
