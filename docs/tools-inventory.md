@@ -28,7 +28,7 @@ every toolchain bump.
 | Numeric claims (certificates supplied at projection, checked in analysis; numeric reflections promoted to theorems) | LeanCert | L3 (young: an exception to L3's age criterion, given its health) | depend behind an interface |
 | Proof-structure rendering (client side: glassbox has no UI) | Paperproof (embed); Verso / ProofWidgets for Lean-side views | L3 / L1–L2 | recommend to clients; glassbox returns the structure they render |
 | Watch | Pantograph (v4.35; goal trees with coupled metavariables), verso-blueprint | L1–L3 | revisit at each toolchain bump |
-| Reference implementations (blueprints, not dependencies) | LeanInteract, leanclient, lean-lsp-mcp, PyPantograph, Kimina Lean Server | L3–L4 | **read, don't depend**: a checklist of what driving Lean needs and of issues to pre-empt (§13) |
+| Reference implementations (blueprints, not dependencies) | LeanInteract, leanclient, PyPantograph, Kimina Lean Server; lean-lsp-mcp is the exception (below) | L3–L4 | **read, don't depend** (except lean-lsp-mcp: parity required, adopt first, `org/missions/1/mission.yaml` R-37): a checklist of what driving Lean needs and of issues to pre-empt (§13) |
 | Drafting candidate Lean (projection) | the user's own assistant, any model, through the MCP server | — | **not a dependency**: brought by the user; glassbox stays model-agnostic (`interpretation-loop.md` §8) |
 
 By runtime (`interpretation-loop.md` §1): the toolchain, Mathlib, REPL, Aesop,
@@ -276,7 +276,7 @@ to replace the capability from L0–L2 tools plus Python, if we had to move off 
 
 | Tool | Maintainers | Trajectory | Licence | Backfill | v1 verdict |
 |---|---|---|---|---|---|
-| **lean-lsp-mcp + leanclient** | Oliver Dressler (most commits) + ~10 community contributors; no institution | de facto Lean MCP server (595★, 94 forks); few dependencies; local Loogle, remote LeanSearch / Lean Finder / LeanHammer | MIT | medium (LSP client lifecycle; MCP layer) | **Reference implementation** (§13): the checklist for driving the language server and for the axiom audit; not a dependency |
+| **lean-lsp-mcp + leanclient** | Oliver Dressler (most commits) + ~10 community contributors; no institution | de facto Lean MCP server (595★, 94 forks); few dependencies; local Loogle, remote LeanSearch / Lean Finder / LeanHammer | MIT | medium (LSP client lifecycle; MCP layer) | **Parity required** (R-37): glassbox offers at least what it offers, by adopting it where mature, otherwise by its own implementation; also the checklist for driving the language server and for the axiom audit |
 | **LeanCert** | Alejandro Radisic + ~8 contributors, incl. Kim Morrison (Lean FRO) | tracks Lean within the week (v4.37.1 on 2026-12-25); daily commits; Zenodo DOI; docs; `pip install leancert`; explicit trust modes | Apache-2.0 | **large** (verified interval arithmetic for transcendentals) | **Depend** for numeric claims, behind an interface. Untrusted search, trusted check: matches glassbox |
 | **Loogle** | Joachim Breitner (Lean FRO) + others | hosted at loogle.lean-lang.org (effectively official); a standalone Lean binary that builds locally on any toolchain | Apache-2.0 | medium | **Depend**, run directly (CLI `--json --interactive`, built against our toolchain; index with `--index-file` in a read-only image) |
 | **LeanInteract** | Auguste Poiroux (119 of 125 commits) | steady releases (v0.11.6, 2026-10); 1–2 Lean versions behind via its own REPL fork | MIT | small–medium (talk to the REPL JSON directly; we pin one toolchain, so multi-version support isn't needed) | **Reference implementation** (§13): the checklist for driving the REPL (pooling, memory recycling, crash replay); not a dependency |
@@ -312,7 +312,8 @@ keep adapters thin where official replacements are coming.
   put it behind one search interface glassbox owns.
 - **Python-based Lean drivers and MCP servers** (lean-lsp-mcp, leanclient, LeanInteract;
   active, but each rests largely on one person): glassbox's reference implementations,
-  not dependencies; glassbox drives Lean from Rust and builds on Lean Beam (§13).
+  not dependencies; glassbox drives Lean from Rust and builds on Lean Beam (§13). The exception is
+  lean-lsp-mcp: glassbox reaches parity with it, adopting it first (R-37).
 - **Domain libraries** (LeanCert is the healthiest): candidates for the Lean side of
   glassbox's domain modules, alongside Mathlib.
 - **UX and visualisation.**
@@ -327,7 +328,8 @@ code.
 
 glassbox drives Lean from Rust (owner, 2026-12-30). The Python drivers are kept as
 **blueprints**: read them to see what glassbox needs and to pre-empt issues, without
-covering all their features. Source: spike 4 (`spikes/spike4/LOG.md`), which read their code
+covering all their features. lean-lsp-mcp is the exception: its features are covered, by
+adoption or by glassbox's own implementation (R-37). Source: spike 4 (`spikes/spike4/LOG.md`), which read their code
 and issue trackers and ran a Rust REPL driver and Lean Beam on Mathlib.
 
 | Need | Where to look | Issue to pre-empt |

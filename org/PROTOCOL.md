@@ -291,8 +291,9 @@ test from the start of phase 2, its throwaway parts replaced by real components,
 subsystem's first cut lands. It runs on `dev` at the `running_skeleton` cadence (`limits.yaml`); its spike code stays throwaway (R-22).
 
 **Phase 0's gate** (`gate:phase-0-accepted`). The ACE accepts phase 0 on its own authority (`org/missions/1/MISSION.md`, phases),
-once: `dev` exists and is protected by convention; D-1 and D-2 are accepted; CI is green on linux/arm64 and
-linux/amd64; `records.py check` passes on every record; the scheduled tasks run; and S0/WP1's checks (sessions
+once: `dev` exists and is protected by convention; D-1 and D-2 are accepted; S0/WP2 (the records tool's core:
+`check`, `append`, `merge-lock`, `sample`) and S0/WP15 (CI on linux/arm64 and linux/amd64) are accepted, so phase 1
+never starts with the register or audit sampling done by hand (OD-24); `records.py check` passes on every record; the scheduled tasks run; and S0/WP1's checks (sessions
 reaching each other, token counts) are recorded either way.
 
 **Milestones.** At M1, M2 and M3 the ACE runs its rehearsal review (`org/missions/1/MISSION.md`, Governance), commissions
@@ -363,7 +364,8 @@ are worklog events `ask`. Together these measure the three constraints (OD-13).
 trigger, response and the spike or work package that addresses it. It is reviewed at every step-back and
 summarised in status reports.
 
-**Status reports.** The chief engineer gets a report on his clock (`chief_engineer_report`, weekly), summing the
+**Status reports.** The chief engineer gets a report on his clock (`chief_engineer_report`, weekly). It opens with
+the gates waiting on him, oldest first, with their age (OD-24). It sums the
 **reporting windows** since the last (`reporting_window`, one day on the agent clock; it
 is a window for reporting, not a sprint): what was completed, what is in flight and which role is working on it,
 what is queued and what it waits on, throughput, cycle time, gate waits, cost, asks of his time, the burnup, the
@@ -483,7 +485,7 @@ one writer.
 
 **Unit branches.**
 - Created by the PM: `git worktree add ../glassbox-wt/<S>-WPn-Uk -b <S>-WPn-Uk dev`.
-- Short-lived: a unit is sized to land within a day or two (at most 8 points). A unit branch stays local until its
+- Short-lived: a unit is sized to land within `unit_target_hours` (`limits.yaml`, agent clock; at most 8 points). A unit branch stays local until its
   merge; one that falls behind is rebased onto `dev` by its own agent before review. Only unit branches are ever
   rebased, only by their author, and never after they are pushed.
 - **The blast zone is the diff.** At the merge gate the PM checks that `git diff --name-only dev...<branch>` lies
@@ -515,8 +517,10 @@ section is only about how glassbox is built.
 An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends one to `ops/logs/alarms.jsonl`
 (schema `org/schemas/alarm.schema.yaml`) when one of these triggers fires, and only then:
 - a breach of a trust boundary (B1 to B13), including a planted failure that is not caught;
-- `dev` red for longer than the limit in `limits.yaml`;
-- spend over `tokens_per_window_max` in a reporting window (`limits.yaml`): new work stops, units in flight drain,
+- `dev` red and unreverted for longer than `dev_red_hours` (`limits.yaml`), counted from the first failing check, not
+  from the start of a build;
+- spend over `tokens_per_window_max` in a reporting window, or, until tokens are measured, over
+  `session_hours_per_window_max` (`limits.yaml`): new work stops, units in flight drain,
   and the ACE retunes or asks him;
 - a session that has crashed or hung more than `session_restarts_max` times in a window: it is not restarted again
   until the ACE has looked;
@@ -526,8 +530,8 @@ An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends o
 
 An open alarm names its scope (a subsystem, a contract or `all`). It blocks merges in that scope (§7), shows in the
 board's union view, and is put in front of the ACE at once; the ACE sends the chief engineer a notification through
-the app the same hour. Only the ACE closes it, by a new record
-naming it, with what was done. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
+the app the same hour. It is closed by a new record naming it, with what was done: by the ACE for a trust breach or
+spend, and by S0's gate PM or the ACE for the rest (OD-24); each weekly report gives the closure times. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
 call.
 
 ## 14. Limits and calibration

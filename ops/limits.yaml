@@ -26,16 +26,18 @@ cadence:
   watercooler: every hour          # samples PMs and long-lived agents, from S0/WP1; the ACE tunes it
   chief_engineer_report: weekly    # human clock: his report and his audit sample (OD-18)
   watch: weekly                    # human clock: upstream releases move at human pace (S0's delivery PM)
+  watch_initial: daily for the first 14 days after the mission merge
   debrief: at each milestone and returned work package; once for one longer than a reporting window (OD-21)
 alarms:
   dev_red_hours: 0.25
   guard_block_hours: 0.25
-  tokens_per_window_max: null      # set by the ACE from S0/WP1's first measured window (about twice it); until then the
-                                   # ACE watches spend at each stand-up
+  tokens_per_window_max: null      # set by the ACE from S0/WP1's first measured window (about twice it)
+  session_hours_per_window_max: 60 # hard spend cap until tokens are measured: agent-session hours per window
   session_restarts_max: 3          # per session per reporting window
 scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
 time_boxes:
+  unit_target_hours: 2
   spike_hours: 4
   trade_study_hours: 8
 lateral:
@@ -81,3 +83,9 @@ history:
     (set with DIR-15's rescale, not recorded then)
   reason: readiness review before autonomous running
   call: DIR-15
+- ts: "2026-12-31T00:01Z"
+  change: >-
+    session_hours_per_window_max 60 (spend cap until tokens are measured); unit_target_hours 2; watch_initial daily
+    for 14 days; red-dev alarm counts unreverted time
+  reason: the third consultant round
+  call: OD-24

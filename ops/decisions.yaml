@@ -715,3 +715,16 @@ records:
     community files. Agents prepare a release end to end; pushing the version tag and publishing stay his acts.
     After 0.1.0, release branches take patch fixes. A release manager joins the maintenance roles (D-14). The layout
     gains .github/, build/ and the community files at the root.
+- id: OD-24
+  kind: decision
+  title: 'The third consultant round: apply all'
+  asked_at: 2026-12-31T00:01Z
+  asked: >-
+    whether to apply the ACE's response to the third VSM, agile/PMP and market reviews (ops/consultations/*-review-3.md):
+    mission items 1-5 (builder-user label; expiring provisional locks; independent recruiting; human results reported
+    at 0.1.0; per-vendor TC-2 in R-36) and delegated items 6-11 (lean-lsp-mcp wording in the context documents;
+    evidence triggers, user-evidence summary, TC-4 retargeted, feedback templates; S0/WP2 split as a hard phase-0
+    gate; PM start order, a spend cap until measured, token proof in S0/WP1; unit target and red-dev alarm on the
+    agent clock; gate PM closes non-trust alarms, gates-by-age report line, daily watch for two weeks).
+  answer_verbatim: Apply all
+  outcome: decided. All eleven applied.

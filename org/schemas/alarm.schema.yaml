@@ -16,5 +16,5 @@ properties:
 additionalProperties: false
 allOf:
   - if: {properties: {state: {const: closed}}, required: [state]}
-    then: {properties: {raised_by: {const: ACE}}, required: [closes]}
+    then: {properties: {raised_by: {enum: [ACE, S0]}}, required: [closes]}
     else: {required: [trigger]}

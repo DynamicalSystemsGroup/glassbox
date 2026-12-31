@@ -1,0 +1,17 @@
+name: Trouble getting a first result
+description: Tell us where you got stuck between a clean machine and your first reflected result.
+labels: [user-feedback, trialability]
+body:
+  - type: input
+    id: client
+    attributes: {label: MCP client and model, description: "for example the client's name and version, and the model it used"}
+  - type: input
+    id: machine
+    attributes: {label: Machine, description: "operating system, architecture, memory"}
+  - type: textarea
+    id: where
+    attributes: {label: Where you got stuck, description: "the step, what you expected, what happened"}
+    validations: {required: true}
+  - type: input
+    id: time
+    attributes: {label: How long it took, description: "minutes from start until you stopped or succeeded"}

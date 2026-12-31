@@ -6,5 +6,6 @@
   human tests, the acceptance run.
 
 The repository is public: agent runs are committed in full; human interviews and tests only as anonymised summaries
-naming no participant. Raw notes and recordings stay outside the repository. The summary for M1 is
-`docs/design/user-evidence.md`.
+naming no participant. Raw notes and recordings stay outside the repository. The summary milestones cite is
+`docs/design/user-evidence.md`; what each card's failure changes is `triggers.yaml`. Results from the chief
+engineer and his team are labelled builder-user and kept out of the thresholds.

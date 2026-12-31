@@ -33,6 +33,7 @@ properties:
       dev_red_hours: {type: number, minimum: 0}
       guard_block_hours: {type: number, minimum: 0}
       tokens_per_window_max: {type: [number, "null"], minimum: 0}
+      session_hours_per_window_max: {type: number, minimum: 0}
       session_restarts_max: {type: integer, minimum: 0}
   time_boxes: {type: object, additionalProperties: {type: number, minimum: 0}}
   scope_caps:

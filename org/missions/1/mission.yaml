@@ -233,7 +233,7 @@ deliverables:
 - id: D-15
   title: User evidence
   description: >-
-    (phase 1, refreshed in phase 2): the market and UX review's test cards (TC-1 to TC-12, defined in
+    (phase 1, refreshed in phase 2): the market and UX review's test cards (TC-1 to TC-10, defined in
     `ops/consultations/market-ux-review.md` and copied, pre-registered, into `docs/design/user-evidence.md`
     as phase 1 begins) run as S0 work packages, each with its
     pass or fail against its pre-set threshold; the recommendation on the primary user and MG8's thresholds (R-30),
@@ -246,7 +246,8 @@ deliverables:
     (phase 5, DIR-22) glassbox 0.1.0, local only, with the thin initial modules: the version set across the
     workspace, the changelog, release notes, the release workflow run dry on the M3 commit with its signed image,
     bill of materials and provenance, the `verify` binaries, and the community files (contributing, security, code
-    of conduct, citation). Pushing the tag and publishing are his acts
+    of conduct, citation); and the release's exit report, which states the recruited human results (TC-1, TC-5)
+    or that none arrived, without blocking the release (OD-24). Pushing the tag and publishing are his acts
   serves:
   - MG9
   - MG1
@@ -436,7 +437,10 @@ requirements:
     the misformalisation detection rate, the time from a clean machine to a first reflected result, and the
     comprehension gain with the linked overview (R-9), and approved with the initial scopes; the acceptance test
     reports against them. Each measure comes from a test card pre-registered before its data is gathered, and where
-    agents stood in for users, the human result decides
+    agents stood in for users, the human result decides. Results from the chief engineer and his team are labelled
+    builder-user: evidence for their own domains, never counted toward these thresholds or TC-1, TC-5 and TC-7
+    (OD-24). A threshold or finding resting only on agent stand-ins and desk data is a provisional lock that expires
+    at the 0.1.0 release; until a human result replaces it, the mission does not call that measure measured
   source: OD-12, OD-23 (market and UX review)
   checked_by: the thresholds in the design record at M1; their measurement in D-8
 - id: R-31
@@ -450,7 +454,10 @@ requirements:
   requirement: >-
     A pre-agreed branch for the primary user: if few real U1 instances are found (TC-1: at most 1 in 12) and public
     incidents are (TC-3: 10 or more), the acceptance test and the journeys' emphasis lead with U4 and U2 (C5, C8,
-    J1, J6, J7), with U1 kept as the long-run target; the architecture is the same either way
+    J1, J6, J7), with U1 kept as the long-run target; the architecture is the same either way. TC-1's interviews
+    count only if at least 6 of the 12 interviewees have no connection to the chief engineer or his team, with the
+    split reported; a recommendation without human interviews is a provisional lock that expires at the 0.1.0
+    release (OD-24)
   source: OD-23 (market and UX review, §8.1)
   checked_by: the primary-user recommendation at M1, citing TC-1 and TC-3
 - id: R-33
@@ -470,7 +477,7 @@ requirements:
   requirement: >-
     Effort follows evidence: all eight journeys stay in the acceptance test (OD-6), but J2 (explore), J4 (pin and
     propagate) and J5 (reuse) are built thin, one path each, unless their evidence passes: TC-10 (reuse) releases J5,
-    and TC-4 (assistants choose glassbox) releases J2 and J4
+    and TC-4 (reflection and audit change what assistants choose, OD-24) releases J2 and J4
   source: OD-23 (market and UX review, §4, §8.4)
   checked_by: TC-4 and TC-10's results at M1 and in phase 2; the depth of J2, J4 and J5 in their scopes
 - id: R-36
@@ -487,7 +494,8 @@ requirements:
   source: DIR-17; DIR-18
   checked_by: >-
     an MCP conformance check in CI (S1); the matrix run each phase from 3 on, and in the acceptance run with the
-    setup guides followed from scratch; TC-5's timing
+    setup guides followed from scratch; TC-5's timing; the 20 seeded misformalised claims (TC-2) run with models from
+    at least two vendors as drafters, each vendor's miss rate reported (OD-24)
 - id: R-37
   requirement: >-
     Parity with lean-lsp-mcp (DIR-20, DIR-21): glassbox offers at least what lean-lsp-mcp offers over MCP (proof
@@ -496,7 +504,7 @@ requirements:
     (wrapping it, composing beside it, or using its parts) comes first; glassbox's own implementation is allowed if
     the tool proves too immature
   source: DIR-20; DIR-21; OD-23 (SC-4); `docs/users.md` §6
-  checked_by: a parity checklist of lean-lsp-mcp's tools, each met in the acceptance run; the trade study's choice and its reasons in the design record
+  checked_by: a parity checklist of lean-lsp-mcp's tools, each met in the acceptance run; whether users use them, from TC-4 (retargeted) and the acceptance run's transcripts; the trade study's choice and its reasons in the design record
 - id: R-38
   requirement: >-
     Open-source release practice from the first release (DIR-22): Semantic Versioning (0.1.0 first; before 1.0 a
