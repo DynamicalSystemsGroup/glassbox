@@ -956,3 +956,17 @@ records:
   outcome: >-
     decided. Installed by S0's delivery PM after U3's review passes; anything beyond the set described goes back
     to him first; the installed list, with removal commands, goes to him and into WP1a's delivery record.
+- id: OD-29
+  kind: decision
+  title: The full install list on his machine, extras and the watchdog's push included
+  asked_at: 2026-12-31T02:22Z
+  asked: >-
+    whether S0's delivery PM installs the full list: the glassbox-watchdog launchd user agent (hourly, model-free,
+    from a dedicated clean worktree of dev, state in ~/.glassbox) and seven Claude Code scheduled tasks (register
+    audit first, standup, sync, watercooler paused until WP1b, plus three beyond OD-28: reporting window, outside
+    watch, and his weekly report draft), with the watchdog committing its alert entries to dev and pushing them
+    to origin with his git credentials, never to main
+  answer_verbatim: you can install on my mac
+  outcome: >-
+    decided. Installed in the order register audit, its first audit, then the watchdog; the installed list and removal
+    commands recorded in S0/WP1a's delivery record.
