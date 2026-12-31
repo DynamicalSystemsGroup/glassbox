@@ -154,6 +154,7 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 ## Agent's defaults
 
+- **The root ruff command and `spikes/`.** A bare `uv run ruff check` at the root fails with 35 errors, all under `spikes/` (found by S0/WP2a's delivery record). The ACE's call: WP15 owns the root command and settles it; spikes are thinly built by design, so the likely answer is to exclude `spikes/` in the root ruff configuration. S0/WP2a's R16 is judged on `org/tools`. (A scope revision: the gate PM records it.)
 - Hosted runners by explicit label (`ubuntu-24.04` and `ubuntu-24.04-arm`, decided by the ACE), moved by a deliberate
   bump recorded in `build/pins.md`, never `-latest`.
 - Actions: only those from GitHub and from the uv and link-checker publishers, each by SHA; the number is kept

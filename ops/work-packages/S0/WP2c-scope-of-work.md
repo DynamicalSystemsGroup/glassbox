@@ -18,6 +18,7 @@ deliverables:
   - {id: S0/WP2c-D1, path: org/tools/recordslib/validate.py, serves: [S0/WP2c-G1]}   # the supersede rules only
   - {id: S0/WP2c-D2, path: org/tools/tests/core/, serves: [S0/WP2c-G1]}
   - {id: S0/WP2c-D3, path: "org/schemas/work-package-scope.schema.yaml and org/tools/tests/corpus/", serves: [S0/WP2c-G1]}
+  - {id: S0/WP2c-D5, path: "org/tools/tests/core/ (the R9 grep test) and org/tools/tests/toolchain/ (the R10 closure test)", serves: [S0/WP2c-G1]}
   - {id: S0/WP2c-D4, path: "org/tools/recordslib/rules/clock.py, org/tools/recordslib/append.py, org/tools/tests/clock/, org/tools/tests/append/", serves: [S0/WP2c-G1]}
 requirements:
   - id: S0/WP2c-R1
@@ -107,7 +108,29 @@ requirements:
       passes; `append` with such a `ts` exits 1 and writes nothing) failing before the change and passing after;
       `uv run org/tools/records.py check` exits 0 on the real tree
     validated_by: "a worklog written by estimate, as the delivery PM's was on 2026-12-31, cannot be committed again unnoticed. Added at the ACE's direction"
-blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**", "org/tools/recordslib/append.py", "org/tools/recordslib/rules/clock.py", "org/tools/tests/append/**", "org/tools/tests/clock/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
+  - id: S0/WP2c-R9
+    text: >-
+      A test in org/tools/tests/core/ greps the library source (org/tools/recordslib/**) and fails if two or more names
+      of states, events or alarm triggers taken from the data (org/lifecycle.yaml, org/signals.yaml) appear as literals
+      in one list, so a rule that duplicates what the data states cannot be added unnoticed (S0/WP2a-R3, second half of
+      its verified_by). Moved here from S0/WP2a by the ACE
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      the test passes on the library as merged and fails on a planted literal list (shown on a scratch copy), the names
+      read from the data files, not written in the test
+    validated_by: "a rule is changed by changing the data, as WP2a's definition of good states"
+  - id: S0/WP2c-R10
+    text: >-
+      A test in org/tools/tests/toolchain/ checks that the locked runtime set of the member glassbox-records equals
+      {pyyaml, jsonschema and their dependencies} and that every locked distribution has wheels for linux/arm64 and
+      linux/amd64 or is pure Python (S0/WP2a-R16, the toolchain test its verified_by names; the by-hand result was 7
+      distributions, pyyaml and rpds-py with both wheels, the rest pure Python). Moved here from S0/WP2a by the ACE
+    traces_to: [R-13, R-14, MG4]
+    verified_by: >-
+      the test passes on the locked tree and fails on a scratch copy of uv.lock with a distribution added and on one with a
+      platform wheel removed; it reads uv.lock only, no network
+    validated_by: "the tool builds and rebuilds the same way anywhere the project does (R-13, R-14)"
+blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**", "org/tools/recordslib/append.py", "org/tools/recordslib/rules/clock.py", "org/tools/tests/append/**", "org/tools/tests/clock/**", "org/tools/tests/toolchain/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
 factoring:
   boundaries: []
   capabilities_touched: [{capability: records tool, owner: S0}]
@@ -115,7 +138,7 @@ factoring:
   contracts_provided: []
   shared_file_requests: []
 team:
-  - {role: python-developer, units: 4, points: 5}
+  - {role: python-developer, units: 5, points: 7}
   - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
 depends_on: [S0/WP2a]
 ---
@@ -130,8 +153,8 @@ each with a planted-defect test written first. Gate holder: the ACE (S0's work).
 condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
 already on dev) and does not wait for the other work.
 
-Four units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
-fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. **U4** (python-developer, 2 points, R8): `ts-in-future` in a new rule module and the same refusal in `append`, tests first, with the corpus cases; it starts after U3 and after the corrections are on dev. The glossary's words are not touched; this is organisation tooling.
+Five units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. **U4** (python-developer, 1 point, R8): `ts-in-future` in a new rule module and the same refusal in `append`, tests first, with the corpus cases; it starts after U3 and after the corrections are on dev. **U5** (python-developer, 2 points, R9 and R10): the library-source grep test for literal state, event and trigger lists, and the toolchain test of the locked runtime closure and its wheels. The glossary's words are not touched; this is organisation tooling.
 
 ## Definition of good
 
@@ -140,7 +163,7 @@ earlier line, and not dated before it. Anything else is a finding. The change is
 
 ## Definition of good enough
 
-S0/WP2c-R1 to R8 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
+S0/WP2c-R1 to R10 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
 acceptance evidence, shown by the unit's review); the real tree clean; each unit reviewed and merged.
 
 ## Definition of done
