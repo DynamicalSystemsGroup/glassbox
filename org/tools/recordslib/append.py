@@ -5,9 +5,10 @@ path on standard error; 2 the tool cannot write (an unknown record, a record who
 is not JSON lines, unreadable data, bad arguments); 3 the writer is not listed for the record. On any refusal nothing
 is written. The file is opened for append and never rewritten, so an earlier line cannot change. A record that is a
 symlink, or whose directories resolve outside the root, is refused (2); a caller-supplied `ts` before `exempt_before`
-is refused (1, `/ts`), and so is one more than 2 minutes ahead of the clock or of `--now` (1, `/ts`; S0/WP2c R8). The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a
-symlink after the early check cannot redirect the write. Accepted limits: the directory components are checked early,
-not race-free, and hard links are not detected.
+is refused (1, `/ts`), and so is one more than 2 minutes ahead of the clock or of `--now` (1, `/ts`; S0/WP2c R8).
+The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a symlink after the early
+check cannot redirect the write. Accepted limits: the directory components are checked early, not race-free, and hard
+links are not detected.
 
 Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
 alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
