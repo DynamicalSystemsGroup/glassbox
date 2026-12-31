@@ -80,7 +80,6 @@ PUBLISH_COMMANDS = {
     ("cargo", "publish"),
     ("npm", "publish"),
     ("gh", "release"),
-    ("twine", "upload"),
 }
 
 
@@ -597,8 +596,10 @@ def check_run(rel: str, value, found: Findings) -> None:
                 "R5/python-via-uv",
                 f"bare `{first}`: Python is reached only through uv",
             )
-        if (first, second) in PUBLISH_COMMANDS or (
-            first == "docker" and "--push" in words
+        if (
+            (first, second) in PUBLISH_COMMANDS
+            or (first == "docker" and "--push" in words)
+            or (first == "twine" and ("upload" in words[1:] or "register" in words[1:]))
         ):
             found.add(
                 rel, line, "R5/publish", f"`{' '.join(words[:3])}` publishes or pushes"
