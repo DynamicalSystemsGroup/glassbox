@@ -21,7 +21,6 @@ DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 BUILT_ELSEWHERE = {
     "S0/WP8": ("query", "set", "board", "trace", "burnup", "forecast"),
     "S0/WP9": ("team", "post", "watercooler", "learnings", "human"),
-    "S0/WP2b": ("merge-lock", "sample"),
 }
 PENDING = {cmd: wp for wp, cmds in BUILT_ELSEWHERE.items() for cmd in cmds}
 
@@ -29,12 +28,13 @@ DESCRIPTION = """\
 the organisation's records tool.
 
 commands built here:
+  merge-lock  the merge lock (org/tools/records_lock.py): take, release, status; exit 0, 2 cannot run, 3 held
+  sample      the sampler (org/tools/records_sample.py): auditors, ace-calls; exit 0, 2 cannot run
   check    validate every record in org/records.yaml against its schema and the rules; exit 0 clean, 1 findings, 2 cannot run
   append   append one line to a JSON-lines record if --as is a listed writer; exit 0 written, 1 schema violation, 2 cannot run, 3 not a writer (--as is self-declared; check is the second gate)
 
 commands built elsewhere (exit 2 naming the package):
-  query set board trace burnup forecast (S0/WP8); team post watercooler learnings human (S0/WP9);
-  merge-lock sample (S0/WP2b)
+  query set board trace burnup forecast (S0/WP8); team post watercooler learnings human (S0/WP9)
 
 findings are printed one per line as `<rule-id> <path>[:<line>]: <message>`.
 """
@@ -133,6 +133,14 @@ def _append(argv) -> int:
     return mod.main(argv)
 
 
+def _module(name: str, argv) -> int:
+    """Run a standalone module of org/tools with the arguments it would get on its own (S0/WP2b-R9).
+
+    The module parses, prints and returns its own exit status; argparse exits pass through unchanged.
+    """
+    return importlib.import_module(name).main(argv)
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
@@ -146,6 +154,10 @@ def main(argv=None) -> int:
         return _check(rest)
     if cmd == "append":
         return _append(rest)
+    if cmd == "merge-lock":
+        return _module("records_lock", rest)
+    if cmd == "sample":
+        return _module("records_sample", rest)
     if cmd in PENDING:
         print(f"records.py: `{cmd}` is not built yet: {PENDING[cmd]}", file=sys.stderr)
         return 2
