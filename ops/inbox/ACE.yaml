@@ -405,3 +405,18 @@ items:
   state: done
   closed_at: 2026-12-31T08:29Z
   outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
+- id: IN-ACE-26
+  ts: '2026-12-31T12:52:52Z'
+  source: S0
+  kind: step-back-pack
+  text: 'Step-back pack for reporting window 1 (01:32Z to 12:50Z), assembled by S0''s delivery PM through the scheduled
+    reporting-window job; a draft, nothing in it is a decision. 39 of 75 phase-0 points accepted; scope grew 49 to 75. Constraint
+    closest to binding: the chief engineer''s time (IN-CE-1, about 10 h, blocks the phase-0 gate''s audit condition). The org
+    trade analyst proposes hours_per_point_guess 0.5 to 0.45 and holds on the rest. No debrief due. Filed in the inbox by the
+    job on the gate PM''s behalf (manual: records.py set not built), triaged queue as a step-back pack.'
+  refs:
+  - ops/briefs/S0-step-back-window-1.md
+  - ops/trades/limits-2026-12-31-window-1.md
+  - ops/inbox/chief-engineer.yaml#IN-CE-1
+  pile: queue
+  state: open
