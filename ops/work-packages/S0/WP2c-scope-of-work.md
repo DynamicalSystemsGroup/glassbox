@@ -9,10 +9,9 @@ acceptance: the ACE, in ops/records/S0/WP2c.yaml and the register; a condition o
 goals:
   - id: S0/WP2c-G1
     text: >-
-      a correcting line in a JSON-lines log can no longer hide a defect: the three gaps the S0/WP2a-U2 reviews found in
-      `_superseded` are closed, each by a planted-defect test written first
+      a correcting line in a JSON-lines log can no longer hide a defect: the four gaps found in `_superseded` by the S0/WP2a-U2 reviews and the U4 build are closed, each by a planted-defect test written first
 non_goals:
-  - "any rule beyond the three gaps below, any schema change, any change to the command line or exit codes of records.py"
+  - "any rule beyond the four gaps below, any schema change, any change to the command line or exit codes of records.py"
   - "the worklog replay rules (S0/WP2a-U3, org/tools/recordslib/rules/worklog.py): this package reads them, never edits them"
   - "anything in org/records.yaml, which is read, not changed"
 deliverables:
@@ -49,12 +48,23 @@ requirements:
       after. Same first check against S0/WP2a-U3 as R2
     validated_by: "a correction can only follow what it corrects, in time as in the file"
   - id: S0/WP2c-R4
+    text: >-
+      A correcting line supersedes only the exact line it names, never an unrelated line that shares its package,
+      unit, event and `ts`: the match is tied to the named line (a register `audit-exception` with `package: null`
+      must not supersede an earlier null-package line of another decision with the same `ts`)
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      planted-defect test: two null-package register lines with the same `ts` and different decisions, one
+      correction naming the second; the first keeps its schema findings. Fails before, passes after. Found by the
+      S0/WP2a-U4 builder; added at the ACE's direction, 2026-12-31
+    validated_by: "a correction can hide only the line it was written for"
+  - id: S0/WP2c-R5
     text: "The real tree stays clean and the toolchain green"
     traces_to: [R-29, MG9]
     verified_by: >-
       `uv run org/tools/records.py check` exits 0; `uv run pytest org/tools/tests -q` green; `uv run ruff check` and
       `uv run ruff format --check` clean
-    validated_by: "the three fixes found no defect already hidden in the repository's records"
+    validated_by: "the four fixes found no defect already hidden in the repository's records"
 blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**"]
 factoring:
   boundaries: []
@@ -63,7 +73,7 @@ factoring:
   contracts_provided: []
   shared_file_requests: []
 team:
-  - {role: python-developer, units: 1, points: 1}
+  - {role: python-developer, units: 1, points: 2}
   - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
 depends_on: [S0/WP2a]
 ---
@@ -73,13 +83,13 @@ depends_on: [S0/WP2a]
 ## Purpose
 
 `_superseded` in `org/tools/recordslib/validate.py` (S0/WP2a-U2) lets a correcting line stand in for the line it
-corrects, so a log is never edited. The U2 reviews found three ways that can hide a defect. This package closes them,
+corrects, so a log is never edited. The U2 reviews and the U4 build found four ways that can hide a defect. This package closes them,
 each with a planted-defect test written first. Gate holder: the ACE (S0's work). PM: S0's delivery PM. It is a
 condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
 already on dev) and does not wait for the other work.
 
-One unit, **U1** (python-developer, 1 point): the three tests first, each shown failing on a planted defect, then the
-fix to `validate.py`, then the three passing. The glossary's words are not touched; this is organisation tooling.
+One unit, **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the four passing. The glossary's words are not touched; this is organisation tooling.
 
 ## Definition of good
 
@@ -88,7 +98,7 @@ earlier line, and not dated before it. Anything else is a finding. The change is
 
 ## Definition of good enough
 
-S0/WP2c-R1 to R4 met; each of the three tests fails on the planted defect before the fix and passes after (the
+S0/WP2c-R1 to R5 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
 acceptance evidence, shown by the unit's review); the real tree clean; the unit reviewed and merged.
 
 ## Definition of done
