@@ -126,3 +126,11 @@ cases:
     ops/logs/alarms.jsonl:
     - {<<: *raised, trigger: trust-breach}
     ops/inbox/ACE.yaml: {owner: ACE, items: [*item]}
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: auditor-decides-a-drop
+  rule: register-by-gate
+  exit: 1
+  message: "register-by-gate ops/logs/register.jsonl:1: `by: auditor` on dropped: an auditor decides nothing; its exceptions reach the register as the ACE's or office's audit-exception"
+  tree:
+    ops/logs/register.jsonl:
+    - {ts: "2027-01-04T10:00:00Z", subsystem: S0, package: null, decision: dropped, by: auditor, reviewers: [], evidence: [], note: n}

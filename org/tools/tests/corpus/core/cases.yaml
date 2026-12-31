@@ -76,3 +76,14 @@ cases:
     ops/logs/register.jsonl:
     - {ts: "2027-01-04T15:12:00Z", subsystem: S0, package: null, decision: call, by: ACE, reviewers: [], evidence: [], note: n, not_escalated_because: x}
     - {ts: "2027-01-04T14:00:00Z", subsystem: S0, package: null, decision: audit-exception, by: office, reviewers: [], evidence: [], note: n, corrects: "2027-01-04T15:12:00Z"}
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: catalogue-names-a-missing-schema
+  rule: schema-missing
+  exit: 1
+  message: "schema-missing org/records.yaml: org/schemas/records.schema.yaml does not exist"
+  remove: [org/schemas/records.schema.yaml]
+- id: record-file-is-not-text
+  rule: yaml-unreadable
+  exit: 1
+  message: "yaml-unreadable ops/limits.yaml: cannot read the file: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+  copy: {ops/limits.yaml: org/tools/tests/corpus/core/fixtures/invalid-utf8.bin}
