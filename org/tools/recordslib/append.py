@@ -5,7 +5,7 @@ path on standard error; 2 the tool cannot write (an unknown record, a record who
 is not JSON lines, unreadable data, bad arguments); 3 the writer is not listed for the record. On any refusal nothing
 is written. The file is opened for append and never rewritten, so an earlier line cannot change. A record that is a
 symlink, or whose directories resolve outside the root, is refused (2); a caller-supplied `ts` before `exempt_before`
-is refused (1, `/ts`). The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a
+is refused (1, `/ts`), and so is one more than 2 minutes ahead of the clock or of `--now` (1, `/ts`; S0/WP2c R8). The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a
 symlink after the early check cannot redirect the write. Accepted limits: the directory components are checked early,
 not race-free, and hard links are not detected.
 
@@ -40,6 +40,7 @@ from pathlib import Path
 from recordslib.cutoff import load_cutoff, parse_ts
 from recordslib.errors import ToolError
 from recordslib.loader import SCHEMAS, load_catalogue, pattern_regex
+from recordslib.rules.clock import future_ts_message
 from recordslib.schemas import SchemaRegistry
 from recordslib.yamlio import YamlError, load_yaml, read_jsonl
 
@@ -341,6 +342,8 @@ def _append(args) -> str:
             errors.append(
                 f"/ts: {line['ts']} is before exempt_before {cutoff.utc:%Y-%m-%dT%H:%M:%SZ}; a line is never backdated into the exempt past"
             )
+        elif ts is not None and (late := future_ts_message(ts, now)):
+            errors.append(f"/ts: {late}")
     if errors:
         raise Refusal(1, "\n".join(errors))
     _entry_checks(who, spec, rel, line, root)
