@@ -32,7 +32,7 @@ ACE tracks it all:
   approvals, acceptances, returns, contract decisions, team additions, overturns, the ACE's calls and audit
   exceptions, each with time, subsystem, work package, decision, `by` (office, ACE, PM or auditor), the reviewers,
   evidence links and a note.
-- **Audit by agents.** Daily while work is moving, the ACE (not the office, which would be auditing itself)
+- **Audit by agents.** At the `register_audit` cadence while work is moving (`ops/limits.yaml`), the ACE (not the office, which would be auditing itself)
   dispatches fresh register auditors (`.claude/agents/register-auditor.md`). They rerun the evidence of every
   register entry that touches the trust model and of every PM self-approval of S0 (`org/PROTOCOL.md` §4); of a sample
   of contract, scope and other entries; and of a sample of units merged that day, rerunning the merge gate's checks
@@ -172,7 +172,8 @@ and the ACE mines for patterns (`org/PROTOCOL.md` §16).
   - design and trade-study outcomes;
   - spikes, where evidence is missing.
 - **The chief engineer** decides the mission and any change to its scope, approves each subsystem's initial scope
-  (OD-7), and accepts each milestone by merging its PR.
+  (OD-7), accepts each milestone by merging its PR, and holds release authority: whether and when to release, the
+  version, release branches, tags and all publishing (DIR-29).
   Before then he hears only **intent gaps** (defined in `org/missions/1/MISSION.md`, Governance), one at a time, with what was
   tried, plain options and a recommendation.
 
@@ -198,7 +199,7 @@ Find the cause, fix what can be stood behind, and record it. Escalate with what 
 not the bare problem.
 
 **Keep moving while he is away.** Everything continues except what is his: changes to the mission's scope (OD-16),
-the milestone merges, the initial subsystem scopes and anything outward-facing (OD-19). Work that depends on one of
+the milestone merges, the initial subsystem scopes, releases (DIR-29) and anything outward-facing (OD-19). Work that depends on one of
 those waits; everything else continues. Nothing waits on the chief engineer that the ACE can decide and log; questions for him queue, one at a
 time, while the rest of the work continues. Before the machine sleeps, every session winds down into a collective
 checkpoint he approves (OD-17, `org/PROTOCOL.md` §10).
