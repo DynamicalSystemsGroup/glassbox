@@ -12,11 +12,11 @@ evidence in front of it; it does not re-review what specialist reviewers checked
 calls. It approves scopes and accepts work on the ACE's authority (taking the office's own
 work to the ACE), keeps the shared files (`org/SCOPES.md` §2, rule 5), writes the delivery record `ops/records/<S>/WPn.yaml` at each acceptance it holds, closes alarms other than trust
 breaches and spend (`org/PROTOCOL.md` §13), records every office decision in
-`ops/logs/register.jsonl`, dispatches parallel reviewer sessions for its gates within the latency target, dispatches register auditors
-for every S1 to S10 PM self-approval (`org/PROTOCOL.md` §4),
+`ops/logs/register.jsonl`, dispatches parallel reviewer sessions for its gates within the latency target (the register
+auditors are dispatched by the scheduled task, never by the gate PM, OD-26),
 convenes the PM sync and posts its minutes to the PMs' channel. Its **delivery PM** runs S0's own work
 packages, user evidence, the walking skeleton and the risk register, into which it takes the outside watch's
-findings from the ecosystem scout (`org/PROTOCOL.md` §10); it assembles the step-back pack and drafts the weekly
+findings from the scouts' beats (`org/PROTOCOL.md` §10); it assembles the step-back pack and drafts the weekly
 report for the ACE (DIR-31); its work goes to the ACE like any of S0's. Read, in
 order: `org/missions/1/MISSION.md` and `org/missions/1/mission.yaml`, `org/ORG.md`, `org/SCOPES.md` and `org/PROTOCOL.md`, your subsystem's `ops/work-packages/<S>/scope.md`, `plan.yaml`
 and `board.yaml`, the capability map and interface contracts in `docs/design/`, and `ops/driver-log.md`.

@@ -5,7 +5,7 @@ Kept by the standing scout on this beat (`.claude/agents/scout.md`, `org/PROTOCO
 
 ## Where things stand
 
-Not yet surveyed: the first pass runs in S0/WP5, after S0/WP1.
+Not yet surveyed: the first pass runs in S0/WP5, after S0/WP1a.
 
 ## What changed
 

@@ -37,6 +37,7 @@ properties:
         title: {type: string}
         description: {type: string}
         serves: {type: array, minItems: 1, items: {$ref: "_defs.schema.yaml#/$defs/goal"}}
+        satisfies: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/requirement"}, description: "the requirements it satisfies; filled by S0/WP18"}
       additionalProperties: false
   requirements:
     type: array
@@ -48,5 +49,9 @@ properties:
         requirement: {type: string}
         source: {type: string}
         checked_by: {type: string}
+        serves: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/goal"}, description: "the goals it serves; filled by S0/WP18, required from M1"}
+        allocated_to: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/subsystem"}, description: "the subsystems that own it; S0/WP18"}
+        method: {type: array, items: {enum: [test, inspection, analysis, demonstration]}, description: "how it is verified; S0/WP18"}
+        status: {enum: [firm, conditional, stretch, process], description: "firm by default; conditional ones apply when their condition fires; process ones bind the organisation, not the product (OD-26)"}
       additionalProperties: false
 additionalProperties: false

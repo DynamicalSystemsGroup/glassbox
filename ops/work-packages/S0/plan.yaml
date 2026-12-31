@@ -2,53 +2,80 @@
 subsystem: S0
 name: Office of the ACE
 scope: >-
-  org/missions/1/mission.yaml, subsystem S0, with phases 0, 1 and 5, approved by the mission merge. Run by its gate
-  PM and delivery PM (OD-20), reporting to the ACE. Work packages are proposed here and scoped once the mission
-  is approved (org/PROTOCOL.md §1).
+  org/missions/1/mission.yaml, subsystem S0, with phases 0, 1 and 5, approved by the mission merge. Run by its gate PM
+  and delivery PM (OD-20), reporting to the ACE. Work packages are proposed here and scoped once the mission is approved
+  (org/PROTOCOL.md §1).
 work_packages:
-- id: S0/WP1
+- id: S0/WP1a
   type: T8
   purpose: >-
     create `dev` from `main`; review the front doors written before the merge (`AGENTS.md`, `CLAUDE.md`, `org/README.md`,
-    `ops/README.md`); the S1 to S10 folders in `ops/work-packages/` with empty plans and boards; scheduled tasks
-    in Claude Code for the cadences (OD-17); a check of whether agents in different sessions can reach each other
-    directly; a proof that each agent's token count can be read in Claude Code (if not, recorded, and the watercooler
-    limit enforced by count and duration); whether paid extra usage beyond his plan's allocation can be detected (if
-    not, he tells the ACE, DIR-35); accepted only once each agent's token count is shown readable, or a fallback
-    (session count and duration) is recorded (OD-24)
+    `ops/README.md`); the S1 to S10 folders in `ops/work-packages/` with empty plans and boards; scheduled tasks in Claude
+    Code for the cadences (OD-17), the register audit and the watchdog (OD-26) included
   phase: 0
   depends_on:
   - gate:mission-merge
   state: proposed
-- id: S0/WP2
+  est: 5
+  critical: true
+- id: S0/WP1b
   type: T8
   purpose: >-
-    the records tool's core, a hard condition of phase 0's gate (OD-24): `org/tools/records.py` check (exempting
-    records written before the mission merge), append, merge-lock and sample, with the schemas; reading the
-    organisation's data rather than restating it: writers and union merges from `org/records.yaml`, gate holders and
-    PM self-approval from `org/gates.yaml`, a worklog replay against `org/lifecycle.yaml`, alarm closers and
-    thresholds from `org/signals.yaml`, and the schemas' state, event and trigger lists checked against them
+    the probes, each recorded either way: whether agents in different sessions can reach each other directly; whether
+    each agent's token count can be read in Claude Code (if not, the watercooler limit is enforced by count and duration);
+    whether paid extra usage beyond his plan's allocation can be detected, or which proxy stands in (DIR-35; if neither,
+    ops/state.md says the spend alarm is not live); accepted only once each probe has a recorded answer (OD-24, OD-26)
   phase: 0
   depends_on:
-  - S0/WP1
+  - S0/WP1a
   state: proposed
+  est: 5
+- id: S0/WP2a
+  type: T8
+  purpose: >-
+    the records tool's core, part a, a hard condition of phase 0's gate (OD-24): `org/tools/records.py` check (exempting
+    records written before the mission merge) and append, with the schemas; reading the organisation's data rather than
+    restating it (writers and union merges from `org/records.yaml`, gate holders and PM self-approval from `org/gates.yaml`,
+    a worklog replay against `org/lifecycle.yaml`, alarm closers and thresholds from `org/signals.yaml`); the checks
+    of OD-26: no evaluation run predates its card, the ACE's inbox holds every alarm and PM escalation within the gate
+    target, rule changes to `org/*.yaml` checked against schema and diff; with its own test suite and a planted-defect
+    corpus
+  phase: 0
+  depends_on:
+  - S0/WP1a
+  state: proposed
+  est: 13
+  critical: true
+- id: S0/WP2b
+  type: T8
+  purpose: >-
+    the records tool's core, part b: merge-lock and sample (the register auditors' sample and the chief engineer's audit
+    sample, OD-18), with tests
+  phase: 0
+  depends_on:
+  - S0/WP2a
+  state: proposed
+  est: 8
+  critical: true
 - id: S0/WP15
   type: T8
   purpose: >-
-    CI on linux/arm64 and linux/amd64 running `records.py check` and the link check on every push to `dev`; the
-    pins; split from S0/WP2 (OD-24)
+    CI on linux/arm64 and linux/amd64 running `records.py check` and the link check on every push to `dev`; the pins;
+    split from S0/WP2 (OD-24)
   phase: 0
   depends_on:
-  - S0/WP2
+  - S0/WP2a
   state: proposed
+  est: 8
+  critical: true
 - id: S0/WP16
   type: T10
   purpose: >-
     the documentation site's skeleton (DIR-26, DIR-27, D-17, R-41): Sphinx (MyST, autodoc) or MkDocs Material (mkdocstrings),
-    chosen by a short trade study (maintenance outlook, Python, Rust and Lean API reference, MCP schema rendering)
-    and run through uv; rustdoc and doc-gen4 output linked or embedded; built and link-checked in CI; one documented
-    command to serve it locally for user testers; publishing wired into the release workflow but run only by the
-    chief engineer
+    chosen by a short trade study (maintenance outlook, Python, Rust and Lean API reference, MCP schema rendering) and
+    run through uv; rustdoc and doc-gen4 output linked or embedded; built and link-checked in CI; one documented command
+    to serve it locally for user testers; publishing wired into the release workflow but run only by the chief engineer;
+    the README keeps a plain quickstart that does not need the site, and TC-5's time is split by step (OD-26)
   phase: 1
   depends_on:
   - S0/WP15
@@ -56,97 +83,118 @@ work_packages:
 - id: S0/WP17
   type: T10
   purpose: >-
-    finish factoring the rules into data (the audit of the factoring moves, after OD-1's walkthrough): the scope
-    templates and worked examples out of `org/SCOPES.md` into `org/templates/` and `org/examples/`, checked against
-    their schemas; `org/cadences.yaml` (every cadence, its runner and its output; no scheduled entry run by the ACE,
-    DIR-31) with the inbox triage defaults; `org/checks.yaml` (tier 0 commands, the merge gate, the fixed acceptance
-    checks), with the role files pointing to it; the records tool's command list moved into its own help; the unit
-    cap and point scale into `limits.yaml`; models stated only in `limits.yaml` and the role files; `ops/README.md`'s
-    table generated from `org/records.yaml`. With the vocabulary reviewer; it changes rules, so it lands at the
-    phase-0 boundary
+    finish factoring the rules into data (the audit of the factoring moves, after OD-1's walkthrough): the scope templates
+    and worked examples out of `org/SCOPES.md` into `org/templates/` and `org/examples/`, checked against their schemas;
+    `org/cadences.yaml` (every cadence, its runner and its output; no scheduled entry run by the ACE, DIR-31) with the
+    inbox triage defaults; `org/checks.yaml` (tier 0 commands, the merge gate, the fixed acceptance checks), with the
+    role files pointing to it; the records tool's command list moved into its own help; the unit cap and point scale
+    into `limits.yaml`; models stated only in `limits.yaml` and the role files; `ops/README.md`'s table generated from
+    `org/records.yaml`. With the vocabulary reviewer; it changes rules, so it lands at the phase-0 boundary
   phase: 0
   depends_on:
-  - S0/WP2
+  - S0/WP2a
   state: proposed
+  est: 13
 - id: S0/WP3
   type: T10
-  purpose: try the agent library on S0/WP1 and S0/WP2 and revise it
-  phase: 0
+  purpose: try the agent library on S0/WP1a, WP1b, WP2a and WP2b and revise it; due by M1 (D-1, OD-26)
+  phase: 1
   depends_on:
-  - S0/WP1
-  - S0/WP2
+  - S0/WP1a
+  - S0/WP2a
   state: proposed
+  est: 5
 - id: S0/WP4
   type: T3
   purpose: >-
-    confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`); the design record
-    walks each of U1 to U4 through the capability map and contracts (R-39) and works one representative claim per
-    DSG client domain through the module contract on paper (R-40)
+    confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`); the design record walks
+    each of U1 to U4 through the capability map and contracts (R-39) and works one representative claim per DSG client
+    domain through the module contract on paper (R-40); and the architecture decisions the contracts rest on (OD-26,
+    the architecture and systems-engineering reviews): one Lean library owns status, labels and their aggregation, and
+    Rust relays its typed output, never classifying; the reflection intermediate representation (versioned, language-neutral)
+    and the Rust–Python transport (a supervised worker, its protocol, streaming and cancellation), with Rust and Python
+    types from one schema; what B3 and B5 can guarantee over plain MCP, a Confirm pinned to the reflection id and artefact
+    hash; the domain module manifest and loading lifecycle, and the REPL pool keys; the shared Mathlib cache, the session
+    lease and refusing a mismatched toolchain; `links/` and `record/` as plain YAML; a build-unit column in the capability
+    map (one owner per Lean, Rust and Python package); an N² matrix of contract pairs, sizing S10; a contract with an
+    adapter test for each external interface (MCP, the REPL, Beam, the language server, Loogle, git, the container boundary,
+    the client matrix); WebAssembly deferred
   phase: 1
   depends_on:
   - gate:phase-0-accepted
   state: proposed
+  critical: true
+  est: 13
 - id: S0/WP5
   type: T2
   purpose: >-
-    the outside watch, recurring at the watch cadence (DIR-30): the standing scout on the Lean 4 ecosystem beat
-    surveys Lean, Mathlib, the REPL, Beam, the language server, Lake, Loogle, doc-gen4, verso, lean-lsp-mcp and
-    the other drivers and MCP servers, lean4-skills, LeanArchitect, Astrolabe, rmcp and the MCP specification, and
-    MCP support in the client matrix (R-36), opens `ops/scouts/lean-ecosystem.md` and keeps it current; S0's delivery
-    PM adds user evidence; both checked against every trade study's recorded reversal triggers; findings to the
-    risk register; may start in phase 0, once S0/WP1 is accepted
+    the outside watch, recurring at the watch cadence (DIR-30): the standing scout on the Lean 4 ecosystem beat surveys
+    Lean, Mathlib, the REPL, Beam, the language server, Lake, Loogle, doc-gen4, verso, lean-lsp-mcp and the other drivers
+    and MCP servers, lean4-skills, LeanArchitect, Astrolabe, rmcp and the MCP specification, and MCP support in the client
+    matrix (R-36), opens `ops/scouts/lean-ecosystem.md` and keeps it current; a second standing scout keeps the user
+    and market evidence beat (`ops/scouts/user-evidence.md`, OD-26); both checked against every trade study's recorded
+    reversal triggers; findings to the risk register; may start in phase 0, once S0/WP1a is accepted
   phase: 1
   depends_on:
-  - S0/WP1
+  - S0/WP1a
   state: proposed
 - id: S0/WP6a
   type: T9
   purpose: >-
-    user evidence, desk (D-15): TC-3 (public incidents), the trace half of TC-1 (eess.SY and math.OC papers with
-    Lean artefacts), and the Mathlib coverage study per module (TC-6, informing each module's first content, never
-    dropping one: OD-23); may start in phase 0, once S0/WP1 is accepted
+    user evidence, desk (D-15): first, the ten test cards' skeletons committed to `evaluation/cards/` before any run
+    (OD-26); TC-3 (public incidents), the trace half of TC-1 (eess.SY and math.OC papers with Lean artefacts), and the
+    Mathlib coverage study per module (TC-6, informing each module's first content, never dropping one: OD-23); a one-page
+    job to be done for one named, reachable 0.1.0 cohort, for his look at M1; may start in phase 0, once S0/WP1a is accepted
   phase: 1
   depends_on:
-  - S0/WP1
+  - S0/WP1a
   state: proposed
 - id: S0/WP6b
   type: T9
   purpose: >-
-    user evidence, agent user-testers on mocked content: TC-2 against the seeded misformalisation set (20 claims,
-    built here and kept as a versioned fixture that S5 owns once reflection exists, reused by R-28 and every reflection
-    change) and TC-9; reports state what agents cannot show
+    user evidence, agent user-testers on mocked content: TC-2 against the seeded misformalisation set (20 claims, built
+    here and kept as a versioned fixture that S5 owns once reflection exists, reused by R-28 and every reflection change)
+    and TC-9; reports state what agents cannot show; the seeded set has a held-out partition authored and sealed outside
+    S5, reported separately (OD-26)
   phase: 1
   depends_on:
-  - S0/WP1
+  - S0/WP1a
   state: proposed
 - id: S0/WP6c
   type: T9
   purpose: >-
-    user evidence, human tasks (org/PROTOCOL.md §17, never blocking): 12 Mom Test interviews recruited outside Lean
-    channels, at least 6 of them with no connection to the chief engineer or his team (split reported) (TC-1, TC-7,
-    TC-8, TC-10) and the chief engineer's and his team's own module user tests for their domains, labelled builder-user;
-    fallback: TC-1's public-trace count and TC-3 decide the primary-user recommendation (R-32) at M1, marked provisional;
-    the recommendation and MG8's thresholds (R-30) for M1; human tasks recorded by hand until S0/WP9 lands
+    user evidence, human tasks (org/PROTOCOL.md §17, never blocking): 12 Mom Test interviews recruited outside Lean channels,
+    at least 6 of them with no connection to the chief engineer or his team (split reported) (TC-1, TC-7, TC-8, TC-10)
+    and the chief engineer's and his team's own module user tests for their domains, labelled builder-user; fallback:
+    TC-1's public-trace count and TC-3 decide the primary-user recommendation (R-32) at M1, marked provisional; the recommendation
+    and MG8's thresholds (R-30) for M1; human tasks recorded by hand until S0/WP9 lands; each interview asks which of
+    DSG's four client domains, if any, matches the interviewee's work (R-40, OD-26)
   phase: 1
   depends_on:
-  - S0/WP1
+  - S0/WP1a
   state: proposed
 - id: S0/WP7
   type: T1
   purpose: >-
-    the walking skeleton (D-13): the smoke claim end to end through minimal real components over MCP, throwaway
-    under the spike rules; each contract checked against it before M1; from phase 2 it continues as S10's running
-    skeleton
+    the walking skeleton (D-13): the smoke claim end to end through minimal real components over MCP, widened by one
+    slice (a Mathlib real-number claim, a stub module hook, a session commit and fetch, a Confirm, two sessions at once),
+    throwaway under the spike rules; each contract checked against it before M1, contracts versioned 0.x; a realistic
+    performance benchmark (an optimization claim with Mathlib real analysis, cold and warm, REPL and Beam together, peak
+    memory); from phase 2 it continues as S10's running skeleton
   phase: 1
   depends_on:
   - S0/WP4
   state: proposed
+  critical: true
+  est: 13
 - id: S0/WP8
   type: T8
-  purpose: 'the records tool''s reporting and editing: set, board, query, trace, burnup, forecast'
+  purpose: >-
+    the records tools reporting and editing: set, board, query, trace, burnup, forecast; forecasts marked indicative
+    until enough units have landed (OD-26)
   phase: 1
   depends_on:
-  - S0/WP2
+  - S0/WP2a
   state: proposed
 - id: S0/WP9
   type: T8
@@ -154,13 +202,15 @@ work_packages:
     the records tool's lateral and learning commands: team, post (with search), watercooler, learnings, human
   phase: 1
   depends_on:
-  - S0/WP2
+  - S0/WP2a
   state: proposed
 - id: S0/WP10
   type: T8
   purpose: >-
-    the image definition (pinned by digest) and the CI job that runs each provider's fake against its own contract
-    tests, once fakes exist
+    the image definition, identified by a recorded digest per architecture and carried without a registry, as an OCI
+    archive or rebuilt reproducibly, chosen here (D-2, R-13, OD-26); and the CI job that runs each provider's fake against
+    its own contract tests, once fakes exist; due by M1; the choice, and whether TC-5's timer includes the build, recorded
+    in R-13's evidence and TC-5's card
   phase: 1
   depends_on:
   - S0/WP15
@@ -168,8 +218,8 @@ work_packages:
 - id: S0/WP12
   type: T9
   purpose: >-
-    standing simulated user tests (OD-22): agent user-testers run made-up use cases across U1 to U4 and C1 to C8
-    against the running skeleton each reporting window; findings to the owning PMs and docs/design/user-evidence.md
+    standing simulated user tests (OD-22): agent user-testers run made-up use cases across U1 to U4 and C1 to C8 against
+    the running skeleton each reporting window; findings to the owning PMs and docs/design/user-evidence.md
   phase: 1
   depends_on:
   - S0/WP7
@@ -177,11 +227,11 @@ work_packages:
 - id: S0/WP13
   type: T9
   purpose: >-
-    phase-2 user tests, with S1 and S6: TC-4 against a mock MCP server returning canned content, then against S1's
-    first cut; TC-5 on the real container with 5 people who are not Lean users, timed from a clean machine through
-    connecting their own MCP client (R-36); human replications of TC-2 and TC-9 (5 to 6 people each); the humans
-    recruited by the chief engineer, his group first, as non-blocking human tasks; fallback: the agent results stand
-    as a provisional lock that expires at the 0.1.0 release; the chief engineer's group's results are labelled builder-user
+    phase-2 user tests, with S1 and S6: TC-4 against a mock MCP server returning canned content, then against S1's first
+    cut; TC-5 on the real container with 5 people who are not Lean users, timed from a clean machine through connecting
+    their own MCP client (R-36); human replications of TC-2 and TC-9 (5 to 6 people each); the humans recruited by the
+    chief engineer, his group first, as non-blocking human tasks; fallback: the agent results stand as a provisional
+    lock that expires at the 0.1.0 release; the chief engineer's group's results are labelled builder-user
   phase: 2
   depends_on:
   - S0/WP6b
@@ -191,7 +241,8 @@ work_packages:
   purpose: >-
     release engineering (DIR-22): the community files (contributing, security, code of conduct, citation), the changelog,
     issue and pull-request templates, the version check in CI, and the release workflow (signed image, bill of materials,
-    provenance, verify binaries) run dry; 0.1.0 prepared in phase 5 (D-16)
+    provenance, verify binaries) run dry; 0.1.0 prepared in phase 5 (D-16); the maintenance role that reads the issue
+    forms weekly after 0.1.0 (D-14, OD-26)
   phase: 1
   depends_on:
   - S0/WP15
@@ -201,12 +252,41 @@ work_packages:
   type: T2
   purpose: >-
     one trade study per open item phase 1 settles (org/missions/1/MISSION.md, High-level plan), including how glassbox
-    reaches parity with lean-lsp-mcp (adopt it, or build its own if the tool is too immature) under the decision
-    rule (R-37)
+    reaches parity with lean-lsp-mcp under the decision rule (R-37): measured against a pinned version, and comparing
+    Rust drivers with a supervised lean-lsp-mcp or lean-beam-mcp child behind an adapter (`docs/users.md` §8 item 1 may
+    be revisited, OD-26); if Rust drivers stand, entered in the custom-code ledger as its largest item
   phase: 1
   depends_on:
   - S0/WP4
   state: proposed
+  critical: true
+  est: 8
+- id: S0/WP18
+  type: T10
+  purpose: >-
+    the requirements made data (OD-26): each requirement's goals (serves), subsystems (allocated_to), verification method
+    and status filled; compound requirements split into singular ones; deliverables' satisfies filled; a boundary-to-requirement-to-test
+    matrix for B1 to B13; the trace computable with no orphan goal, requirement or deliverable, before the M1 scopes
+    are written; mission text changes go to him
+  phase: 1
+  depends_on:
+  - S0/WP4
+  state: proposed
+  critical: true
+  est: 8
+- id: S0/WP19
+  type: T2
+  purpose: >-
+    a verification and validation plan (qualification levels from unit to acceptance, a verification matrix per requirement,
+    baselines at M1, M2 and M3) and a hazard analysis (STPA over the six transitions: false assurance, degraded modes
+    such as a timeout or crash that must read unknown, what the audit does not see, prompt injection through reflected
+    content), producing requirements, a hazard log tied to ops/risks.yaml and trust-review test cases (OD-26)
+  phase: 1
+  depends_on:
+  - S0/WP4
+  state: proposed
+  critical: true
+  est: 8
 - id: S0/WPn+1
   type: T3
   purpose: >-
@@ -216,13 +296,19 @@ work_packages:
   - S0/WP11..n
   - S0/WP7
   state: proposed
+  critical: true
+  est: 21
 - id: S0/WPn+2
   type: T10
   purpose: >-
-    the subsystems' initial scopes (S1 to S10) and the trace they carry, with the user evidence (S0/WP6a to WP6c),
-    for his approval at M1; the maintenance roles (D-14) drafted with the initial scopes; a PM start order, merging
-    thin subsystems where needed, so that active PMs never exceed pm_sessions (OD-24)
+    the subsystems' initial scopes (S1 to S10) and the trace they carry, with the user evidence (S0/WP6a to WP6c), for
+    his approval at M1; the maintenance roles (D-14) drafted with the initial scopes; a PM start order, merging thin
+    subsystems where needed, so that active PMs never exceed pm_sessions (OD-24)
   phase: 1
   depends_on:
   - S0/WPn+1
+  - S0/WP18
+  - S0/WP19
   state: proposed
+  critical: true
+  est: 13

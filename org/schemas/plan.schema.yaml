@@ -19,7 +19,9 @@ properties:
         phase: {type: integer, minimum: 0, maximum: 5}
         depends_on: {type: array, items: {type: string, description: "a package, contract:<id>@<version> or gate:<name>"}}
         state: {$ref: "_defs.schema.yaml#/$defs/state"}
+        est: {type: integer, enum: [1, 2, 3, 5, 8, 13, 21], description: "points in scope, the delivery PM's estimate; revised at scoping; phase-1 estimates are rough until then (OD-26)"}
+        critical: {type: boolean, description: "on the critical path"}
       additionalProperties: false
       if: {properties: {state: {not: {const: proposed}}}}
-      then: {properties: {id: {pattern: "^S([0-9]|10)/WP[0-9]+$"}}}
+      then: {properties: {id: {pattern: "^S([0-9]|10)/WP[0-9]+[a-z]?$"}}}
 additionalProperties: false

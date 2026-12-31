@@ -6,7 +6,7 @@
 # Writer tokens: own-PM (the PM of the subsystem <S> in the path; for S0, S0's delivery PM), any-PM, S0-gate (S0's gate
 # PM, the ACE's chief of staff, exercising the office's authority), S0-delivery (S0's delivery PM), ACE, auditor (a fresh
 # register auditor, for its audit entries), any-agent (any agent, PM or the ACE), asker, answerer, scout (the scout
-# keeping <beat>), org-trade-analyst, chief-engineer.
+# keeping <beat>), org-trade-analyst, chief-engineer, watchdog (the mechanical scheduled check, no model, org/signals.yaml).
 #
 # Ids: in an id pattern, <writer> is an agent's name, a subsystem's PM (S3) or ACE, and <n> counts that writer's own
 # records, so ids unique across writers need no lock. Where a section is given, it is the PROTOCOL section that says
@@ -39,7 +39,7 @@ records:
 - {path: ops/limits.yaml, kind: yaml, schema: limits.schema.yaml, writers: [ACE], via: edit, section: "§14", note: "every change also appended to its history"}
 - {path: ops/risks.yaml, kind: yaml, schema: risks.schema.yaml, writers: [S0-delivery], via: edit, id: "RK-<n>", section: "§10"}
 - {path: ops/inbox/ACE.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [S0-gate], via: set}
-- {path: ops/inbox/chief-engineer.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [ACE], via: set}
+- {path: ops/inbox/chief-engineer.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [ACE, watchdog], via: set, note: "the watchdog writes only its own alarm entries (OD-26)"}
 - {path: ops/state.md, kind: md, writers: [ACE], via: edit}
 - {path: ops/driver-log.md, kind: md, writers: [ACE], via: edit, note: "append-only"}
 - {path: "ops/scouts/<beat>.md", kind: md, writers: [scout], via: edit}

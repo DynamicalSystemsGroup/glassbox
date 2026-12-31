@@ -40,7 +40,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **merge queue** | merges into `dev` taken one at a time under a lock (`org/PROTOCOL.md` §12) |
 | **milestone** | M1 to M3: a PR from `dev` to `main` that the chief engineer merges |
 | **office of the ACE** | S0: the team directly supporting the ACE, run by its gate PM and its delivery PM; approves scopes and accepts work on the ACE's authority, keeps the shared files, convenes the PM sync, and does phase 0, 1 and 5 mission-wide work |
-| **outside watch** | the check, at the `watch` cadence, of upstream releases (by the scout on the Lean 4 ecosystem beat) and user evidence (by S0's delivery PM) against trade studies' reversal triggers (`org/PROTOCOL.md` §10) |
+| **outside watch** | the check, at the `watch` cadence, of upstream releases (by the scout on the Lean 4 ecosystem beat) and user evidence (by the scout on the user and market evidence beat, OD-26) against trade studies' reversal triggers (`org/PROTOCOL.md` §10) |
 | **peer ask** | a targeted question from one agent to a specific other agent, for a stated reason such as its assigned scope; `peer_asks_per_unit` free (starting at 3), more with the PM's permission; not a request for work, and not the core **Ask** or the worklog's `ask` (`org/PROTOCOL.md` §15) |
 | **PM** | a subsystem's project manager (scrum master): its own session, running that subsystem's work packages |
 | **points** | estimated and realized effort per unit, on the scale 1, 2, 3, 5, 8 |
@@ -72,6 +72,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **two clocks** | the agent clock, rescaled for a bot organisation's speed, and the human clock, never rescaled (`org/PROTOCOL.md` §14) |
 | **unit** | the smallest piece of a work package: one tight task, one blast zone, estimated points |
 | **walking skeleton** | the throwaway end-to-end run of the smoke claim through minimal real components, before M1 (D-13) |
+| **watchdog** | the scheduled check that uses no model: it writes straight to the chief engineer's inbox when the ACE's queue, an alarm, the gate PM or the inbox's completeness goes stale (`org/signals.yaml`, OD-26) |
 | **watercooler** | a scheduled, time-boxed, ephemeral chat between PMs and long-lived agents sampled at random; at most 10% of an agent's tokens (`org/PROTOCOL.md` §15) |
 | **work package** | a gated chunk of work with its own scope of work; always written in full, never "package" alone |
 | **work package type** | one of T1 to T11 (`org/SCOPES.md` §3): sets what the scope must contain, how it is verified and validated, and its team template |

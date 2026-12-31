@@ -24,6 +24,14 @@ properties:
       allOf:
         - if: {properties: {triage: {const: now}}}
           then: {properties: {closers: {const: [ACE]}, chief_engineer: {const: same-hour}}}
+  watchdog:
+    type: object
+    required: [what, checks, effect]
+    properties:
+      what: {type: string}
+      checks: {type: array, items: {type: object, required: [id, when], properties: {id: {type: string}, when: {type: string}}, additionalProperties: false}}
+      effect: {type: string}
+    additionalProperties: false
   thrash_signals:
     type: object
     required: [rule, signals]

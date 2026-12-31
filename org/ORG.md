@@ -36,8 +36,10 @@ ACE tracks it all:
   (neither the office, which would be auditing itself, nor the ACE, which keeps no running tasks) dispatches fresh register auditors (`.claude/agents/register-auditor.md`). They rerun the evidence of every
   register entry that touches the trust model and of every PM self-approval of S0 (`org/PROTOCOL.md` §4); of a sample
   of contract, scope and other entries; and of a sample of units merged that day, rerunning the merge gate's checks
-  (the rates are in `ops/limits.yaml`, OD-20). They also sample the gate PM's triage of the ACE's inbox (below) for
-  anything held back that should have gone up. They report exceptions only; each reaches the ACE as an event, and the
+  (the rates are in `ops/limits.yaml`, OD-20). It also dispatches the auditors for every S1 to S10 PM self-approval, so the gate PM never dispatches its own
+  audit (OD-26). They also sample the gate PM's triage of the ACE's inbox (below) for anything held back that should
+  have gone up, any settled call that new evidence (the scouts' beats among it) contradicts, and every rule change to
+  `org/*.yaml`, checked against its schema and diff. They report exceptions only; each reaches the ACE as an event, and the
   ACE acts on it; it does not re-review entries itself.
 - **The ACE's own calls.** Every call the ACE decides without escalating is a register entry (`decision: call`,
   `by: ACE`, with why it is not an intent gap), so the chief engineer can audit what was not escalated (OD-18;
@@ -71,8 +73,8 @@ report.
 | **Office of the ACE** (S0) | Its **gate PM** (its own session), which dispatches parallel reviewer sessions for each gate rather than reviewing serially (gate-latency target in `ops/limits.yaml`), and the team it provisions: by default a scope writer, the systems architect, the build engineer, acceptance reviewers, and the specialist reviewers (architecture, trust, code, the vocabulary reviewer for documents). It approves scopes and accepts work on the ACE's authority, records every such decision in the register for the ACE, keeps the shared files, convenes the PM sync. As the ACE's chief of staff it triages everything addressed to the ACE (DIR-31). It runs on Opus 5.5 at medium effort, with a bounded stance (DIR-32). A second S0 session, the **delivery PM**, does S0's own work packages (the mission-wide work
 of phases 0, 1 and 5), user evidence, the walking skeleton and the risk register, assembles the step-back pack and
 drafts the weekly report (DIR-31), and receives the outside watch's findings, so gate load cannot starve it (OD-20). The office keeps **standing scouts** (DIR-28, DIR-30): persistent
-roles, each with a beat it keeps current and run-ahead tries for anyone who asks ("just let me try it"); the first
-beat is the Lean 4 ecosystem, which carries the outside watch (`org/PROTOCOL.md` §7, §10) | the gate PM Opus 5.5 at medium effort (DIR-32); the delivery PM Sonnet; agents as their definitions say |
+roles, each with a beat it keeps current and run-ahead tries for anyone who asks ("just let me try it"); the beats
+are the Lean 4 ecosystem and user and market evidence (OD-26), which together carry the outside watch (`org/PROTOCOL.md` §7, §10) | the gate PM Opus 5.5 at medium effort (DIR-32); the delivery PM Sonnet; agents as their definitions say |
 | **Subsystem PMs** (scrum masters, one per subsystem, S1 to S10) | Each its own session in the app, following `.claude/agents/pm.md` and its subsystem's scope. The ACE starts each one, new or replacement, without the chief engineer's click (OD-15). A PM is replaced by a fresh session when its context grows large and at each phase boundary. A PM being replaced drains: it finishes the units in flight, starts nothing new, and leaves `ops/briefs/<subsystem>-handover.md` current. PMs talk to each other directly (below) | Sonnet |
 | **Activity-specific agents** | Fresh subagents the PM provisions per unit from the library (The workforce, below), each bound to one task and one blast zone | as each role's definition says (`org/PROTOCOL.md` §5) |
 
@@ -88,7 +90,7 @@ the mission needs but the library lacks is added by a logged ACE call (`org/PROT
 | PM | `pm.md` | runs one subsystem: scopes, plans, provisions teams, runs the merge gate, keeps the board. Its own session, started by the ACE; never spawned as a subagent |
 | Scope writer | `scope-writer.md` | drafts a work package's scope of work from the template, with its trace and team |
 | Researcher | `researcher.md` | reads the ecosystem, reference implementations and literature; gathers evidence |
-| Scout | `scout.md` | for the office, a standing role: keeps a beat current (first, the Lean 4 ecosystem: the outside watch) and runs ahead to try things thinly, so scopes and contracts are not over- or misspecified (DIR-28, DIR-30) |
+| Scout | `scout.md` | for the office, a standing role: keeps a beat current (the Lean 4 ecosystem, or user and market evidence: together, the outside watch) and runs ahead to try things thinly, so scopes and contracts are not over- or misspecified (DIR-28, DIR-30) |
 | Trade analyst (product) | `trade-analyst.md` | weighs design options by the decision rule and, from data, by tradespace; records the choice |
 | Org trade analyst | `org-trade-analyst.md` | for the ACE: quantitative trade studies of how the organisation is run, with tradespace; warns of limit cycles |
 | Systems architect | `systems-architect.md` | subsystem decomposition, capability map, interface contracts, integration test plan |

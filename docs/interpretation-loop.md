@@ -80,7 +80,8 @@ the Rust layer handles by passing the files to the Lean runtime; Python never to
 them.
 
 **[proposal] Native Rust, with WebAssembly where it helps.** WebAssembly is a
-direction for keeping the layer fast and tight, not a requirement. The default is
+direction for keeping the layer fast and tight, not a requirement, and is deferred
+until a trade study finds a concrete case for it. The default is
 native Rust: it starts and supervises the Lean and Python workers, reaches git and
 serves the API. Rule logic that benefits from isolation can run as WebAssembly
 components inside it (for example on wasmtime), granted only the capabilities they

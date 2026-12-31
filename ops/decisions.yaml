@@ -893,3 +893,34 @@ records:
     spend alarm fires only on paid extra usage in 2 reporting windows within 7 days (defaults); a single window
     goes to his inbox and weekly report. S0/WP1 checks whether extra usage can be detected. PROTOCOL §13, §14, signals.yaml,
     state.md updated.
+- id: OD-26
+  kind: decision
+  title: 'The fourth consultant round: apply all'
+  asked_at: 2026-12-31T01:11Z
+  asked: >-
+    whether to apply the ACE's response to the fourth round (ops/consultations/round-4-response.md): mission items
+    M1 to M12 (phase-0 parts of D-1 and D-2; fakes not service code; requirement data fields and a phase-1 split;
+    R-42 for B4 and a B8 negative test; M1 to M3 exit criteria; a thin optimization claim before M2; a wider walking
+    skeleton with 0.x contracts; imported Lean sandboxed; the image carried without a registry; the parity study
+    may revisit how glassbox drives Lean; a first 90 days after 0.1.0; his weekly hours as a limit) and the items
+    within the ACE's delegation
+  answer_verbatim: Apply all
+  outcome: >-
+    decided. All applied: mission.yaml (D-1, D-2, D-13, D-14, R-13, R-20, R-22, R-24, R-37, R-42, statuses) and
+    its schema; MISSION.md (phase table, requirements, good enough, after 0.1.0); gates.yaml (phase-0 gate, M1 to
+    M3); the watchdog (signals.yaml, records.yaml, limits); RK-14 and RK-11; PROTOCOL §9, §10, §13; ORG audit dispatch;
+    pm, scout and register-auditor roles; a second scout beat; the S0 plan (WP1a/b, WP2a/b, WP18, WP19, estimates,
+    critical path, architecture inputs to WP4, WP7, WP10, WP11..n); evaluation triggers. human.chief_engineer_hours_per_week
+    stays null until he states it.
+- id: DIR-36
+  kind: direction
+  title: His availability is cadence, ad hoc and bursty, estimated after the fact
+  said_at: 2026-12-31T01:13Z
+  said_context: after OD-26, asked for his weekly hours for the mission
+  said_verbatim: >-
+    its less bout total hours and more about cadence. we can say 5 but the key is my availability is a weird mix
+    of ad hoc and bursty so to be totally honest we'll need to estimate after the fact
+  outcome: >-
+    limits.yaml human.chief_engineer_hours_per_week 5 as a guide, and chief_engineer_availability: ad hoc and bursty,
+    estimated after the fact from when he answered; his inbox kept current and batched so a burst can clear it;
+    RK-14 reads his measured cadence; PROTOCOL §10 updated.

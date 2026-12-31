@@ -19,12 +19,13 @@ is outside the mission, or the library needs a new entry, which is an ACE call (
 
 ## 1. Work packages and their lifecycle
 
-**Before the tools exist** (bootstrap). Several rules name tools that phase 0 builds: `records.py` (S0/WP2, WP8,
-WP9), the scheduled tasks and worktrees (S0/WP1), the `dev` branch and the front doors (S0/WP1). Until each is
+**Before the tools exist** (bootstrap). Several rules name tools that phase 0 builds: `records.py` (S0/WP2a, WP2b, WP8,
+WP9), the scheduled tasks and worktrees (S0/WP1a), the `dev` branch and the front doors (S0/WP1a). Until each is
 accepted, its job is done by hand, by the same writer: records are appended as YAML or JSON lines and validated
 against their schemas with a pinned `uv run … jsonschema` command; the board is read by opening each `board.yaml`;
 the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; S0's
-gate PM runs the cadences by hand, the register audits included (the ACE runs none, DIR-31). Each manual step is logged in the worklog with `note: manual`. Records written before
+gate PM runs the cadences by hand, the register audits included (the ACE runs none, DIR-31), except audits of its
+own approvals, which the delivery PM dispatches until S0/WP1a's scheduled task exists (OD-26). Each manual step is logged in the worklog with `note: manual`. Records written before
 the mission merge are exempt from the worklog schema, and `records.py check` applies that cutoff.
 
 A **work package** is a gated chunk of work with its own scope of work, owned by one subsystem (S0 to S10,
@@ -56,7 +57,7 @@ user evidence) live in `docs/design/`. Records written before the layout change 
 the driver log and the worklog up to then) name the old paths; `ops/README.md` gives the map from old to new. The
 trace is not a file: it is the `requirements` of every scope, assembled when read.
 
-**The records tool.** `org/tools/records.py` (built in S0/WP2) is the one way tools and agents read and write
+**The records tool.** `org/tools/records.py` (its core built in S0/WP2a and WP2b) is the one way tools and agents read and write
 the records: `check` validates every record against its schema and the cross-references (each trace resolves to a
 mission id, each dependency to an item, each capability to one owner, each blast zone inside its subsystem's
 files); `query` loads every record into an in-memory SQLite database and runs SQL over it; `append` adds a JSON-lines
@@ -207,7 +208,7 @@ goes to the office of the ACE.
 
 **Scouts** (DIR-28, DIR-30). Scouts are standing roles in the office, each persisting through its beat file
 (`ops/scouts/<beat>.md`) rather than its context, and replaced like a PM when its context grows large. Each keeps a
-beat current; the first is the Lean 4 ecosystem, which carries the outside watch (§10). Before a scope, contract,
+beat current: the Lean 4 ecosystem, and user and market evidence (OD-26); together they carry the outside watch (§10). Before a scope, contract,
 requirement or trade study rests on an assumption nobody has tried, the office sends a scout (`.claude/agents/scout.md`) to try it: one question, a time box (`time_boxes.scout_hours`),
 a throwaway folder under `spikes/scouts/`, and a `LOG.md` of what happened. The ACE and S0's PMs commission scouts
 directly, any other PM through the office, with at most `concurrency.scouts_in_flight` at once. A scout needs no
@@ -223,9 +224,10 @@ has tried the riskiest assumption, and the scope writer links the scout's log wh
 - **Tier 1, the PM, before taking the merge lock:** the full suite, on the unit merged onto the current `dev`
   (§12).
 - **Tier 2, at each acceptance:** CI green on the exact commit, on linux/arm64 and linux/amd64. The rebuild from a
-  clean clone in the pinned image runs on `dev` at the `clean_rebuild` cadence (`limits.yaml`) and before each
+  clean clone in the image (identified by its recorded digest, once S0/WP10 delivers it) runs on `dev` at the `clean_rebuild` cadence (`limits.yaml`) and before each
   milestone PR (OD-20), not at each acceptance; a failure is a red `dev`. Until CI and the pins are
-  accepted (D-2, in phase 0), tier 1 stands in for tier 2.
+  accepted (D-2's phase-0 part, S0/WP15), tier 1 stands in for tier 2; the clean rebuild starts once S0/WP10's image
+  exists.
 
 **Reviews run the thing.** Where a running service exists and the unit changes its behaviour, a reviewer starts it,
 drives it over MCP from a real client, and pastes the exchange. Before that, the reviewer runs the unit's tests
@@ -248,7 +250,8 @@ package gets a trust-assurance companion (T7).
 ## 8. Review and acceptance of delivery
 
 **First-pass acceptance of S0's work** (OD-20). For S0's trade studies (T2), the fresh specialist and acceptance
-reviewers' verdict stands as the ACE's unless the ACE dissents within the gate-latency target. Everything else of
+reviewers' verdict stands as the ACE's unless the ACE dissents within the gate-latency target, counted from a logged
+wake of the ACE (OD-26). Everything else of
 S0's, contracts and the decomposition included, keeps the ACE's own sign-off.
 
 When a work package is delivered, its gate holder (the office of the ACE; the ACE for S0's work, with reviewers it
@@ -302,6 +305,10 @@ package of S0's delivery PM (S0/WP12); findings go to the owning PMs and to the 
 
 ## 9. Change control and decisions
 
+- **Baselines** (OD-26). The functional baseline is `org/missions/1/mission.yaml` with MG8's thresholds; the allocated
+  baseline is the scopes, contracts and capability map at the M1 merge commit; the product baseline is the M3 commit.
+  Contracts are versioned 0.x until M3: a breaking change bumps the version with both sides' tests changed in one work
+  package, and CI checks every consumer against the versions it names.
 - **The mission's scope** changes only with the chief engineer's explicit approval (`org/missions/1/MISSION.md`, Governance).
 - **Subsystem scopes and work packages** change by the ACE's approval (§4), each change traced.
 - **Interface contracts** change by the office's decision, recorded in the register; both sides' tests change in
@@ -353,11 +360,14 @@ trigger, response and the spike or work package that addresses it. It is reviewe
 summarised in status reports.
 
 **Status reports.** The chief engineer gets a report on his clock (`chief_engineer_report`, weekly). It opens with
-what his inbox holds (`ops/inbox/chief-engineer.yaml`), oldest first, with each item's age (OD-24). It sums the
+a one-page summary, then what his inbox holds (`ops/inbox/chief-engineer.yaml`), oldest first, with each item's age
+and an estimate of the hours each asks of him (OD-24, OD-26), and the test-card triggers fired since the last (card,
+result, decision). It sums the
 **reporting windows** since the last (`reporting_window`, one day on the agent clock; it
 is a window for reporting, not a sprint): what was completed, what is in flight and which role is working on it,
 what is queued and what it waits on, throughput, cycle time, gate waits, cost, asks of his time, the burnup, the
-forecast range per phase, the top risks, whether the outside watch was done, any alarms, overturns, and every change the ACE made to a rule in
+forecast range per phase (marked indicative until enough units have landed; the first ten gate waits are logged by
+hand), the top risks, whether the outside watch was done, any alarms, overturns, and every change the ACE made to a rule in
 `org/PROTOCOL.md`, `org/SCOPES.md` or `org/ORG.md` since the last report (OD-20). S0's delivery PM drafts it from the board's union view, the register, the worklog and the history of `dev`; the ACE
 reviews it and sends it (DIR-31).
 
@@ -388,19 +398,24 @@ hand.
 **The outside watch.** At the `watch` cadence, the scout on the Lean 4 ecosystem beat checks releases of Lean,
 Mathlib, the REPL, Beam, the language server, Lake, Loogle, doc-gen4, lean-lsp-mcp and the tools around them, and
 rmcp and the MCP specification, against every trade study's recorded reversal triggers, trying what reading cannot
-settle, and keeps `ops/scouts/lean-ecosystem.md` current (DIR-30). S0's delivery PM adds new user evidence to the
-same check (S0/WP5). Findings go to the risk register, written by the delivery PM; a fired trigger reopens the trade
-study.
+settle, and keeps `ops/scouts/lean-ecosystem.md` current (DIR-30). The scout on the user and market evidence beat
+keeps `ops/scouts/user-evidence.md` current and adds new user evidence to the same check (S0/WP5, OD-26). Findings
+that matter to a decision go into the ACE's inbox through the gate PM, and to the risk register, written by the
+delivery PM; a fired trigger reopens the trade study.
 
 **The ACE's inbox** (DIR-31). The ACE keeps no running tasks; it acts on events. Every event addressed to it (an
 audit exception, the office's own work for acceptance, a step-back pack, a report draft, a PM's escalation, a
 proposed rule or limit change, an alarm) lands with S0's gate PM, its chief of staff, which triages it within the
 gate-latency target: **office** (handled in the office, delegated to the delivery PM, a scout, specialist reviewers
 or the org trade analyst; recorded in the register); **queue** (waits for the ACE's next look, oldest first); or **now** (a possible intent gap, a trust or spend alarm, the office's own work for
-acceptance, an overturn or a rule change, a checkpoint). Alarms land at the head of the inbox and are triaged at once (§13); triage never
+acceptance, an overturn or a rule change, a checkpoint). When an item in his inbox blocks a phase, no work starts beyond that gate, and his report says so (OD-26). His
+availability is ad hoc and bursty (DIR-36): his inbox is kept current and batched, each item ready to answer in one
+sitting, so a burst can clear it; his cadence is estimated after the fact from when he answered, and forecasts use
+that estimate rather than a weekly rate.
+Alarms land at the head of the inbox and are triaged at once (§13); triage never
 delays one. The inbox is data, not a document: `ops/inbox/ACE.yaml` (schema `org/schemas/inbox.schema.yaml`), one entry per
 item with its source, time, kind, pile and state, updated in place as it moves and written only by the gate PM. The
-chief engineer's inbox is the same kind of file, `ops/inbox/chief-engineer.yaml`, written only by the ACE: every
+chief engineer's inbox is the same kind of file, `ops/inbox/chief-engineer.yaml`, written by the ACE (and by the watchdog for its own alarm entries, §13): every
 gate, release, intent gap and trust or spend alarm waiting on him. The register auditors sample the triage, and an
 item held back that should have gone up is an exception. The ACE may move an item between piles and tell the gate PM why, which the gate PM records as a learning.
 
@@ -535,6 +550,10 @@ triaged at once, never within the ordinary gate-latency target (DIR-33):
 - **the rest** go to the office: S0's gate PM handles and closes it, and it goes to the ACE now if it stays open past
   `alarm_open_hours` (`limits.yaml`).
 
+**The watchdog** (OD-26). An alarm passes through the inbox, so silence must never pass for health: a scheduled task
+with no model watches the ACE's queue, open alarms, the gate PM's activity and the inbox's completeness, and writes
+straight to the chief engineer's inbox when one goes stale (`org/signals.yaml`, `watchdog`).
+
 Each alarm is closed by a new record naming it, with what was done (OD-24). The chief engineer's weekly report lists
 every alarm of the period with its time to close. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
 call.
@@ -610,12 +629,12 @@ agent, normally because the team registry shows it assigned to the scope, files 
 and the ask states that reason. Without such a reason the asker does not know who to ask, and the question goes to
 the postboard instead. The asker finds the agent in the team registry and asks through that agent's PM, which relays
 the question or answers it; that is the default (OD-21). A PM may let its agents be asked directly, through the app,
-once S0/WP1 has shown that sessions can reach each other. An ask is a question,
+once S0/WP1b has shown that sessions can reach each other. An ask is a question,
 not a request for work: the answerer may decline, and it spends no more than the time the answer takes. The first
 `peer_asks_per_unit` asks per unit (`limits.yaml`, starting at 3) are free; each further ask needs the asker's PM's
 permission (the ACE's, for its own agents), recorded as a worklog event `ask-granted`. Each ask is a worklog event `peer-ask` (asker,
 answerer, reason, tokens) so that lateral traffic is measured. Whether agents in different sessions can reach each other directly, and whether a watercooler can be convened,
-is checked in phase 0 (S0/WP1).
+is checked in phase 0 (S0/WP1b).
 
 **Who stays out.** Reviewers, specialist reviewers, acceptance reviewers, register auditors and user-testers are
 not askable about the work they review, are not sampled for the watercooler while reviewing, and do not ask about
@@ -631,7 +650,7 @@ appended to `postboard/answers.jsonl` by whoever answers. Anyone may ask or answ
 change a scope, a contract or a decision is marked `escalated` and taken up the chain. Posts are in a public
 repository: plain, factual, nothing private.
 
-**The watercooler.** Informal conversation between agents, so that information mixes. It starts only once S0/WP1
+**The watercooler.** Informal conversation between agents, so that information mixes. It starts only once S0/WP1b
 has shown that a watercooler can be convened (OD-21). A scheduled task in Claude Code (cadence in `limits.yaml`,
 starting at the lowest the ACE judges useful) runs `records.py watercooler`, which samples `watercooler_group_size`
 PMs and long-lived agents at random from the team registry (never one-unit agents, which forget what they heard),
@@ -642,7 +661,7 @@ committed. It cannot alter a scope, make a decision or change a file. What remai
 thinks worth keeping, which it posts to the postboard itself. An agent's watercooler time never exceeds
 `watercooler_max_share` of its tokens over its life, and each subsystem's never exceeds that share of its tokens in a
 reporting window (at most 10%, DIR-9): the sampler skips agents at the
-limit, at a merge gate or draining; where token counts cannot be read (S0/WP1), the limit is enforced by the number
+limit, at a merge gate or draining; where token counts cannot be read (S0/WP1b), the limit is enforced by the number
 and length of sessions instead. S0's gate PM runs the watercooler; the ACE reviews its share and what reached the
 postboard at each step-back.
 

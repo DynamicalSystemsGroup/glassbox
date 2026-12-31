@@ -19,7 +19,7 @@ differ, `org/records.yaml` wins). Structured files are checked against
 | `postboard/` | questions (one YAML file each) and `answers.jsonl` | the asker; the answerer |
 | `debriefs/<S>/` | debrief notes, prose | the PM |
 | `briefs/` | handovers | the writer of each |
-| `inbox/ACE.yaml`, `inbox/chief-engineer.yaml` | inboxes, kept as data: one entry per item with its source, kind, pile and state (`org/PROTOCOL.md` §10) | S0's gate PM; the ACE |
+| `inbox/ACE.yaml`, `inbox/chief-engineer.yaml` | inboxes, kept as data: one entry per item with its source, kind, pile and state (`org/PROTOCOL.md` §10) | S0's gate PM; the ACE; the watchdog (its own alarms, in the chief engineer's) |
 | `scouts/<beat>.md` | each standing scout's beat: where its part of the outside world stands (first: the Lean 4 ecosystem) | the scout on that beat |
 | `consultations/` | consultants' reports, verbatim, and the ACE's responses | the ACE |
 | `trades/` | org trade studies | the org trade analyst, for the ACE |

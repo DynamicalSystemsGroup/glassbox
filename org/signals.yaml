@@ -48,8 +48,19 @@ alarms:
   triage: office
   closers: [S0-gate, ACE]
   chief_engineer: weekly-report
+watchdog:
+  what: >-
+    a scheduled task that uses no model, run at the watchdog cadence (ops/limits.yaml) while work is moving, so that
+    silence is never read as health (OD-26, the VSM review). It reads the records and writes only its own alarm
+    entries.
+  checks:
+  - {id: inbox-stale, when: "an item in ops/inbox/ACE.yaml in the queue pile older than gates.queue_max_hours"}
+  - {id: alarm-stale, when: "an open alarm older than alarms.alarm_open_hours that has not reached the ACE"}
+  - {id: gate-pm-silent, when: "work is moving and S0's gate PM has written nothing for gates.gate_pm_silent_hours"}
+  - {id: inbox-incomplete, when: "an alarm or PM escalation in the logs that is not in ops/inbox/ACE.yaml within gates.latency_target_hours"}
+  effect: writes an entry straight to ops/inbox/chief-engineer.yaml and notifies him through the app; the ACE is told too
 thrash_signals:
-  detect_note: the detect methods are defaults for records.py; S0/WP2 may refine them
+  detect_note: the detect methods are defaults for records.py; S0/WP2a may refine them
   rule: each is a step-back trigger (org/PROTOCOL.md §10); the same one twice raises a thrash-repeat alarm
   signals:
   - {id: repeat-pushback, what: two push-backs on a unit for the same reason, detect: "worklog pushback events, same unit, same reason"}

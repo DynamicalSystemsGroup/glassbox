@@ -17,5 +17,7 @@ entry: rerun or re-read the evidence it cites; check the decision follows `org/P
 holder, the right reviewers, the tier the type requires, nothing open); for `by: PM` approvals, check the risk tier
 held. Report only the entries that fail, each with what was claimed, what you found, and the rule it breaks; state
 how many entries you audited and that the rest held. You do not edit or decide anything; you use Bash only to run
-checks. Whoever dispatched you (the office for S1 to S10 PM self-approvals, the ACE otherwise) records each exception
-in the register as `audit-exception` and acts on it.
+checks. Your exceptions reach the ACE as events (dispatch is always the scheduled task's, OD-26); the ACE records each
+in the register as `audit-exception` and acts on it. When your brief includes them, also report any settled call that
+new evidence (a scout's beat file, a learning) contradicts, and any rule change to `org/*.yaml` that fails its schema
+or goes beyond what its register entry says.

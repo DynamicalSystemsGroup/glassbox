@@ -80,7 +80,7 @@ gates:
   own_work: ACE
   note: run by the gate holder (the ACE for S0's work) with fresh reviewers, never the context that built it
   reviewers: [acceptance-reviewer, type-specialist, {trust-reviewer: touches B1-B13}]
-  first_pass: {types: [T2], subsystem: S0, rule: "the reviewers' verdict stands as the ACE's unless it dissents within gates.latency_target_hours (OD-20)"}
+  first_pass: {types: [T2], subsystem: S0, rule: "the reviewers' verdict stands as the ACE's unless it dissents within gates.latency_target_hours, counted from a logged wake of the ACE (OD-20, OD-26)"}
   record: ["ops/records/<S>/WPn.yaml", register]
 - id: subsystem-acceptance
   decides: a subsystem against its scope and contract tests
@@ -122,8 +122,8 @@ self_approval:
   statement: >-
     A PM approves its own work package, recording it in the register with by: PM, when all of these hold. No
     specialist reviewer is convened; the type's specialist still reviews at acceptance. Every such approval is audited
-    afterwards, all of them: by fresh register auditors the office dispatches for S1 to S10, and the scheduled audit task
-    for S0's own (DIR-31). A failed audit is recorded as audit-exception, and the approval is overturned or confirmed.
+    afterwards, all of them: by fresh register auditors the scheduled audit task dispatches, for S1 to S10 and S0 alike
+    (DIR-31, OD-26). A failed audit is recorded as audit-exception, and the approval is overturned or confirmed.
   types: [T4, T10]
   all_of: [inside-approved-subsystem-scope, no-contract-change, no-trust-boundary, no-shared-file, check-passes]
   audit: all
@@ -137,16 +137,45 @@ named_gates:
   held_by: ACE
   all_of:
   - dev exists and is protected by convention
-  - D-1 and D-2 accepted
-  - S0/WP2 accepted (records.py check, append, merge-lock, sample)
+  - D-1's and D-2's phase-0 parts accepted, that is S0/WP1a, WP1b, WP2a, WP2b and WP15 (the rest of D-1 and D-2 by M1, OD-26)
+  - S0/WP2a and WP2b accepted (records.py check and append; merge-lock and sample)
   - S0/WP15 accepted (CI on linux/arm64 and linux/amd64)
   - records.py check passes on every record
-  - the scheduled tasks run
-  - S0/WP1's checks recorded either way (sessions reaching each other, token counts)
-  note: phase 1 never starts with the register or audit sampling done by hand (OD-24)
+  - the scheduled tasks run, the watchdog included
+  - S0/WP1b's probes recorded either way (sessions reaching each other, token counts, extra usage)
+  - paid extra usage observable, or a named proxy recorded; if neither, ops/state.md says the spend alarm is not live
+  note: >-
+    phase 1 never starts with the register or audit sampling done by hand (OD-24). S0/WP3 and WP17 are phase 0's too
+    but are not conditions: WP17 lands at this boundary, WP3 by M1
 - id: design-review
   held_by: chief-engineer
   when: at M1
-- {id: M1, held_by: chief-engineer, when: end of phase 1}
-- {id: M2, held_by: chief-engineer, when: end of phase 3}
-- {id: M3, held_by: chief-engineer, when: the close; acceptance of the mission}
+- id: M1
+  held_by: chief-engineer
+  when: end of phase 1; a requirements, architecture and preliminary design review (OD-26)
+  all_of:
+  - every requirement has its goals, subsystems, method and status, and the trace has no orphan goal, requirement or deliverable (S0/WP18)
+  - every interface contract names provider, consumers and a 0.x version, and ships a fake that passes its own tests
+  - every open design item of docs/users.md §8 that phase 1 settles is settled by a recorded trade study
+  - the walking skeleton has been run against each contract
+  - the V&V plan and the hazard log exist (S0/WP19)
+  - MG8's thresholds recorded, marked provisional where they rest on agent or desk evidence
+  - the top risks have owners and responses
+  - D-1 and D-2 complete
+  note: "the allocated baseline: the scopes, contracts and capability map at the M1 merge commit (org/PROTOCOL.md §9)"
+- id: M2
+  held_by: chief-engineer
+  when: end of phase 3; an integration readiness review (OD-26)
+  all_of:
+  - every contract pair has a passing integration test
+  - the six transitions run end to end on the smoke claim and on one thin optimization claim
+  - Confirm and refusal recorded; both statuses shown at every level; fetch, merge and rebuild pass
+  - every subsystem accepted
+- id: M3
+  held_by: chief-engineer
+  when: the close; acceptance of the mission; a qualification and configuration audit (OD-26)
+  all_of:
+  - R-28's acceptance run passes, with transcripts
+  - the as-built tree matches the contracts and the custom-code ledger (a functional and physical configuration audit)
+  - every firm and process requirement met; each conditional one met where its condition fired
+  - D-1 to D-17 complete; the documents brought to the as-built state

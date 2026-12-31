@@ -14,6 +14,8 @@ concurrency:
 gates:
   latency_target_hours: 1          # office gates, run by agents
   office_inbound_queue: 10
+  queue_max_hours: 4              # an item in the ACE's queue pile this old wakes the watchdog (OD-26)
+  gate_pm_silent_hours: 2         # S0's gate PM silent this long while work moves wakes the watchdog (OD-26)
 audit:
   register_sample_rate: 0.2      # of contract, scope and other entries; trust entries and PM self-approvals always
   merged_unit_sample_rate: 0.1    # of units merged each window, merge-gate checks rerun
@@ -24,9 +26,10 @@ cadence:
   register_audit: every 6 hours
   clean_rebuild: every 6 hours     # tier 2's clean-clone rebuild on dev
   running_skeleton: every 2 hours
-  watercooler: every hour          # samples PMs and long-lived agents, from S0/WP1; the ACE tunes it
+  watercooler: every hour          # samples PMs and long-lived agents, from S0/WP1b; the ACE tunes it
   chief_engineer_report: weekly    # human clock: his report and his audit sample (OD-18)
-  watch: daily                     # the ecosystem scout's beat (DIR-30); a weekly digest goes in his report
+  watch: daily                     # the scouts' beats, Lean ecosystem and user evidence (DIR-30, OD-26); a weekly digest goes in his report
+  watchdog: hourly                 # the mechanical check, while work is moving (org/signals.yaml, OD-26)
   debrief: at each milestone and returned work package; once for one longer than a reporting window (OD-21)
 alarms:
   dev_red_hours: 0.25
@@ -34,7 +37,7 @@ alarms:
   alarm_open_hours: 1              # a non-trust alarm open this long goes to the ACE (DIR-33)
   session_restarts_max: 3          # per session per reporting window
 spend:                           # guidance, not caps (DIR-35): heavy spikes are tolerated
-  tokens_per_window_guide: null    # set by the ACE from S0/WP1's first measured window; shown in each step-back pack
+  tokens_per_window_guide: null    # set by the ACE from S0/WP1b's first measured window; shown in each step-back pack
   session_hours_per_window_guide: 60 # agent-session hours per window, the guide until tokens are measured
   extra_usage_windows: 2           # paid extra usage (beyond his plan's allocation) in this many reporting windows...
   extra_usage_lookback_days: 7     # ...within this many days raises the spend alarm; one such window does not
@@ -45,6 +48,11 @@ time_boxes:
   scout_hours: 1                  # a scout's try: thin and fast (DIR-28)
   spike_hours: 4
   trade_study_hours: 8
+human:                           # human clock (OD-26)
+  chief_engineer_hours_per_week: 5  # a rough guide, not a budget (DIR-36)
+  chief_engineer_availability: >-
+    ad hoc and bursty; estimated after the fact from when he answered (the inbox's closed_at, the worklog's ask events),
+    never planned as a steady weekly rate (DIR-36)
 lateral:
   watercooler_max_share: 0.1      # of an agent's tokens over its life, and of a subsystem's per window; at most 10%
   watercooler_window_minutes: 15
@@ -118,3 +126,13 @@ history:
     spend.session_hours_per_window_guide); spend alarm only on paid extra usage in 2 windows within 7 days
   reason: he tolerates heavy spikes; throttle only when extra costs recur (DIR-35)
   call: DIR-35
+- ts: "2026-12-31T01:10Z"
+  change: >-
+    gates.queue_max_hours 4 and gates.gate_pm_silent_hours 2 (the watchdog); human.chief_engineer_hours_per_week
+    (null until he states it)
+  reason: the fourth consultant round's response (OD-26)
+  call: OD-26
+- ts: "2026-12-31T01:13Z"
+  change: human.chief_engineer_hours_per_week 5 as a guide; chief_engineer_availability added
+  reason: his availability is ad hoc and bursty; cadence is estimated after the fact (DIR-36)
+  call: DIR-36

@@ -20,6 +20,8 @@ properties:
     properties:
       latency_target_hours: {type: number, minimum: 0}
       office_inbound_queue: {type: integer, minimum: 1}
+      queue_max_hours: {type: number, minimum: 0}
+      gate_pm_silent_hours: {type: number, minimum: 0}
   audit:
     type: object
     required: [register_sample_rate, merged_unit_sample_rate]
@@ -51,6 +53,12 @@ properties:
     properties:
       work_package_max_points: {type: integer, minimum: 1}
   models: {type: object}
+  human:
+    type: object
+    properties:
+      chief_engineer_hours_per_week: {type: [number, "null"], minimum: 0}
+      chief_engineer_availability: {type: string}
+    additionalProperties: false
   lateral:
     type: object
     required: [watercooler_max_share, watercooler_window_minutes, watercooler_group_size, peer_asks_per_unit]

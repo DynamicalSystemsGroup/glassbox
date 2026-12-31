@@ -148,3 +148,4 @@ principle. DIR-14: product and org trade analysts with tradespace (from PyPI, ne
 2026-12-31T00:55Z: DIR-35: token and session-hour figures are guidance; spend alarm only on paid extra usage in 2 windows within 7 days; one window goes to his inbox and report.
 2026-12-31T00:57Z: stop 7 ripple fixes: TC-7 and TC-8 decided by the ACE (mission change to him); README and .github note the documentation site (local now, published at first release).
 2026-12-31T01:04Z: fourth consultant round commissioned at his request (VSM, PMP, market, and first software-architecture and systems-engineering reviews); reports filed verbatim; response written (12 mission items for him, the rest within delegation).
+- 2026-12-31T01:14Z OD-26 and DIR-36 applied: the fourth consultant round (M1 to M12 and the delegated set) and his availability as bursty cadence; ripple review's 22 findings fixed; validate, plant and links clean.

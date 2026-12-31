@@ -235,7 +235,7 @@ and 4 without trusting its author or drafter.
 |---|---|
 | Official linux/aarch64 toolchains | ✅ v4.37.0; 🔎 v4.37.1, v4.38.0-rc2 |
 | Mathlib cache on linux/arm64 | ✅ verified (spike 2, E1): `lake update` fetches it, nothing rebuilt; ~8 GB disk, 2–4 GB RAM to import |
-| Official Docker image | none found 🔎. Build our own (elan + toolchain + cache, uv), as in the spike, and publish it to a container registry so repositories pin it by digest (spike 3: a local image has no registry digest) |
+| Official Docker image | none found 🔎. Build our own (elan + toolchain + cache, uv), as in the spike, and publish it to a container registry so repositories pin it by digest (spike 3: a local image has no registry digest). Until a release, the image travels without a registry, as an OCI archive or a reproducible build with a recorded digest |
 
 ## 11. Reading the inventory: building blocks vs gaps
 

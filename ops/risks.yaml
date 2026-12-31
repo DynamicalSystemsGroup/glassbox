@@ -107,8 +107,8 @@ risks:
   likelihood: medium
   impact: medium
   trigger: sessions throttled or refused; throughput flat as pm_sessions or agents rise
-  response: lower concurrency in limits.yaml by a logged call; sequence PMs by the critical path
-  addressed_by: [limits.yaml]
+  response: lower concurrency in limits.yaml by a logged call; sequence PMs by the critical path; recurring paid extra usage raises the spend alarm (org/signals.yaml, spend.extra_usage_windows, DIR-35)
+  addressed_by: [limits.yaml, org/signals.yaml]
   source: agile/PMP review, second round
   state: open
 - id: RK-12
@@ -132,4 +132,19 @@ risks:
   response: pin its version and contribute upstream; if it proves too immature or stalls, reach parity with glassbox's own implementation (DIR-21), by a logged call
   addressed_by: [R-37, S0/WP5]
   source: DIR-20; docs/tools-inventory.md (maintainer concentration)
+  state: open
+- id: RK-14
+  risk: the chief engineer's weekly hours fall short of what the mission asks of him (gates, interviews, recruiting, reviews)
+  owner: ACE
+  likelihood: medium
+  impact: high
+  trigger: >-
+    his measured answering cadence (from the inbox's closed_at and the worklog's asks, estimated after the fact,
+    DIR-36) falls behind what the asks need; items in his inbox ageing past a week
+  response: >-
+    keep his inbox current and batched so a burst can clear it; an hours estimate on every ask; a one-page summary at
+    the head of his report; plan against his measured cadence, not a weekly rate; fewer human tasks per phase by a
+    logged call, or ask him to re-plan
+  addressed_by: [ops/limits.yaml, ops/inbox/chief-engineer.yaml]
+  source: agile/PMP review, fourth round (OD-26)
   state: open

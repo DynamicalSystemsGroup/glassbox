@@ -126,15 +126,19 @@ deliverables:
     `ops/README.md`; written before the merge and reviewed in phase 0); the agent library (`.claude/agents/`, tried
     on phase 0's own work packages and revised); the records tree `org/PROTOCOL.md` §1 defines, completed in phase 0 (one
     folder per subsystem in `ops/work-packages/`, `ops/records/`, `ops/teams/`, `ops/debriefs/`); and the records tool
-    (`org/tools/records.py`, S0/WP2, WP8, WP9)
+    (`org/tools/records.py`, S0/WP2a, WP2b, WP8, WP9). Phase 0 delivers the front doors reviewed, the records tree and the
+    records tool's core (S0/WP1a, WP2a, WP2b); the agent library's revision (S0/WP3) and the rest of the tool (WP8, WP9) are
+    due by M1 (OD-26)
   serves:
   - MG9
 - id: D-2
   title: Branches, CI and pins
   description: >-
     a `dev` branch; CI on linux/arm64 and linux/amd64; `lean-toolchain`, `lake-manifest.json`, `uv.lock` and `Cargo.lock`
-    committed; the image definition, built reproducibly and pinned by its local digest; publishing it is his act
-    and not needed for good enough *(default)*
+    committed; the image definition, built reproducibly and identified by a recorded digest per architecture, carried
+    without a registry as an OCI archive or rebuilt reproducibly (chosen in S0/WP10, OD-26); publishing it is his act
+    and not needed for good enough *(default)*. Phase 0 delivers `dev`, CI and the pins that can exist then
+    (`lean-toolchain`, `uv.lock`; S0/WP1a, WP15); `Cargo.lock`, `lake-manifest.json` and the image are due by M1
   serves:
   - MG1
   - MG4
@@ -216,7 +220,9 @@ deliverables:
   title: The walking skeleton
   description: >-
     (phase 1, throwaway under the spike rules): the smoke claim `n - 1 + 1 = n` end to end through minimal real
-    components over MCP; each interface contract is checked against it before M1
+    components over MCP, widened by one slice (OD-26): a Mathlib real-number claim, one stub module hook, a session
+    commit and fetch, a Confirm, and two sessions at once; each interface contract is checked against it before M1, and
+    contracts are versioned 0.x until M3
   serves:
   - MG2
   - MG1
@@ -224,7 +230,8 @@ deliverables:
   title: Maintenance roles after M3
   description: >-
     a role-based handover: the roles that own toolchain bumps (Lean, Mathlib and every Lean-side dependency together),
-    the custom-code ledger, the trust model (B1 to B13), releases (a release manager, DIR-22) and each subsystem's
+    the custom-code ledger, the trust model (B1 to B13), releases (a release manager, DIR-22), reading the issue forms
+    weekly after 0.1.0 (OD-26) and each subsystem's
     code once the mission's PMs are retired,
     with what each role does and reads. Who fills them is decided later (OD-12)
   serves:
@@ -262,7 +269,7 @@ deliverables:
   serves:
   - MG8
   - MG9
-# R-1 to R-41. checked_by is the ACE's proposal for how each is verified (approved with the defaults, OD-5; OD-12).
+# R-1 to R-42. checked_by is the ACE's proposal for how each is verified (approved with the defaults, OD-5; OD-12).
 requirements:
 - id: R-1
   requirement: Every Lean status glassbox reports comes from Lean. No LLM output is ever reported as a status
@@ -327,8 +334,8 @@ requirements:
   checked_by: a test with no repository
 - id: R-13
   requirement: >-
-    A repository rebuilds from a clean clone in the image pinned by digest, reproducing the Lean statuses and re-checking
-    every link
+    A repository rebuilds from a clean clone in the image identified by its recorded digest (D-2: an OCI archive or a
+    reproducible build, OD-26), reproducing the Lean statuses and re-checking every link
   source: '`docs/users.md` §6'
   checked_by: the rebuild script in CI
 - id: R-14
@@ -366,9 +373,10 @@ requirements:
 - id: R-20
   requirement: >-
     User code runs in a sandbox with network, CPU, memory and time caps *(default; the mechanism is phase 1's item
-    7)*
-  source: '`docs/users.md` §8 item 7'
-  checked_by: planted runaway and network-access tests
+    7)*; so does imported Lean, which is untrusted code (its `initialize`, `elab`, `run_cmd` and `#eval` run at import):
+    no network, a memory cap and a process-group kill (OD-26)
+  source: '`docs/users.md` §8 item 7; OD-26 (architecture review)'
+  checked_by: planted runaway and network-access tests, Python and Lean (a malicious `initialize` that reads the filesystem or opens a socket)
 - id: R-21
   requirement: >-
     Every custom piece has a ledger entry: the utility it buys, why no ecosystem option suffices, its size, and
@@ -376,9 +384,11 @@ requirements:
   source: B7; `docs/users.md` §6
   checked_by: the ledger against the tree; the trade studies in D-3
 - id: R-22
+  status: process
   requirement: >-
     No kept service code before phase 1's design is accepted; the walking skeleton (D-13), throwaway under the spike
-    rules, is the one exception
+    rules, is the one exception. Contract tests and the providers' fakes (`docs/design/contracts/`, `tests/contracts/`)
+    are not service code (OD-26)
   source: OD-4; OD-5 (the order of phases)
   checked_by: the first service-code commit outside `spikes/` on `dev` comes after the M1 merge commit
 - id: R-23
@@ -392,11 +402,13 @@ requirements:
     The modules (the three thin ones and the basic-maths test module) plug in through one contract: adding each after
     the first changes nothing in the core;
     each is exercised through projection, reflection and experimentation by at least one claim of its own
-  source: B8; OD-3
+  source: B8; OD-3; OD-26
   checked_by: >-
-    the diff of the core when each module is added, first in phase 2 with the second stub (dynamical systems); one
+    a module that adds an axiom or bypasses Confirm is refused (a planted negative test, B8); the diff of the core
+    when each module is added, first in phase 2 with the second stub (dynamical systems); one
     test claim per module
 - id: R-25
+  status: process
   requirement: >-
     Each of S0 to S10 has its own approved scope of work, and each remaining after phase 1's merges its own PM
     (`pm_sessions` caps how many run at once). S1 to S9 are each accepted on their own,
@@ -412,6 +424,7 @@ requirements:
   source: OD-4
   checked_by: the dependency graph against the contracts; the register; the integration suite
 - id: R-27
+  status: process
   requirement: >-
     No duplicated work: every capability has exactly one owning subsystem in the capability map, and no subsystem
     implements a capability another owns
@@ -434,6 +447,7 @@ requirements:
   source: OD-6; OD-12; `docs/interpretation-loop.md` §6
   checked_by: the acceptance run, with transcripts, in D-8
 - id: R-29
+  status: process
   requirement: >-
     The worklog is complete and append-only: every unit is planned with an estimate before it lands and closed when
     it lands; each scope approval records its estimate in scope; cost (tokens) and asks of the chief engineer's
@@ -455,6 +469,7 @@ requirements:
   source: OD-12, OD-23 (market and UX review)
   checked_by: the thresholds in the design record at M1; their measurement in D-8
 - id: R-31
+  status: process
   requirement: >-
     No signal that bypasses the chain is suppressed: an alarm (`org/PROTOCOL.md` §13) blocks merges in its scope and
     reaches the ACE and the chief engineer at once; every call the ACE makes without escalating is in the register
@@ -462,6 +477,7 @@ requirements:
   source: OD-12; OD-18
   checked_by: '`records.py check` (open alarms against merges); the register''s `call` entries'
 - id: R-32
+  status: conditional
   requirement: >-
     A pre-agreed branch for the primary user: if few real U1 instances are found (TC-1: at most 1 in 12) and public
     incidents are (TC-3: 10 or more), the acceptance test and the journeys' emphasis lead with U4 and U2 (C5, C8,
@@ -472,10 +488,12 @@ requirements:
   source: OD-23 (market and UX review, §8.1)
   checked_by: the primary-user recommendation at M1, citing TC-1 and TC-3
 - id: R-33
+  status: conditional
   requirement: >-
     Trialability: if the trial from a clean 16 GB laptop to a first reflected result fails (TC-5: median over 60
     minutes, or under half succeed), phase 4 adds a hosted trial path, built on the contracts' Hosting sections
-    (R-23); this is the one exception to v1's hosting non-goal, and only if TC-5 fails
+    (R-23); this is the one exception to v1's hosting non-goal, and only if TC-5 still fails after one more round
+    once its blocking problems are fixed (with 5 people TC-5 is a screen, OD-26)
   source: OD-23 (market and UX review, §8.6)
   checked_by: TC-5's result; if it failed, the hosted trial path in the acceptance run
 - id: R-34
@@ -485,6 +503,7 @@ requirements:
   source: OD-23; P10; J1; spike 2
   checked_by: the seeded misformalisation set (R-28) and its regression fixture; the smoke claim
 - id: R-35
+  status: conditional
   requirement: >-
     Effort follows evidence: all eight journeys stay in the acceptance test (OD-6), but J2 (explore), J4 (pin and
     propagate) and J5 (reuse) are built thin, one path each, unless their evidence passes: TC-10 (reuse) releases J5,
@@ -513,8 +532,10 @@ requirements:
     goals, diagnostics, search, verification, explanation), and adds reflection, the computed audit and persistence
     on top. How parity is reached is decided in due course by trade study under the decision rule: adopting the tool
     (wrapping it, composing beside it, or using its parts) comes first; glassbox's own implementation is allowed if
-    the tool proves too immature
-  source: DIR-20; DIR-21; OD-23 (SC-4); `docs/users.md` §6
+    the tool proves too immature. Parity is measured against a pinned lean-lsp-mcp version, recorded in the design
+    record; the study may also revisit how glassbox drives Lean (`docs/users.md` §8 item 1), comparing Rust drivers
+    with a supervised lean-lsp-mcp or lean-beam-mcp child behind an adapter (OD-26)
+  source: DIR-20; DIR-21; OD-23 (SC-4); `docs/users.md` §6; OD-26
   checked_by: a parity checklist of lean-lsp-mcp's tools, each met in the acceptance run; whether users use them, from TC-4 (retargeted) and the acceptance run's transcripts; the trade study's choice and its reasons in the design record
 - id: R-38
   requirement: >-
@@ -536,6 +557,7 @@ requirements:
     served by the same ones, with only priorities differing; any later change to a contract made because of user
     evidence is flagged in the register as a breach of this requirement
 - id: R-40
+  status: firm
   requirement: >-
     The module contract supports DSG's client domains (DIR-25): control theory, game theory, market design, and machine-learning systems with human behaviour in the loop, so demos in them can be written on v1's contract. Each is shown by
     at least one representative claim worked through the contract on paper (its Lean statement, its Python reader,
@@ -556,3 +578,9 @@ requirements:
     command for user testers. It is published only with the first release, by the chief engineer
   source: DIR-26; DIR-27
   checked_by: the site build and link check green in CI; user testers in TC-5 and the phase-2 tests read the local site; the publishing step present but not run in the release dry run (D-16)
+- id: R-42
+  requirement: >-
+    An unconfirmed claim never advances as meaning what was intended: until the responsible agent's Confirm is
+    recorded, every status, label and report shows the claim's meaning as unconfirmed, whatever Lean has proved (B4)
+  source: B4; OD-26 (systems engineering review)
+  checked_by: a planted test that reads every surface (status, label, report, `verify` output) for an unconfirmed but proved claim

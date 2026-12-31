@@ -17,7 +17,7 @@ properties:
         writers:
           type: array
           minItems: 1
-          items: {enum: [own-PM, any-PM, S0-gate, S0-delivery, ACE, auditor, any-agent, asker, answerer, scout, org-trade-analyst, chief-engineer]}
+          items: {enum: [own-PM, any-PM, S0-gate, S0-delivery, ACE, auditor, any-agent, asker, answerer, scout, org-trade-analyst, chief-engineer, watchdog]}
         via: {enum: [append, set, edit, post]}
         merge: {enum: [union]}
         batch: {enum: [hourly, immediate]}
