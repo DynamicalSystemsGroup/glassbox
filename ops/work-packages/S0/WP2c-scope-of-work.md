@@ -18,6 +18,7 @@ deliverables:
   - {id: S0/WP2c-D1, path: org/tools/recordslib/validate.py, serves: [S0/WP2c-G1]}   # the supersede rules only
   - {id: S0/WP2c-D2, path: org/tools/tests/core/, serves: [S0/WP2c-G1]}
   - {id: S0/WP2c-D3, path: "org/schemas/work-package-scope.schema.yaml and org/tools/tests/corpus/", serves: [S0/WP2c-G1]}
+  - {id: S0/WP2c-D4, path: "org/tools/recordslib/rules/clock.py, org/tools/recordslib/append.py, org/tools/tests/clock/, org/tools/tests/append/", serves: [S0/WP2c-G1]}
 requirements:
   - id: S0/WP2c-R1
     text: >-
@@ -93,7 +94,20 @@ requirements:
       exit 1 with message `schema` naming file, line and path), failing before the schema change and passing after;
       `uv run org/tools/records.py check` exits 0 on the real tree (every real scope's ids match)
     validated_by: "a malformed id in a scope can no longer slip past the tool that guards the records (the gap S0/WP2a's corpus found)"
-blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
+  - id: S0/WP2c-R8
+    text: >-
+      A line whose `ts` is later than the clock is refused: by `append` (a caller-supplied `ts` more than 2 minutes
+      ahead of the UTC clock, or of `--now`, exits 1 at `/ts`, nothing written) and by `check` (a new rule,
+      `ts-in-future`, for every JSON-lines record line at or after the cutoff whose `ts` is more than 2 minutes ahead
+      of the clock, or of `--now`; the 2-minute skew is stated in the message). The rule runs on the real tree at the real
+      clock, so the corrections of the estimated timestamps of 2026-12-31 (S0's delivery PM) must have been appended before it merges
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      planted cases in org/tools/tests/corpus/ (a worklog line 3 minutes ahead is `ts-in-future`; one 1 minute ahead
+      passes; `append` with such a `ts` exits 1 and writes nothing) failing before the change and passing after;
+      `uv run org/tools/records.py check` exits 0 on the real tree
+    validated_by: "a worklog written by estimate, as the delivery PM's was on 2026-12-31, cannot be committed again unnoticed. Added at the ACE's direction"
+blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**", "org/tools/recordslib/append.py", "org/tools/recordslib/rules/clock.py", "org/tools/tests/append/**", "org/tools/tests/clock/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
 factoring:
   boundaries: []
   capabilities_touched: [{capability: records tool, owner: S0}]
@@ -101,7 +115,7 @@ factoring:
   contracts_provided: []
   shared_file_requests: []
 team:
-  - {role: python-developer, units: 3, points: 4}
+  - {role: python-developer, units: 4, points: 5}
   - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
 depends_on: [S0/WP2a]
 ---
@@ -116,8 +130,8 @@ each with a planted-defect test written first. Gate holder: the ACE (S0's work).
 condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
 already on dev) and does not wait for the other work.
 
-Three units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
-fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. The glossary's words are not touched; this is organisation tooling.
+Four units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. **U4** (python-developer, 2 points, R8): `ts-in-future` in a new rule module and the same refusal in `append`, tests first, with the corpus cases; it starts after U3 and after the corrections are on dev. The glossary's words are not touched; this is organisation tooling.
 
 ## Definition of good
 
@@ -126,7 +140,7 @@ earlier line, and not dated before it. Anything else is a finding. The change is
 
 ## Definition of good enough
 
-S0/WP2c-R1 to R7 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
+S0/WP2c-R1 to R8 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
 acceptance evidence, shown by the unit's review); the real tree clean; each unit reviewed and merged.
 
 ## Definition of done
