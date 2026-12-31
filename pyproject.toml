@@ -2,7 +2,7 @@
 name = "glassbox"
 version = "0.0.0"
 description = "glassbox: the root uv workspace (stub; S0/WP15 adds the pins)"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = ["glassbox-records"]
 
 [dependency-groups]
