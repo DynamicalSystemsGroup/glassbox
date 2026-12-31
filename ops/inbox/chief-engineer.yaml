@@ -1,4 +1,12 @@
 # The chief engineer's inbox: what waits on him (gates, trust and spend alarms, releases, intent gaps). Written only by
 # the ACE. Schema: org/schemas/inbox.schema.yaml.
 owner: chief-engineer
-items: []
+items:
+- id: IN-CE-1
+  ts: '2026-12-31T02:37:44Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog audit-missed: work is moving and no register audit has run (cadence 6 h); age 0.0 h; count 1'
+  refs:
+  - watchdog:audit-missed
+  state: open
