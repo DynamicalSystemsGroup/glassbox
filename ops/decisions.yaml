@@ -999,3 +999,19 @@ records:
     and dimensions for scientists and engineers), and whether it is a dependency, a reference or a possible
     collaborator. The finding goes to ops/scouts/lean-ecosystem.md and is reported to the chief engineer. The
     record names only published authorship.
+- id: DIR-38
+  kind: direction
+  title: Testing cadence and granularity become settings the ACE tunes
+  said_at: 2026-12-31T21:51Z
+  said_context: phase 0, after merges queued for tens of minutes behind the merge gate's full test run
+  said_verbatim: >-
+    we may need to add our testing cadence and granularity to the set of configurations the ACE can tune. to heavy and
+    development slows to a crawl to light and errors slip through and force rework. good testing architecture are smart
+    about which tests get run when and where
+  outcome: >-
+    taken up. Which tests run where and when (at the unit's review, at the merge gate under the lock, in CI after each
+    push to dev, on a schedule, before a release) becomes a set of keys in ops/limits.yaml that the ACE tunes, with a
+    history entry per change like every limit. The org-trade-analyst studies it at the phase-0 step-back from the
+    day's records: merge-step and lock-hold times, queue waits, and the defects each layer caught or missed. Its
+    proposal comes to the ACE, and the first tiering goes to the chief engineer in the phase-0 report. Until then the
+    merge gate keeps its five checks.
