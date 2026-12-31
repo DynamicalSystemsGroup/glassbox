@@ -184,10 +184,12 @@ CASES = [
         ".python-version",
         both(
             edit("pyproject.toml", '">=3.12"', '">=3.12,<3.13"'),
+            edit("org/tools/pyproject.toml", '">=3.12"', '">=3.12,<3.13"'),
             put(".python-version", "3.13.1\n"),
         ),
         both(
             edit("pyproject.toml", '">=3.12"', '">=3.12,<3.13"'),
+            edit("org/tools/pyproject.toml", '">=3.12"', '">=3.12,<3.13"'),
             put(".python-version", "3.12.9\n"),
         ),
     ),
@@ -736,16 +738,23 @@ def test_a_workflow_that_is_not_yaml_is_a_finding_not_a_crash(tmp_path, capsys):
 def test_the_script_runs_as_a_program(tmp_path):
     build(tmp_path, dict(BASE))
     ok = subprocess.run(
-        [sys.executable, str(SCRIPT), str(tmp_path)], capture_output=True, text=True
+        [sys.executable, str(SCRIPT), str(tmp_path)],
+        check=False,
+        capture_output=True,
+        text=True,
     )
     assert (ok.returncode, ok.stdout) == (0, "")
     (tmp_path / "lean-toolchain").write_text("x\n")
     red = subprocess.run(
-        [sys.executable, str(SCRIPT), str(tmp_path)], capture_output=True, text=True
+        [sys.executable, str(SCRIPT), str(tmp_path)],
+        check=False,
+        capture_output=True,
+        text=True,
     )
-    assert red.returncode == 1 and red.stdout.startswith("lean-toolchain: R4/")
+    assert red.returncode == 1 and red.stdout.startswith("lean-toolchain:1: R4/")
     usage = subprocess.run(
         [sys.executable, str(SCRIPT), str(tmp_path / "nowhere")],
+        check=False,
         capture_output=True,
         text=True,
     )
