@@ -145,7 +145,7 @@ named_gates:
   - dev exists and is protected by convention
   - D-1's and D-2's phase-0 parts accepted, that is S0/WP1a, WP1b, WP2a, WP2b, WP2c and WP15 (the rest of D-1 and D-2 by M1, OD-26)
   - records.py check passes on every record
-  - the scheduled tasks run, the watchdog included, and the watchdog's kill test: S0/WP1a accepted, with its kill test judged on the fixture, and the test run once live at the real thresholds, its wall-clock time recorded (S0/WP1a stops the gate PM; an entry reaches his inbox, OD-27)
+  - the scheduled tasks run, the watchdog included, and the watchdog's kill test, which needs S0/WP1a accepted with its kill test judged on the fixture, and the test run once live at the real thresholds, its wall-clock time recorded (S0/WP1a stops the gate PM; an entry reaches his inbox, OD-27)
   - the scheduled audit task dispatches every register audit; the delivery PM's bootstrap dispatch has ended (OD-27)
   - S0/WP1b's probes recorded either way (sessions reaching each other, token counts, extra usage)
   - paid extra usage observable, or a named proxy recorded; if neither, ops/state.md says the spend alarm is not live
