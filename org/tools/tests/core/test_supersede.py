@@ -21,7 +21,7 @@ def _register_tree(tree):
     return tree
 
 
-def _reg(decision, ts="2027-01-04T15:12:00Z", **extra):
+def _reg(decision, ts="2026-12-31T03:12:00Z", **extra):
     line = {
         "ts": ts,
         "subsystem": "S0",
@@ -50,10 +50,10 @@ def test_r2_corrects_naming_no_line_is_a_finding(tree):
     first = dict(WORKLOG_LINE)
     fix = dict(
         WORKLOG_LINE,
-        ts="2027-01-04T16:00:00Z",
+        ts="2026-12-31T04:00:00Z",
         event="started",
         est=None,
-        corrects="2027-01-04T09:00:00Z",
+        corrects="2026-12-31T02:30:00Z",
     )
     put(tree, LOG, jl(first, fix))
     code, lines = run_check(tree)
@@ -66,7 +66,7 @@ def test_r2_corrects_naming_no_line_is_a_finding(tree):
 def test_r3_correction_dated_before_its_target_is_a_finding_and_supersedes_nothing(
     tree,
 ):
-    fix = dict(BAD, est=3, ts="2027-01-04T14:00:00Z", corrects=BAD["ts"])
+    fix = dict(BAD, est=3, ts="2026-12-31T02:00:00Z", corrects=BAD["ts"])
     put(tree, LOG, jl(BAD, fix))  # the file order is right, the date is not
     code, lines = run_check(tree)
     assert code == 1
@@ -81,7 +81,7 @@ def test_r4_a_correction_hides_only_the_line_it_names(tree):
     second.pop("not_escalated_because")
     fix = _reg(
         "audit-exception",
-        ts="2027-01-04T16:00:00Z",
+        ts="2026-12-31T04:00:00Z",
         by="office",
         corrects=second["ts"],
     )
@@ -97,11 +97,11 @@ def test_r4_a_second_correction_of_a_superseded_line_does_not_fall_through(tree)
     second.pop("not_escalated_because")
     fix1 = _reg(
         "audit-exception",
-        ts="2027-01-04T16:00:00Z",
+        ts="2026-12-31T04:00:00Z",
         by="office",
         corrects=second["ts"],
     )
-    fix2 = dict(fix1, ts="2027-01-04T17:00:00Z")
+    fix2 = dict(fix1, ts="2026-12-31T05:00:00Z")
     put(tree, REGISTER, jl(first, second, fix1, fix2))
     _code, lines = run_check(tree)
     assert ("schema", f"{REGISTER}:1:") in _rules(lines), lines
@@ -116,21 +116,21 @@ def _clean_register_pair(correction_ts):
 
 def test_r3_backdated_correction_of_a_clean_register_line_is_a_finding(tree):
     tree = _register_tree(tree)
-    put(tree, REGISTER, jl(*_clean_register_pair("2027-01-04T14:00:00Z")))
+    put(tree, REGISTER, jl(*_clean_register_pair("2026-12-31T02:00:00Z")))
     code, lines = run_check(tree)
     assert code == 1
     assert _rules(lines) == [("correction-dated-before", f"{REGISTER}:2:")], lines
-    assert "2027-01-04T14:00:00Z" in lines[0] and "2027-01-04T15:12:00Z" in lines[0]
+    assert "2026-12-31T02:00:00Z" in lines[0] and "2026-12-31T03:12:00Z" in lines[0]
 
 
 def test_r3_a_correction_dated_after_its_target_has_no_such_finding(tree):
     tree = _register_tree(tree)
-    put(tree, REGISTER, jl(*_clean_register_pair("2027-01-04T16:00:00Z")))
+    put(tree, REGISTER, jl(*_clean_register_pair("2026-12-31T04:00:00Z")))
     assert run_check(tree) == (0, [])
 
 
 def test_r3_the_worklog_gets_its_own_finding_only(tree):
-    fix = dict(WORKLOG_LINE, ts="2027-01-04T14:00:00Z", corrects=WORKLOG_LINE["ts"])
+    fix = dict(WORKLOG_LINE, ts="2026-12-31T02:00:00Z", corrects=WORKLOG_LINE["ts"])
     put(tree, LOG, jl(WORKLOG_LINE, fix))
     _code, lines = run_check(tree)
     assert _rules(lines) == [("worklog-corrects-order", f"{LOG}:2:")], lines
