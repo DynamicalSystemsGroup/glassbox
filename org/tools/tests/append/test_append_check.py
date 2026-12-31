@@ -81,3 +81,22 @@ def test_an_existing_unrelated_finding_does_not_block_a_valid_append(tree):
     assert (tree / WORKLOG).read_text().count("\n") == text.count("\n") + 1
     _, still = check(tree)
     assert still and all(f"{WORKLOG}:3" in f or "U2" in f for f in still)
+
+
+def test_an_unreadable_file_in_the_tree_is_exit_2_not_a_traceback(tree):
+    import os
+
+    if os.geteuid() == 0:
+        pytest.skip("root ignores file modes")
+    hidden = put(tree, "docs/glossary.md", "words\n")
+    hidden.chmod(0o000)
+    try:
+        if os.access(hidden, os.R_OK):
+            pytest.skip("this platform lets the user read a mode-000 file")
+        text = (tree / WORKLOG).read_text()
+        code, _, err = run(tree, WORKLOG, line("done", ts="2027-01-04T11:00:00Z"), "S3")
+        assert code == 2, err
+        assert "cannot run check" in err and "Traceback" not in err
+        unchanged(tree, text)
+    finally:
+        hidden.chmod(0o644)
