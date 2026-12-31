@@ -14,7 +14,8 @@ applied in this order to a fresh directory:
               list of paths copied from the real repository; default: org/records.yaml only. org/schemas is always copied
     copy      {path in the tree: path in the real repository}
     edits     [{path, old, new}], a text replacement in a file of the tree; `old` must be there
-    tree      {path: text}; a list value is written as JSON lines for a `.jsonl` path and a mapping or list as YAML for others
+    tree      {path: text}; a list value is written as JSON lines for a `.jsonl` path, as YAML for another path, and a mapping
+              for a `.md` path as its front matter
     remove    [paths] deleted from the tree (a directory goes whole)
     git       a list of steps {message, copy, edits, tree, remove}: the tree above is committed first, then each step on top
     clone_depth  with `git`: check a shallow clone of the result
@@ -92,7 +93,10 @@ def _text(rel, value):
         return value
     if str(rel).endswith(".jsonl"):
         return "".join(json.dumps(o) + "\n" for o in value)
-    return yaml.safe_dump(value, sort_keys=False)
+    body = yaml.safe_dump(value, sort_keys=False)
+    if str(rel).endswith(".md"):
+        return f"---\n{body}---\nbody\n"
+    return body
 
 
 def _put(root, rel, text):
@@ -153,20 +157,20 @@ def _commit(repo, message):
 
 
 def build(case, tmp_path):
-    """Make the case's tree under `tmp_path`; return (the root to check, the `check` arguments)."""
+    """Make the case's tree under `tmp_path`; return (the root to check, the `check` arguments, the commit ids by name)."""
     if case.get("real"):
-        return ROOT, list(case.get("args") or [])
+        return ROOT, list(case.get("args") or []), {}
     root = Path(tmp_path) / "tree"
     root.mkdir(parents=True)
-    base = None
+    shas = {}
     if "git" in case:
         git(root, "init", "-q", "-b", "main")
     _apply(root, case, first=True)
     if "git" in case:
-        base = _commit(root, "base")
-        for step in case["git"] or []:
+        shas["base"] = _commit(root, "base")
+        for n, step in enumerate(case["git"] or [], 1):
             _apply(root, step, first=False)
-            _commit(root, step.get("message", "step"))
+            shas[f"c{n}"] = _commit(root, step.get("message", "step"))
         if case.get("clone_depth"):
             dst = Path(tmp_path) / "clone"
             git(
@@ -179,38 +183,46 @@ def build(case, tmp_path):
                 str(dst),
             )
             root = dst
-    args = [a.replace("{base}", base or "") for a in case.get("args") or []]
-    return root, args
+    return root, [fill(a, shas) for a in case.get("args") or []], shas
+
+
+def fill(text, shas):
+    """`{base}` is the first commit of a `git` case and `{c1}`, `{c2}`... the commits of its steps, in `args` and messages;
+    `{c1:7}` is the first seven characters."""
+    for name, sha in shas.items():
+        text = text.replace("{" + name + "}", sha).replace("{" + name + ":7}", sha[:7])
+    return text
 
 
 # ---- running it
 
 
 def execute(case, tmp_path):
-    """Run `check` on the case's tree; return (exit code, the finding lines, standard error)."""
+    """Run `check` on the case's tree; return (exit code, the finding lines, standard error, the commit ids)."""
     from recordslib.cli import main
 
-    root, args = build(case, tmp_path)
+    root, args, shas = build(case, tmp_path)
     argv = ["check", "--root", str(root), *args]
     if not case.get("real") or case.get("now"):
         argv += ["--now", case.get("now", NOW)]
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         code = main(argv)
-    return code, out.getvalue().splitlines(), err.getvalue()
+    return code, out.getvalue().splitlines(), err.getvalue(), shas
 
 
 def run_case(case, tmp_path):
     """Assert what the case claims; an AssertionError says what broke."""
-    code, lines, _ = execute(case, tmp_path)
+    code, lines, _, shas = execute(case, tmp_path)
     if not case["defect"]:
         assert (code, lines) == (0, []), f"{case['name']}: the clean tree is not clean"
         return
     assert code == case["exit"], (
         f"{case['name']}: exit {code}, expected {case['exit']}; findings: {lines}"
     )
-    assert case["message"] in lines, (
-        f"{case['name']}: the finding is not raised\n  expected: {case['message']}\n  got: {lines}"
+    message = fill(case["message"], shas)
+    assert message in lines, (
+        f"{case['name']}: the finding is not raised\n  expected: {message}\n  got: {lines}"
     )
 
 
@@ -239,9 +251,12 @@ def malformed_cases(cases):
         for key in ("rule", "exit", "message"):
             if key not in c:
                 bad.append(f"{c['name']}: no `{key}`")
-        if "rule" in c and "message" in c:
-            if not str(c["message"]).startswith(c["rule"] + " "):
-                bad.append(f"{c['name']}: the message does not start `{c['rule']} `")
+        if (
+            "rule" in c
+            and "message" in c
+            and not str(c["message"]).startswith(c["rule"] + " ")
+        ):
+            bad.append(f"{c['name']}: the message does not start `{c['rule']} `")
     return bad
 
 

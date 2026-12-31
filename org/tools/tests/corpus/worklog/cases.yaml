@@ -1,0 +1,61 @@
+# Planted defects for the worklog replay (S0/WP2a R6, R19, R15). Each log is a fixture of the worklog area's own tests
+# (org/tools/tests/worklog/fixtures/), copied into the real catalogue's tree; the cases name the finding it must raise.
+defaults: {data: all}
+clean:
+- id: clean-worklog
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/clean.jsonl}
+- id: clean-units-and-cadence
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/clean-units-and-cadence.jsonl}
+cases:
+- id: skipped-state
+  rule: worklog-illegal-move
+  exit: 1
+  message: "worklog-illegal-move ops/logs/worklog.jsonl:2: `approved` is not a legal move for S0/WP90 from proposed (bootstrap window: state order) (legal: scoped, dropped)"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/skipped-state.jsonl}
+- id: move-out-of-a-terminal-state
+  rule: worklog-illegal-move
+  exit: 1
+  message: "worklog-illegal-move ops/logs/worklog.jsonl:8: `started` is not a legal move for S0/WP90 from accepted (bootstrap window: state order) (legal: )"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/out-of-terminal.jsonl}
+- id: unit-started-unplanned
+  rule: worklog-unit-unplanned
+  exit: 1
+  message: "worklog-unit-unplanned ops/logs/worklog.jsonl:6: `started` for S0/WP90-U1, which no earlier line planned"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/unit-unplanned.jsonl}
+- id: delivered-with-an-open-unit
+  rule: worklog-open-unit
+  exit: 1
+  message: "worklog-open-unit ops/logs/worklog.jsonl:8: S0/WP90 is delivered with open units: S0/WP90-U1"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/delivered-open-unit.jsonl}
+- id: approved-without-est
+  rule: worklog-est
+  exit: 1
+  message: "worklog-est ops/logs/worklog.jsonl:3: `approved` carries est as points in scope (a positive integer), not None"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/approved-no-est.jsonl}
+- id: planned-with-est-4
+  rule: worklog-est
+  exit: 1
+  message: "worklog-est ops/logs/worklog.jsonl:6: `planned` carries an estimate on the point scale [1, 2, 3, 5, 8], not 4"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/planned-est-4.jsonl}
+- id: corrects-with-no-target
+  rule: worklog-corrects-dangling
+  exit: 1
+  message: "worklog-corrects-dangling ops/logs/worklog.jsonl:2: `corrects` '2026-12-31T03:05:00Z' matches no earlier line with the same package, unit and event"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/corrects-dangling.jsonl}
+- id: corrects-before-its-target
+  rule: worklog-corrects-order
+  exit: 1
+  message: "worklog-corrects-order ops/logs/worklog.jsonl:4: a correction is dated 2026-12-31T03:11:00Z, earlier than the line it corrects (2026-12-31T03:12:00Z)"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/corrects-before-target.jsonl}
+- id: event-not-in-the-lifecycle
+  rule: worklog-unknown-event
+  exit: 1
+  message: "worklog-unknown-event ops/logs/worklog.jsonl:2: `frobnicated` is not an event of org/lifecycle.yaml"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/unknown-event.jsonl}
+- id: lifecycle-corrupt
+  rule: worklog-lifecycle-unreadable
+  exit: 1
+  message: "worklog-lifecycle-unreadable ops/logs/worklog.jsonl: the worklog cannot be replayed: org/lifecycle.yaml is missing or unusable (ParserError: while parsing a flow sequence in \"<unicode string>\", line 1, column 15: work_package: [this is, not: a lifecycle ^ expected ',' or ']', but got '<stream end>' in \"<unicode string>\", line 2, column 1: ^)"
+  copy:
+    ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/clean.jsonl
+    org/lifecycle.yaml: org/tools/tests/worklog/fixtures/lifecycle-corrupt.yaml
