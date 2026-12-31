@@ -332,6 +332,15 @@ items:
       session are the only record, and they carry the reviewers' reports), but the worklog lines do not name the reviewer's
       agent or the commit it reviewed. From 2026-12-31 each review's line names the reviewer's agent id and the commit reviewed.
       Variance, logged as such: 25 realized points against 21 planned.
+      Reviewer agents, recovered from this session's subagent transcripts (the worklog does not carry them; the commit is the
+      head the reviewer's report names, or the builder's report names for a re-review): U1 a618da9e91550f404 (commit not
+      recorded); U2 ae9ff8bc6764593a3 (first review, push-back; pass at d23f086); U3 a15da7bd292bf631c (fail-open found; pass at
+      d574ae8); U4 a1f058c3c12390134 (pass at 34e2e60); U5 a1fc7498a956383d5 (pass at 8a69da2); U6 a40748c5e790d6b63 (pass at
+      9d569b1); U7 aac2af0f2cbe1d589 (push-backs at 00e131e, fixed at 3191f38 and read by the delivery PM against the merged
+      suite); U8 aaa6df3df0216e7eb (06f55b3), a8c07fbc35429dc8c (9e3dd2b), ab3ab83958060cbe8 (23427ee; the later FIFO and
+      wording delta at 81aafb3 was read by the delivery PM and accepted by the ACE as minor); U9 ad832d1f23ae4183e (4860e22).
+      The re-reviews of U2, U3 and U7 after their fixes were run by agents whose ids this unit did not recover; the commits
+      are as stated.
       Rule breaches logged as pushbacks against the host-Python rule (Python only through uv, AGENTS.md), three, all
       logged for acceptance: (1) the U5 builder ran one text substitution with the host python3, no effect in the diff, no
       rework (worklog pushback on S0/WP2a-U5); (2) the delivery PM's own session ran small text edits and worklog appends
