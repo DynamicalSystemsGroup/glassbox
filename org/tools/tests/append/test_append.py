@@ -474,3 +474,23 @@ def test_permission_denied_does_not_blame_a_symlink(tree):
     code, _, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
     assert code == 2 and "ermission" in err and "symlink" not in err
     assert f.read_text() == ""
+
+
+def test_ts_more_than_two_minutes_ahead_of_now_is_refused(tree):
+    code, _, err = run(
+        tree, WORKLOG, {**WORKLOG_LINE, "ts": "2027-01-05T12:03:00Z"}, "S3"
+    )
+    assert code == 1 and "/ts: 2027-01-05T12:03:00Z is more than 2 minutes ahead" in err
+    assert not (tree / WORKLOG).exists()
+
+
+def test_ts_one_minute_ahead_of_now_is_accepted(tree):
+    code, _, _ = run(
+        tree, WORKLOG, {**WORKLOG_LINE, "ts": "2027-01-05T12:01:00Z"}, "S3"
+    )
+    assert code == 0
+
+
+def test_ts_ahead_is_judged_against_now_not_the_wall_clock(tree):
+    ts = {**WORKLOG_LINE, "ts": "2027-01-05T12:03:00Z"}
+    assert run(tree, WORKLOG, ts, "S3", now="2027-01-05T12:02:00Z")[0] == 0
