@@ -292,10 +292,10 @@ items:
       watchdog code under launchd: the code reached dev at 3140acf and the job picks it up within the hour; the first run
       of it is due about 13:39Z and was not seen when this record was written. (3) no PM has yet used the lock or the gate
       through a full unit cycle on the real repository (the live checks here are throwaway); the scope's switch plan called for
-      ONE switch merge moving the merge script, the gate PM's procedure and the watchdog together: the code landed as three
-      successive merges (U6 8a48957, U7 48e4002, U8 3140acf) after the prep merge 41b0d54, so PROTOCOL section 12 and pm.md named
-      merge_gate.py on dev for two merges before the script existed on dev; I did not establish which merge procedure
-      carried each of the three, and that is for the delivery PM to say.
+      ONE switch merge moving the merge script, the gate PM's procedure and the watchdog together: it was one run of the
+      delivery PM's merge script (the old mkdir lock, its last use) that made four merge commits (prep 41b0d54, U6 8a48957,
+      U7 48e4002, U8 3140acf) and pushed them in ONE push to dev at 3140acf, so dev never held the section 12 text
+      without the script; the first merge through merge_gate.py is still to come (the delivery PM's proof merge).
       Conditions that hold and are known limits, not new findings (also in the items): SIGKILL, or a second signal in the
       take or release window, leaves the lock until its ttl; the watchdog-reclaim race accepted by the ACE at U2 (a writer
       that does not take the flock can race a reclaim, kept visible by the displaced-lock warning; U8 moves the watchdog
