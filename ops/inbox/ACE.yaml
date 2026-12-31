@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: 2026-12-31T06:04Z
+gate_pm_stamp: 2026-12-31T08:29Z
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -301,7 +301,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:01Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-19
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -313,7 +315,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:01Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-20
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -325,7 +329,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:01Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-21
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -338,7 +344,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:01Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-22
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -353,7 +361,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:01Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-23
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -364,7 +374,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:02Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-24
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -375,7 +387,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:02Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
 - id: IN-ACE-25
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -388,4 +402,6 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T02:02Z
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T08:29Z
+  outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
