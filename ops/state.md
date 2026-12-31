@@ -9,6 +9,11 @@ Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compactio
 - **Open calls:** none.
 - **Watching:** the consultants' findings are adopted or answered (OD-12, OD-20 to OD-24, OD-26, OD-27); nothing pending.
 - **Alarms held:** none.
+- **Spend alarm:** live, through the app's usage tool in a session (the `extraUsage` amount spent, account level). It is
+  read by a session that holds the tool, not by a scheduled shell task; a missed reading is recorded as missed;
+  per-package spend is by session hours and per-turn token sums only (probe P3, S0/WP1b accepted).
+- **Watercooler:** off until probe P4 is run and answers yes; P4 is `no: not run`, since starting sessions is not
+  permitted (S0/WP1b). P1 and P2 are `partial` and P3 is `yes`; none blocks the spend alarm.
 - **Risks held:** RK-4, RK-6, RK-11, RK-12, RK-13, RK-14, RK-15 (`ops/risks.yaml`).
 - **Day one, after the merge** (`org/PROTOCOL.md` §1, bootstrap; every tool step manual and logged `note: manual`
   until S0/WP2a lands):
