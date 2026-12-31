@@ -17,6 +17,7 @@ non_goals:
 deliverables:
   - {id: S0/WP2c-D1, path: org/tools/recordslib/validate.py, serves: [S0/WP2c-G1]}   # the supersede rules only
   - {id: S0/WP2c-D2, path: org/tools/tests/core/, serves: [S0/WP2c-G1]}
+  - {id: S0/WP2c-D3, path: "org/schemas/work-package-scope.schema.yaml and org/tools/tests/corpus/", serves: [S0/WP2c-G1]}
 requirements:
   - id: S0/WP2c-R1
     text: >-
@@ -79,7 +80,20 @@ requirements:
       unit's report lists every test checked and every test changed. Found when a legitimate open alarm turned dev
       red (alarm A-S0-1); added at the ACE's direction, 2026-12-31
     validated_by: "a legitimate record in the live tree can no longer fail a test of the tool"
-blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
+  - id: S0/WP2c-R7
+    text: >-
+      The scope schema (org/schemas/work-package-scope.schema.yaml) puts a pattern on `goals[].id` and
+      `deliverables[].id`: `^S([0-9]|10)/WP[0-9]+[a-z]?-G[0-9]+$` and `^S([0-9]|10)/WP[0-9]+[a-z]?-D[0-9]+$`, so a malformed
+      goal or deliverable id (for example `S0/WP1a-X1`, `S0/WP1A-G1`, `S0/WP1a-Z9` as a deliverable) is a `schema`
+      finding as the other ids already are (S0/WP2a-R5). The schema change is a logged ACE call under IN-ACE-9, listed in
+      the chief engineer's next report. Every existing scope still passes
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      two planted-defect cases in org/tools/tests/corpus/ (a malformed goal id and a malformed deliverable id, each
+      exit 1 with message `schema` naming file, line and path), failing before the schema change and passing after;
+      `uv run org/tools/records.py check` exits 0 on the real tree (every real scope's ids match)
+    validated_by: "a malformed id in a scope can no longer slip past the tool that guards the records (the gap S0/WP2a's corpus found)"
+blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
 factoring:
   boundaries: []
   capabilities_touched: [{capability: records tool, owner: S0}]
@@ -87,7 +101,7 @@ factoring:
   contracts_provided: []
   shared_file_requests: []
 team:
-  - {role: python-developer, units: 2, points: 3}
+  - {role: python-developer, units: 3, points: 4}
   - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
 depends_on: [S0/WP2a]
 ---
@@ -102,8 +116,8 @@ each with a planted-defect test written first. Gate holder: the ACE (S0's work).
 condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
 already on dev) and does not wait for the other work.
 
-Two units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
-fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. The glossary's words are not touched; this is organisation tooling.
+Three units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. The glossary's words are not touched; this is organisation tooling.
 
 ## Definition of good
 
@@ -112,7 +126,7 @@ earlier line, and not dated before it. Anything else is a finding. The change is
 
 ## Definition of good enough
 
-S0/WP2c-R1 to R6 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
+S0/WP2c-R1 to R7 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
 acceptance evidence, shown by the unit's review); the real tree clean; each unit reviewed and merged.
 
 ## Definition of done
