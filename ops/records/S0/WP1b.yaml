@@ -5,14 +5,13 @@
 # output is pasted in the transcript at the end. No probe, session or message was run or sent to write it: the probes
 # are read as recorded.
 package: S0/WP1b
-reviewed_at: "2026-12-31T08:45Z"
+reviewed_at: "2026-12-31T08:40Z"
 # The merge commits on dev that delivered each unit, in the order they landed: U1 (P1) 19e1302, U2 (P2) 12eec4b,
 # U3 (P3 and the README) 2a6fba9, then 8296f4f (the org/records.yaml row for ops/probes/<id>.md, the scope's shared-file
-# request, approved by the ACE, register line 45) and 4a40a72 (the merge of the S0-WP1b-U1-p4 branch: P4 and the README
+# request, approved by the ACE, register entry ts 2026-12-31T04:44:27Z) and 4a40a72 (the merge of the S0-WP1b-U1-p4 branch: P4 and the README
 # update). 7a77a55 ("S0/records: WP1b-U1 to U3 lines") changes only ops/logs/worklog.jsonl and delivers no file of this
-# package, so it is not listed. The fresh-agent repeats of P1 and P3 (5ee68d9, 392896a) are on the delivery branch and
-# are not yet on dev; they edit only the `repeated:` lines of P1 and P3.
-commits: ["19e1302", "12eec4b", "2a6fba9", "8296f4f", "4a40a72"]
+# package, so it is not listed. The fresh-agent repeats of P1 and P3 (5ee68d9, 392896a) are now on dev (with 0634b5d, the README and R4 wording); they edit only the `repeated:` lines of P1 and P3.
+commits: ["19e1302", "12eec4b", "2a6fba9", "8296f4f", "4a40a72", "5ee68d9", "392896a", "0634b5d"]
 files:
   - ops/probes/README.md
   - ops/probes/P1-session-reach.md
@@ -34,7 +33,7 @@ items:
     status: met
     evidence: >-
       ops/probes/P1-session-reach.md, answer partial; delivered by 19e1302 (built da4ec10, review fixes d4d2746 and
-      9bffd40); its `repeated:` line later extended by 5ee68d9 and 392896a (not yet on dev).
+      9bffd40); its `repeated:` line later extended by 5ee68d9 and 392896a (now on dev).
   - ref: S0/WP1b-D3
     status: met
     evidence: >-
@@ -44,7 +43,7 @@ items:
     evidence: >-
       ops/probes/P3-extra-usage.md, answer yes, conditional on a session holding the app's usage tool; delivered by
       2a6fba9 (built 882fb4e, review fixes 34382b1, 6bcbdbc, ed6f4b3); its `repeated:` line later extended by 5ee68d9
-      (not yet on dev).
+      (now on dev).
   - ref: S0/WP1b-D5
     status: met
     evidence: >-
@@ -152,7 +151,7 @@ items:
       equivalent was run on the unit commits (da4ec10, b0202f5, 882fb4e, d4d2746, 0ec90dd, 34382b1, 6bcbdbc, ed6f4b3,
       9bffd40, 1955d6b, ef6b7a5, 8296f4f, 7a77a55): they touch only ops/probes/*.md, org/records.yaml (the approved
       shared-file request) and ops/logs/worklog.jsonl (the worklog lines). Shared-file effects the README asks the ACE
-      for: DONE, the org/records.yaml row `ops/probes/<id>.md` (8296f4f, approved by the ACE, register line 45; one
+      for: DONE, the org/records.yaml row `ops/probes/<id>.md` (8296f4f, approved by the ACE, register entry ts 2026-12-31T04:44:27Z; one
       pattern row covers the four probe files and the README, and `records.py check` reports no `record-unknown`).
       OPEN, still requests: the ops/state.md spend-alarm line (request 2: grep for "spend alarm" in ops/state.md finds
       nothing) and the day-one-list note (request 6); the ops/limits.yaml comment on `extra_usage_windows` (request 3;
@@ -192,7 +191,7 @@ items:
     status: met
     evidence: >-
       the delivered merges touch ops/probes/** (the blast zone) only, with org/records.yaml for 8296f4f (the shared-file
-      request of the scope, approved by the ACE, register line 45): 19e1302 P1-session-reach.md; 12eec4b
+      request of the scope, approved by the ACE, register entry ts 2026-12-31T04:44:27Z): 19e1302 P1-session-reach.md; 12eec4b
       P2-token-counts.md; 2a6fba9 P3-extra-usage.md and README.md; 4a40a72 P4-watercooler.md and README.md; 8296f4f
       org/records.yaml. No path of spikes/wp1b-probes was touched (none exists); ops/state.md, ops/limits.yaml and
       org/PROTOCOL.md were not edited by any WP1b commit.
@@ -236,7 +235,7 @@ items:
       only because the answer is "not run", and the probe has to be run before the watercooler can ever start. The
       gate:phase-0-accepted wording ("probes recorded either way", "paid extra usage observable, or a named proxy
       recorded") is met by the files as recorded; whether `no: not run` for P4 satisfies "recorded either way" is the
-      ACE's reading. Calls the ACE made: P1 recorded from observed use instead of a probe session (register line 44), and
+      ACE's reading. Calls the ACE made: P1 recorded from observed use instead of a probe session (register entry ts 2026-12-31T04:42:48Z), and
       P4 as `no: not run` (the ACE's wording).
 recommendation: accept   # the evidence supports acceptance on the scope's good-enough clause (a probe that cannot be answered is recorded as `no` with its fallback) and on the gate's "recorded either way"; the ACE decides. Points for the acceptance review: R4 is unmet in substance (not run, no repeat); P1 reach is within one linked family; P2's repeat was not fully blind; P3's tie to paid use is by the field's name; the README is stale in two places; the shared-file requests (state.md line, limits comment, section 15 defaults) are still open
 
