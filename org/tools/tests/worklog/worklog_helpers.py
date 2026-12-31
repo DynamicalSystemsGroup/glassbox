@@ -15,18 +15,25 @@ WORKLOG = "ops/logs/worklog.jsonl"
 _FINDING = re.compile(r"^(\S+) (\S+?)(?::(\d+))?: ")
 
 
-def build_tree(tmp_path, worklog_text):
+def build_tree(tmp_path, worklog_text, lifecycle=True):
+    """`lifecycle`: True copies the real file, None leaves it out, a string is written in its place."""
     (tmp_path / "org").mkdir(parents=True)
-    for name in ("records.yaml", "lifecycle.yaml"):
-        shutil.copy(ROOT / "org" / name, tmp_path / "org" / name)
+    shutil.copy(ROOT / "org" / "records.yaml", tmp_path / "org" / "records.yaml")
+    if lifecycle is True:
+        shutil.copy(
+            ROOT / "org" / "lifecycle.yaml", tmp_path / "org" / "lifecycle.yaml"
+        )
+    elif lifecycle is not None:
+        (tmp_path / "org" / "lifecycle.yaml").write_text(lifecycle, encoding="utf-8")
     shutil.copytree(ROOT / "org" / "schemas", tmp_path / "org" / "schemas")
-    log = tmp_path / WORKLOG
-    log.parent.mkdir(parents=True)
-    log.write_text(worklog_text, encoding="utf-8")
+    if worklog_text is not None:
+        log = tmp_path / WORKLOG
+        log.parent.mkdir(parents=True)
+        log.write_text(worklog_text, encoding="utf-8")
     return tmp_path
 
 
-def check_worklog(tmp_path, worklog_text, *extra):
+def check_worklog(tmp_path, worklog_text, *extra, lifecycle=True):
     """Run `check` in process on a tree holding only this worklog; return (exit code, all findings, the worklog-* ones).
 
     A finding is (rule, line)."""
@@ -35,7 +42,7 @@ def check_worklog(tmp_path, worklog_text, *extra):
 
     from recordslib.cli import main
 
-    tree = build_tree(tmp_path, worklog_text)
+    tree = build_tree(tmp_path, worklog_text, lifecycle)
     buf = io.StringIO()
     with redirect_stdout(buf):
         code = main(["check", "--root", str(tree), *extra])

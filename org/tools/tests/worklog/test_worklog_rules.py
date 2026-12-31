@@ -104,3 +104,31 @@ def test_real_tree_has_no_worklog_findings(root=ROOT):
 
     assert main(["check", "--root", str(root)]) == 0
     assert (root / WORKLOG).is_file()
+
+
+UNREADABLE = "worklog-lifecycle-unreadable"
+CORRUPT = (FIXTURES / "lifecycle-corrupt.yaml").read_text(encoding="utf-8")
+
+
+def test_deleted_lifecycle_is_a_finding(tmp_path):
+    text = (FIXTURES / "clean.jsonl").read_text(encoding="utf-8")
+    code, _, mine = check_worklog(tmp_path, text, lifecycle=None)
+    assert code == 1 and [m[0] for m in mine] == [UNREADABLE]
+
+
+def test_corrupt_lifecycle_is_a_finding(tmp_path):
+    text = (FIXTURES / "clean.jsonl").read_text(encoding="utf-8")
+    code, _, mine = check_worklog(tmp_path, text, lifecycle=CORRUPT)
+    assert code == 1 and [m[0] for m in mine] == [UNREADABLE]
+
+
+def test_no_worklog_and_no_lifecycle_is_quiet(tmp_path):
+    code, allf, _ = check_worklog(tmp_path, None, lifecycle=None)
+    assert (code, allf) == (0, [])
+
+
+def test_worklog_wholly_before_the_cutoff_needs_no_lifecycle(tmp_path):
+    old = json.loads((FIXTURES / "cadence-unprefixed.jsonl").read_text())
+    old["ts"] = "2026-12-30T10:00:00Z"
+    code, allf, _ = check_worklog(tmp_path, json.dumps(old) + "\n", lifecycle=None)
+    assert (code, allf) == (0, [])
