@@ -25,6 +25,7 @@ DATA = (
     "org/signals.yaml",
     "org/lifecycle.yaml",
     "ops/limits.yaml",
+    ".gitattributes",
 )
 
 
