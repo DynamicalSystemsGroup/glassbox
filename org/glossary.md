@@ -39,7 +39,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **merge queue** | merges into `dev` taken one at a time under a lock (`org/PROTOCOL.md` §12) |
 | **milestone** | M1 to M3: a PR from `dev` to `main` that the chief engineer merges |
 | **office of the ACE** | S0: the team directly supporting the ACE, run by its gate PM and its delivery PM; approves scopes and accepts work on the ACE's authority, keeps the shared files, convenes the PM sync, and does phase 0, 1 and 5 mission-wide work |
-| **outside watch** | S0's check each reporting window of upstream releases and user evidence against trade studies' reversal triggers (`org/PROTOCOL.md` §10) |
+| **outside watch** | the check, at the `watch` cadence, of upstream releases (by the scout on the Lean 4 ecosystem beat) and user evidence (by S0's delivery PM) against trade studies' reversal triggers (`org/PROTOCOL.md` §10) |
 | **peer ask** | a targeted question from one agent to a specific other agent, for a stated reason such as its assigned scope; `peer_asks_per_unit` free (starting at 3), more with the PM's permission; not a request for work, and not the core **Ask** or the worklog's `ask` (`org/PROTOCOL.md` §15) |
 | **PM** | a subsystem's project manager (scrum master): its own session, running that subsystem's work packages |
 | **points** | estimated and realized effort per unit, on the scale 1, 2, 3, 5, 8 |
@@ -52,7 +52,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **reporting window** | the agent clock's window (one day to start) for step-backs, debriefs and the burnup; his report sums them weekly; not a sprint |
 | **risk register** | `ops/risks.yaml`: open risks with owner, likelihood, impact, trigger and response (`org/PROTOCOL.md` §10) |
 | **risk tier** | a PM's approval of its own low-risk work package, audited afterwards (`org/PROTOCOL.md` §4) |
-| **scout** | the office of the ACE's "just let me try it" agent: tries an untried assumption thinly within `scout_hours` and logs what happened under `spikes/scouts/`; never merged or cited as acceptance evidence (`org/PROTOCOL.md` §7, DIR-28) |
+| **scout** | a standing role in the office of the ACE: keeps a beat current in `ops/scouts/<beat>.md` (first, the Lean 4 ecosystem) and, as the "just let me try it" agent, tries untried assumptions thinly within `scout_hours`, logging them under `spikes/scouts/`; never merged or cited as acceptance evidence (`org/PROTOCOL.md` §7, §10; DIR-28, DIR-30) |
 | **specialist reviewer** | the reviewer a work package type pairs with at approval and acceptance (`org/work-package-types.yaml`) |
 | **spike** | a throwaway experiment that gets the evidence a call needs (type T1) |
 | **step-back** | the ACE's periodic look at the whole system, recorded in the driver log (`org/PROTOCOL.md` §10) |

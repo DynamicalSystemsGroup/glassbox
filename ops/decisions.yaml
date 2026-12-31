@@ -805,3 +805,16 @@ records:
   outcome: MISSION Governance gains a release-authority item (whether, when, version, release branches, tags and
     all publishing are his; agents prepare and dry-run); the rehearsal rule names releases; ORG.md's protocols table
     gains a Release row; PROTOCOL §12 Tags points to it.
+- id: DIR-30
+  kind: direction
+  title: Scouts are standing roles; the first beat is the Lean 4 ecosystem
+  said_at: 2026-12-31T00:24Z
+  said_context: walkthrough, after DIR-28
+  said_verbatim: >-
+    the office of the ace needs to keep an eye on the lean 4 ecosystem; probably a different kind of scout or maybe
+    better if the scouts are persistent roles and one of their responsibility is maintaining awareness of the ecosytem
+    of lean 4 tools
+  outcome: >-
+    Scouts become standing roles persisting through beat files in ops/scouts/; the Lean 4 ecosystem beat carries
+    the outside watch (moved from S0's delivery PM, which keeps user evidence and the risk register); watch cadence
+    daily; scout.md, ORG, PROTOCOL §7, §10, §11, §12, pm.md, ops/README, glossary, limits and S0/WP5 updated.

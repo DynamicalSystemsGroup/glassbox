@@ -224,8 +224,10 @@ Every agent, whatever its role:
 The PM never fixes the work itself. Two push-backs for the same reason mean the unit contract is suspect, and it
 goes to the office of the ACE.
 
-**Scouts** (DIR-28). Before a scope, contract, requirement or trade study rests on an assumption nobody has tried,
-the office sends a scout (`.claude/agents/scout.md`) to try it: one question, a time box (`time_boxes.scout_hours`),
+**Scouts** (DIR-28, DIR-30). Scouts are standing roles in the office, each persisting through its beat file
+(`ops/scouts/<beat>.md`) rather than its context, and replaced like a PM when its context grows large. Each keeps a
+beat current; the first is the Lean 4 ecosystem, which carries the outside watch (§10). Before a scope, contract,
+requirement or trade study rests on an assumption nobody has tried, the office sends a scout (`.claude/agents/scout.md`) to try it: one question, a time box (`time_boxes.scout_hours`),
 a throwaway folder under `spikes/scouts/`, and a `LOG.md` of what happened. The ACE and S0's PMs commission scouts
 directly, any other PM through the office, with at most `concurrency.scouts_in_flight` at once. A scout needs no
 scope of work and no gate; its code is never merged, cited as acceptance evidence or depended on, and a finding a
@@ -402,9 +404,12 @@ answering:
 the log and a one-page note in `ops/briefs/`. Every record's time comes from `date -u`, never typed by
 hand.
 
-**The outside watch.** Each reporting window, S0's delivery PM checks releases of Lean, Mathlib, the REPL, Beam, rmcp, the MCP
-specification and the tools around them, and new user evidence, against every trade study's recorded reversal
-triggers (S0/WP5). Findings go to the risk register; a fired trigger reopens the trade study.
+**The outside watch.** At the `watch` cadence, the scout on the Lean 4 ecosystem beat checks releases of Lean,
+Mathlib, the REPL, Beam, the language server, Lake, Loogle, doc-gen4, lean-lsp-mcp and the tools around them, and
+rmcp and the MCP specification, against every trade study's recorded reversal triggers, trying what reading cannot
+settle, and keeps `ops/scouts/lean-ecosystem.md` current (DIR-30). S0's delivery PM adds new user evidence to the
+same check (S0/WP5). Findings go to the risk register, written by the delivery PM; a fired trigger reopens the trade
+study.
 
 **The ACE's state.** The ACE keeps `ops/state.md` current: its open calls, what it is watching, the
 alarms and risks it holds, and what it would do next. When its context grows large it drains like a PM (finishes
@@ -445,7 +450,7 @@ restart or compaction.
 - **Containers, images and volumes** an agent creates are named with a `glassbox-` prefix and removed when the
   unit is done. Ones kept on purpose (the pinned image, the Mathlib cache) are listed in the driver log with why.
   Containers, images and volumes belonging to other projects are never touched.
-- **No scratch** in the tree. Spikes live under `spikes/`, each with its log; scouts' tries under `spikes/scouts/`.
+- **No scratch** in the tree. Spikes live under `spikes/`, each with its log; scouts' tries under `spikes/scouts/`, their beats in `ops/scouts/`.
 - **Negative edits are welcome.** Everything must earn its place, including what is already there.
 - **Processes.** No killing a process except by its PID.
 
@@ -461,7 +466,7 @@ of scope maps onto git as follows.
 | Subsystem | its files (`files` in `ops/work-packages/<S>/scope.md`); no branch of its own | its PM, through units |
 | Work package | no branch of its own: its units land on `dev`, named by their merge commits | its PM, through units |
 | Unit | a short-lived branch `<S>-WPn-Uk` off `dev`, in its own worktree, merged into `dev` | its agent; merged by the PM |
-| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; the ACE for S0's delivery records; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; the ACE for `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
+| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; the ACE for S0's delivery records; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; each standing scout for its beat file in `ops/scouts/`; the ACE for `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
 
 **`main`.** Takes only the chief engineer's merges. It is never pushed to directly, never rewritten, and never
 force-pushed. After each merge to `main` (a mission change or a milestone), the ACE merges `main` back into `dev`,

@@ -26,8 +26,7 @@ cadence:
   running_skeleton: every 2 hours
   watercooler: every hour          # samples PMs and long-lived agents, from S0/WP1; the ACE tunes it
   chief_engineer_report: weekly    # human clock: his report and his audit sample (OD-18)
-  watch: weekly                    # human clock: upstream releases move at human pace (S0's delivery PM)
-  watch_initial: daily for the first 14 days after the mission merge
+  watch: daily                     # the ecosystem scout's beat (DIR-30); a weekly digest goes in his report
   debrief: at each milestone and returned work package; once for one longer than a reporting window (OD-21)
 alarms:
   dev_red_hours: 0.25
@@ -95,3 +94,7 @@ history:
   change: scouts_in_flight 2; scout_hours 1
   reason: the office's scouts (DIR-28)
   call: DIR-28
+- ts: "2026-12-31T00:24Z"
+  change: watch daily (was weekly, daily for the first 14 days); watch_initial retired
+  reason: a standing scout carries the watch (DIR-30)
+  call: DIR-30

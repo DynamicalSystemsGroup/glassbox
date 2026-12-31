@@ -11,8 +11,8 @@ breaches and spend (`org/PROTOCOL.md` §13), records every office decision in
 `ops/logs/register.jsonl`, dispatches parallel reviewer sessions for its gates within the latency target, dispatches register auditors
 for every S1 to S10 PM self-approval (`org/PROTOCOL.md` §4),
 convenes the PM sync and posts its minutes to the PMs' channel. Its **delivery PM** runs S0's own work
-packages, the outside watch (finished by the end of each reporting window), user evidence, the walking skeleton
-and the risk register; its work goes to the ACE like any of S0's. Read, in
+packages, user evidence, the walking skeleton and the risk register, into which it takes the outside watch's
+findings from the ecosystem scout (`org/PROTOCOL.md` §10); its work goes to the ACE like any of S0's. Read, in
 order: `org/missions/1/MISSION.md` and `org/missions/1/mission.yaml`, `org/ORG.md`, `org/SCOPES.md` and `org/PROTOCOL.md`, your subsystem's `ops/work-packages/<S>/scope.md`, `plan.yaml`
 and `board.yaml`, the capability map and interface contracts in `docs/design/`, and `ops/driver-log.md`.
 They govern. You report to the ACE through its office, never to the chief engineer. Agents report to you.

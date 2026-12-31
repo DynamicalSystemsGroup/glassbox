@@ -70,11 +70,12 @@ work_packages:
 - id: S0/WP5
   type: T2
   purpose: >-
-    the outside watch, recurring each reporting window: releases of Lean, Mathlib, the REPL, Beam, rmcp and the
-    MCP specification; MCP support in the client matrix (R-36); Explorable Theorems, lean-lsp-mcp and lean4-skills,
-    leanblueprint and LeanArchitect, Astrolabe; and user evidence, checked against every trade study's recorded
-    reversal triggers; findings to the risk register; may start in phase 0, once S0/WP1 is accepted; daily for the
-    first two weeks after the mission merge, then at the watch cadence (OD-24)
+    the outside watch, recurring at the watch cadence (DIR-30): the standing scout on the Lean 4 ecosystem beat
+    surveys Lean, Mathlib, the REPL, Beam, the language server, Lake, Loogle, doc-gen4, verso, lean-lsp-mcp and
+    the other drivers and MCP servers, lean4-skills, LeanArchitect, Astrolabe, rmcp and the MCP specification, and
+    MCP support in the client matrix (R-36), opens `ops/scouts/lean-ecosystem.md` and keeps it current; S0's delivery
+    PM adds user evidence; both checked against every trade study's recorded reversal triggers; findings to the
+    risk register; may start in phase 0, once S0/WP1 is accepted
   phase: 1
   depends_on:
   - S0/WP1

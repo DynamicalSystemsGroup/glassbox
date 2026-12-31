@@ -18,6 +18,7 @@ the time; each file has one writer (`org/PROTOCOL.md` §12, Records). Structured
 | `postboard/` | questions (one YAML file each) and `answers.jsonl` | the asker; the answerer |
 | `debriefs/<S>/` | debrief notes, prose | the PM |
 | `briefs/` | handovers | the writer of each |
+| `scouts/<beat>.md` | each standing scout's beat: where its part of the outside world stands (first: the Lean 4 ecosystem) | the scout on that beat |
 | `consultations/` | consultants' reports, verbatim, and the ACE's responses | the ACE |
 | `trades/` | org trade studies | the org trade analyst, for the ACE |
 
