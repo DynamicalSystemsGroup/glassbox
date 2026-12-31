@@ -391,7 +391,18 @@ def test_missing_message_exits_2_before_the_lock(world):
 
 @pytest.mark.parametrize(
     "bad",
-    ["fix stuff", "S0/WP2b-U7:", "S0/WP2b-U7:x", "S0/WP2b-U7: ", "wp2b: thing", ""],
+    [
+        "fix stuff",
+        "S0/WP2b-U7:",
+        "S0/WP2b-U7:x",
+        "S0/WP2b-U7: ",
+        "wp2b: thing",
+        "",
+        "S0/WP2c:",
+        "S0/WP2c:x",
+        "S0/WP2c-U: x",
+        "S0/WP: x",
+    ],
 )
 def test_malformed_message_is_refused_before_the_lock(world, bad):
     raw = held(world)
@@ -402,7 +413,16 @@ def test_malformed_message_is_refused_before_the_lock(world, bad):
     assert world.origin_dev() == before
 
 
-@pytest.mark.parametrize("msg", ["S0/WP2b-U7: x", "S12/WP3-U10: y z", "S0/records: z"])
+@pytest.mark.parametrize(
+    "msg",
+    [
+        "S0/WP2b-U7: x",
+        "S12/WP3-U10: y z",
+        "S0/records: z",
+        "S0/WP2c: merge units",
+        "S0/WP2b: scope",
+    ],
+)
 def test_the_merge_commit_subject_is_the_message(world, msg):
     r = world.run(world.checks(), "unit-a", "unit-b", message=msg)
     assert r.code == 0, r.text
