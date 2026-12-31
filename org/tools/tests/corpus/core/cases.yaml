@@ -68,3 +68,11 @@ cases:
   message: "schema ops/work-packages/S1/plan.yaml: /: 'subsystem' is a required property"
   tree:
     ops/work-packages/S1/plan.yaml: "nonsense: 1\n"
+- id: correction-dated-before
+  rule: correction-dated-before
+  exit: 1
+  message: "correction-dated-before ops/logs/register.jsonl:2: a correction is dated 2027-01-04T14:00:00Z, earlier than the line it corrects (line 1, 2027-01-04T15:12:00Z)"
+  tree:
+    ops/logs/register.jsonl:
+    - {ts: "2027-01-04T15:12:00Z", subsystem: S0, package: null, decision: call, by: ACE, reviewers: [], evidence: [], note: n, not_escalated_because: x}
+    - {ts: "2027-01-04T14:00:00Z", subsystem: S0, package: null, decision: audit-exception, by: office, reviewers: [], evidence: [], note: n, corrects: "2027-01-04T15:12:00Z"}

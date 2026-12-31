@@ -105,3 +105,32 @@ def test_r4_a_second_correction_of_a_superseded_line_does_not_fall_through(tree)
     put(tree, REGISTER, jl(first, second, fix1, fix2))
     _code, lines = run_check(tree)
     assert ("schema", f"{REGISTER}:1:") in _rules(lines), lines
+
+
+def _clean_register_pair(correction_ts):
+    target = _reg("call")  # valid: nothing to report on its own
+    fix = _reg("audit-exception", ts=correction_ts, by="office", corrects=target["ts"])
+    fix.pop("not_escalated_because")
+    return target, fix
+
+
+def test_r3_backdated_correction_of_a_clean_register_line_is_a_finding(tree):
+    tree = _register_tree(tree)
+    put(tree, REGISTER, jl(*_clean_register_pair("2027-01-04T14:00:00Z")))
+    code, lines = run_check(tree)
+    assert code == 1
+    assert _rules(lines) == [("correction-dated-before", f"{REGISTER}:2:")], lines
+    assert "2027-01-04T14:00:00Z" in lines[0] and "2027-01-04T15:12:00Z" in lines[0]
+
+
+def test_r3_a_correction_dated_after_its_target_has_no_such_finding(tree):
+    tree = _register_tree(tree)
+    put(tree, REGISTER, jl(*_clean_register_pair("2027-01-04T16:00:00Z")))
+    assert run_check(tree) == (0, [])
+
+
+def test_r3_the_worklog_gets_its_own_finding_only(tree):
+    fix = dict(WORKLOG_LINE, ts="2027-01-04T14:00:00Z", corrects=WORKLOG_LINE["ts"])
+    put(tree, LOG, jl(WORKLOG_LINE, fix))
+    _code, lines = run_check(tree)
+    assert _rules(lines) == [("worklog-corrects-order", f"{LOG}:2:")], lines
