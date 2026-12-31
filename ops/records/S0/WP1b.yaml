@@ -120,8 +120,10 @@ items:
       the command list: the file lists the steps (tool call, `claude --help`, `date`, `claude --version`); the fresh
       repeating agent called the tool and read nothing else.
   - ref: S0/WP1b-R4
-    status: unmet
-    missing: >-
+    status: n/a
+    evidence: >-
+      THE ACE'S CALL (through the gate PM, 2026-12-31): P4 closes as `no` (not run); R4's run items are n/a; a re-run of P4 is a
+      fresh probe once the chief engineer allows starting sessions. The facts, as the builder of this record found them:
       the probe was not run, so the verified_by is not met in substance: the file states no group size reached, no
       time at which a conversation ended, no `git status --porcelain` of a run, and no repeat. What exists: the answer
       line `answer: no` matches once and the file has every fixed line, and the answer means `no: not run`, the ACE's

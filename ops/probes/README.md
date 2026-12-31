@@ -2,13 +2,13 @@
 
 Four probes of what Claude Code exposes (S0/WP1b). Each probe file has the fixed lines `question:`, `method:`,
 `procedure:`, `observation:`, `answer:`, `fallback:`, `repeated:` and `date:`, and shows shapes and booleans only. A
-`partial` says in its file which part holds. Not one of the answers has yet been repeated by a fresh reviewer.
+`partial` says in its file which part holds. P1 and P3 were repeated by fresh agents that hold the tools needed (a reviewer without the tool has not repeated a probe); P2 by a fresh reviewer (not fully blind); P4 was not run, so there is nothing to repeat.
 
 | Probe | Answer | Fallback in force | Who must act next |
 |---|---|---|---|
-| P1 | partial (sessions of one linked family reach each other; other kinds not observed) | peer asks relayed through the asker's PM, except that within one linked family the gate PM may let agents ask directly | a fresh reviewer repeats one ping; the gate PM decides on direct asks within a family |
-| P2 | partial (per-turn counts in each agent's own transcript, live; one total per sub-agent in the parent's completion notice; no tool, no command, no account total) | worklog `tokens` filled by summing a transcript where it is located, else null; watercooler limit enforced by session count and length | a fresh reviewer repeats the procedure; the ACE decides whether a worklog tool reads transcripts |
-| P3 | yes, conditional on a session holding the tool (account-level paid extra usage is readable, only through the app's usage tool in a session; per-package spend has no direct reading) | the spend alarm reads the `extraUsage` amount spent at each window; per-package spend by session hours and P2's token sums; `tokens_per_window_guide` stays null | a fresh reviewer repeats it in a session that holds the tool; the ACE writes the state line below |
+| P1 | partial (sessions of one linked family reach each other; other kinds not observed) | peer asks relayed through the asker's PM, except that within one linked family the gate PM may let agents ask directly | the gate PM decides on direct asks within a family |
+| P2 | partial (per-turn counts in each agent's own transcript, live; one total per sub-agent in the parent's completion notice; no tool, no command, no account total) | worklog `tokens` filled by summing a transcript where it is located, else null; watercooler limit enforced by session count and length | the ACE decides whether a worklog tool reads transcripts |
+| P3 | yes, conditional on a session holding the tool (account-level paid extra usage is readable, only through the app's usage tool in a session; per-package spend has no direct reading) | the spend alarm reads the `extraUsage` amount spent at each window; per-package spend by session hours and P2's token sums; `tokens_per_window_guide` stays null | the ACE writes the state line below |
 | P4 | no: not run (starting sessions was not permitted; P1 was shown only within one linked family) | the watercooler does not start (org/PROTOCOL.md section 15) | the chief engineer, by allowing starting sessions; then P4 is run again |
 
 Answer files: `P1-session-reach.md`, `P2-token-counts.md`, `P3-extra-usage.md`, `P4-watercooler.md` (P4 is `no: not run`).
