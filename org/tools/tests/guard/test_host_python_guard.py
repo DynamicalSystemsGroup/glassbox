@@ -419,6 +419,19 @@ RUNNERS = [
 ]
 # Only these tools may be named bare (without parentheses): they are read-only.
 BARE_TOOLS_OK = {"Read", "Glob", "Grep", "LS"}
+ENV_ASSIGNMENT = re.compile(r"\w+=\S*")
+# The git subcommands a wildcard may cover: they read and never reach out. Anything else (branch, remote, tag,
+# stash, config, push, fetch, ...) can write or reach out and is allowed only as an exact entry.
+GIT_READ_ONLY = {
+    "log",
+    "diff",
+    "show",
+    "status",
+    "blame",
+    "ls-files",
+    "rev-parse",
+    "describe",
+}
 SHELL_METACHARACTERS = (";", "&", "|", "<", ">", "`", "$(", "\n")
 
 
@@ -439,8 +452,11 @@ def _bad_bash_pattern(inner: str) -> bool:
         )  # an exact command is fine; an empty one is a bare wildcard
     if any(m in pattern for m in SHELL_METACHARACTERS):
         return True
+    tokens = pattern.split()
+    while tokens and ENV_ASSIGNMENT.fullmatch(tokens[0]):
+        tokens.pop(0)  # `FOO=1 python *` is `python *`
     words = []
-    for token in pattern.split():
+    for token in tokens:
         if "*" in token:
             break
         words.append(token)
@@ -451,7 +467,23 @@ def _bad_bash_pattern(inner: str) -> bool:
         n = min(len(words), len(runner))
         if words[:n] == runner[:n]:
             return True
+    if words[0] == "git":
+        return _bad_git_wildcard(tokens, words)
     return False
+
+
+def _bad_git_wildcard(tokens: list[str], words: list[str]) -> bool:
+    """A git wildcard is admitted only over a named read-only subcommand, with no `-c` or `--config-env` anywhere."""
+    if any(t.startswith(("-c", "--config-env", "--exec-path")) for t in tokens):
+        return True  # `git -c core.pager=x log` runs what the config says
+    rest = words[1:]
+    i = 0
+    while i < len(rest) and rest[i].startswith("-"):
+        # `-C <path>` takes a value; other leading options stand alone
+        i += 2 if rest[i] == "-C" else 1
+    if i >= len(rest):
+        return True  # no subcommand before the wildcard: `git *`, `git -C * log *`
+    return rest[i] not in GIT_READ_ONLY
 
 
 def bad_allow_entries(allow: list[str]) -> list[str]:
