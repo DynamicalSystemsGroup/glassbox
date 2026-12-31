@@ -56,7 +56,7 @@ work_packages:
   depends_on:
   - S0/WP2a
   state: proposed
-  est: 8
+  est: 13
   critical: true
 - id: S0/WP2c
   type: T8
