@@ -29,7 +29,7 @@ documents may not: glassbox is no more specific to one model vendor than to one 
 | [`PROTOCOL.md`](PROTOCOL.md) | how work moves, §1 to §18: lifecycle, types and scoping (pointing to `SCOPES.md`), approval, teams, every agent's duties, execution, acceptance, change control, records and reports, hygiene, git, alarms, limits, lateral information, debriefs, human tasks, consultants |
 | [`glossary.md`](glossary.md) | the organisation's vocabulary |
 | [`schemas/`](schemas/) | a JSON Schema (in YAML) for every structured record |
-| `tools/records.py` | the records tool; not built yet (core in S0/WP2a and WP2b; reporting in WP8) |
+| `tools/records.py` | the records tool: `check` runs today (core in S0/WP2a, rules landing unit by unit; merge-lock and sample in WP2b; reporting in WP8) |
 | [`../.claude/agents/`](../.claude/agents/) | the agent library: one role per file (the path Claude Code requires) |
 
 ## Read this if you are
