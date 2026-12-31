@@ -5,7 +5,9 @@ path on standard error; 2 the tool cannot write (an unknown record, a record who
 is not JSON lines, unreadable data, bad arguments); 3 the writer is not listed for the record. On any refusal nothing
 is written. The file is opened for append and never rewritten, so an earlier line cannot change. A record that is a
 symlink, or whose directories resolve outside the root, is refused (2); a caller-supplied `ts` before `exempt_before`
-is refused (1, `/ts`).
+is refused (1, `/ts`). The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a
+symlink after the early check cannot redirect the write. Accepted limits: the directory components are checked early,
+not race-free, and hard links are not detected.
 
 Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
 alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
@@ -27,7 +29,9 @@ Beyond the token, three rules of the entry itself (R14), checked once the line i
 
 import argparse
 import json
+import os
 import re
+import stat
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -116,6 +120,31 @@ def _no_escape(root: Path, rel: str):
         raise Refusal(
             2, f"{rel}: its directory resolves outside the root {real_root}"
         ) from None
+
+
+def _write_line(target: Path, data: bytes):
+    """Append `data` to a regular file, never following a symlink in the final component (exit 2 on refusal).
+
+    O_NOFOLLOW makes the open itself refuse a symlink, so a swap between the early check and here cannot redirect the
+    write; the descriptor is then checked to be a regular file before anything is written.
+    """
+    try:
+        fd = os.open(
+            target,
+            os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW,
+            0o644,
+        )
+    except OSError as e:
+        raise Refusal(
+            2, f"cannot write {target.name}: {e} (a symlink is refused)"
+        ) from e
+    with os.fdopen(fd, "ab") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise Refusal(2, f"{target.name} is not a regular file")
+        try:
+            f.write(data)
+        except OSError as e:
+            raise Refusal(2, f"cannot write {target.name}: {e}") from e
 
 
 def _path_subsystem(pattern: str, rel: str) -> str | None:
@@ -322,10 +351,9 @@ def _append(args) -> str:
     data = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        with open(target, "ab") as f:
-            f.write(data)
     except OSError as e:
         raise Refusal(2, f"cannot write {rel}: {e}") from e
+    _write_line(target, data)
     number = existing.count(b"\n") + 1
     return f"appended {rel}:{number}"
 
