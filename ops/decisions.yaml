@@ -772,3 +772,14 @@ records:
   outcome: >-
     The non-goal removed; D-17 and R-41 added; S0/WP16 builds the skeleton in phase 1; publishing the site joins
     his outward acts.
+- id: DIR-27
+  kind: direction
+  title: The documentation site uses a standard toolchain
+  said_at: 2026-12-31T00:16Z
+  said_context: walkthrough, on D-17's "generated from the repository's Markdown"
+  said_verbatim: >-
+    "it's generated from the repository's Markdown," this feels a bit bushleague we need to use a standard mkdocs,
+    autodocs, sphinx or something
+  outcome: >-
+    R-41 and D-17 require Sphinx (MyST, autodoc) or MkDocs Material (mkdocstrings), chosen by trade study in S0/WP16,
+    with API reference from each language's standard tool: Python autodoc or mkdocstrings, rustdoc, doc-gen4.

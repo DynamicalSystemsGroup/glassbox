@@ -40,9 +40,11 @@ work_packages:
 - id: S0/WP16
   type: T10
   purpose: >-
-    the documentation site's skeleton (DIR-26, D-17, R-41): the generator chosen by a short trade study under the
-    decision rule, run through uv; built and link-checked in CI; one documented command to serve it locally for
-    user testers; publishing wired into the release workflow but run only by the chief engineer
+    the documentation site's skeleton (DIR-26, DIR-27, D-17, R-41): Sphinx (MyST, autodoc) or MkDocs Material (mkdocstrings),
+    chosen by a short trade study (maintenance outlook, Python, Rust and Lean API reference, MCP schema rendering)
+    and run through uv; rustdoc and doc-gen4 output linked or embedded; built and link-checked in CI; one documented
+    command to serve it locally for user testers; publishing wired into the release workflow but run only by the
+    chief engineer
   phase: 1
   depends_on:
   - S0/WP15

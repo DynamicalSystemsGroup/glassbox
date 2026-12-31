@@ -85,7 +85,7 @@ correct according to Lean and what the user meant according to the user (`docs/i
 | Persistence through the user's git repository: the five rules, the repository template, the loop record and links (B12) | A hosted hub; storing users' work on the service |
 | Three thin domain modules, **optimization**, **dynamical systems** and **topology**, each with just enough content to demonstrate and test the module architecture; a thin **basic-maths** test module (set theory, algebra, geometry), the contract's easiest-to-validate test case (OD-23); the first worked example, an optimization claim (OD-3) | Fleshed-out modules; thin modules for DSG's client domains (control theory, game theory, market design, and machine-learning systems with human behaviour in the loop): the contract is shown to fit them on paper (R-40) and their thin modules are stretch items (if time allows; not part of good enough); category theory and cryptography, which need an outside expert |
 | The UX goals and practice principles, each subsystem's slice set in its own scope (OD-4) | Future-proofing beyond v1 |
-| A documentation site generated from the repository, served locally for user testers (R-41, D-17) | Publishing it before the first release |
+| A documentation site on a standard toolchain (Sphinx or MkDocs Material), with API reference generated from the code (rustdoc, doc-gen4, Python autodoc), served locally for user testers (R-41, D-17) | Publishing it before the first release |
 | A local single-user container, with contracts that leave room for hosting (OD-2) | Building hosting in v1: network transport, authentication, multi-user limits; and the later projects (a private hosted team instance, paid single- or multi-tenant access) |
 
 ## Goals
@@ -317,7 +317,7 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   - components, assembly, labels and the floor, with unrolling supported, never forced (`docs/glossary.md` §0,
     §2).
 - **Licence and repository:** Apache-2.0, a public repository (2026-12-30).
-- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-26, recorded in `ops/decisions.yaml`.
+- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-27, recorded in `ops/decisions.yaml`.
 
 ## Open decisions (for the chief engineer)
 

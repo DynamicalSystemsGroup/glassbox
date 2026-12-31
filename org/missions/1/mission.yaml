@@ -254,8 +254,9 @@ deliverables:
 - id: D-17
   title: The documentation site
   description: >-
-    (phase 1 skeleton, kept current through phase 5; DIR-26) a documentation site generated from the repository's
-    Markdown: what glassbox is, getting started with each client in the matrix, the tools, the trust model, the
+    (phase 1 skeleton, kept current through phase 5; DIR-26, DIR-27) a documentation site built with a standard
+    documentation generator, with guides written in the repository and API reference generated from the code (the
+    MCP tools' schemas, the Python runtime, the Rust crates, the Lean side): what glassbox is, getting started with each client in the matrix, the tools, the trust model, the
     modules and the worked example. Built in CI on every merge to `dev` and served locally by one command, so user
     testers read it from phase 2; published (GitHub Pages) only with the first release, by his act
   serves:
@@ -546,9 +547,12 @@ requirements:
     core diff for any stretch module built
 - id: R-41
   requirement: >-
-    A documentation site is required (DIR-26). It is generated from the repository's Markdown, built and link-checked
-    in CI on every merge to `dev`, and served locally by one documented command for user testers. It is published
-    only with the first release, by the chief engineer. The generator is chosen in phase 1 by trade study under the
-    decision rule, run through uv
-  source: DIR-26
+    A documentation site is required (DIR-26), built with a standard, maintained documentation toolchain, not a
+    glassbox script (DIR-27): Sphinx (with MyST and autodoc) or MkDocs Material (with mkdocstrings), chosen in phase 1
+    by trade study under the decision rule and run through uv. API reference is generated from the code by each
+    language's standard tool: autodoc or mkdocstrings for Python, rustdoc for Rust, doc-gen4 (the Lean toolchain's
+    own) for the Lean side, and the MCP tool schemas rendered from the server's own listing; the site links or
+    embeds them. It is built and link-checked in CI on every merge to `dev`, and served locally by one documented
+    command for user testers. It is published only with the first release, by the chief engineer
+  source: DIR-26; DIR-27
   checked_by: the site build and link check green in CI; user testers in TC-5 and the phase-2 tests read the local site; the publishing step present but not run in the release dry run (D-16)
