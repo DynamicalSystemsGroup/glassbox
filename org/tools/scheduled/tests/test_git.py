@@ -9,6 +9,9 @@ AUTHOR = "glassbox-watchdog"
 
 
 def silent_gate_pm(fx):
+    """Work moves, a recent audit exists (so audit-missed stays quiet), and ACE.yaml is untouched: only gate-pm-silent fires."""
+    fx.jsonl("register", {"ts": iso(NOW - timedelta(hours=1)), "subsystem": "S0", "package": None, "decision": "approved",
+                          "by": "auditor", "reviewers": [], "evidence": [], "note": "audit"})
     fx.moving(hours_ago=0.5)
 
 

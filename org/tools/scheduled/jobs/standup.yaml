@@ -1,0 +1,14 @@
+# A Claude Code scheduled task, registered by hand from this file (every claude-task file here has this shape).
+# The interval is the value of cadence.standup in ops/limits.yaml; it is read there and never restated here.
+name: glassbox-standup
+runner: claude-task
+cadence: standup
+brief:
+  - .claude/agents/pm.md
+  - org/PROTOCOL.md §10
+prompt: |
+  Run the stand-up round. Each active PM session (S0 to S10) posts a stand-up to the PMs' channel
+  (ops/logs/channel.jsonl, plain, factual, nothing private: the repository is public): what landed, what is in flight,
+  what it waits on, what blocks it. Raise any postboard question older than lateral.postboard_stale_hours (ops/limits.yaml).
+  Until records.py exists the post is an appended JSON line validated against org/schemas/channel.schema.yaml, and the
+  round is logged in the worklog as event done, unit empty, note "manual: standup".

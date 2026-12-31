@@ -8,7 +8,7 @@ type: object
 required: [owner, items]
 properties:
   owner: {enum: [ACE, chief-engineer]}
-  watchdog_last_run: {$ref: "_defs.schema.yaml#/$defs/utc", description: "chief-engineer.yaml only: the watchdog's heartbeat (OD-27)"}
+  gate_pm_stamp: {$ref: "_defs.schema.yaml#/$defs/utc", description: "ACE.yaml only: the gate PM's liveness stamp, committed by its own session at most once per gates.gate_pm_silent_hours and only when nothing else touched the file in that window; never by a script or job (OD-27)"}
   items:
     type: array
     items:

@@ -1,0 +1,13 @@
+name: glassbox-watercooler
+runner: claude-task
+cadence: watercooler
+brief:
+  - .claude/agents/pm.md
+  - org/PROTOCOL.md §15
+prompt: |
+  Run the watercooler as org/PROTOCOL.md §15 sets it out, once S0/WP1b has shown that a watercooler can be convened:
+  sample lateral.watercooler_group_size PMs and long-lived agents across subsystems (records.py watercooler once it
+  exists), skipping any agent at its lateral.watercooler_max_share or reviewing; convene a chat limited to
+  lateral.watercooler_window_minutes; keep no transcript; log one watercooler event per participant with its tokens
+  (org/schemas/worklog.schema.yaml). Anything worth keeping a participant posts to the postboard itself. Until S0/WP1b
+  accepts, the task is registered but left paused.

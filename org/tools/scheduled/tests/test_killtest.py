@@ -8,6 +8,9 @@ MIN = 1 / 60
 
 def lowered(fx):
     fx.write_limits(**{"gates.gate_pm_silent_hours": 5 * MIN, "gates.moving_hours": 10 * MIN})
+    # a recent register audit, so that audit-missed (which also needs work moving) stays out of the kill test's way
+    fx.jsonl("register", {"ts": iso(NOW), "subsystem": "S0", "package": None, "decision": "approved", "by": "auditor",
+                          "reviewers": [], "evidence": [], "note": "audit"})
     fx.commit("fixture: lowered limits", hours_ago=48 * 1.0)
 
 
