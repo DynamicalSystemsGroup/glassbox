@@ -203,11 +203,13 @@ sys.exit(append.main(sys.argv[1:]))
 """
 
 
-def _until(path, seconds=60):
+def _until(path, proc, seconds=60):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if path.exists():
             return
+        if proc.poll() is not None:
+            pytest.fail(f"the child ended first: {proc.communicate()}")
         time.sleep(0.05)
     pytest.fail(f"{path} never appeared")
 
@@ -221,7 +223,6 @@ def test_a_signal_while_holding_releases_the_lock(tree, tmp_path, sig):
             sys.executable,
             "-c",
             code,
-            "append",
             WORKLOG,
             json.dumps(STARTED),
             "--as",
@@ -237,7 +238,7 @@ def test_a_signal_while_holding_releases_the_lock(tree, tmp_path, sig):
         text=True,
     )
     try:
-        _until(flag)
+        _until(flag, p)
         assert lock_file(tree).exists()  # held mid-check
         p.send_signal(sig)
         rc = p.wait(timeout=60)
