@@ -104,7 +104,9 @@ work_packages:
     inbox triage defaults; `org/checks.yaml` (tier 0 commands, the merge gate, the fixed acceptance checks), with the
     role files pointing to it; the records tool's command list moved into its own help; the unit cap and point scale
     into `limits.yaml`; models stated only in `limits.yaml` and the role files; `ops/README.md`'s table generated from
-    `org/records.yaml`. With the vocabulary reviewer; it changes rules, so it lands at the phase-0 boundary
+    `org/records.yaml`; the prose rule's list of top-level folders derived from the tree, with a test that fails when a
+    new top-level folder appears (IN-ACE-16). With the vocabulary reviewer; it changes rules, so it lands at the
+    phase-0 boundary
   phase: 0
   depends_on:
   - S0/WP2a
