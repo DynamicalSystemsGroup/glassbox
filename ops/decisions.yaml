@@ -943,3 +943,16 @@ records:
     new checks, auditor exceptions); limits; RK-14, RK-15, review dates; scout coverage; the S0 plan (WP4a and WP4b,
     contracts split, WP19 before the contracts, WP8 before WP18, estimates). The watchdog, rather than the scheduled
     audit task, copies a missing auditor exception into the ACE's inbox, so one mechanical writer serves both inboxes.
+- id: OD-28
+  kind: decision
+  title: Installing S0/WP1a's host jobs and scheduled tasks on his machine
+  asked_at: 2026-12-31T01:59Z
+  asked: >-
+    whether to install, once S0/WP1a's watchdog unit (U3) passes review, launchd user agents on his Mac (the hourly
+    model-free watchdog; the clean rebuild and running skeleton once those exist) and Claude Code scheduled tasks
+    for the model-driven cadences (standup, sync, register audit, watercooler, at the intervals in ops/limits.yaml),
+    each listed with its path, schedule and removal command
+  answer_verbatim: Yes, install them
+  outcome: >-
+    decided. Installed by S0's delivery PM after U3's review passes; anything beyond the set described goes back
+    to him first; the installed list, with removal commands, goes to him and into WP1a's delivery record.

@@ -3,7 +3,7 @@
 Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compaction resumes cleanly. Read with
 `ops/driver-log.md` and `ops/decisions.yaml`.
 
-- **Now:** phase 0. Mission 1 merged to `main` (`d973863`, PR 1), decided through OD-27 and DIR-36; `dev` created
+- **Now:** phase 0. Mission 1 merged to `main` (`d973863`, PR 1), decided through OD-28 and DIR-36; `dev` created
   from it. S0's gate PM and delivery PM are running; the five phase-0 scopes (S0/WP1a, WP1b, WP2a, WP2b, WP15) are
   approved by the ACE and in the register; S0/WP1a is executing.
 - **Open calls:** none.
