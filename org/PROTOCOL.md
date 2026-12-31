@@ -23,8 +23,8 @@ is outside the mission, or the library needs a new entry, which is an ACE call (
 WP9), the scheduled tasks and worktrees (S0/WP1), the `dev` branch and the front doors (S0/WP1). Until each is
 accepted, its job is done by hand, by the same writer: records are appended as YAML or JSON lines and validated
 against their schemas with a pinned `uv run … jsonschema` command; the board is read by opening each `board.yaml`;
-the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; the
-ACE runs the cadences itself. Each manual step is logged in the worklog with `note: manual`. Records written before
+the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; S0's
+gate PM runs the cadences by hand, the register audits included (the ACE runs none, DIR-31). Each manual step is logged in the worklog with `note: manual`. Records written before
 the mission merge are exempt from the worklog schema, and `records.py check` applies that cutoff.
 
 A **work package** is a gated chunk of work with its own scope of work, owned by one subsystem (S0 to S10,
