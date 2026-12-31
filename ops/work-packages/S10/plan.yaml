@@ -1,0 +1,5 @@
+# S10: plan. Schema: org/schemas/plan.schema.yaml. Written only by S10's PM.
+subsystem: S10
+name: 'Integration'
+scope: 'org/missions/1/mission.yaml, subsystem S10; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

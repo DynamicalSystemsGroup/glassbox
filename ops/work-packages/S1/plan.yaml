@@ -1,0 +1,5 @@
+# S1: plan. Schema: org/schemas/plan.schema.yaml. Written only by S1's PM.
+subsystem: S1
+name: 'Orchestration and MCP server'
+scope: 'org/missions/1/mission.yaml, subsystem S1; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

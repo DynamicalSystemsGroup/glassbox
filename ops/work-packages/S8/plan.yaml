@@ -1,0 +1,5 @@
+# S8: plan. Schema: org/schemas/plan.schema.yaml. Written only by S8's PM.
+subsystem: S8
+name: '`verify` and the trust ladder'
+scope: 'org/missions/1/mission.yaml, subsystem S8; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

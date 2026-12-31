@@ -1,0 +1,5 @@
+# S2: plan. Schema: org/schemas/plan.schema.yaml. Written only by S2's PM.
+subsystem: S2
+name: 'Lean runtime and drivers'
+scope: 'org/missions/1/mission.yaml, subsystem S2; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

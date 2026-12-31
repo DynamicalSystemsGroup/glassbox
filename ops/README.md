@@ -3,7 +3,7 @@
 The organisation's records: what it committed to, what it delivered, and what happened on the way. They change all
 the time; each file has one writer, and `org/records.yaml` is the one statement of who (this table is its summary; where they
 differ, `org/records.yaml` wins). Structured files are checked against
-`org/schemas/` by `org/tools/records.py check`. Records cite commits and file paths rather than copying them.
+`org/schemas/` by `org/tools/records.py check` (the tool is not built yet; until it is, `org/PROTOCOL.md` §1 says how each check is done by hand). Records cite commits and file paths rather than copying them.
 
 | Where | What | Writer |
 |---|---|---|
@@ -23,6 +23,10 @@ differ, `org/records.yaml` wins). Structured files are checked against
 | `scouts/<beat>.md` | each standing scout's beat: where its part of the outside world stands (first: the Lean 4 ecosystem) | the scout on that beat |
 | `consultations/` | consultants' reports, verbatim, and the ACE's responses | the ACE |
 | `trades/` | org trade studies | the org trade analyst, for the ACE |
+
+A file or folder named in the table that is not there yet (`scope.md`, `records/`, `debriefs/`, `briefs/`, `trades/`) is
+created by its writer the first time it has something to hold. `ops/work-packages/` holds a folder for each of S0 to S10;
+S1 to S10 start with an empty `plan.yaml` and `board.yaml`.
 
 ## Old paths
 

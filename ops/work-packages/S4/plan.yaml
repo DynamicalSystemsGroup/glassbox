@@ -1,0 +1,5 @@
+# S4: plan. Schema: org/schemas/plan.schema.yaml. Written only by S4's PM.
+subsystem: S4
+name: 'Projection interface'
+scope: 'org/missions/1/mission.yaml, subsystem S4; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []
