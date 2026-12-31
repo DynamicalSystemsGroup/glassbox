@@ -1,0 +1,28 @@
+# Planted defects for the allow-list of the prose rules, one per way it can be unreadable (S0/WP2c R11). Each case is a
+# small tree over a copy of the real catalogue; README.md names one path that exists so that the prose rules run.
+defaults: {data: all}
+cases:
+- id: allow-file-is-not-text
+  rule: prose-allow-invalid
+  exit: 1
+  message: "prose-allow-invalid org/tools/prose-allow.yaml: cannot read the allow-list: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+  copy: {org/tools/prose-allow.yaml: org/tools/tests/corpus/core/fixtures/invalid-utf8.bin}
+  tree:
+    README.md: "`org/ORG.md`\n"
+    org/ORG.md: "x\n"
+- id: allow-file-is-not-yaml
+  rule: prose-allow-invalid
+  exit: 1
+  message: "prose-allow-invalid org/tools/prose-allow.yaml: cannot read the allow-list: not YAML (ParserError)"
+  tree:
+    README.md: "`org/ORG.md`\n"
+    org/ORG.md: "x\n"
+    org/tools/prose-allow.yaml: "allow: [unclosed\n"
+- id: allow-file-has-no-allow-list
+  rule: prose-allow-invalid
+  exit: 1
+  message: "prose-allow-invalid org/tools/prose-allow.yaml: the allow-list has no `allow` list"
+  tree:
+    README.md: "`org/ORG.md`\n"
+    org/ORG.md: "x\n"
+    org/tools/prose-allow.yaml: "other: 1\n"

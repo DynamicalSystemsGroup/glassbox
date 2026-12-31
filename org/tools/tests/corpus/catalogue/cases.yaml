@@ -134,3 +134,41 @@ cases:
   tree:
     org/missions/1/mission.yaml: "goals: [unclosed\n"
     ops/work-packages/S3/WP1-scope-of-work.md: *wp_scope
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: gitattributes-missing-in-a-checkout
+  rule: catalogue-data-unreadable
+  exit: 1
+  message: "catalogue-data-unreadable .gitattributes: .gitattributes does not exist, so no union-merged log is marked merge=union (org/PROTOCOL.md §12)"
+  tree:
+    ops/logs/channel.jsonl: ""
+  git:
+  - {message: drop the attributes, remove: [.gitattributes]}
+- id: gitattributes-is-not-text
+  rule: catalogue-data-unreadable
+  exit: 1
+  message: "catalogue-data-unreadable .gitattributes: .gitattributes cannot be read: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+  copy: {.gitattributes: org/tools/tests/corpus/core/fixtures/invalid-utf8.bin}
+- id: state-enum-has-no-enum
+  rule: catalogue-data-unreadable
+  exit: 1
+  message: "catalogue-data-unreadable org/schemas/_defs.schema.yaml: org/schemas/_defs.schema.yaml has no enum at $defs/state; the lifecycle (org/lifecycle.yaml) cannot be compared with it"
+  edits:
+  - {path: org/schemas/_defs.schema.yaml, old: "  state: {enum: [proposed, scoped, approved, staffed, in execution, delivered, accepted, returned, dropped]}", new: "  state: {type: string}"}
+- id: lifecycle-has-no-mappings
+  rule: catalogue-data-unreadable
+  exit: 1
+  message: "catalogue-data-unreadable org/lifecycle.yaml: org/lifecycle.yaml has no `work_package` and `unit` mappings"
+  tree:
+    org/lifecycle.yaml: {other_events: {}}
+- id: data-file-names-a-missing-schema
+  rule: catalogue-schema-missing
+  exit: 1
+  message: "catalogue-schema-missing org/extra.yaml: org/extra.yaml names org/schemas/nope.schema.yaml, which does not exist"
+  tree:
+    org/extra.yaml: "# Schema: org/schemas/nope.schema.yaml\na: 1\n"
+- id: unit-state-missing-from-the-enum
+  rule: catalogue-enum-state
+  exit: 1
+  message: "catalogue-enum-state org/schemas/_defs.schema.yaml: $defs/unit_state has no `planned`, which org/lifecycle.yaml has"
+  edits:
+  - {path: org/schemas/_defs.schema.yaml, old: "unit_state: {enum: [planned, started,", new: "unit_state: {enum: [started,"}
