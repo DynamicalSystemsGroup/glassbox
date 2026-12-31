@@ -121,7 +121,7 @@ items:
       repeating agent called the tool and read nothing else.
   - ref: S0/WP1b-R4
     status: n/a
-    evidence: >-
+    why: >-
       THE ACE'S CALL (through the gate PM, 2026-12-31): P4 closes as `no` (not run); R4's run items are n/a; a re-run of P4 is a
       fresh probe once the chief engineer allows starting sessions. The facts, as the builder of this record found them:
       the probe was not run, so the verified_by is not met in substance: the file states no group size reached, no
