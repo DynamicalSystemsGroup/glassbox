@@ -80,6 +80,7 @@ PUBLISH_COMMANDS = {
     ("cargo", "publish"),
     ("npm", "publish"),
     ("gh", "release"),
+    ("twine", "upload"),
 }
 
 
@@ -381,11 +382,11 @@ def permissions_problem(node) -> str | None:
         return (
             None
             if node.value == "read-all"
-            else f"`permissions: {node.value}` is not read-only"
+            else f"`permissions: {' '.join(node.value.split())}` is not read-only"
         )
     for key, value in pairs(node):
         if isinstance(value, yaml.ScalarNode) and value.value not in ("read", "none"):
-            return f"`{key.value}: {value.value}` is not read-only"
+            return f"`{key.value}: {' '.join(value.value.split())}` is not read-only"
     return None
 
 
@@ -580,10 +581,8 @@ def check_run(rel: str, value, found: Findings) -> None:
                 "R5/python-via-uv",
                 f"bare `{first}`: Python is reached only through uv",
             )
-        if (
-            (first, second) in PUBLISH_COMMANDS
-            or first == "twine"
-            or (first == "docker" and "--push" in words)
+        if (first, second) in PUBLISH_COMMANDS or (
+            first == "docker" and "--push" in words
         ):
             found.add(
                 rel, line, "R5/publish", f"`{' '.join(words[:3])}` publishes or pushes"
