@@ -16,7 +16,9 @@ items:
   - 9e014f9
   - dfa0ddc
   pile: office
-  state: open
+  state: done
+  closed_at: 2026-12-31T03:20Z
+  outcome: closed by the gate PM with A-S0-2, landed with A-S0-1 in one merge
 - id: IN-ACE-1
   ts: 2026-12-31T01:41Z
   source: S0
