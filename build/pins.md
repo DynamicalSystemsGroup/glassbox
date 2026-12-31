@@ -45,3 +45,8 @@ In phase 0 four inputs are fixed by a version or a label, not by a hash: the lyc
 downloaded by its action as a version-tagged tarball, with no checksum), the uv binary that the uv setup action fetches
 (`version: "0.9.18"`), the uv-managed CPython (`3.12.12`, downloaded by uv), and the hosted runner image (its label). The
 Python wheels are not among them: `uv.lock` pins each by hash.
+
+A fifth input is not pinned at all: the host-job step of `ci.yml` (`Host-job tests`) runs `uv run --no-project
+--managed-python --with pytest --with pyyaml --with jsonschema`, and those three packages resolve to whatever version is
+newest on the day, outside `uv.lock`. It is a known limit, recorded here until the pin-check hardening unit pins them
+(by version in the command, or in a lock of their own).
