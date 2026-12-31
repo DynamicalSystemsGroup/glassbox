@@ -116,17 +116,17 @@ requirements:
     verified_by: >-
       `! grep -rEn '/Users/|/home/|@[A-Za-z0-9-]+\.|sk-[A-Za-z0-9]|[Cc]o-[Aa]uthored|[$][0-9]' ops/probes spikes/wp1b-probes` prints
       nothing; `git log dev..HEAD --format=%B` has no attribution lines; any Python in spikes/wp1b-probes is run as
-      `uv run -I`
+      `uv run python -I`
     validated_by: >-
       the reviewer's read of the files as a stranger would, finding nothing that identifies the user or the account
   - id: S0/WP1b-R8
     text: >-
-      Throwaway code, if any, is under spikes/wp1b-probes/ with a LOG.md listing what was run and what was seen
+      Throwaway code, if any, is under spikes/wp1b-probes/<unit subfolder>/ with a LOG.md in each subfolder listing what was run and what was seen
       (org/PROTOCOL.md §11); no scratch elsewhere in the tree, and every session or container a probe starts is closed
       or removed when the unit ends
     traces_to: [R-29, MG9]
     verified_by: >-
-      `test -f spikes/wp1b-probes/LOG.md || ! test -d spikes/wp1b-probes`; `git status --porcelain` is empty after the
+      `for d in spikes/wp1b-probes/*/; do test -f "$d/LOG.md" || echo "$d lacks LOG.md"; done` prints nothing; `git status --porcelain` is empty after the
       last commit; the PM lists no session or `glassbox-` container left running
     validated_by: null
 blast_zone:
@@ -190,7 +190,7 @@ whether it worked or not (the scope does not decide which route exists; the prob
   usage within the plan's allocation from paid extra usage. Reading only. If none, evaluate the proxies named in
   `ops/limits.yaml` (`spend`): session count and hours, and probe 2's tokens. A proxy is named only if it can be
   computed from local data and moves with extra usage; say how well, in words. The probe never tries to exceed the
-  allocation, and never opens a billing page on the user's behalf (see Open decisions).
+  allocation, and never opens a billing page on the user's behalf (see Agent's defaults).
 - **P4.** After P1 has an answer: with a scheduled task, or by hand if scheduled tasks are not there, try to open a
   three-session conversation across worktrees with a 15-minute limit (`lateral.watercooler_window_minutes`) and a
   content-free topic; check that it ends, and that `git status --porcelain` shows nothing it wrote. Use the smallest
@@ -226,14 +226,12 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 | Unit | Blast zone | Probes | Points | Notes |
 |---|---|---|---|---|
-| S0/WP1b-U1 | `ops/probes/P1-*.md`, `ops/probes/P4-*.md`, `spikes/wp1b-probes/**` | P1, then P4 | 2 | P4 is not started before P1 has an answer; at most three sessions started, closed within the window |
-| S0/WP1b-U2 | `ops/probes/P2-*.md`, `spikes/wp1b-probes/**` | P2 | 1 | records shapes only; per-agent attribution test with one main agent and one sub-agent |
-| S0/WP1b-U3 | `ops/probes/P3-*.md`, `ops/probes/README.md`, `spikes/wp1b-probes/**` | P3, the summary and requests | 1 | needs U2's answer to judge the token proxy; U3 starts after U2 closes |
+| S0/WP1b-U1 | `ops/probes/P1-*.md`, `ops/probes/P4-*.md`, `spikes/wp1b-probes/p1-p4/**` | P1, then P4 | 2 | P4 is not started before P1 has an answer; at most three sessions started, closed within the window |
+| S0/WP1b-U2 | `ops/probes/P2-*.md`, `spikes/wp1b-probes/p2/**` | P2 | 1 | records shapes only; per-agent attribution test with one main agent and one sub-agent |
+| S0/WP1b-U3 | `ops/probes/P3-*.md`, `ops/probes/README.md`, `spikes/wp1b-probes/p3/**` | P3, the summary and requests | 1 | needs U2's answer to judge the token proxy; U3 starts after U2 closes |
 | review | the units' diffs | every unit, repeating each procedure on a fresh session | 1 | the reviewer does not read the building agent's observation before repeating the procedure |
 
-Units U1 and U2 can run in parallel (they share only the spikes folder, where each writes its own subfolder
-`spikes/wp1b-probes/p1-p4/` and `spikes/wp1b-probes/p2/`; the PM keeps the blast zones disjoint by giving each unit its own
-subfolder). Units are not re-estimated; a unit that turns out wrong is dropped and replaced (org/PROTOCOL.md §10).
+Units U1 and U2 can run in parallel: their blast zones are disjoint (each unit has its own spikes subfolder, `p1-p4/`, `p2/` and `p3/`, each with its own LOG.md). Units are not re-estimated; a unit that turns out wrong is dropped and replaced (org/PROTOCOL.md §10).
 
 ## Agent's defaults
 
@@ -242,8 +240,12 @@ subfolder). Units are not re-estimated; a unit that turns out wrong is dropped a
   request), and nothing reads these files mechanically except the checks above. If the ACE prefers the answers in
   `docs/design/` (the product design record), a later move is cheap, but the probes are about the organisation, not
   the product, so `ops/` fits.
-- *(default)* Throwaway code, if any, goes in `spikes/wp1b-probes/` with a LOG.md; Python only through `uv run -I`;
+- *(default)* Throwaway code, if any, goes in `spikes/wp1b-probes/` with a LOG.md; Python only through `uv run python -I`;
   no code is promoted to the tree.
+- *(default)* P3 reads local output only and never opens the chief engineer's account or billing page; if local output
+  is not enough, the answer is `no` or `partial` (proxy named) and the ACE offers him one human task.
+- *(default)* The delivery PM starts the probe sessions (at most three, in separate worktrees); the build engineer runs
+  the probe inside them.
 - *(default)* Bounds on spending: at most three probe sessions at once, each closed within 15 minutes, all messages one
   line and content-free; spend is guidance and not a cap (DIR-35), but probes deliberately cost almost nothing.
 - *(default)* A session-to-session route that needs a permission, a settings change or an approval the probing agent
@@ -262,15 +264,10 @@ subfolder). Units are not re-estimated; a unit that turns out wrong is dropped a
 
 ## Open decisions
 
-1. **How P3 may read plan usage if the command line shows none locally.** The only remaining places to look might be a
-   plan or billing web page of the chief engineer's account. Reading it asks his time and touches his account.
-   *Recommended default:* the probe looks only at what the app and command line show locally; if that is not enough,
-   P3's answer is `no` or `partial` (proxy named), and the ACE offers him a single human task (org/PROTOCOL.md §17) to
-   say, once, whether his plan shows extra usage in a place a script could read. It does not open his account itself.
-2. **Whether probe sessions may be started by a build engineer.** P1 and P4 start more than one session, and starting
-   sessions may need a permission or the PM's help (the delivery PM holds the worktrees). *Recommended default:* the
-   delivery PM starts the sessions the build engineer names (at most three, in separate worktrees), and the build
-   engineer runs the probe inside them; if the harness refuses either, that refusal is the P1 observation.
+None. Two were settled by the ACE at approval and are now defaults above: P3 reads local output only, with a single
+human task for the chief engineer (org/PROTOCOL.md §17) as the fallback if that is not enough, and the delivery PM
+starts the probe sessions (at most three, in separate worktrees) while the build engineer probes inside them; a harness
+refusal is then the P1 observation. The `ops/probes/` row in `org/records.yaml` is confirmed as a shared-file request.
 
 ## Could not be determined from the repository
 

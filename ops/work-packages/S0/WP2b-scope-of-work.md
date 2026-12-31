@@ -54,8 +54,9 @@ requirements:
     text: >-
       A stale lock is detected and reclaimed, and a live one never is: stale means older than the lock's time to live
       (default 10 minutes, read from `time_boxes.merge_lock_ttl_minutes` in ops/limits.yaml when present) or held by a
-      process on this host that no longer exists; a reclaim is reported on stderr with the previous holder's record and
-      is done atomically, so two takers reclaiming together still leave exactly one winner
+      process on this host that no longer exists (process liveness is a single-host check: it is meaningless for a lock
+      taken from another host, where only the time to live applies); a reclaim is reported on stderr with the previous
+      holder's record and is done by an atomic rename of the stale file, so two takers reclaiming together still leave exactly one winner
     traces_to: [MG9]
     verified_by: >-
       tests: (a) a lock whose recorded process has exited is reclaimed by the next `take`; (b) a lock older than the time
@@ -104,7 +105,7 @@ requirements:
     text: >-
       `sample ace-calls` draws the chief engineer's audit sample (OD-18) from the register's entries with `decision: call`
       and `by: ACE` in a window (`--since`, default the last 7 days): always every rule change, plus a seeded draw of the
-      other calls at the rate in `audit.ace_call_sample_rate` when present, else `audit.register_sample_rate`, with at
+      other calls at the rate in `audit.ace_call_sample_rate` (0.2, read like the other rates, R-5), with at
       least one call drawn when any exist; each item states why it is in (`always-rule-change`, `sampled`) and carries its
       `not_escalated_because`
     traces_to: [R-31, MG9]
@@ -143,7 +144,7 @@ blast_zone:
   - "org/tools/records_lock.py"
   - "org/tools/records_sample.py"
   - "org/tools/tests/wp2b/**"
-  - "org/tools/records.py"   # unit U5 only, and only the registration lines (two imports, two subparsers); no other line
+  - "org/tools/records.py"   # shared with S0/WP2a (its file): unit U5 only, and only the registration lines (two imports, two subparsers); U5 starts only after S0/WP2a is accepted
 factoring:
   boundaries: []
   capabilities_touched:
@@ -152,7 +153,7 @@ factoring:
   contracts_provided: []
   shared_file_requests:
     - "org/tools/records.py (a shared file, WP2a's): register `merge-lock` and `sample` as subcommands that call records_lock.main and records_sample.main; done as the named unit U5 of this work package (own blast zone: only those registration lines, own fresh reviewer), starting only once S0/WP2a is accepted; the ACE's approval of this scope is the keeper's approval of that edit; no more than the two imports and two subparsers"
-    - "ops/limits.yaml and org/schemas/limits.schema.yaml (the ACE's, with the schema S0's): add time_boxes.merge_lock_ttl_minutes: 10 and, if the ACE accepts the open decision, audit.ace_call_sample_rate: 0.2, each with its history entry"
+    - "ops/limits.yaml and org/schemas/limits.schema.yaml (the ACE's, with the schema S0's): add time_boxes.merge_lock_ttl_minutes: 10 and, audit.ace_call_sample_rate: 0.2, each approved by the ACE, each with its history entry"
 team:
   - {role: test-engineer, units: 1, points: 2}
   - {role: build-engineer, units: 1, points: 2}
@@ -174,7 +175,10 @@ with S0/WP2a; unit U5 registers them in `records.py`.
 **The assumption about S0/WP2a.** Its scope was not yet written when this one was drafted. This scope assumes it delivers
 `org/tools/records.py` as an argparse command with one subparser per subcommand, with PyYAML as its dependency (declared
 in `pyproject.toml`, which WP2a owns), and that `org/tools/` is the directory modules are imported from. If WP2a's
-layout differs, only U5 changes. WP2b adds no dependency of its own (standard library and PyYAML).
+layout differs, only U5 changes. WP2b adds no dependency of its own (standard library and PyYAML). **PyYAML comes through the workspace lock:** the
+modules are run with `uv run` inside the root uv workspace, in which `org/tools` is a member whose `pyproject.toml` declares
+pyyaml, with the one root `uv.lock` (the ACE's WP15 decision); no PEP 723 inline metadata is used. That workspace is
+WP2a's and WP15's to create; WP2b's modules need only the import to resolve under `uv run`.
 
 **How the tool is run.** Python only through uv: `uv run python org/tools/records_lock.py take --as <PM>` (and
 `uv run python org/tools/records.py merge-lock take ...` after U5). The modules read nothing from the host's Python.
@@ -187,7 +191,7 @@ layout differs, only U5 changes. WP2b adds no dependency of its own (standard li
   in that directory and `os.link`ing it to the lock name: the link is atomic and fails if the lock exists, and the file
   never appears half written. The worktree is found from the current directory with `git rev-parse --show-toplevel`.
 - Exit statuses: 0 success; 2 usage or configuration error; 3 refused, held (the holder named); 4 release refused, not the
-  holder. Reclaiming a stale lock (R-3) is a rename of the old file to a unique name, then the same atomic create.
+  holder. Reclaiming a stale lock (R-3) is an atomic rename of the old file to a unique name (only one racer's rename succeeds), then the same atomic create.
 - The time to live is read from `time_boxes.merge_lock_ttl_minutes` in `ops/limits.yaml`, found from the worktree's top
   level; if the key is absent the built-in 10 minutes holds *(default)*, so the tool works before the ACE adds the key.
   PROTOCOL.md says the lock is "held only for that short step" (a fetch, a re-merge, affected tests, a push); 10 minutes
@@ -215,7 +219,7 @@ layout differs, only U5 changes. WP2b adds no dependency of its own (standard li
   commit with `git log --merges --grep "<unit>:"` (`org/PROTOCOL.md` §12).
 - **The chief engineer's sample.** Population: register lines with `decision: call` and `by: ACE` in the window (the
   weekly report's cadence, `chief_engineer_report: weekly`). Always: rule changes (R-8). Others: drawn at
-  `audit.ace_call_sample_rate`, else `audit.register_sample_rate` (see the open decision), at least one if any exist.
+  `audit.ace_call_sample_rate` (0.2, approved), at least one if any exist.
 
 ## Definition of good
 
@@ -270,7 +274,7 @@ Total 8 points, which equals the plan's estimate and is under the 21-point cap.
 | S0/WP2b-U1 | test-engineer | 2 | `org/tools/tests/wp2b/**` | fixtures (planted register of every decision kind, a worklog, a limits file, scope files of type T7, with a boundary, and absent); the race harness; the tests of R-1 to R-8 written first, failing |
 | S0/WP2b-U2 | build-engineer | 2 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
 | S0/WP2b-U3 | python-developer | 3 | `org/tools/records_sample.py` | R-4 to R-8 until their tests pass |
-| S0/WP2b-U5 | python-developer, a fresh reviewer of its own | 1 | `org/tools/records.py`, the registration lines only (two imports, two subparsers) | register `merge-lock` and `sample`; R-9 shown; starts after S0/WP2a is accepted and U2 and U3 have landed |
+| S0/WP2b-U5 | python-developer, a fresh reviewer of its own | 1 | `org/tools/records.py`, the registration lines only (two imports, two subparsers); the file is shared with S0/WP2a, so U5 starts only after S0/WP2a is accepted | register `merge-lock` and `sample`; R-9 shown; starts after S0/WP2a is accepted and U2 and U3 have landed |
 
 U2 and U3 touch disjoint files and run in parallel after U1. A unit stays local until its merge, and the merge takes the
 merge lock it builds only from the first of the lock's own merges onward; the first merges use the convention.
@@ -285,7 +289,7 @@ Consumed: none; the inputs are S0's own records (`org/schemas/register.schema.ya
 ## Agent's defaults
 
 - Lock file name `glassbox-merge.lock`; atomic create by `os.link`; time to live 10 minutes; exit statuses 0, 2, 3, 4.
-- Stale means past the time to live or a dead process on this host; reclaim is automatic and loud, not a refusal.
+- Stale means past the time to live or a dead process on this host (a single-host limit); reclaim is automatic and loud, not a refusal.
 - `--wait` defaults to 0: refuse at once, so a PM chooses whether to wait.
 - Sample size per class `ceil(rate x n)`; sort key (ts, canonical JSON); seed string `seed|stream|day`.
 - The auditors' window is one UTC day; the chief engineer's is 7 days.
@@ -298,12 +302,7 @@ Consumed: none; the inputs are S0's own records (`org/schemas/register.schema.ya
 
 ## Open decisions
 
-1. **How much of the ACE's non-rule-change calls the chief engineer sees.** `ops/limits.yaml` states a rate for the register
-   auditors' sample (`register_sample_rate`) and for merged units, but none for his audit sample of the ACE's calls
-   (OD-18 says "a sample", with rule changes always in). *Recommended default:* reuse `register_sample_rate` (0.2) with
-   at least one call per window, and add `audit.ace_call_sample_rate` to limits.yaml only if he wants a different one
-   (the tool reads it when present). The chief engineer's weekly time is the constraint (about 5 hours a week, a guide), which is
-   why a rate and not "all".
+None. The rate of the chief engineer's sample is settled by the ACE: 0.2, as `audit.ace_call_sample_rate`; `time_boxes.merge_lock_ttl_minutes` (10) is the other approved limits key.
 
 Not determined from the records and left as defaults above: how the register marks a trust-touching entry (it does not;
 R-8's rule uses reviewers and the package's scope type and boundaries, which would miss a trust-touching `call` or

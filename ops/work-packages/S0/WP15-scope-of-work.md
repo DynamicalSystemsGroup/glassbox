@@ -17,39 +17,50 @@ non_goals:
   - "scheduled workflows, the end-to-end runs, MCP conformance, the release workflow, any publishing step, `CODEOWNERS` and dependency updates (`.github/README.md` lists them as to come, each in its own package)"
   - "the failure notification to the ACE's inbox and the red-`dev` alarm (the watchdog, S0/WP1a); CI only goes red"
   - "the records tool itself, its file-name check included (S0/WP2a); this package runs it and tests that it turns CI red, and does not change it"
-  - "enabling Actions, repository settings, branch protection and secrets (the chief engineer's acts, requested below, never done here)"
+  - "repository settings, branch protection and secrets (the chief engineer's acts, requested below, never done here); GitHub Actions is already enabled"
+  - "creating the uv workspace root and the member `org/tools` (S0/WP2a's U1); this package adds pins on top of it and never changes its members or their dependencies"
 deliverables:
   - {id: S0/WP15-D1, path: .github/workflows/ci.yml, serves: [S0/WP15-G1, S0/WP15-G3]}
   - {id: S0/WP15-D2, path: build/pins.md, serves: [S0/WP15-G2]}
-  - {id: S0/WP15-D3, path: "lean-toolchain, .python-version, pyproject.toml, uv.lock", serves: [S0/WP15-G2]}
+  - {id: S0/WP15-D3, path: "lean-toolchain, .python-version, and the pins (`required-version`, `requires-python`) in the root `pyproject.toml`; the one root `uv.lock` stays as `uv` rewrites it", serves: [S0/WP15-G2]}
   - {id: S0/WP15-D4, path: build/ci/, serves: [S0/WP15-G2, S0/WP15-G3]}
   - {id: S0/WP15-D5, path: .github/README.md, serves: [S0/WP15-G1]}
 requirements:
   - id: S0/WP15-R1
-    text: "CI runs on a push to `dev`, on a pull request into `dev` or `main`, and on a push to a throwaway `ci-trial/**` branch, and runs the same steps natively on linux/arm64 and linux/amd64 (no emulation, no step skipped or allowed to fail on either) *(default: native; see open decision 1)*"
+    text: "CI runs on a push to `dev`, on a pull request into `dev` or `main`, and on a push to a throwaway `ci-trial/**` branch, and runs the same steps natively on linux/arm64 (the hosted runner `ubuntu-24.04-arm`) and linux/amd64 (`ubuntu-24.04`), with no emulation and no step skipped or allowed to fail on either; each leg checks out with `fetch-depth: 0`, because `records.py check` and the worklog replay read history"
     traces_to: [R-14, MG1]
     verified_by: "a workflow run on a `ci-trial/**` branch of a fresh clone is green with both legs present, and each leg's log prints `uname -m` as `aarch64` and `x86_64`; a check over `ci.yml` finds no `continue-on-error` and no `if:` on the matrix"
     validated_by: "linux/arm64 is first-class: a defect that appears on one architecture only turns the run red, and tier 2 can be read from the run"
   - id: S0/WP15-R2
-    text: "CI runs `uv run org/tools/records.py check` over every record, and the run is red when it fails *(default: assumption that this is the command S0/WP2a delivers; if WP2a's scope names another, that one)*"
+    text: "CI runs `records.py check` over every record with the single root-workspace invocation S0/WP2a cites (assumed `uv run org/tools/records.py check` from the repository root; the command is WP2a's to state and CI copies it exactly), and the run is red when it fails"
     traces_to: [R-29, MG9]
     verified_by: "a planted defect on a `ci-trial/**` branch (one record that breaks its schema) turns both legs red with `check`'s message in the log; the same branch without the defect is green"
     validated_by: "a broken record can no longer reach `dev` unseen, which is what the worklog's completeness (R-29) and the work records' trustworthiness rest on"
   - id: S0/WP15-R3
-    text: "CI runs a link check over the tracked markdown: every relative link target and every heading anchor it names resolves, and external URLs are not fetched (no network flake turns `dev` red). The boundary with `records.py check`: `check` owns file names written in prose (`org/PROTOCOL.md` §1) and the records' cross-references; the link check owns markdown link syntax, `[text](target#anchor)`. A target written both ways is flagged by both, which is allowed; neither tool is changed for the other *(default)*"
+    text: "CI runs a link check, lychee pinned by commit SHA and run with `--offline --include-fragments`, over the tracked markdown: every relative link target and every heading anchor it names resolves, and external URLs are not fetched (no network flake turns `dev` red). The boundary with `records.py check`: `check` owns file names written in prose (`org/PROTOCOL.md` §1) and the records' cross-references; the link check owns markdown link syntax, `[text](target#anchor)`. A target written both ways is flagged by both, which is allowed; neither tool is changed for the other *(default)*"
     traces_to: [R-29, MG9]
     verified_by: "a planted dead relative link and a planted dead anchor, each alone on a `ci-trial/**` branch, turn both legs red naming file and line; a planted missing file name in prose turns the `records.py check` step red (WP2a's behaviour, observed here); the unplanted tree is green"
     validated_by: "a reader following any link in the front doors or the context documents reaches its target; the documents stay readable as the as-built record (D-1)"
   - id: S0/WP15-R4
-    text: "the phase-0 pins are committed: `lean-toolchain` (the Lean release `org/missions/1/MISSION.md` names, v4.37.x), the Python version (`.python-version` and `requires-python`), the uv version (`required-version` in `pyproject.toml`, the same value in CI), and `uv.lock`; CI fails when `uv lock --check` fails or when any of these disagree with each other"
+    text: "the phase-0 pins are committed: `lean-toolchain` (the Lean release `org/missions/1/MISSION.md` names, v4.37.x), the Python version (`.python-version` and `requires-python`), the uv version (`required-version` in `pyproject.toml`, the same value in CI), and the one root `uv.lock` of the uv workspace (root `pyproject.toml`, with `org/tools` a member, created by S0/WP2a's U1); CI fails when `uv lock --check` fails at the root, when a second `uv.lock` or a member pin outside `spikes/` disagrees with the root's, or when any of these disagree with each other"
     traces_to: [R-13, MG1, MG4]
-    verified_by: "`uv lock --check` green in CI; the pin check (R5) goes red on a fixture where `.python-version` contradicts `requires-python`, and on one where `lean-toolchain` is absent or not of the form `leanprover/lean4:v<x.y.z>`"
+    verified_by: "`uv lock --check` green in CI; the pin check (R5) goes red on a fixture where `.python-version` contradicts `requires-python`, on one where a member's `requires-python` differs from the root's, on one with a second `uv.lock`, and on one where `lean-toolchain` is absent or not of the form `leanprover/lean4:v<x.y.z>`"
     validated_by: "a later clone resolves the same Python, uv and Lean toolchain (the base the rebuild in the image, R-13, starts from)"
   - id: S0/WP15-R5
     text: "The workflow is pinned and hermetic: every `uses:` is a full commit SHA with its version in a comment; runner labels are explicit versions, never `-latest`; every container image, where one is used, is by digest (none is in phase 0); the token is read-only; no `secrets.` is referenced; no step publishes, pushes an image or pushes a ref; Python is only ever reached through `uv` (no `setup-python`, no bare `python` or `pip` in a step). A small checker in `build/ci/` enforces each, with its own tests"
     traces_to: [R-13, R-14, MG1]
     verified_by: "the checker's tests, each red first on a planted fixture (a tag-pinned action, a `-latest` runner, a `secrets.` reference, a `pip install`, a missing `permissions:`), then green on `ci.yml`; the checker runs as a CI step on both legs"
     validated_by: "a run today and a run in a year use the same actions and the same toolchain, or CI fails loudly at the pin that moved"
+  - id: S0/WP15-R7
+    text: "CI runs the host-job tests of S0/WP1a, `org/tools/scheduled/tests/`, on both architectures, through uv, and is red when one fails"
+    traces_to: [S0/WP1a-R9, R-31, MG9]
+    verified_by: "the step is in `ci.yml` and runs the directory by the command S0/WP1a states; a planted failing test copied to a `ci-trial/**` branch turns both legs red; the unplanted tree is green"
+    validated_by: "the watchdog's checks keep their fixtures green on every change, on the machines the work runs on and the one it is built on"
+  - id: S0/WP15-R8
+    text: "CI runs S0/WP2a's whole records suite (its single documented test command, run from the root workspace, with lint) on both architectures and is red when either leg fails"
+    traces_to: [S0/WP2a-R16, R-13, R-14, MG4]
+    verified_by: "both legs' logs show the suite's command and its pass count, equal on the two; the toolchain test's wheel check (all locked distributions have linux/arm64 and linux/amd64 wheels or are pure Python) runs on both"
+    validated_by: "this is the evidence S0/WP2a-R16 defers to this package: the tool that guards the records builds the same way on both architectures"
   - id: S0/WP15-R6
     text: "`build/pins.md` lists every pin: its file, what it fixes, how it is bumped, and whether it is phase 0's or due by M1, stating exactly D-2's split: phase 0 delivers `dev`, CI, `lean-toolchain` and `uv.lock` (with the Python and uv pins they need, and the actions' SHAs); `Cargo.lock`, `lake-manifest.json` and the image's digests are due by M1, and S0/WP10 and the first crates own their arrival"
     traces_to: [R-13, MG4]
@@ -73,13 +84,13 @@ factoring:
   contracts_provided: []
   shared_file_requests:
     - ".github/workflows/**, lean-toolchain, pyproject.toml and uv.lock are `shared_files` kept by S0 (`org/records.yaml`); this is S0's own work, edited through units, and the ACE's approval of this scope approves them"
-    - "root `pyproject.toml` and `uv.lock`: the ACE confirms whether S0/WP2a places them for `records.py`'s own dependencies; if it does, this package adds only the `required-version` and `requires-python` pins to them, after WP2a lands; if it does not, this package creates them with `org/tools/records.py`'s dependencies as WP2a's scope states"
+    - "root `pyproject.toml` and `uv.lock` (the ACE's decision: a root uv workspace with `org/tools` as a member and one root `uv.lock`): S0/WP2a's U1 creates the workspace root stub and the lock; this package adds only the `required-version` and `requires-python` pins on top of it and never edits a member's dependencies. It starts after WP2a's U1 lands"
     - "add `.python-version` to `shared_files` in `org/records.yaml` (the ACE's change; until then it is edited as part of this package)"
-    - "the chief engineer's acts (requests, never done here), in the human-task record: enable GitHub Actions on the repository; confirm that linux/arm64 hosted runners are available to this public repository; if he wants them, require this workflow's checks on `dev` and `main` and require actions pinned by SHA (repository settings); decide whether pull requests from forks run without approval"
+    - "the chief engineer's acts (requests, never done here; no unit waits on them): if he wants them, require this workflow's checks on `dev` and `main` and require actions pinned by SHA (repository settings); decide whether pull requests from forks run without approval. GitHub Actions is already enabled"
 team:
   - {role: build-engineer, units: 4, points: 6}
   - {role: reviewer, units: 4, points: 2}
-depends_on: [S0/WP2a]
+depends_on: [S0/WP2a, S0/WP1a]
 ---
 
 # S0/WP15 — CI on both architectures, and the phase-0 pins
@@ -102,10 +113,9 @@ image cannot be pinned by digest, only by its explicit versioned label, and `bui
 
 One workflow, `ci.yml`, with a two-leg matrix (arm64, amd64) and read-only permissions. On each leg, from a fresh
 checkout with no cache the result depends on: install uv at its pinned version and let uv provide the pinned
-Python; `uv lock --check`; the pin checker; `records.py check`; the link check. Triggers: push to `dev`; pull
+Python; `uv lock --check` at the workspace root; the pin checker; `records.py check`; the records suite (R8); the host-job tests (R7); the link check. Triggers: push to `dev`; pull
 requests into `dev` and into `main` (the milestone PRs; the repository settings decide whether a check can block);
-push to `ci-trial/**` *(default; throwaway branches that exist only to trial the pipeline and are deleted at once,
-the single exception to "a branch stays local until merged" in `org/PROTOCOL.md` §12, asked for here)*. It reads
+push to `ci-trial/**` (throwaway branches, which the ACE has allowed to be pushed to origin; each is deleted after use, and the unit report says so). It reads
 no secret, publishes nothing and pushes nothing.
 
 ## Definition of good
@@ -116,13 +126,12 @@ checker is small enough to read in one sitting and is exactly what R5 lists.
 
 ## Definition of good enough
 
-S0/WP15-R1 to R6 met, shown by three runs on throwaway `ci-trial/**` branches of a clean clone, each linked in
-the units' reports: (1) the clean tree, green on both legs; (2) a planted broken record, red on both; (3) a planted
+S0/WP15-R1 to R8 met, shown by three runs on throwaway `ci-trial/**` branches of a clean clone, each linked in
+the units' reports: (1) the clean tree, green on both legs, with the records suite and the host-job tests passing on both; (2) a planted broken record, red on both; (3) a planted
 dead link, red on both (a dead anchor and a missing file name in prose may share one run each or be shown by the
 local checks, the reviewer's choice). The checker's own tests were red before the change and green after. Every unit
 reviewed by a fresh reviewer who ran the thing; the code-reviewer, as T8's specialist, reruns the three runs at
-acceptance. The throwaway branches are deleted. Open decision 1 is settled, with its fallback if used marked
-provisional in `build/pins.md`.
+acceptance. The throwaway branches are deleted.
 
 ## Definition of done
 
@@ -131,17 +140,17 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 ## Indicative unit split *(default; the PM cuts the units, each at most 8 points and about 2 hours)*
 
 - U1 (2 points): the phase-0 pins and `build/pins.md`: `.python-version`, `lean-toolchain`, the uv and Python
-  pins in `pyproject.toml`, `uv.lock` if WP2a has not placed it; `uv lock --check` passes locally.
+  pins added to the root `pyproject.toml` of WP2a's workspace; `uv lock --check` passes locally. Starts after WP2a's U1.
 - U2 (1 point): `build/ci/` pin checker and its tests, red first on each planted fixture of R4 and R5.
-- U3 (2 points): `.github/workflows/ci.yml`, the link check step (an off-the-shelf offline link checker pinned by
-  SHA or digest, not custom code, subject to the decision rule, R-37), and `.github/README.md`.
+- U3 (2 points): `.github/workflows/ci.yml` (matrix, `fetch-depth: 0`, the records suite, the host-job tests, lychee by
+  SHA with `--offline --include-fragments`), and `.github/README.md`.
 - U4 (1 point): the three trial runs on `ci-trial/**` branches (clean, planted record, planted link), their results
   pasted, the branches deleted; fixes found there go back to U2 or U3.
 
 ## Agent's defaults
 
-- Hosted runners by explicit label (`ubuntu-24.04` and `ubuntu-24.04-arm`), moved by a deliberate bump recorded in
-  `build/pins.md`, never `-latest`.
+- Hosted runners by explicit label (`ubuntu-24.04` and `ubuntu-24.04-arm`, decided by the ACE), moved by a deliberate
+  bump recorded in `build/pins.md`, never `-latest`.
 - Actions: only those from GitHub and from the uv and link-checker publishers, each by SHA; the number is kept
   minimal. uv through its own setup action with `version:` set to the `required-version` value; Python from uv.
 - No cache: a clean clone every run, so a green run is the evidence R-13's phase-0 part asks for. A cache may be
@@ -165,12 +174,5 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 ## Open decisions
 
-1. **How linux/arm64 runs.** Options: (a) a native arm64 GitHub-hosted runner; (b) amd64 runner with QEMU
-   emulation; (c) a self-hosted arm64 machine. Recommended default: (a), because R-14 makes arm64 first-class and
-   emulation hides timing, memory and architecture bugs, and it adds an emulation layer to pin. I could not verify
-   that arm64 hosted runners are available to this public repository today: that is the first request to the chief
-   engineer (above), made before U3 starts. If unavailable, the fallback is (b) with the arm64 leg marked
-   provisional in `build/pins.md` and in this package's acceptance record until (a) works; (c) is not recommended
-   (it puts the chief engineer's machine inside CI and is outside this package).
-2. Nothing else is problem-level. The link-checker tool, the `ci-trial/**` convention and the file-name boundary
-   are *(default)* items above; the ACE may overrule any at approval.
+None. The native linux/arm64 runner (`ubuntu-24.04-arm`) is decided, and GitHub Actions is already enabled. The
+link checker, the `ci-trial/**` convention and the file-name boundary are *(default)* items above.
