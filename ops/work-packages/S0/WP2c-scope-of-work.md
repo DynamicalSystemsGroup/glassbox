@@ -132,8 +132,8 @@ requirements:
     validated_by: "the tool builds and rebuilds the same way anywhere the project does (R-13, R-14)"
   - id: S0/WP2c-R11
     text: >-
-      Every finding site of every rule has a corpus case that catches a mutation of that site alone. Today 22 sites across
-      14 rule ids have none (found by the source-level mutation of S0/WP2a's R15, listed in ops/records/S0/WP2a.yaml, known
+      Every finding site of every rule has a corpus case that catches a mutation of that site alone. Today 21 sites across
+      12 rule ids have none (first counted 22 across 14, a miscount the ACE corrected: register entry e544cda) (found by the source-level mutation of S0/WP2a's R15, listed in ops/records/S0/WP2a.yaml, known
       limit (c)): worklog.py 218, 226, 236 and 255 (worklog-illegal-move); evalcards.py 122 (run-no-card), 145
       (run-before-card) and 100 (card-no-trigger); validate.py 132 (schema-missing) and 51 (yaml-unreadable); catalogue.py
       121, 135, 218 and 251 (catalogue-data-unreadable), 198 (catalogue-schema-missing) and 275 (catalogue-enum-state);
@@ -142,10 +142,25 @@ requirements:
     traces_to: [R-29, MG9]
     verified_by: >-
       one planted case per site in the corpus, each shown failing against a scratch copy in which that site alone is
-      mutated and passing on the tree as merged; the unit's fresh reviewer mutates each of the 22 sites alone and shows
+      mutated and passing on the tree as merged; the unit's fresh reviewer mutates each of the 21 sites alone and shows
       each caught (output pasted)
     validated_by: "every later gate reads these records, and a finding site that can break silently is an integrity gap (the ACE, 2026-12-31). WP2a's known limit (c) is moved here"
-blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**", "org/tools/recordslib/append.py", "org/tools/recordslib/rules/clock.py", "org/tools/tests/append/**", "org/tools/tests/clock/**", "org/tools/tests/toolchain/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
+  - id: S0/WP2c-R12
+    text: >-
+      `append` refuses a line that `check` would flag: it runs the same rules `check` runs over the file with the new line
+      added, in memory, and refuses (exit 1, `check`'s own message) when the line adds a finding. Only a finding the new
+      line adds blocks an append; findings already in the file do not. Found on 2026-12-31: `append` accepted a worklog
+      `started` line with a dangling `corrects` that was also an illegal move, and `check` then gave two errors (the
+      finding is logged as a pushback on S0/WP2c). No rule is rewritten; the change reuses `check`'s engine. Starts after
+      U4 (both edit append.py)
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      three tests first, shown failing before the change: an append with a dangling `corrects` is refused and writes
+      nothing; an append that is an illegal move is refused and writes nothing; a valid append is still accepted. A fourth
+      shows that a file with an existing finding does not block a valid append. `check` on the real tree stays at 0
+      findings and the full suite passes
+    validated_by: "the tool is the only way to write the log (R14 of S0/WP2a), so it must not write what the log's own checks reject (the ACE, 2026-12-31)"
+blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**", "org/schemas/work-package-scope.schema.yaml", "org/tools/tests/corpus/**", "org/tools/recordslib/append.py", "org/tools/recordslib/check.py", "org/tools/recordslib/rules/clock.py", "org/tools/tests/append/**", "org/tools/tests/clock/**", "org/tools/tests/toolchain/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
 factoring:
   boundaries: []
   capabilities_touched: [{capability: records tool, owner: S0}]
@@ -153,7 +168,7 @@ factoring:
   contracts_provided: []
   shared_file_requests: []
 team:
-  - {role: python-developer, units: 5, points: 7}
+  - {role: python-developer, units: 6, points: 10}
   - {role: test-engineer, units: 1, points: 2}
   - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
 depends_on: [S0/WP2a]
@@ -169,8 +184,8 @@ each with a planted-defect test written first. Gate holder: the ACE (S0's work).
 condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
 already on dev) and does not wait for the other work.
 
-Six units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
-fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. **U4** (python-developer, 1 point, R8): `ts-in-future` in a new rule module and the same refusal in `append`, tests first, with the corpus cases; it starts after U3 and after the corrections are on dev. **U6** (test-engineer, 2 points, R11): the 22 corpus cases, one per uncovered finding site, no code. **U5** (python-developer, 2 points, R9 and R10): the library-source grep test for literal state, event and trigger lists, and the toolchain test of the locked runtime closure and its wheels. The glossary's words are not touched; this is organisation tooling.
+Seven units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. **U3** (python-developer, 1 point, R7): the two id patterns in the scope schema and their two planted cases in the corpus, tests first. **U4** (python-developer, 1 point, R8): `ts-in-future` in a new rule module and the same refusal in `append`, tests first, with the corpus cases; it starts after U3 and after the corrections are on dev. **U7** (python-developer, 3 points, R12): the four tests first, then `append` runs `check`'s rules over the file plus the new line and refuses on an added finding; it starts after U4 merges. **U6** (test-engineer, 2 points, R11): the 22 corpus cases, one per uncovered finding site, no code. **U5** (python-developer, 2 points, R9 and R10): the library-source grep test for literal state, event and trigger lists, and the toolchain test of the locked runtime closure and its wheels. The glossary's words are not touched; this is organisation tooling.
 
 ## Definition of good
 
@@ -179,7 +194,7 @@ earlier line, and not dated before it. Anything else is a finding. The change is
 
 ## Definition of good enough
 
-S0/WP2c-R1 to R11 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
+S0/WP2c-R1 to R12 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
 acceptance evidence, shown by the unit's review); the real tree clean; each unit reviewed and merged.
 
 ## Definition of done

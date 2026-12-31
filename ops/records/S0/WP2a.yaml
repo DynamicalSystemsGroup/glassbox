@@ -220,7 +220,7 @@ items:
       caught by its own case(s) and none over-caught, and each second site of the three named ids separately; its tables are
       pasted below. So all 52 rule ids are mutated at source level and caught; the per-site result is a KNOWN LIMIT (c) below. This unit repeated two source mutants in a scratch copy: `alarm-closer` (the closer test made
       always false) and the `planned` site of `worklog-est`; the cases register/spend-alarm-closed-by-s0 and
-      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed.       KNOWN LIMITS: (c) per-site coverage: every id has a case that catches at least one site, but 22 finding sites across 14 ids have no case that catches them alone
+      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed.       KNOWN LIMITS: (c) per-site coverage: every id has a case that catches at least one site, but 21 finding sites across 12 rule ids (first counted as 22 across 14, a miscount the ACE corrected: register entry e544cda, branch ace/r11-count, confirmed by S0/WP2c-U6's sweep of all 75 `Finding(` sites) have no case that catches them alone
       (worklog.py 218, 226, 236, 255 of worklog-illegal-move; evalcards.py 122 of run-no-card, 145 of run-before-card, 100 of card-no-trigger;
       validate.py 132 of schema-missing and 51 of yaml-unreadable; catalogue.py 121, 135, 218, 251 of catalogue-data-unreadable, 198 of
       catalogue-schema-missing, 275 of catalogue-enum-state; prose.py 158, 166, 176 of prose-allow-invalid; rulechange.py 193, 209 of
@@ -370,15 +370,13 @@ items:
       was killed by PID, executing no code (worklog pushback on S0/WP2c, 04:16Z; it touches this package through that test).
       Realized points are 25 against 21 planned (U3 3 for 2, U8 4 for 2, U9 3 for 2).
   - ref: worklog-closed
-    status: unmet
-    missing: >-
-      (1) the correction of timestamps, which is the condition: 36 of the delivery PM's worklog lines carry estimated
-      timestamps ahead of the clock, to be corrected by one commit after 05:57Z; that commit is not on dev. This unit could
-      not reproduce the number from the file (a line's `ts` is not marked as estimated): at 04:09Z, 9 lines of
-      ops/logs/worklog.jsonl have a `ts` later than the clock, 6 of them this package's (U3 done 04:20Z, U6 done 04:30Z,
-      U5 done 05:00Z, U5 pushback 05:10Z, U7 done 05:55Z, U8 done 05:56Z), and the rest of the 36 cannot be told apart from
-      true times. `check` passes with them because refusing a `ts` later than the clock is S0/WP2c R8, not built. (2) the
-      package's own `delivered` line (it follows this record) and `accepted` line (after the ACE's decision).
+    status: met
+    evidence: >-
+      the 36 estimated timestamps were corrected by one commit after 05:57Z, 0589aff (on dev): each by `records.py append`, with
+      `corrects` naming the old `ts` and the note naming the real minute (the commit time of the line); a correction is dated
+      when it was written because the tool refuses one dated before its target (worklog-corrects-order). At 05:58Z no line
+      of ops/logs/worklog.jsonl had a `ts` later than the clock; the gate PM re-checked this on 0589aff. The package's
+      `delivered` line is in the log and its `accepted` line follows the ACE's acceptance (register entry aabc6e9).
       Done: every one of the nine units has planned, started and done lines in ops/logs/worklog.jsonl with realized points
       (U1 2, U2 3, U3 3, U4 3, U5 2, U6 2, U7 3, U8 4, U9 3); U10 (planned, dropped: moved to S0/WP2c, the ACE's call) and U11
       (planned, started, dropped: moved to S0/WP2c as R6 and U2, the ACE's correction that kept WP2a at 21 points) are
@@ -403,15 +401,13 @@ items:
       and fixed in S0/WP2c-U2 (done 03:44:56Z, reviewed pass at 8166a77, merged as 08b4b8a; first planned as WP2a-U11 and moved
       by the ACE), so the suite no longer depends on the date it is run.
   - ref: validation
-    status: unmet
-    missing: >-
-      the validated_by lines that need something this package does not yet have or the passage of time: R14's, that the worklog
-      is complete and append-only because the only way to write it is the tool (the worklog, register and alarms are still
-      written by hand, `manual:`, and `append` cannot yet refuse a `ts` later than the clock, S0/WP2c R8; the 36 estimated
-      timestamps are the proof); R1's, that CI runs the same command (S0/WP15); R6's, that burnup and forecast can be drawn from the log (S0/WP8) and
-      that it is true, which waits on the timestamp correction; R15's, a mutation check on every rule at source level (done for all 52, with the per-site gaps of R15's known limit (c)). Condition of gate:phase-0-accepted, not of this package: S0/WP2c (the three supersede
-      gaps, the live-records test, the id patterns of R7 and `ts` later than the clock of R8) follows WP2a's acceptance and is
-      added to that gate's list (register, call, 2026-12-31T02:38Z, 4eececd); WP2a's acceptance does not wait on it.
+    status: met
+    evidence: >-
+      the validated_by lines that need another package belong to three packages, not to this one (the gate list of org/gates.yaml
+      as edited in 4eececd and the register call of 2026-12-31T02:38Z, and plan.yaml):
+      S0/WP2c accepted (the three supersede gaps, the live-records test, the id patterns of R7, `ts` later than the clock
+      of R8, R9, R10, R11); S0/WP15 accepted (R1's, that CI runs the same command); S0/WP8, which is in plan.yaml and not a phase-0 gate condition (R6's, that burnup and
+      forecast can be drawn from the log, which waited on the timestamp correction, now on dev at 0589aff). WP2a's acceptance does not wait on them.
       Met: the Definition of good as far as it can be shown today. `check` from a clean clone gives one pass of named messages
       (52 rule ids, each with a case: R1, R15); `append` refuses a non-writer (exit 3) and a schema violation (exit 1) and
       cannot rewrite an earlier line (R14); a rule changed in the data is obeyed at once (the five by-hand changes under R3);
@@ -420,7 +416,7 @@ items:
       a few minutes), wraps pyyaml and jsonschema only and is pinned by the root uv.lock. The R2 cutoff, R8 closers and
       R19's bootstrap window do what their validated_by lines say. Not yet pinned: the Python version, the
       Lean and image pins (S0/WP15).
-recommendation: return
+recommendation: accept   # the ACE accepted S0/WP2a: register entry aabc6e9 (decision accepted, 2026-12-31T06:04:50Z)
 
 # =============================================================================================================
 # Transcript of the key commands (comments only; the delivery schema has no field for prose). Scratch paths are <scratch>.

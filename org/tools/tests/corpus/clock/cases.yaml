@@ -1,0 +1,15 @@
+# Planted defects for the clock rule (S0/WP2c R8). The corpus clock is 2027-01-05T12:00:00Z.
+defaults: {data: all}
+clean:
+- id: one-minute-ahead
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "2027-01-05T12:01:00Z", subsystem: S0, package: S0/WP90, unit: "", type: T8, event: proposed, est: null, realized: null, actor: S0, note: ""}
+cases:
+- id: three-minutes-ahead
+  rule: ts-in-future
+  exit: 1
+  message: "ts-in-future ops/logs/worklog.jsonl:1: `ts` 2027-01-05T12:03:00Z is more than 2 minutes ahead of the clock 2027-01-05T12:00:00Z"
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "2027-01-05T12:03:00Z", subsystem: S0, package: S0/WP90, unit: "", type: T8, event: proposed, est: null, realized: null, actor: S0, note: ""}

@@ -1,11 +1,15 @@
 # The delivery record of S0/WP1a (org/PROTOCOL.md section 8), written by the delivery PM's build engineer for the ACE's
-# decision. It carries no verdict: the ACE decides. Evidence was checked on origin/dev at ed09e4d (the head before U4).
+# decision. It carries no verdict: the ACE decides. Evidence was first checked on origin/dev at ed09e4d (the head before
+# U4); the items on the scheduled tasks and the watchdog (R4, R6, R7, R8, R10 and the closing items) were brought up to
+# date on origin/dev at 948547a, at 2026-12-31T08:05Z, from the overnight evidence. Nothing was run to produce it: no
+# scheduled task, no audit, no watchdog run and no session was started; the evidence is dev's history, the logs, the
+# chief engineer's inbox and the watchdog's heartbeat file (read only).
 package: S0/WP1a
-reviewed_at: "2026-12-31T02:55Z"
+reviewed_at: "2026-12-31T08:05Z"
 # The merge commits on dev that delivered each unit: U1 a04a87a, U5 d03791b, U2 9d6672a, U3 650db96, and the ruff
 # follow-up of U3 4a63efc (the ruff defect that escaped U3's reviews, worklog 2026-12-31T03:50Z). U4 (the kill test and
-# this record) is the last unit; its merge commit is added here at merge.
-commits: [a04a87a, d03791b, 9d6672a, 650db96, 4a63efc]
+# this record) is the last unit; its merge commit is 4856d18. 7da47ee is the fix the fresh-session test found (R4).
+commits: [a04a87a, d03791b, 9d6672a, 650db96, 4a63efc, 4856d18, 7da47ee]
 files:
   - org/schemas/_defs.schema.yaml
   - org/schemas/delivery.schema.yaml
@@ -74,16 +78,27 @@ items:
       has note manual: and records the creation of dev.
   - ref: S0/WP1a-R4
     status: unmet
+    evidence: >-
+      The verified_by half is met: in AGENTS.md and CLAUDE.md every backticked or linked path resolves; the bare file
+      names in org/README.md and ops/README.md are relative names or the old-name to new-name table, not paths; grep -iE
+      for model vendor names over README.md and docs/ finds none. The review's findings and fixes (U2, 9d6672a) were:
+      AGENTS.md gained the per-role start (unit agent or reviewer, PM, consultant, the ACE and chief engineer), its
+      sentence on role-less sessions moved into that list; ops/README.md and org/README.md no longer say the records
+      tool, dev and the subsystem folders are still to be built, and ops/README.md says a table entry not yet there is
+      created by its writer on first use. CLAUDE.md needed no change. The fresh-session test then ran (reported by the
+      delivery PM): one fresh session started from the front door and, in 13 tool calls, found two lines that still said
+      the records tool was not built yet, one in ops/README.md and one in org/README.md. Both were fixed in commit 7da47ee
+      (2026-12-30T21:57-05:00, two files, two lines changed: git show 7da47ee): the sentence in ops/README.md on
+      org/tools/records.py check now says S0/WP2a is building the tool, that check runs today with the rules that have
+      landed, and that each rule not yet landed is done by hand as org/PROTOCOL.md section 1 says; the table row in
+      org/README.md for tools/records.py now says check runs today (core in S0/WP2a, rules landing unit by unit;
+      merge-lock and sample in WP2b; reporting in WP8). The commit message names the test as the finder.
     missing: >-
-      the validated_by transcript: one fresh session started from AGENTS.md shown reaching its role file, PROTOCOL
-      section 6 and its brief without a question. Not produced by any unit. The verified_by half is met: in AGENTS.md
-      and CLAUDE.md every backticked or linked path resolves; the bare file names in org/README.md and ops/README.md are
-      relative names or the old-name to new-name table, not paths; grep -iE for model vendor names over README.md and
-      docs/ finds none. The review's findings and fixes (U2, 9d6672a) were: AGENTS.md gained the per-role start
-      (unit agent or reviewer, PM, consultant, the ACE and chief engineer), its sentence on role-less sessions moved
-      into that list; ops/README.md and org/README.md no longer say the records tool, dev and the subsystem folders are
-      still to be built (records.py is marked not built yet, the S1 to S10 folders exist), and ops/README.md says a
-      table entry not yet there is created by its writer on first use. CLAUDE.md needed no change.
+      the validated_by transcript itself: the three steps of "reaches its role file, org/PROTOCOL.md section 6 and its
+      brief without a question" are not shown. This record holds the outcome of the session (13 tool calls, two stale
+      lines found, fixed in 7da47ee) but not the session's reads of a role file, section 6 and a brief, nor a statement
+      that it asked no question; the transcript is not in the repository. Needed: the delivery PM pastes those lines
+      of the session here (or states them as its own observation, in the worklog), after which this item is met.
   - ref: S0/WP1a-R5
     status: met
     evidence: >-
@@ -93,9 +108,27 @@ items:
   - ref: S0/WP1a-R6
     status: unmet
     missing: >-
-      the run-time half: each task's last-run stamp later than its creation after one interval has passed, and the
-      register-audit task's first dispatch of a register auditor, recorded in the worklog. The seven Claude Code scheduled
-      tasks were registered 2026-12-31 and the first intervals have not all elapsed. The static half is met: org/tools/scheduled/jobs/
+      the run-time half is only partly shown. What the record shows (checked 2026-12-31T08:05Z, local time 03:05):
+      the stand-up task has run on its schedule twice, standup 3 at 05:02:06Z (commit a305311, merged 0557123, worklog
+      line "posted ... by the scheduled stand-up job") and standup 4 at 07:02:20Z (commit 52098d2, merged 9ec276d, worklog line
+      of the same wording): two runs at the interval, each about 2 min after the hour in the registered cadence, no gap
+      longer than 2 hours between scheduled runs. The watchdog (host job) has run every hour: its commits on dev are
+      ed09e4d (02:37Z), 39533ea (03:39Z), 2a7fcf4 (04:39Z) and f35ad65 (06:39Z), and its heartbeat file reads
+      2026-12-31T07:39:41Z. What is not shown: (1) the register-audit task: it started at 05:12Z and stopped at its first
+      shell command, waiting for an approval no one gave, so no register auditor was dispatched and no audit ran (the ACE's
+      note on IN-CE-1, commit a9f860e); the ACE ruled that the audit is not to be run any other way and that no
+      auditors are dispatched in its place; so verified_by's "dispatched at least one register auditor for an entry that
+      exists in phase 0, recorded in the worklog" is not met; (2) sync, reporting-window, watch: their first runs (08:30,
+      07:00 and 06:00 local, that is 13:30Z, 12:00Z and 11:00Z) had not come when this was written, and
+      glassbox-chief-engineer-report runs on Mondays (this is Thursday) and the watercooler is disabled; no run of any of
+      the four is in dev's history; (3) the app's own last-run stamps of the tasks are not in the repository and were not read; the
+      evidence above is the commits and worklog lines the tasks left; (4) the gate PM still ran cadences by hand after
+      the tasks existed: a manual standup 2 at 03:35:23Z and a manual standup 3 at 06:04:14Z (posted 30 minutes late,
+      beside the scheduled standup 3 of 05:02Z), so validated_by (the gate PM stops running the cadences by hand) is
+      not met; and no scheduled standup is recorded at 03:00Z, the first interval after registration. Needed: the audit
+      task to run through to its first dispatch (it waits on the chief engineer allowing its commands, IN-CE-1, a decision the
+      record does not hold), the first runs of sync, reporting-window and watch (after 13:30Z today at the latest), and
+      the gate PM stopping the by-hand cadences. The static half is met: org/tools/scheduled/jobs/
       holds ten job files, one per key of cadence in ops/limits.yaml with debrief excluded (compared by script: none
       missing, none extra), no job restates an interval (test_no_job_restates_an_interval), and the model-driven
       cadences are claude-task jobs while watchdog, clean_rebuild and running_skeleton are host jobs.
@@ -112,16 +145,35 @@ items:
   - ref: S0/WP1a-R7
     status: unmet
     missing: >-
-      the register-audit task's first run (it is registered, cadence 0 */6 * * *, and has not yet run at the time of
-      writing), the audit by a fresh register auditor of the ACE's approval of S0/WP1a that run is to dispatch, the worklog
-      line recording that the delivery PM's bootstrap dispatch ends, and ops/state.md saying so. The job
-      definition carries the bootstrap clause (test_register_audit_task_dispatches_register_auditors_and_ends_the_bootstrap passes).
+      all of it; the register audit has never run. (checked 2026-12-31T08:05Z.) The task is registered (cadence 0 */6 * * *,
+      its job definition carries the bootstrap clause: test_register_audit_task_dispatches_register_auditors_and_ends_the_bootstrap
+      passes). Its first run started at 05:12Z and stopped at its first shell command, which waited for an approval no one
+      gave (the ACE's note on IN-CE-1, a9f860e); no register auditor was dispatched. The ACE ruled that the audit is not
+      to be run any other way and that no auditors are dispatched in its place. Shown by the files: ops/logs/register.jsonl
+      holds 45 lines and none has by: auditor (grep -c '"by": "auditor"' is 0), so no audit of the ACE's approval of
+      S0/WP1a or of any other entry exists; no worklog line says "first register-audit run; the delivery PM's bootstrap
+      dispatch ends" (grep finds none; the only register-audit lines are the manual audit 1 of 01:41Z by the gate PM,
+      which found the register empty); and ops/state.md does not say the bootstrap dispatch has ended (its only
+      mention of the bootstrap is the day-one list). The bootstrap-end worklog line, once written, must be an event done, unit empty, package
+      S0/WP1a, note "manual: first register-audit run; the delivery PM's bootstrap dispatch ends", as the job definition
+      says; it does not exist. The watchdog's audit-missed entry (IN-CE-1) is still open for the same reason (see R6).
+      Needed: the next register-audit run (06:00 local, 11:00Z, then each 6 hours) to get past its first shell command,
+      which waits on the chief engineer allowing the job's commands, then the audit of the ACE's S0/WP1a approval by a fresh auditor,
+      the bootstrap line, and the ACE's statement in ops/state.md. Time: not before the chief engineer acts; the
+      ACE's ruling above says how the audit is not to be obtained meanwhile.
   - ref: S0/WP1a-R8
-    status: unmet
-    missing: >-
-      the launchd agent's second hourly run, which shows the heartbeat advancing over two intervals with no session open
-      (validated_by). The agent is loaded (launchctl list shows glassbox-watchdog, last exit 0) and its first run was
-      exit 0 with heartbeat 2026-12-31T02:37:44Z; the second is due at about 03:37Z. The verified_by half is met: grep
+    status: met
+    evidence: >-
+      validated_by (the heartbeat advancing over two intervals with no session open), checked 2026-12-31T08:05Z: the first
+      run was 02:37:44Z (exit 0, committed ed09e4d); the watchdog's heartbeat file (read only) now reads
+      2026-12-31T07:39:41Z, five intervals later, written by launchd runs with no session of the watchdog's own (it runs no model). Runs
+      on the way are shown by the watchdog's own commits on dev, one per entry raised: 39533ea (03:39Z, watchdog-failed),
+      2a7fcf4 (04:39Z, inbox-incomplete), f35ad65 (06:39Z, audit-missed), at 03:39Z, 04:39Z and 06:39Z, hourly and on the same
+      minute. The run of 03:38Z failed, as designed (its log says: watchdog failed: WatchdogError: the merge lock is held, a
+      PM merge being in progress; it raised IN-CE-2, closed as transient with the next runs succeeding), and the later
+      runs succeeded; the heartbeat stands at 07:39:41Z, so at 08:05Z the interval after it (08:39Z) is not yet due. Limit of this
+      evidence: the heartbeat file holds only its last value, so the intermediate values are not read; the hourly runs are
+      shown by the commits and by that last value. The verified_by half is met: grep
       -inE "claude|model|anthropic|llm" over watchdog.py and the plist finds nothing; the plist's EnvironmentVariables
       are exactly HOME and a PATH of uv's directory (test_plist_environment_is_exactly_home_and_a_path_of_uvs_directory);
       uv lock --check --script reports the lock current; the script, run as env -i HOME PATH=<uv's directory> uv run
@@ -144,7 +196,8 @@ items:
       time appended to this record: the ACE ending the gate PM's session, the delivery PM covering the ACE's inbox by hand,
       the entry expected between 2 and 3 hours after T0 (gate_pm_silent_hours 2 plus the hourly interval), then the gate
       PM restarted and the ACE closing the entry (state done, closed_at, outcome naming the test). It is the named
-      follow-up that the gate waits on; R10 itself accepts the package on the fixture. The fixture part is met: on a fixture
+      follow-up that the gate waits on (org/gates.yaml phase-0-accepted names it; the ACE moved it there and reworded the
+      gate); R10 itself accepts the package on the fixture. The fixture part is met: on a fixture
       with silent threshold 5 minutes, moving 10 minutes and a 1-minute interval, the gate PM's last stamp T0 was
       02:44:17Z and the gate-pm-silent entry (source watchdog, kind escalation, state open) appeared at 02:49:19Z, T0 plus
       5 min 02 s (the bound is threshold plus one interval, 6 min), with one notification at once and none at the next
@@ -199,23 +252,30 @@ items:
   - ref: worklog-closed
     status: unmet
     missing: >-
-      the worklog's done line for S0/WP1a-U4 and the package's own accepted line, which follow U4's merge and the ACE's decision.
-      The done lines of U1, U2, U3 and U5 are in ops/logs/worklog.jsonl.
+      the package's own accepted line, which follows the ACE's decision. The done lines of U1, U2, U3, U5 and U4 are in
+      ops/logs/worklog.jsonl (U4's: 2026-12-31T05:40Z, corrected to the commit minute 03:01Z); U4 merged as 4856d18.
   - ref: verification
     status: unmet
     missing: >-
-      everything in the unmet items above: the fresh-session transcript of R4, the scheduled tasks' last-run stamps and the
-      first register-audit run (R6, R7), the watchdog's second hourly run (R8), the live kill test (R10), and WP1a's own
-      accepted state. Run by hand on the exact commit for this record: records.py check exit 0; org/tools/tests 212
+      the unmet items above: the fresh-session transcript of R4, the scheduled tasks' last-run stamps and the first
+      register-audit run (R6, R7), the first runs of sync, reporting-window and watch, the live kill test (R10, now the
+      phase-0 gate's), and WP1a's own accepted state. Run by hand on the exact commit for the earlier version of this record: records.py check exit 0; org/tools/tests 212
       passed; ruff check and ruff format --check on org/tools clean; the scheduled suite 60 passed.
   - ref: validation
     status: unmet
     missing: >-
-      the validated_by of R6, R7, R8 and R10 (the gate PM stopping by-hand cadences, the audit task's first dispatch, the
-      agent running over two intervals, the ACE accepting gate:phase-0-accepted's kill-test condition on the live run).
-      Met: R1 (a worklog line, register entry and delivery record for S0/WP1a validate), R2 (a unit landed on dev by the
-      merge procedure), R5, R9 (the fixture kill test shows the same), R12, R14 (this package's own delivery record
-      validates).
+      the validated_by of R4 (the transcript), R6 (the gate PM stopping by-hand cadences), R7 (the audit task's first dispatch;
+      the register audit never ran) and R10 (the live run, the phase-0 gate's). Met: R1 (a worklog line, register entry and
+      delivery record for S0/WP1a validate), R2 (a unit landed on dev by the merge procedure), R5, R8 (the heartbeat
+      advanced from 02:37:44Z to 07:39:41Z with the agent running unattended), R9 (the fixture kill test shows the
+      same), R12, R14 (this package's own delivery record validates).
+# Not found, so not folded in: the unit-4 reviewer's notes on the wording of the removal text for scheduled-task folders, on the
+# weak first heartbeat check, and on the missing notification time. They are not in this record, the worklog (the U4
+# lines say only "reviewed pass at 29c8b4f"), the alarms, the inbox or the U4 branch. The delivery PM or the reviewer
+# is to supply them; the record does not guess them.
+# Of the three, the removal text stands as written in R6 (delete each task by name in the app's Scheduled list; the
+# watchdog's removal steps), and the fixture's notification times are in the transcript below (the entry at 02:49:19Z and its notification in
+# the same run); no time for the live run's notification is stated beyond the entry's expected time.
 recommendation: return
 
 # =============================================================================================================

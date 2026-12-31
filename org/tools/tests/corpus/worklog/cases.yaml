@@ -59,3 +59,26 @@ cases:
   copy:
     ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/clean.jsonl
     org/lifecycle.yaml: org/tools/tests/worklog/fixtures/lifecycle-corrupt.yaml
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: unit-move-with-an-empty-unit
+  rule: worklog-illegal-move
+  exit: 1
+  message: "worklog-illegal-move ops/logs/worklog.jsonl:1: `done` with an empty unit is not a package move; a cadence step is tolerated only when its note starts `manual:`"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/cadence-unprefixed.jsonl}
+- id: package-move-naming-a-unit
+  rule: worklog-illegal-move
+  exit: 1
+  message: "worklog-illegal-move ops/logs/worklog.jsonl:1: `proposed` is a package move; it must not name the unit S0/WP90-U1"
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "2026-12-31T03:10:00Z", subsystem: S0, package: S0/WP90, unit: S0/WP90-U1, type: T8, event: proposed, est: null, realized: null, actor: S0, note: ""}
+- id: unit-planned-twice
+  rule: worklog-illegal-move
+  exit: 1
+  message: "worklog-illegal-move ops/logs/worklog.jsonl:7: `planned` for S0/WP90-U1, which is already planned (an estimate is never revised)"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/unit-replanned.jsonl}
+- id: unit-moves-after-done
+  rule: worklog-illegal-move
+  exit: 1
+  message: "worklog-illegal-move ops/logs/worklog.jsonl:9: `started` is not a legal move for S0/WP90-U1 from done (legal: none, it is closed)"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/unit-after-done.jsonl}

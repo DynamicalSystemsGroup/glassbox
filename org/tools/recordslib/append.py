@@ -5,9 +5,10 @@ path on standard error; 2 the tool cannot write (an unknown record, a record who
 is not JSON lines, unreadable data, bad arguments); 3 the writer is not listed for the record. On any refusal nothing
 is written. The file is opened for append and never rewritten, so an earlier line cannot change. A record that is a
 symlink, or whose directories resolve outside the root, is refused (2); a caller-supplied `ts` before `exempt_before`
-is refused (1, `/ts`). The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a
-symlink after the early check cannot redirect the write. Accepted limits: the directory components are checked early,
-not race-free, and hard links are not detected.
+is refused (1, `/ts`), and so is one more than 2 minutes ahead of the clock or of `--now` (1, `/ts`; S0/WP2c R8).
+The final component is opened with O_NOFOLLOW and checked to be a regular file, so a swap to a symlink after the early
+check cannot redirect the write. Accepted limits: the directory components are checked early, not race-free, and hard
+links are not detected.
 
 Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
 alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
@@ -28,18 +29,24 @@ Beyond the token, three rules of the entry itself (R14), checked once the line i
 """
 
 import argparse
+import contextlib
 import errno
+import io
 import json
 import os
 import re
+import shutil
 import stat
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from recordslib.check import run_check
 from recordslib.cutoff import load_cutoff, parse_ts
 from recordslib.errors import ToolError
 from recordslib.loader import SCHEMAS, load_catalogue, pattern_regex
+from recordslib.rules.clock import future_ts_message
 from recordslib.schemas import SchemaRegistry
 from recordslib.yamlio import YamlError, load_yaml, read_jsonl
 
@@ -268,6 +275,55 @@ def _closing_check(who: Who, rel: str, line: dict, root: Path):
         )
 
 
+def _scratch_root(root: Path, scratch: Path, rel: str, content: bytes) -> Path:
+    """A copy of the root for a rule run: `org`, `ops` and `docs` copied, every other entry linked, `rel` set to `content`.
+
+    The rules read other files of the root (the lifecycle, the alarms, the documents), so they are run over a root,
+    not over a string; the real tree is never written. Linked entries are only read, by their existence.
+    """
+    out = scratch / "root"
+    out.mkdir()
+    for entry in root.iterdir():
+        if entry.name in ("org", "ops", "docs") and entry.is_dir():
+            shutil.copytree(entry, out / entry.name, symlinks=True)
+        else:
+            (out / entry.name).symlink_to(entry)
+    target = out / rel
+    try:
+        target.parent.resolve().relative_to(out.resolve())
+    except ValueError:
+        raise Refusal(2, f"{rel}: its directory resolves outside the root") from None
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.unlink(missing_ok=True)  # a copied link or mode is never written through
+    target.write_bytes(content)
+    return out
+
+
+def _added_findings(root, rel, existing, data, now):
+    """The findings `check` gives over the record with the new line that it does not give without it (S0/WP2c R12).
+
+    Compared as a set of (rule, path, line, message): a finding already in the file is in both runs and never blocks;
+    one the line adds, on itself or on an earlier line (a duplicate id, a second close), is in the second only.
+    """
+
+    def findings(content):
+        with tempfile.TemporaryDirectory(prefix="records-append-") as tmp:
+            scratch = _scratch_root(root, Path(tmp), rel, content)
+            with contextlib.redirect_stderr(
+                io.StringIO()
+            ):  # rule warnings name the scratch root
+                return run_check(scratch, now)[0]
+
+    try:
+        after = findings(existing + data)
+        if not after:  # the usual case: a clean tree stays clean, one run
+            return []
+        before = set(findings(existing))
+    except (OSError, shutil.Error) as e:  # e.g. a file of the tree that cannot be read
+        raise Refusal(2, f"cannot run check: {e}") from e
+    return [f for f in after if f not in before]
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="records.py append",
@@ -341,6 +397,8 @@ def _append(args) -> str:
             errors.append(
                 f"/ts: {line['ts']} is before exempt_before {cutoff.utc:%Y-%m-%dT%H:%M:%SZ}; a line is never backdated into the exempt past"
             )
+        elif ts is not None and (late := future_ts_message(ts, now)):
+            errors.append(f"/ts: {late}")
     if errors:
         raise Refusal(1, "\n".join(errors))
     _entry_checks(who, spec, rel, line, root)
@@ -357,6 +415,9 @@ def _append(args) -> str:
                 f"{rel} does not end with a newline; append never repairs an earlier line",
             )
     data = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
+    added = _added_findings(root, rel, existing, data, now)
+    if added:
+        raise Refusal(1, "\n".join(f.format() for f in added))
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
     except OSError as e:

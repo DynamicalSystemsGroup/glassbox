@@ -11,9 +11,9 @@ properties:
   status: {enum: [draft, approved]}
   approval: {type: string}
   acceptance: {type: string}
-  goals: {type: array, minItems: 1, items: {type: object, required: [id, text]}}
+  goals: {type: array, minItems: 1, items: {type: object, required: [id, text], properties: {id: {type: string, pattern: "^S([0-9]|10)/WP[0-9]+[a-z]?-G[0-9]+$"}}}}
   non_goals: {type: array, items: {type: string}}
-  deliverables: {type: array, minItems: 1, items: {type: object, required: [id, path, serves]}}
+  deliverables: {type: array, minItems: 1, items: {type: object, required: [id, path, serves], properties: {id: {type: string, pattern: "^S([0-9]|10)/WP[0-9]+[a-z]?-D[0-9]+$"}}}}
   requirements: {type: array, minItems: 1, items: {$ref: "_defs.schema.yaml#/$defs/trace"}}
   blast_zone: {type: array, minItems: 1, items: {$ref: "_defs.schema.yaml#/$defs/glob"}}
   factoring:
