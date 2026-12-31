@@ -1,8 +1,6 @@
 """Every check of org/signals.yaml's watchdog fires on its fixture and does not on its negative fixture (R9)."""
-import json
 
 import pytest
-
 from conftest import NOW, iso, validator
 
 
@@ -42,11 +40,14 @@ def test_inbox_stale_fires(fx):
     assert len(fx.notified()) == 1
 
 
-@pytest.mark.parametrize("item", [
-    dict(hours_old=3, pile="queue"),                      # not old enough (queue_max_hours 4)
-    dict(hours_old=30, pile="office"),                    # old but not in the queue pile
-    dict(hours_old=30, pile="queue", state="done"),       # old but closed
-])
+@pytest.mark.parametrize(
+    "item",
+    [
+        {"hours_old": 3, "pile": "queue"},  # not old enough (queue_max_hours 4)
+        {"hours_old": 30, "pile": "office"},  # old but not in the queue pile
+        {"hours_old": 30, "pile": "queue", "state": "done"},  # old but closed
+    ],
+)
 def test_inbox_stale_does_not_fire(fx, item):
     kw = dict(item)
     fx.ace_items([fx.ace_item(1, kw.pop("hours_old"), kw.pop("pile"), **kw)])
@@ -58,7 +59,9 @@ def test_inbox_stale_does_not_fire(fx, item):
 # alarm-stale ----------------------------------------------------------------
 def test_alarm_stale_fires(fx):
     fx.alarm("A-S1-1", 2)
-    fx.ace_items([fx.ace_item(1, 2, "office", refs=["A-S1-1"])])  # known to the inbox, but still in the office pile
+    fx.ace_items(
+        [fx.ace_item(1, 2, "office", refs=["A-S1-1"])]
+    )  # known to the inbox, but still in the office pile
     assert fx.run() == 0
     items = raised(fx, "alarm-stale")
     assert len(items) == 1
@@ -83,7 +86,7 @@ def test_alarm_stale_does_not_fire(fx, case):
 
 # gate-pm-silent ---------------------------------------------------------------
 def test_gate_pm_silent_fires(fx):
-    fx.moving(hours_ago=0.5)          # work is moving; ACE.yaml untouched for 48 h
+    fx.moving(hours_ago=0.5)  # work is moving; ACE.yaml untouched for 48 h
     assert fx.run() == 0
     items = raised(fx, "gate-pm-silent")
     assert len(items) == 1
@@ -93,19 +96,27 @@ def test_gate_pm_silent_fires(fx):
 def test_gate_pm_silent_does_not_fire_when_gate_pm_active(fx):
     fx.moving(hours_ago=0.5)
     fx.ace_items([fx.ace_item(1, 1, "now")])
-    fx.commit("S0/records: triage", hours_ago=1, author="gate-pm")   # within gate_pm_silent_hours (2)
+    fx.commit(
+        "S0/records: triage", hours_ago=1, author="gate-pm"
+    )  # within gate_pm_silent_hours (2)
     assert fx.run() == 0
     assert raised(fx, "gate-pm-silent") == []
 
 
 def test_gate_pm_silent_does_not_fire_when_nothing_moves(fx):
-    fx.moving(hours_ago=5)            # last activity older than moving_hours (2)
+    fx.moving(hours_ago=5)  # last activity older than moving_hours (2)
     assert fx.run() == 0
     assert raised(fx, "gate-pm-silent") == []
 
 
 def test_worklog_write_alone_counts_as_moving(fx):
-    fx.jsonl("worklog", {"ts": iso(NOW - __import__("datetime").timedelta(minutes=20)), "subsystem": "S0"})
+    fx.jsonl(
+        "worklog",
+        {
+            "ts": iso(NOW - __import__("datetime").timedelta(minutes=20)),
+            "subsystem": "S0",
+        },
+    )
     # no new commit: the worklog's own last line is the signal
     assert fx.run() == 0
     assert len(raised(fx, "gate-pm-silent")) == 1
@@ -123,13 +134,28 @@ def test_inbox_incomplete_fires_for_an_alarm_missing_from_the_ace_inbox(fx):
 
 def test_inbox_incomplete_copies_a_missing_auditor_exception(fx):
     ts = iso(NOW - __import__("datetime").timedelta(hours=3))
-    fx.jsonl("register", {"ts": ts, "subsystem": "S0", "package": "S0/WP1a", "decision": "audit-exception", "by": "office",
-                          "reviewers": [], "evidence": [], "corrects": "2027-01-01T00:00Z", "note": "triage held back"})
+    fx.jsonl(
+        "register",
+        {
+            "ts": ts,
+            "subsystem": "S0",
+            "package": "S0/WP1a",
+            "decision": "audit-exception",
+            "by": "office",
+            "reviewers": [],
+            "evidence": [],
+            "corrects": "2027-01-01T00:00Z",
+            "note": "triage held back",
+        },
+    )
     assert fx.run() == 0
     assert len(raised(fx, "inbox-incomplete")) == 1
     ace_items = fx.ace()["items"]
     assert len(ace_items) == 1
-    assert ace_items[0]["kind"] == "audit-exception" and ace_items[0]["source"] == "watchdog"
+    assert (
+        ace_items[0]["kind"] == "audit-exception"
+        and ace_items[0]["source"] == "watchdog"
+    )
     assert ts in ace_items[0]["text"] or ts in ace_items[0].get("refs", [])
     assert list(validator("inbox.schema.yaml").iter_errors(fx.ace())) == []
     # and a second run does not copy it again
@@ -148,13 +174,23 @@ def test_inbox_incomplete_does_not_fire(fx, case):
 
 # audit-missed -------------------------------------------------------------------
 def audit(fx, hours_old):
-    fx.jsonl("register", {"ts": iso(NOW - __import__("datetime").timedelta(hours=hours_old)), "subsystem": "S0",
-                          "package": "S0/WP1a", "decision": "approved", "by": "auditor", "reviewers": [], "evidence": [],
-                          "note": "audit"})
+    fx.jsonl(
+        "register",
+        {
+            "ts": iso(NOW - __import__("datetime").timedelta(hours=hours_old)),
+            "subsystem": "S0",
+            "package": "S0/WP1a",
+            "decision": "approved",
+            "by": "auditor",
+            "reviewers": [],
+            "evidence": [],
+            "note": "audit",
+        },
+    )
 
 
 def test_audit_missed_fires(fx):
-    audit(fx, 7)                      # register_audit is every 6 hours
+    audit(fx, 7)  # register_audit is every 6 hours
     fx.moving(0.5)
     assert fx.run() == 0
     items = raised(fx, "audit-missed")
@@ -176,10 +212,25 @@ def test_audit_missed_does_not_fire(fx, case):
 
 # chief-engineer-waiting ---------------------------------------------------------
 def ce_item(fx, days_old, kind, refs=None):
-    doc = {"owner": "chief-engineer", "items": [{"id": "IN-CE-1", "ts": iso(NOW - __import__("datetime").timedelta(days=days_old)),
-                                                  "source": "ACE", "kind": kind, "text": "waits", "refs": refs or [], "state": "open"}]}
+    doc = {
+        "owner": "chief-engineer",
+        "items": [
+            {
+                "id": "IN-CE-1",
+                "ts": iso(NOW - __import__("datetime").timedelta(days=days_old)),
+                "source": "ACE",
+                "kind": kind,
+                "text": "waits",
+                "refs": refs or [],
+                "state": "open",
+            }
+        ],
+    }
     import yaml
-    (fx.root / "ops" / "inbox" / "chief-engineer.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
+
+    (fx.root / "ops" / "inbox" / "chief-engineer.yaml").write_text(
+        yaml.safe_dump(doc, sort_keys=False)
+    )
     fx.commit("S0/records: ce item", hours_ago=47, author="ACE")
 
 
@@ -204,4 +255,6 @@ def test_cadence_text_is_parsed_from_limits(wd):
     assert wd.interval_hours("every 6 hours", {}) == 6
     assert wd.interval_hours("daily", {}) == 24
     assert wd.interval_hours("weekly", {}) == 168
-    assert wd.interval_hours("each reporting window", {"reporting_window": "daily"}) == 24
+    assert (
+        wd.interval_hours("each reporting window", {"reporting_window": "daily"}) == 24
+    )

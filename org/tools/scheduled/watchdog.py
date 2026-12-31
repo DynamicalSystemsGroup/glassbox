@@ -28,6 +28,7 @@ repository's common git directory. Every later run then fails closed on the lock
 notification of any failed run, until a person removes the file after checking that no merge is in progress.
 Every git call has a timeout (GIT_TIMEOUT), so a hung fetch or push fails the run loudly instead of holding the lock.
 """
+
 import argparse
 import contextlib
 import json
@@ -38,7 +39,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -62,19 +63,25 @@ class WatchdogError(Exception):
 # ---------------------------------------------------------------- time ----------------------------------------------
 def parse_ts(v):
     if isinstance(v, datetime):
-        return v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v.astimezone(timezone.utc)
+        return v.replace(tzinfo=UTC) if v.tzinfo is None else v.astimezone(UTC)
     if not isinstance(v, str):
-        raise ValueError("not a timestamp: %r" % (v,))
-    for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%MZ", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"):
+        # callers catch ValueError for every bad timestamp
+        raise ValueError(f"not a timestamp: {v!r}")  # noqa: TRY004
+    for fmt in (
+        "%Y-%m-%dT%H:%M:%SZ",
+        "%Y-%m-%dT%H:%MZ",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%dT%H:%M",
+    ):
         try:
-            return datetime.strptime(v, fmt).replace(tzinfo=timezone.utc)
+            return datetime.strptime(v, fmt).replace(tzinfo=UTC)
         except ValueError:
             pass
-    raise ValueError("not a timestamp: %r" % (v,))
+    raise ValueError(f"not a timestamp: {v!r}")
 
 
 def iso(dt):
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def hours(delta):
@@ -97,7 +104,7 @@ def interval_hours(text, cadence, _depth=0):
         return int(n) if n == int(n) else n
     if t == "each reporting window" and _depth == 0 and "reporting_window" in cadence:
         return interval_hours(cadence["reporting_window"], cadence, 1)
-    raise WatchdogError("cannot read the cadence %r" % (text,))
+    raise WatchdogError(f"cannot read the cadence {text!r}")
 
 
 # ---------------------------------------------------------------- reading -------------------------------------------
@@ -106,7 +113,9 @@ def read_yaml(path):
         with open(path) as f:
             return yaml.safe_load(f)
     except (OSError, yaml.YAMLError) as e:
-        raise WatchdogError("cannot read %s: %s" % (path, str(e).splitlines()[0] if str(e) else type(e).__name__))
+        raise WatchdogError(
+            f"cannot read {path}: {str(e).splitlines()[0] if str(e) else type(e).__name__}"
+        )
 
 
 def read_jsonl(path):
@@ -118,9 +127,9 @@ def read_jsonl(path):
                     try:
                         out.append(json.loads(line))
                     except ValueError as e:
-                        raise WatchdogError("cannot read %s line %d: %s" % (path, n, e))
+                        raise WatchdogError(f"cannot read {path} line {n}: {e}")
     except OSError as e:
-        raise WatchdogError("cannot read %s: %s" % (path, e))
+        raise WatchdogError(f"cannot read {path}: {e}")
     return out
 
 
@@ -128,11 +137,17 @@ def load_limits(path):
     doc = read_yaml(path)
     try:
         g, a, c, h = doc["gates"], doc["alarms"], doc["cadence"], doc["human"]
-        for k in ("queue_max_hours", "gate_pm_silent_hours", "moving_hours", "latency_target_hours", "watchdog_notify_hours"):
+        for k in (
+            "queue_max_hours",
+            "gate_pm_silent_hours",
+            "moving_hours",
+            "latency_target_hours",
+            "watchdog_notify_hours",
+        ):
             g[k]
         a["alarm_open_hours"], c["register_audit"], h["chief_engineer_silent_days"]
     except (KeyError, TypeError):
-        raise WatchdogError("the limits file %s lacks a key the checks read" % path)
+        raise WatchdogError(f"the limits file {path} lacks a key the checks read")
     return doc
 
 
@@ -140,14 +155,35 @@ def load_limits(path):
 def git(root, *args, check=True, ident=False):
     cmd = [GIT]
     if ident:
-        cmd += ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + AUTHOR_EMAIL, "-c", "commit.gpgsign=false",
-                "-c", "core.hooksPath=/dev/null"]
+        cmd += [
+            "-c",
+            "user.name=" + AUTHOR,
+            "-c",
+            "user.email=" + AUTHOR_EMAIL,
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ]
     try:
-        r = subprocess.run(cmd + list(args), cwd=str(root), capture_output=True, text=True, timeout=GIT_TIMEOUT)
+        r = subprocess.run(
+            cmd + list(args),
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT,
+            check=False,
+        )
     except subprocess.TimeoutExpired:
-        raise WatchdogError("git %s timed out after %s s" % (" ".join(args[:2]), GIT_TIMEOUT)) from None
+        raise WatchdogError(
+            "git {} timed out after {} s".format(" ".join(args[:2]), GIT_TIMEOUT)
+        ) from None
     if check and r.returncode != 0:
-        raise WatchdogError("git %s failed: %s" % (" ".join(args[:2]), r.stderr.strip() or r.stdout.strip()))
+        raise WatchdogError(
+            "git {} failed: {}".format(
+                " ".join(args[:2]), r.stderr.strip() or r.stdout.strip()
+            )
+        )
     return r.stdout.strip() if check else r
 
 
@@ -160,7 +196,7 @@ def commits(root, *paths):
     res = []
     for line in out.splitlines():
         t, a = line.split("\t", 1)
-        res.append((datetime.fromtimestamp(int(t), timezone.utc), a))
+        res.append((datetime.fromtimestamp(int(t), UTC), a))
     return sorted(res, key=lambda x: x[0], reverse=True)
 
 
@@ -182,10 +218,10 @@ def merge_lock(root, timeout):
             break
         except FileExistsError:
             if time.monotonic() >= deadline:
-                raise WatchdogError("the merge lock %s is held" % path)
+                raise WatchdogError(f"the merge lock {path} is held")
             time.sleep(0.25)
     try:
-        os.write(fd, ("watchdog pid %d\n" % os.getpid()).encode())
+        os.write(fd, (f"watchdog pid {os.getpid()}\n").encode())
         os.close(fd)
         yield
     finally:
@@ -197,20 +233,31 @@ def merge_lock(root, timeout):
 def default_notify_argv(title, message):
     def q(s):
         return str(s).replace("\\", "\\\\").replace('"', '\\"')
-    return [OSASCRIPT, "-e", 'display notification "%s" with title "%s"' % (q(message), q(title))]
+
+    return [
+        OSASCRIPT,
+        "-e",
+        f'display notification "{q(message)}" with title "{q(title)}"',
+    ]
 
 
 def notify(prefix, title, message):
     """Send one desktop notification; prefix is the injectable command (it receives title and message), or None for the
     host's own notifier. Returns whether it was sent; a failed notification never stops a run."""
-    argv = list(prefix) + [title, message] if prefix else default_notify_argv(title, message)
+    argv = (
+        list(prefix) + [title, message]
+        if prefix
+        else default_notify_argv(title, message)
+    )
     try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(
+            argv, capture_output=True, text=True, timeout=30, check=False
+        )
         if r.returncode != 0:
-            print("notification failed: %s" % r.stderr.strip(), file=sys.stderr)
+            print(f"notification failed: {r.stderr.strip()}", file=sys.stderr)
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError) as e:
-        print("notification failed: %s" % e, file=sys.stderr)
+        print(f"notification failed: {e}", file=sys.stderr)
         return False
 
 
@@ -225,7 +272,9 @@ class Finding:
 
 def mentions(item, key):
     pat = re.compile(r"(?<![\w-])" + re.escape(key) + r"(?![\w-])")
-    return bool(pat.search(str(item.get("text", "")))) or any(pat.search(str(r)) for r in item.get("refs") or [])
+    return bool(pat.search(str(item.get("text", "")))) or any(
+        pat.search(str(r)) for r in item.get("refs") or []
+    )
 
 
 def items_of(doc, what):
@@ -233,7 +282,7 @@ def items_of(doc, what):
     if items is None:
         return []
     if not isinstance(items, list):
-        raise WatchdogError("%s has no list of items" % what)
+        raise WatchdogError(f"{what} has no list of items")
     return items
 
 
@@ -242,7 +291,12 @@ class Records:
 
     def __init__(self, root, limits, now):
         self.root, self.limits, self.now = Path(root), limits, now
-        self.g, self.a, self.c, self.h = limits["gates"], limits["alarms"], limits["cadence"], limits["human"]
+        self.g, self.a, self.c, self.h = (
+            limits["gates"],
+            limits["alarms"],
+            limits["cadence"],
+            limits["human"],
+        )
         self.ace = items_of(read_yaml(self.root / ACE), ACE)
         self.ce_doc = read_yaml(self.root / CE)
         self.ce = items_of(self.ce_doc, CE)
@@ -258,7 +312,11 @@ class Records:
 
     def open_alarms(self):
         closed = {r.get("closes") for r in self.alarms if r.get("state") == "closed"}
-        return [r for r in self.alarms if r.get("state") == "open" and r.get("id") not in closed]
+        return [
+            r
+            for r in self.alarms
+            if r.get("state") == "open" and r.get("id") not in closed
+        ]
 
     def moving(self):
         if self._moving is None:
@@ -271,18 +329,29 @@ class Records:
                     stamps.append(parse_ts(r["ts"]))
                 except (KeyError, ValueError):
                     pass
-            self._moving = bool(stamps) and hours(self.now - max(stamps)) <= self.g["moving_hours"]
+            self._moving = (
+                bool(stamps) and hours(self.now - max(stamps)) <= self.g["moving_hours"]
+            )
         return self._moving
 
 
 def check_inbox_stale(r):
-    old = [(r.age(i["ts"]), i) for i in r.ace if i.get("pile") == "queue" and i.get("state") == "open"]
+    old = [
+        (r.age(i["ts"]), i)
+        for i in r.ace
+        if i.get("pile") == "queue" and i.get("state") == "open"
+    ]
     old = [(a, i) for a, i in old if a > r.g["queue_max_hours"]]
     if not old:
         return None
     a, i = max(old, key=lambda x: x[0])
-    return Finding("inbox-stale", "%d item(s) in the ACE's queue pile older than %s h; oldest %s" % (
-        len(old), r.g["queue_max_hours"], i["id"]), a, len(old))
+    return Finding(
+        "inbox-stale",
+        f"{len(old)} item(s) in the ACE's queue pile older than "
+        f"{r.g['queue_max_hours']} h; oldest {i['id']}",
+        a,
+        len(old),
+    )
 
 
 def check_alarm_stale(r):
@@ -290,13 +359,20 @@ def check_alarm_stale(r):
     for al in r.open_alarms():
         a = r.age(al["ts"])
         if a > r.a["alarm_open_hours"]:
-            reached = any(i.get("pile") == "now" and mentions(i, al["id"]) for i in r.ace)
+            reached = any(
+                i.get("pile") == "now" and mentions(i, al["id"]) for i in r.ace
+            )
             if not reached:
                 stale.append((a, al["id"]))
     if not stale:
         return None
-    return Finding("alarm-stale", "%d open alarm(s) older than %s h not in the ACE's now pile: %s" % (
-        len(stale), r.a["alarm_open_hours"], ", ".join(i for _, i in stale)), max(a for a, _ in stale), len(stale))
+    return Finding(
+        "alarm-stale",
+        f"{len(stale)} open alarm(s) older than {r.a['alarm_open_hours']} h "
+        f"not in the ACE's now pile: {', '.join(i for _, i in stale)}",
+        max(a for a, _ in stale),
+        len(stale),
+    )
 
 
 def gate_pm_last(r):
@@ -309,12 +385,19 @@ def check_gate_pm_silent(r):
     last = gate_pm_last(r)
     limit = r.g["gate_pm_silent_hours"]
     if last is None:
-        return Finding("gate-pm-silent", "work is moving and no commit has ever touched %s" % ACE, 0.0)
+        return Finding(
+            "gate-pm-silent",
+            f"work is moving and no commit has ever touched {ACE}",
+            0.0,
+        )
     a = hours(r.now - last)
     if a <= limit:
         return None
-    return Finding("gate-pm-silent", "work is moving and no commit has touched %s for %.1f h (limit %s h; last %s)" % (
-        ACE, a, limit, iso(last)), a)
+    return Finding(
+        "gate-pm-silent",
+        f"work is moving and no commit has touched {ACE} for {a:.1f} h (limit {limit} h; last {iso(last)})",
+        a,
+    )
 
 
 def missing_from_ace(r):
@@ -323,15 +406,38 @@ def missing_from_ace(r):
     out = []
     for al in r.open_alarms():
         if r.age(al["ts"]) > lat and not any(mentions(i, al["id"]) for i in r.ace):
-            out.append(("alarm", al["id"], "alarm %s" % al["id"], al))
+            out.append(("alarm", al["id"], "alarm {}".format(al["id"]), al))
     for e in r.register:
-        if e.get("decision") == "audit-exception" and r.age(e["ts"]) > lat and not any(mentions(i, e["ts"]) for i in r.ace):
-            out.append(("audit-exception", e["ts"], "register audit exception of %s" % e["ts"], e))
+        if (
+            e.get("decision") == "audit-exception"
+            and r.age(e["ts"]) > lat
+            and not any(mentions(i, e["ts"]) for i in r.ace)
+        ):
+            out.append(
+                (
+                    "audit-exception",
+                    e["ts"],
+                    "register audit exception of {}".format(e["ts"]),
+                    e,
+                )
+            )
     for p in r.channel:
         to = p.get("to")
         to = [to] if isinstance(to, str) else (to or [])
-        if p.get("topic") == "blocker" and "ACE" in to and r.age(p["ts"]) > lat and not any(mentions(i, p["ts"]) for i in r.ace):
-            out.append(("escalation", p["ts"], "blocker post of %s from %s" % (p["ts"], p.get("from")), p))
+        if (
+            p.get("topic") == "blocker"
+            and "ACE" in to
+            and r.age(p["ts"]) > lat
+            and not any(mentions(i, p["ts"]) for i in r.ace)
+        ):
+            out.append(
+                (
+                    "escalation",
+                    p["ts"],
+                    "blocker post of {} from {}".format(p["ts"], p.get("from")),
+                    p,
+                )
+            )
     return out
 
 
@@ -339,9 +445,13 @@ def check_inbox_incomplete(r):
     miss = missing_from_ace(r)
     if not miss:
         return None
-    return Finding("inbox-incomplete", "%d event(s) addressed to the ACE not in its inbox after %s h: %s" % (
-        len(miss), r.g["latency_target_hours"], "; ".join(m[2] for m in miss)),
-        max(r.age(m[3]["ts"]) for m in miss), len(miss))
+    return Finding(
+        "inbox-incomplete",
+        f"{len(miss)} event(s) addressed to the ACE not in its inbox after "
+        f"{r.g['latency_target_hours']} h: {'; '.join(m[2] for m in miss)}",
+        max(r.age(m[3]["ts"]) for m in miss),
+        len(miss),
+    )
 
 
 def check_audit_missed(r):
@@ -353,8 +463,16 @@ def check_audit_missed(r):
         a = hours(r.now - max(runs))
         if a <= interval:
             return None
-        return Finding("audit-missed", "work is moving and no register audit ran for %.1f h (cadence %s h)" % (a, interval), a)
-    return Finding("audit-missed", "work is moving and no register audit has run (cadence %s h)" % interval, 0.0)
+        return Finding(
+            "audit-missed",
+            f"work is moving and no register audit ran for {a:.1f} h (cadence {interval} h)",
+            a,
+        )
+    return Finding(
+        "audit-missed",
+        f"work is moving and no register audit has run (cadence {interval} h)",
+        0.0,
+    )
 
 
 def check_chief_engineer_waiting(r):
@@ -363,19 +481,32 @@ def check_chief_engineer_waiting(r):
     for i in r.ce:
         if i.get("source") == "watchdog" or i.get("state") not in ("open", "delegated"):
             continue
-        blocks = i.get("kind") == "gate" or any(str(x).startswith("gate:") for x in i.get("refs") or [])
+        blocks = i.get("kind") == "gate" or any(
+            str(x).startswith("gate:") for x in i.get("refs") or []
+        )
         a = r.age(i["ts"])
         if blocks and a > limit:
             waiting.append((a, i["id"]))
     if not waiting:
         return None
     a, iid = max(waiting)
-    return Finding("chief-engineer-waiting", "%d phase-blocking item(s) have waited longer than %s days; oldest %s" % (
-        len(waiting), r.h["chief_engineer_silent_days"], iid), a, len(waiting))
+    return Finding(
+        "chief-engineer-waiting",
+        f"{len(waiting)} phase-blocking item(s) have waited longer than "
+        f"{r.h['chief_engineer_silent_days']} days; oldest {iid}",
+        a,
+        len(waiting),
+    )
 
 
-CHECKS = [check_inbox_stale, check_alarm_stale, check_gate_pm_silent, check_inbox_incomplete, check_audit_missed,
-          check_chief_engineer_waiting]
+CHECKS = [
+    check_inbox_stale,
+    check_alarm_stale,
+    check_gate_pm_silent,
+    check_inbox_incomplete,
+    check_audit_missed,
+    check_chief_engineer_waiting,
+]
 
 
 # ---------------------------------------------------------------- entries -------------------------------------------
@@ -392,7 +523,7 @@ class Pending:
             try:
                 self.originals[rel] = self.texts[rel] = (self.root / rel).read_text()
             except OSError as e:
-                raise WatchdogError("cannot read %s: %s" % (rel, e))
+                raise WatchdogError(f"cannot read {rel}: {e}")
         return self.texts[rel]
 
     def items(self, rel):
@@ -406,21 +537,35 @@ class Pending:
         text = self.text(rel)
         block = yaml.safe_dump([item], sort_keys=False, width=120, allow_unicode=True)
         lines = text.splitlines(keepends=True)
-        start = next((n for n, l in enumerate(lines) if l.startswith("- id: " + item["id"]) and l.strip() == "- id: " + item["id"]), None)
+        start = next(
+            (
+                n
+                for n, l in enumerate(lines)
+                if l.startswith("- id: " + item["id"])
+                and l.strip() == "- id: " + item["id"]
+            ),
+            None,
+        )
         if start is not None:
             end = start + 1
             while end < len(lines) and lines[end][0:1] in (" ", "\t"):
                 end += 1
             new = "".join(lines[:start]) + block + "".join(lines[end:])
-        elif re.search(r"^items:[ \t]*\[\][ \t]*$", text, re.M):
-            new = re.sub(r"^items:[ \t]*\[\][ \t]*$", lambda m: "items:\n" + block.rstrip("\n"), text, count=1, flags=re.M)
+        elif re.search(r"^items:[ \t]*\[\][ \t]*$", text, re.MULTILINE):
+            new = re.sub(
+                r"^items:[ \t]*\[\][ \t]*$",
+                lambda m: "items:\n" + block.rstrip("\n"),
+                text,
+                count=1,
+                flags=re.MULTILINE,
+            )
             new = new if new.endswith("\n") else new + "\n"
         else:
             new = text if text.endswith("\n") else text + "\n"
             new += block
         loaded = items_of(yaml.safe_load(new), rel)
         if not any(i.get("id") == item["id"] for i in loaded):
-            raise WatchdogError("could not place %s in %s" % (item["id"], rel))
+            raise WatchdogError("could not place {} in {}".format(item["id"], rel))
         self.texts[rel] = new
 
     def write(self):
@@ -435,24 +580,41 @@ class Pending:
 
 
 def next_id(items, prefix):
-    nums = [int(m.group(1)) for i in items for m in [re.match(prefix + r"-(\d+)\Z", str(i.get("id", "")))] if m]
-    return "%s-%d" % (prefix, max(nums, default=0) + 1)
+    nums = [
+        int(m.group(1))
+        for i in items
+        for m in [re.match(prefix + r"-(\d+)\Z", str(i.get("id", "")))]
+        if m
+    ]
+    return f"{prefix}-{max(nums, default=0) + 1}"
 
 
 def entry_text(check, detail, age_h, count):
-    return "watchdog %s: %s; age %.1f h; count %d" % (check, detail, age_h, count)
+    return f"watchdog {check}: {detail}; age {age_h:.1f} h; count {count}"
 
 
 def upsert(pending, now, steps, check, detail, age_h):
     """Raise the check's entry, or move it to its next notification step. Returns the notification text or None."""
     ref = "watchdog:" + check
-    existing = [i for i in pending.items(CE) if i.get("source") == "watchdog" and ref in (i.get("refs") or [])
-                and i.get("state") != "done"]
+    existing = [
+        i
+        for i in pending.items(CE)
+        if i.get("source") == "watchdog"
+        and ref in (i.get("refs") or [])
+        and i.get("state") != "done"
+    ]
     if not existing:
-        item = {"id": next_id(pending.items(CE), "IN-CE"), "ts": iso(now), "source": "watchdog", "kind": "escalation",
-                "text": entry_text(check, detail, age_h, 1), "refs": [ref], "state": "open"}
+        item = {
+            "id": next_id(pending.items(CE), "IN-CE"),
+            "ts": iso(now),
+            "source": "watchdog",
+            "kind": "escalation",
+            "text": entry_text(check, detail, age_h, 1),
+            "refs": [ref],
+            "state": "open",
+        }
         pending.write_item(CE, item)
-        return "raised %s: %s" % (check, detail)
+        return f"raised {check}: {detail}"
     item = dict(existing[0])
     m = re.search(r"count (\d+)", str(item.get("text", "")))
     count = int(m.group(1)) if m else 1
@@ -462,16 +624,25 @@ def upsert(pending, now, steps, check, detail, age_h):
         return None
     item["text"] = entry_text(check, detail, age_h, due)
     pending.write_item(CE, item)
-    return "%s still open after %.0f h (step %d): %s" % (check, open_h, due, detail)
+    return f"{check} still open after {open_h:.0f} h (step {due}): {detail}"
 
 
 def copy_exceptions(pending, now, missing):
     for kind, key, text, rec in missing:
         if kind != "audit-exception":
             continue
-        item = {"id": next_id(pending.items(ACE), "IN-ACE"), "ts": iso(now), "source": "watchdog", "kind": "audit-exception",
-                "text": "register auditor exception of %s copied by the watchdog: %s" % (key, rec.get("note", "")),
-                "refs": ["ops/logs/register.jsonl@" + key], "pile": "queue", "state": "open"}
+        item = {
+            "id": next_id(pending.items(ACE), "IN-ACE"),
+            "ts": iso(now),
+            "source": "watchdog",
+            "kind": "audit-exception",
+            "text": "register auditor exception of {} copied by the watchdog: {}".format(
+                key, rec.get("note", "")
+            ),
+            "refs": ["ops/logs/register.jsonl@" + key],
+            "pile": "queue",
+            "state": "open",
+        }
         pending.write_item(ACE, item)
 
 
@@ -495,7 +666,9 @@ def publish(args, root, pending, message):
                 push(root, args.branch)
     except BaseException:
         if own:
-            git(root, "rebase", "--abort", check=False)  # a conflicted rebase leaves HEAD at the upstream commit
+            git(
+                root, "rebase", "--abort", check=False
+            )  # a conflicted rebase leaves HEAD at the upstream commit
             if git(root, "rev-parse", "HEAD", check=False).stdout.strip() == own:
                 git(root, "reset", "-q", "--hard", "HEAD~1", check=False)
         pending.restore()
@@ -509,7 +682,9 @@ def push(root, branch):
     if r.returncode == 0:
         return
     git(root, "fetch", "-q", "origin")
-    git(root, "rebase", "-q", "origin/" + branch)  # on conflict publish() aborts it; only its own unpushed commit moves; dev is never rewritten
+    git(
+        root, "rebase", "-q", "origin/" + branch
+    )  # on conflict publish() aborts it; only its own unpushed commit moves; dev is never rewritten
     git(root, "push", "-q", "origin", "HEAD:" + branch)
 
 
@@ -518,7 +693,7 @@ def check_state_file(root, state):
     s = Path(os.path.abspath(os.path.expanduser(str(state))))
     s = s.parent.resolve() / s.name
     if s == top or top in s.parents:
-        raise WatchdogError("the heartbeat file %s is inside the repository %s" % (s, top))
+        raise WatchdogError(f"the heartbeat file {s} is inside the repository {top}")
     return s
 
 
@@ -531,10 +706,10 @@ def stamp(state_path, now):
 
 def run(args, root, now, notices):
     if not root.is_dir():
-        raise WatchdogError("the records root %s does not exist" % root)
+        raise WatchdogError(f"the records root {root} does not exist")
     state = check_state_file(root, args.state_file)
     if args.commit and git(root, "status", "--porcelain"):
-        raise WatchdogError("the worktree %s is not clean" % root)
+        raise WatchdogError(f"the worktree {root} is not clean")
     if args.sync:
         git(root, "fetch", "-q", "origin")
         git(root, "merge", "-q", "--ff-only", "origin/" + args.branch)
@@ -553,23 +728,30 @@ def run(args, root, now, notices):
         copy_exceptions(pending, now, copied)
     if pending.dirty():
         what = ", ".join(c for c, _ in notes) or "auditor exception copied"
-        publish(args, root, pending, "S0/records: watchdog entry for %s\n\nraised or escalated by the watchdog" % what)
+        publish(
+            args,
+            root,
+            pending,
+            f"S0/records: watchdog entry for {what}\n\nraised or escalated by the watchdog",
+        )
     notices.extend(notes)
     stamp(state, now)
 
 
 def fail(args, root, now, exc, notices):
-    msg = "%s: %s" % (type(exc).__name__, exc)
+    msg = f"{type(exc).__name__}: {exc}"
     print("watchdog failed: " + msg, file=sys.stderr)
     state = Path(os.path.expanduser(str(args.state_file)))
     inside = False
-    with contextlib.suppress(Exception):  # no log file in a repository: it would dirty the worktree
+    with contextlib.suppress(
+        Exception
+    ):  # no log file in a repository: it would dirty the worktree
         inside = state.parent.resolve().is_relative_to(root.resolve())
     if not inside:
         with contextlib.suppress(OSError):
             state.parent.mkdir(parents=True, exist_ok=True)
             with open(state.parent / "watchdog-failures.log", "a") as f:
-                f.write("%s %s\n" % (iso(now), msg))
+                f.write(f"{iso(now)} {msg}\n")
     persisted = False
     try:
         if not root.is_dir():
@@ -580,18 +762,25 @@ def fail(args, root, now, exc, notices):
             git(root, "fetch", "-q", "origin", check=False)
             git(root, "merge", "-q", "--ff-only", "origin/" + args.branch, check=False)
         try:
-            steps = list(load_limits(args.limits or root / "ops" / "limits.yaml")["gates"]["watchdog_notify_hours"])
+            steps = list(
+                load_limits(args.limits or root / "ops" / "limits.yaml")["gates"][
+                    "watchdog_notify_hours"
+                ]
+            )
         except WatchdogError:
             steps = DEFAULT_STEPS
         pending = Pending(root)
         pending.items(CE)
         note = upsert(pending, now, steps, FAILED, msg, 0.0)
-        publish(args, root, pending, "S0/records: watchdog entry for %s" % FAILED)
+        publish(args, root, pending, f"S0/records: watchdog entry for {FAILED}")
         persisted = True
         if note:
             notices.append((FAILED, "run failed: " + msg))
-    except Exception as e:  # the inbox is not writable: the log above and the notification are what is left
-        print("the failure could not be entered in the inbox: %s" % e, file=sys.stderr)
+    except Exception as e:  # noqa: BLE001 - the inbox is not writable: the log above and the notification are what is left
+        print(
+            f"the failure could not be entered in the inbox: {e}",
+            file=sys.stderr,
+        )
     if not persisted:
         notices.append((FAILED, "run failed: " + msg))
     return 1
@@ -599,26 +788,52 @@ def fail(args, root, now, exc, notices):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[3], help="the records root (a git worktree)")
-    p.add_argument("--limits", type=Path, help="the limits file (default: <root>/ops/limits.yaml)")
-    p.add_argument("--state-file", type=Path, default=Path("~/.glassbox/watchdog-last-run"),
-                   help="the heartbeat, outside the repository (the failures log sits beside it)")
-    p.add_argument("--notify-cmd", help="a command that receives the title and the message (default: the host's notifier)")
+    p.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parents[3],
+        help="the records root (a git worktree)",
+    )
+    p.add_argument(
+        "--limits", type=Path, help="the limits file (default: <root>/ops/limits.yaml)"
+    )
+    p.add_argument(
+        "--state-file",
+        type=Path,
+        default=Path("~/.glassbox/watchdog-last-run"),
+        help="the heartbeat, outside the repository (the failures log sits beside it)",
+    )
+    p.add_argument(
+        "--notify-cmd",
+        help="a command that receives the title and the message (default: the host's notifier)",
+    )
     p.add_argument("--now", help="UTC time to act as (tests)")
     p.add_argument("--branch", default="dev")
-    p.add_argument("--sync", action="store_true", help="fetch and fast-forward to origin/<branch> before the run")
-    p.add_argument("--commit", action="store_true", help="commit an entry that is raised or escalated, under the merge lock")
-    p.add_argument("--push", action="store_true", help="push the commit to origin/<branch> (never forced)")
+    p.add_argument(
+        "--sync",
+        action="store_true",
+        help="fetch and fast-forward to origin/<branch> before the run",
+    )
+    p.add_argument(
+        "--commit",
+        action="store_true",
+        help="commit an entry that is raised or escalated, under the merge lock",
+    )
+    p.add_argument(
+        "--push",
+        action="store_true",
+        help="push the commit to origin/<branch> (never forced)",
+    )
     p.add_argument("--lock-timeout", type=float, default=60.0)
     args = p.parse_args(argv)
-    now = parse_ts(args.now) if args.now else datetime.now(timezone.utc).replace(microsecond=0)
+    now = parse_ts(args.now) if args.now else datetime.now(UTC).replace(microsecond=0)
     root = args.root.resolve() if args.root.exists() else args.root
     prefix = shlex.split(args.notify_cmd) if args.notify_cmd else None
     notices = []
     try:
         run(args, root, now, notices)
         rc = 0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - top level: every failure is logged and notified
         rc = fail(args, root, now, e, notices)
     for check, text in notices:
         notify(prefix, "glassbox watchdog: " + check, text[:200])
