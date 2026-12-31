@@ -3,7 +3,7 @@
 The organisation's records: what it committed to, what it delivered, and what happened on the way. They change all
 the time; each file has one writer, and `org/records.yaml` is the one statement of who (this table is its summary; where they
 differ, `org/records.yaml` wins). Structured files are checked against
-`org/schemas/` by `org/tools/records.py check` (the tool is not built yet; until it is, `org/PROTOCOL.md` §1 says how each check is done by hand). Records cite commits and file paths rather than copying them.
+`org/schemas/` by `org/tools/records.py check` (S0/WP2a is building the tool: `check` runs today with the rules that have landed, and each rule that has not yet landed is done by hand as `org/PROTOCOL.md` §1 says). Records cite commits and file paths rather than copying them.
 
 | Where | What | Writer |
 |---|---|---|
