@@ -117,4 +117,38 @@ def test_exemption_applies_to_logs_lines_only(tree):
 
 
 def test_real_worklog_legacy_lines_pass(root):
-    assert real_tree_findings()[1] == []
+    assert real_tree_findings() == (0, [])
+
+
+def test_line_superseded_by_a_later_correcting_line_is_skipped(tree):
+    bad = dict(WORKLOG_LINE, est=4)
+    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    put(tree, "ops/logs/worklog.jsonl", jl(bad, fix))
+    assert run_check(tree) == (0, [])
+    assert run_check(tree, "-v")[0] == 0
+
+
+def test_supersede_is_noted_with_verbose(tree, capsys):
+    from recordslib.cli import main
+
+    bad = dict(WORKLOG_LINE, est=4)
+    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    put(tree, "ops/logs/worklog.jsonl", jl(bad, fix))
+    assert main(["check", "--root", str(tree), "-v"]) == 0
+    assert "superseded" in capsys.readouterr().err
+
+
+def test_correction_must_come_later_and_match_package_unit_event(tree):
+    bad = dict(WORKLOG_LINE, est=4)
+    fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=bad["ts"])
+    # earlier in the file than the line it names: not a supersede
+    put(tree, "ops/logs/worklog.jsonl", jl(fix, bad))
+    assert run_check(tree)[0] == 1
+    # a different unit: not a supersede
+    other = dict(fix, unit="S3/WP2-U5")
+    put(tree, "ops/logs/worklog.jsonl", jl(bad, other))
+    assert run_check(tree)[0] == 1
+    # a different event: not a supersede
+    other = dict(fix, event="started", est=None)
+    put(tree, "ops/logs/worklog.jsonl", jl(bad, other))
+    assert run_check(tree)[0] == 1

@@ -56,12 +56,9 @@ def test_bad_option_exits_two():
 
 
 def test_verbose_lists_nothing_extra_on_clean_tree(capsys):
-    assert main(["check", "--root", str(ROOT), "-v"]) in (
-        0,
-        1,
-    )  # 1 only for the flagged defect (conftest)
+    assert main(["check", "--root", str(ROOT), "-v"]) == 0
 
 
 def test_now_is_parsed_and_bad_now_exits_two():
-    assert real_tree_findings("--now", "2027-01-01T00:00:00Z") == (1, [])
+    assert real_tree_findings("--now", "2027-01-01T00:00:00Z") == (0, [])
     assert main(["check", "--root", str(ROOT), "--now", "yesterday"]) == 2

@@ -3,29 +3,18 @@
 import subprocess
 import sys
 
-import pytest
 import yaml
 from conftest import (
-    KNOWN_DEFECT,
     ROOT,
     WORKLOG_LINE,
     jl,
     put,
-    real_tree_findings,
     run_check,
 )
 
 PLAN_OK = "{}\n"
 
 
-def test_merged_tree_has_no_finding_but_the_flagged_one():
-    assert real_tree_findings()[1] == []
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="flagged: ops/logs/worklog.jsonl:56 planned est 4; see conftest.KNOWN_DEFECT",
-)
 def test_real_tree_exits_zero():
     assert run_check(ROOT) == (0, [])
 
@@ -43,8 +32,7 @@ def test_script_runs_as_a_command():
         text=True,
         check=False,
     )
-    assert [l for l in r.stdout.splitlines() if l != KNOWN_DEFECT] == [], r.stderr
-    assert r.returncode in (0, 1)
+    assert (r.returncode, r.stdout) == (0, ""), r.stderr
 
 
 def test_empty_tree_is_clean(tree):

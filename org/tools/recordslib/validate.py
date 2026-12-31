@@ -74,8 +74,32 @@ def validate_record(ctx, rec: Record):
     yield from _schema_findings(ctx, rec.path, None, schema, data)
 
 
+def _superseded(lines):
+    """Line numbers corrected by a later line of the same file: it names the `ts` in `corrects` and has the same
+    package, unit and event (records are never edited; a correction is a new line, org/PROTOCOL.md §10)."""
+    out = {}
+    for n, obj, _ in lines:
+        if not isinstance(obj, dict) or "corrects" not in obj:
+            continue
+        for m, prev, _ in lines:
+            if m >= n or not isinstance(prev, dict):
+                continue
+            if prev.get("ts") == obj["corrects"] and all(
+                prev.get(k) == obj.get(k) for k in ("package", "unit", "event")
+            ):
+                out[m] = n
+    return out
+
+
 def _validate_jsonl(ctx, rec, schema, text):
-    for n, obj, err in read_jsonl(text):
+    lines = list(read_jsonl(text))
+    superseded = _superseded(lines)
+    for n, obj, err in lines:
+        if n in superseded:
+            ctx.note(
+                f"{rec.path}:{n} superseded by the correcting line {superseded[n]}"
+            )
+            continue
         if err is not None:
             yield Finding("jsonl-malformed", rec.path, n, err)
             continue

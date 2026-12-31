@@ -26,17 +26,9 @@ WORKLOG_LINE = {
 }
 
 
-# FLAGGED, not fixed (S0/WP2a-U2 report): the merged worklog holds a `planned` line with est 4, which the schema's point
-# scale (1, 2, 3, 5, 8) refuses. It is a real defect in a record, outside this unit's blast zone; the tests below
-# tolerate exactly this one finding until the ACE decides, and `test_real_tree_exits_zero` (xfail, strict) fails the day
-# the tree is clean so that this allowance is then removed.
-KNOWN_DEFECT = "schema ops/logs/worklog.jsonl:56: /est: 4 is not one of [1, 2, 3, 5, 8]"
-
-
 def real_tree_findings(*extra):
-    """`check` on the merged tree, without the one flagged defect."""
-    code, lines = run_check(ROOT, *extra)
-    return code, [l for l in lines if l != KNOWN_DEFECT]
+    """`check` on the merged tree."""
+    return run_check(ROOT, *extra)
 
 
 @pytest.fixture
