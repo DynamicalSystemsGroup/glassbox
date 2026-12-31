@@ -6,6 +6,7 @@ repository's lock or its ops/logs. The concurrent test runs two real `append` pr
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -186,3 +187,127 @@ def test_several_unreadable_files_are_summarised(tree):
 def test_the_real_repository_is_not_the_scratch_tree(tree):
     assert not str(tree).startswith(str(ROOT))
     assert (tree / ".git").is_dir() and Path(tree / ".git") != ROOT / ".git"
+
+
+# ------------------------------------------------------------------------------------------------ review round 1
+SLOW = """
+import sys, time
+sys.path.insert(0, {tools!r})
+from recordslib import append
+flag = {flag!r}
+def slow(*a, **k):
+    open(flag, "w").write("holding")
+    time.sleep(60)
+append._added_findings = slow
+sys.exit(append.main(sys.argv[1:]))
+"""
+
+
+def _until(path, seconds=60):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if path.exists():
+            return
+        time.sleep(0.05)
+    pytest.fail(f"{path} never appeared")
+
+
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGHUP])
+def test_a_signal_while_holding_releases_the_lock(tree, tmp_path, sig):
+    flag = tmp_path / "holding.flag"
+    code = SLOW.format(tools=str(TOOLS), flag=str(flag))
+    p = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            code,
+            "append",
+            WORKLOG,
+            json.dumps(STARTED),
+            "--as",
+            "S3",
+            "--root",
+            str(tree),
+            "--now",
+            NOW,
+        ],
+        env=clean_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        _until(flag)
+        assert lock_file(tree).exists()  # held mid-check
+        p.send_signal(sig)
+        rc = p.wait(timeout=60)
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+    assert rc == 128 + int(sig), rc
+    assert not lock_file(tree).exists()
+    assert len(lines(tree)) == 1
+
+
+def test_git_missing_on_a_real_checkout_refuses_instead_of_skipping_the_lock(
+    tree, tmp_path
+):
+    take(tree, "other-pm")
+    empty = tmp_path / "nobin"
+    empty.mkdir()
+    env = {**clean_env(), "PATH": str(empty)}
+    r = subprocess.run(
+        argv(tree, STARTED, "--wait", "0"),
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert r.returncode == 2, (r.returncode, r.stderr)
+    assert "cannot locate the merge lock" in r.stderr
+    assert len(lines(tree)) == 1
+
+
+def test_a_root_in_no_repository_appends_unlocked(tmp_path):
+    tree = make_tree(tmp_path / "plain")
+    put(tree, WORKLOG, jl(PLANNED))
+    code, _, err = run(tree, WORKLOG, STARTED, "S3")
+    assert code == 0, err
+    assert len(lines(tree)) == 2
+
+
+def test_a_git_entry_above_the_root_without_a_working_git_is_refused(
+    tmp_path,
+):
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    (outer / ".git").write_text(
+        "gitdir: /nonexistent\n"
+    )  # a .git file: a broken repository
+    tree = make_tree(outer / "inner")
+    put(tree, WORKLOG, jl(PLANNED))
+    code, _, err = run(tree, WORKLOG, STARTED, "S3")
+    assert code == 2, err
+    assert "cannot locate the merge lock" in err
+    assert len(lines(tree)) == 1
+
+
+@pytest.mark.parametrize("wait", ["-1", "inf", "nan", "-inf"])
+def test_a_bad_wait_is_exit_2_even_with_an_invalid_line(tree, wait):
+    code, _, err = run(
+        tree, WORKLOG, {**STARTED, "event": "bogus"}, "S3", "--wait", wait
+    )
+    assert code == 2, err
+    assert "--wait" in err
+    assert len(lines(tree)) == 1
+
+
+def test_a_legacy_directory_at_the_lock_name_is_refused_in_one_line(tree):
+    lock_file(tree).mkdir()
+    code, _, err = run(tree, WORKLOG, STARTED, "S3", "--wait", "0")
+    assert code == 2, err
+    assert "Traceback" not in err and len(err.strip().splitlines()) == 1, err
+    assert lock_file(tree).is_dir()
+    assert len(lines(tree)) == 1
