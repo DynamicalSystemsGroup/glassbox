@@ -1,0 +1,185 @@
+"""Register rules: gates, self-approval, the audit window, the gate and record fields (S0/WP2a R7)."""
+
+import copy
+
+import pytest
+import yaml
+from rhelpers import ROOT, check, jl, make_tree, plan, put, reg, rule
+
+
+def run(tmp_path, entries, plans=()):
+    tree = make_tree(tmp_path)
+    put(tree, "ops/logs/register.jsonl", jl(*entries))
+    for sub, *wps in plans:
+        put(tree, f"ops/work-packages/{sub}/plan.yaml", plan(sub, *wps))
+    return check(tree)
+
+
+def test_real_tree_gates_carry_decisions():
+    gates = yaml.safe_load((ROOT / "org/gates.yaml").read_text())["gates"]
+    by_id = {g["id"]: g for g in gates}
+    assert "approved" in by_id["work-package-approval"]["decisions"]
+    assert by_id["work-package-acceptance"]["decisions"] == ["accepted", "returned"]
+    assert by_id["contract"]["decisions"] == ["contract-decided"]
+    assert by_id["team-addition"]["decisions"] == ["team-addition"]
+    assert by_id["subsystem-scope-revision"]["decisions"] == ["scope-revised"]
+    assert by_id["rules-and-library"]["decisions"] == ["call"]
+
+
+def test_gates_schema_takes_decisions_and_refuses_unknown_ones():
+    import jsonschema
+
+    schema = yaml.safe_load((ROOT / "org/schemas/gates.schema.yaml").read_text())
+    data = yaml.safe_load((ROOT / "org/gates.yaml").read_text())
+    good = copy.deepcopy(data)
+    good["gates"][0]["decisions"] = ["approved"]
+    jsonschema.validate(good, schema)
+    bad = copy.deepcopy(data)
+    bad["gates"][0]["decisions"] = ["approved-ish"]
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(bad, schema)
+
+
+def test_office_approving_a_t4_passes(tmp_path):
+    code, lines = run(tmp_path, [reg()])
+    assert (code, lines) == (0, [])
+
+
+def test_office_cannot_approve_s0_own_work(tmp_path):
+    code, lines = run(tmp_path, [reg(subsystem="S0", package="S0/WP9", by="office")])
+    assert code == 1
+    assert rule(lines, "register-by-gate")
+
+
+def test_ace_approving_s0_own_work_passes(tmp_path):
+    code, lines = run(tmp_path, [reg(subsystem="S0", package="S0/WP9", by="ACE")])
+    assert (code, lines) == (0, [])
+
+
+def test_call_by_office_is_refused(tmp_path):
+    _, lines = run(tmp_path, [reg(decision="call", by="office", package=None)])
+    assert rule(lines, "register-by-gate")
+
+
+def test_call_by_ace_passes(tmp_path):
+    e = reg(decision="call", by="ACE", package=None, not_escalated_because="x")
+    assert run(tmp_path, [e]) == (0, [])
+
+
+def test_auditor_on_an_approval_is_refused(tmp_path):
+    _, lines = run(tmp_path, [reg(by="auditor")])
+    assert rule(lines, "register-by-gate")
+
+
+def test_returned_at_approval_gate_by_office_and_no_record_passes(tmp_path):
+    e = reg(decision="returned", gate="approval")
+    assert run(tmp_path, [e]) == (0, [])
+
+
+def test_returned_without_gate_needs_a_record(tmp_path):
+    _, lines = run(tmp_path, [reg(decision="returned")])
+    assert any(ln.startswith("schema ops/logs/register.jsonl:1") for ln in lines)
+
+
+def test_accepted_with_package_needs_a_record(tmp_path):
+    _, lines = run(tmp_path, [reg(decision="accepted")])
+    assert any(ln.startswith("schema ops/logs/register.jsonl:1") for ln in lines)
+
+
+def test_record_named_must_exist(tmp_path):
+    e = reg(decision="accepted", record="ops/records/S3/WP1.yaml")
+    _, lines = run(tmp_path, [e])
+    assert rule(lines, "register-record-missing")
+
+
+def test_gate_field_only_on_returned(tmp_path):
+    _, lines = run(tmp_path, [reg(gate="approval")])
+    assert rule(lines, "register-gate-field")
+
+
+def test_pm_approving_t4_in_own_subsystem_passes_when_audited(tmp_path):
+    entries = [
+        reg(by="PM", ts="2027-01-04T10:00:00Z"),
+        reg(
+            decision="audit-exception",
+            by="office",
+            package=None,
+            corrects="2027-01-04T10:00:00Z",
+            ts="2027-01-04T11:00:00Z",
+        ),
+    ]
+    assert run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))]) == (0, [])
+
+
+def test_pm_approving_t3_is_refused(tmp_path):
+    entries = [reg(by="PM", ts="2027-01-05T11:30:00Z")]
+    _, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T3", 1))])
+    assert rule(lines, "register-pm-tier")
+
+
+def test_pm_approving_another_subsystems_package_is_refused(tmp_path):
+    entries = [reg(by="PM", package="S4/WP1", ts="2027-01-05T11:30:00Z")]
+    _, lines = run(tmp_path, entries, [("S4", ("S4/WP1", "T4", 1))])
+    assert rule(lines, "register-pm-tier")
+
+
+def test_pm_with_unknown_package_type_is_refused(tmp_path):
+    entries = [reg(by="PM", ts="2027-01-05T11:30:00Z")]
+    _, lines = run(tmp_path, entries)
+    assert rule(lines, "register-pm-tier")
+
+
+def test_s0_delivery_may_approve_t1_in_phase_1_only(tmp_path):
+    base = {
+        "by": "PM",
+        "subsystem": "S0",
+        "package": "S0/WP20",
+        "ts": "2027-01-05T11:30:00Z",
+    }
+    _, ok = run(tmp_path / "a", [reg(**base)], [("S0", ("S0/WP20", "T1", 1))])
+    assert not rule(ok, "register-pm-tier")
+    _, no = run(tmp_path / "b", [reg(**base)], [("S0", ("S0/WP20", "T1", 0))])
+    assert rule(no, "register-pm-tier")
+
+
+def test_phase_addition_is_not_for_other_subsystems(tmp_path):
+    base = {
+        "by": "PM",
+        "subsystem": "S3",
+        "package": "S3/WP2",
+        "ts": "2027-01-05T11:30:00Z",
+    }
+    _, lines = run(tmp_path, [reg(**base)], [("S3", ("S3/WP2", "T1", 1))])
+    assert rule(lines, "register-pm-tier")
+
+
+def test_unaudited_pm_approval_older_than_cadence_is_reported(tmp_path):
+    entries = [reg(by="PM", ts="2027-01-05T05:00:00Z")]  # 7 hours before NOW
+    _, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))])
+    assert rule(lines, "register-pm-unaudited")
+
+
+def test_unaudited_pm_approval_younger_than_cadence_passes(tmp_path):
+    entries = [reg(by="PM", ts="2027-01-05T07:00:00Z")]  # 5 hours before NOW
+    code, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))])
+    assert (code, lines) == (0, [])
+
+
+def test_an_auditor_confirmation_closes_the_audit(tmp_path):
+    entries = [
+        reg(by="PM", ts="2027-01-05T05:00:00Z"),
+        reg(
+            decision="audit-exception",
+            by="auditor",
+            package=None,
+            corrects="2027-01-05T05:00:00Z",
+            ts="2027-01-05T06:00:00Z",
+        ),
+    ]
+    _, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))])
+    assert not rule(lines, "register-pm-unaudited")
+
+
+def test_entries_before_the_cutoff_are_exempt(tmp_path):
+    e = reg(by="auditor", ts="2026-12-31T01:00Z")
+    assert run(tmp_path, [e]) == (0, [])
