@@ -22,6 +22,11 @@ changes nothing, so the worktree stays clean and dev takes no commit to record a
 Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watchdog did not make; a stamp committed by
 someone else is indistinguishable from the gate PM's (the known limitation of the kill test). Work is moving if any
 commit other than the watchdog's, or any worklog line, is newer than gates.moving_hours.
+
+Known limitation: a SIGKILL (or power loss) while the run holds the merge lock leaves a stale glassbox-merge.lock in the
+repository's common git directory. Every later run then fails closed on the lock timeout, with the alarm and the
+notification of any failed run, until a person removes the file after checking that no merge is in progress.
+Every git call has a timeout (GIT_TIMEOUT), so a hung fetch or push fails the run loudly instead of holding the lock.
 """
 import argparse
 import contextlib
@@ -43,6 +48,7 @@ AUTHOR_EMAIL = "glassbox-watchdog@localhost"
 LOCK_NAME = "glassbox-merge.lock"  # in the repository's common git directory (org/PROTOCOL.md section 12)
 DEFAULT_STEPS = [0, 4, 24]
 FAILED = "watchdog-failed"
+GIT_TIMEOUT = 120  # seconds, for every git call
 GIT = "/usr/bin/git" if os.path.exists("/usr/bin/git") else "git"
 OSASCRIPT = "/usr/bin/osascript"
 CE = "ops/inbox/chief-engineer.yaml"
@@ -136,7 +142,10 @@ def git(root, *args, check=True, ident=False):
     if ident:
         cmd += ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + AUTHOR_EMAIL, "-c", "commit.gpgsign=false",
                 "-c", "core.hooksPath=/dev/null"]
-    r = subprocess.run(cmd + list(args), cwd=str(root), capture_output=True, text=True)
+    try:
+        r = subprocess.run(cmd + list(args), cwd=str(root), capture_output=True, text=True, timeout=GIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise WatchdogError("git %s timed out after %s s" % (" ".join(args[:2]), GIT_TIMEOUT)) from None
     if check and r.returncode != 0:
         raise WatchdogError("git %s failed: %s" % (" ".join(args[:2]), r.stderr.strip() or r.stdout.strip()))
     return r.stdout.strip() if check else r
@@ -475,18 +484,20 @@ def publish(args, root, pending, message):
         pending.write()
         return True
     files = sorted(pending.dirty())
-    committed = False
+    own = None  # the SHA of the commit this run made
     try:
         with merge_lock(root, args.lock_timeout):
             pending.write()
             git(root, "add", "--", *files)
             git(root, "commit", "-q", "-m", message, "--", *files, ident=True)
-            committed = True
+            own = git(root, "rev-parse", "HEAD")
             if args.push:
                 push(root, args.branch)
     except BaseException:
-        if committed:
-            git(root, "reset", "-q", "--hard", "HEAD~1", check=False)
+        if own:
+            git(root, "rebase", "--abort", check=False)  # a conflicted rebase leaves HEAD at the upstream commit
+            if git(root, "rev-parse", "HEAD", check=False).stdout.strip() == own:
+                git(root, "reset", "-q", "--hard", "HEAD~1", check=False)
         pending.restore()
         git(root, "checkout", "-q", "--", *files, check=False)
         raise
@@ -498,7 +509,7 @@ def push(root, branch):
     if r.returncode == 0:
         return
     git(root, "fetch", "-q", "origin")
-    git(root, "rebase", "-q", "origin/" + branch)  # only its own unpushed commit moves; dev is never rewritten
+    git(root, "rebase", "-q", "origin/" + branch)  # on conflict publish() aborts it; only its own unpushed commit moves; dev is never rewritten
     git(root, "push", "-q", "origin", "HEAD:" + branch)
 
 
@@ -551,16 +562,23 @@ def fail(args, root, now, exc, notices):
     msg = "%s: %s" % (type(exc).__name__, exc)
     print("watchdog failed: " + msg, file=sys.stderr)
     state = Path(os.path.expanduser(str(args.state_file)))
-    with contextlib.suppress(OSError):
-        state.parent.mkdir(parents=True, exist_ok=True)
-        with open(state.parent / "watchdog-failures.log", "a") as f:
-            f.write("%s %s\n" % (iso(now), msg))
+    inside = False
+    with contextlib.suppress(Exception):  # no log file in a repository: it would dirty the worktree
+        inside = state.parent.resolve().is_relative_to(root.resolve())
+    if not inside:
+        with contextlib.suppress(OSError):
+            state.parent.mkdir(parents=True, exist_ok=True)
+            with open(state.parent / "watchdog-failures.log", "a") as f:
+                f.write("%s %s\n" % (iso(now), msg))
     persisted = False
     try:
         if not root.is_dir():
             raise WatchdogError("no records root")
         if args.commit and git(root, "status", "--porcelain"):
             raise WatchdogError("worktree not clean")
+        if args.push:  # catch up with upstream (fast-forward only) so that the entry is written on its latest text
+            git(root, "fetch", "-q", "origin", check=False)
+            git(root, "merge", "-q", "--ff-only", "origin/" + args.branch, check=False)
         try:
             steps = list(load_limits(args.limits or root / "ops" / "limits.yaml")["gates"]["watchdog_notify_hours"])
         except WatchdogError:
