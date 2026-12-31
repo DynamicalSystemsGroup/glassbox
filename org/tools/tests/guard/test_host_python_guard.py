@@ -1,0 +1,337 @@
+"""S0/records (OD-30): the guard against the host's Python, driven the way the hook runs it.
+
+Each case feeds the PreToolUse JSON on stdin to .claude/hooks/host_python_guard.py in a subprocess and reads the exit
+status and stderr. The corpus is planted command strings: the breaches of day one, every command-word position, and
+clean twins that differ only by having the python word as an argument, in quotes, in a heredoc body or behind uv.
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[4]
+GUARD = ROOT / ".claude" / "hooks" / "host_python_guard.py"
+SETTINGS = ROOT / ".claude" / "settings.json"
+
+MESSAGE = (
+    "Python runs only through uv: use UV_PYTHON_PREFERENCE=only-managed uv run <command> "
+    "(for a one-off script: uv run python - <<'EOF'); bare python, python3 and pip are refused here."
+)
+
+
+def run_guard(payload):
+    """Run the guard once; payload is a dict (sent as JSON) or a str (sent as is)."""
+    text = payload if isinstance(payload, str) else json.dumps(payload)
+    return subprocess.run(
+        [sys.executable, str(GUARD)],
+        input=text,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def bash(command):
+    return {"tool_name": "Bash", "tool_input": {"command": command}}
+
+
+# (id, command, the word the refusal must name)
+REFUSED = [
+    # the breaches of day one, by name
+    ("pm-version", "python3 --version", "python3"),
+    ("pm-heredoc", "python3 - <<'EOF'\nprint(1)\nEOF", "python3"),
+    ("pm-dash-c", "python3 -c 1", "python3"),
+    ("pm-pipe-filter", "echo x | python3 -c 'import sys'", "python3"),
+    ("pm-cd-and", "cd x && python3 y.py", "python3"),
+    ("pm-assign-subst", "X=$(python3 -c 1)", "python3"),
+    ("pm-usr-bin", "/usr/bin/python3 -c 1", "python3"),
+    ("pm-env", "env python3 -c 1", "python3"),
+    ("pm-pip-install", "pip install foo", "pip"),
+    ("pm-minus-m-pip", "python3.12 -m pip install x", "python3.12"),
+    ("pm-bash-c", 'bash -c "python3 -c 1"', "python3"),
+    # the words
+    ("word-python", "python -", "python"),
+    ("word-python3", "python3 x.py", "python3"),
+    ("word-python3-12", "python3.12 x.py", "python3.12"),
+    ("word-python2-7", "python2.7 x.py", "python2.7"),
+    ("word-pythonw", "pythonw x.py", "pythonw"),
+    ("word-pip3", "pip3 list", "pip3"),
+    ("word-pip3-12", "pip3.12 list", "pip3.12"),
+    ("word-pipx", "pipx run ruff", "pipx"),
+    ("word-ipython", "ipython", "ipython"),
+    # host-path forms
+    ("path-opt-homebrew", "/opt/homebrew/bin/python3.12 -c 1", "python3.12"),
+    ("path-dot-slash", "./python x.py", "python"),
+    ("path-tilde", "~/x/python3 y.py", "python3"),
+    ("path-venv", ".venv/bin/python -m pytest", "python"),
+    ("path-usr-local-pip", "/usr/local/bin/pip3 install x", "pip3"),
+    # positions
+    ("pos-and", "true && python3 x", "python3"),
+    ("pos-or", "false || python3 x", "python3"),
+    ("pos-semicolon", "echo a; python3 x", "python3"),
+    ("pos-pipe", "cat f | python3 -c 'import sys'", "python3"),
+    ("pos-background", "sleep 1 & python3 x", "python3"),
+    ("pos-newline", "echo a\npython3 x", "python3"),
+    ("pos-subshell", "(cd x; python3 y)", "python3"),
+    ("pos-dollar-paren", "echo $(python3 -c 1)", "python3"),
+    ("pos-backticks", "echo `python3 -c 1`", "python3"),
+    ("pos-quoted-subst", 'echo "$(python3 -c 1)"', "python3"),
+    ("pos-quoted-backticks", 'echo "`python3 -c 1`"', "python3"),
+    ("pos-brace-group", "{ python3 x; }", "python3"),
+    ("pos-if-then", "if true; then python3 x; fi", "python3"),
+    ("pos-for-do", "for f in a b; do python3 $f; done", "python3"),
+    ("pos-else", "if false; then echo a; else python3 x; fi", "python3"),
+    ("pos-process-subst", "diff <(python3 x) y", "python3"),
+    ("pos-after-heredoc", "cat <<'EOF'\nbody\nEOF\npython3 x", "python3"),
+    ("pos-after-redirect", "> out python3 x", "python3"),
+    ("pos-quoted-word", '"python3" -c 1', "python3"),
+    # prefixes
+    ("pre-assign", "FOO=1 python3 x", "python3"),
+    ("pre-two-assign", "A=1 B=2 python3 x", "python3"),
+    ("pre-sudo", "sudo python3 x", "python3"),
+    ("pre-sudo-user", "sudo -u root python3 x", "python3"),
+    ("pre-env-assign", "env FOO=1 python3 x", "python3"),
+    ("pre-env-option", "env -i -u HOME python3 x", "python3"),
+    ("pre-env-s", "env -S 'python3 -c 1'", "python3"),
+    ("pre-command", "command python3 x", "python3"),
+    ("pre-exec", "exec python3 x", "python3"),
+    ("pre-nohup", "nohup python3 x &", "python3"),
+    ("pre-time", "time python3 x", "python3"),
+    ("pre-xargs", "ls | xargs python3", "python3"),
+    ("pre-xargs-option", "ls | xargs -n 1 pip install", "pip"),
+    ("pre-chain", "sudo env A=1 nohup time python3 x", "python3"),
+    ("pre-find-exec", "find . -name x -exec python3 {} \\;", "python3"),
+    # strings parsed as command lines
+    ("str-sh-c", "sh -c 'python3 -c 1'", "python3"),
+    ("str-zsh-c", "zsh -c 'echo a && python3 x'", "python3"),
+    ("str-bash-lc", "bash -lc 'pip install x'", "pip"),
+    ("str-nested", "bash -c \"sh -c 'python3 x'\"", "python3"),
+    ("str-sudo-bash", "sudo bash -c 'python3 x'", "python3"),
+    ("str-eval", "eval 'python3 -c 1'", "python3"),
+]
+
+ALLOWED = [
+    # uv in every form
+    ("uv-run-python", "uv run python -c 1"),
+    ("uv-run-python-heredoc", "uv run python - <<'EOF'\nprint(1)\nEOF"),
+    ("uv-run-pytest", "uv run pytest -q"),
+    ("uv-run-script", "uv run --script x.py"),
+    ("uv-pip", "uv pip install x"),
+    ("uv-python", "uv python list"),
+    ("uvx", "uvx ruff check"),
+    (
+        "uv-preference",
+        "UV_PYTHON_PREFERENCE=only-managed uv run pytest org/tools/tests -q",
+    ),
+    (
+        "uv-preference-heredoc",
+        "UV_PYTHON_PREFERENCE=only-managed uv run python - <<'EOF'\nx = 1\nEOF",
+    ),
+    ("uv-in-pipe", "echo x | uv run python -c 'import sys'"),
+    ("uv-after-and", "cd x && uv run ruff check ."),
+    # the python word as an argument
+    ("arg-grep", "grep python3 file"),
+    ("arg-echo", "echo python3"),
+    ("arg-ls", "ls python3.txt"),
+    ("arg-git-grep", "git log --grep=pip"),
+    ("arg-which", "which python3"),
+    ("arg-command-v", "command -v python3"),
+    ("arg-cat", "cat python3.md pip.txt"),
+    ("arg-for-list", "for x in python3 pip; do echo $x; done"),
+    ("arg-uv-pip-name", "uv add pip"),
+    ("arg-agent-name", "git add .claude/agents/python-developer.md"),
+    # in quotes
+    ("quote-commit-double", 'git commit -m "fix python3 call"'),
+    ("quote-commit-single", "git commit -m 'no python3 here'"),
+    ("quote-command-line", "echo 'python3 -c 1'"),
+    ("quote-pipe-inside", 'echo "a | python3 b"'),
+    ("quote-semicolon-inside", "echo 'a; pip install x'"),
+    ("quote-double-with-and", 'echo "x && python3 y"'),
+    ("quote-whole-command-string", "'python3 -c 1'"),
+    # heredoc bodies and comments
+    ("heredoc-cat", "cat <<'EOF'\nuse python3 here\npip install x\nEOF"),
+    ("heredoc-body-command-like", "cat <<EOF\npython3 -c 1\nEOF"),
+    ("heredoc-dash", "cat <<-EOF\n\tpython3 x\n\tEOF"),
+    ("heredoc-then-uv", "cat <<'EOF'\npython3 x\nEOF\nuv run pytest"),
+    ("heredoc-git-commit", "git commit -F - <<'EOF'\nS0: no python3 in the build\nEOF"),
+    ("comment-line", "# python3 would go here\nls"),
+    ("comment-trailing", "ls # python3 x"),
+    ("here-string", "cat <<< python3"),
+    # words that only look like it
+    ("like-pytest", "pytest -q"),
+    ("like-pipeline", "pipeline run"),
+    ("like-pipefail", "set -o pipefail; ls"),
+    ("like-pipefail-opt", "bash -o pipefail -c 'ls'"),
+    ("like-hyphen-name", "python-developer"),
+    ("like-pythonpath", "PYTHONPATH=x ls"),
+    ("like-python-config", "python3-config --help"),
+    ("like-pip-prefix", "pipenv --version"),
+    ("like-pipx-suffix", "pipxx run"),
+    ("like-ipython-word", "echo ipython"),
+    ("like-pyenv", "pyenv versions"),
+    # ordinary commands
+    ("plain-git-status", "git status --short"),
+    ("plain-ls-pipe", "ls | wc -l"),
+    ("plain-subst", "echo $(date)"),
+    ("plain-backticks", "echo `date`"),
+    ("plain-bash-c", "bash -c 'ls'"),
+    ("plain-sh-script", "sh build/rebuild.sh"),
+    ("plain-redirect", "ls > out.txt 2>&1"),
+    ("plain-find-exec", "find . -name x -exec ls {} \\;"),
+    ("plain-xargs", "ls | xargs wc -l"),
+    ("plain-env", "env FOO=1 ls"),
+    ("plain-sudo", "sudo -u root ls"),
+    ("plain-for", "for f in a b; do echo $f; done"),
+    ("plain-unbalanced-quote", "echo 'unterminated"),
+    ("plain-empty-quotes", "echo '' \"\""),
+    ("plain-subst-then-word", "echo $(date) python3"),
+    ("plain-case", "case x in x) echo a ;; esac"),
+]
+
+
+def test_corpus_is_big_enough():
+    assert len(REFUSED) >= 40
+    assert len(ALLOWED) >= 40
+    ids = [c[0] for c in REFUSED] + [c[0] for c in ALLOWED]
+    assert len(ids) == len(set(ids)), "case ids are unique"
+
+
+@pytest.mark.parametrize(
+    ("case_id", "command", "word"), REFUSED, ids=[c[0] for c in REFUSED]
+)
+def test_refused(case_id, command, word):
+    r = run_guard(bash(command))
+    assert r.returncode == 2, (command, r.stdout, r.stderr)
+    assert MESSAGE in r.stderr
+    assert f"Refused word: {word}\n" in r.stderr
+    assert "In this part of the command: " in r.stderr
+
+
+@pytest.mark.parametrize(("case_id", "command"), ALLOWED, ids=[c[0] for c in ALLOWED])
+def test_allowed(case_id, command):
+    r = run_guard(bash(command))
+    assert r.returncode == 0, (command, r.stdout, r.stderr)
+    assert r.stderr == ""
+
+
+def test_refusal_names_the_part_of_the_command():
+    r = run_guard(bash("cd x && python3 y.py --flag && echo done"))
+    assert r.returncode == 2
+    assert "In this part of the command: python3 y.py --flag" in r.stderr
+
+
+def test_refusal_message_text_is_exact():
+    r = run_guard(bash("pip install foo"))
+    assert r.returncode == 2
+    assert r.stderr.startswith(MESSAGE + "\n")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {
+            "tool_name": "Edit",
+            "tool_input": {"file_path": "x.py", "new_string": "python3 -c 1"},
+        },
+        {
+            "tool_name": "Write",
+            "tool_input": {"file_path": "x.sh", "content": "python3 x"},
+        },
+        {"tool_name": "Read", "tool_input": {"command": "python3 x"}},
+        {"tool_name": "Grep", "tool_input": {"pattern": "python3"}},
+    ],
+    ids=["edit", "write", "read-with-command-field", "grep"],
+)
+def test_other_tools_are_ignored(payload):
+    r = run_guard(payload)
+    assert (r.returncode, r.stderr) == (0, "")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "not json",
+        "{",
+        "[]",
+        "null",
+        '"python3 -c 1"',
+        '{"tool_name": "Bash"}',
+        '{"tool_name": "Bash", "tool_input": null}',
+        '{"tool_name": "Bash", "tool_input": {"command": 7}}',
+        '{"tool_name": "Bash", "tool_input": {"command": null}}',
+    ],
+    ids=[
+        "empty",
+        "text",
+        "brace",
+        "list",
+        "null",
+        "string",
+        "no-input",
+        "null-input",
+        "int-command",
+        "null-command",
+    ],
+)
+def test_malformed_input_fails_open(text):
+    r = run_guard(text)
+    assert r.returncode == 0, (text, r.stderr)
+
+
+def test_empty_command_is_allowed():
+    assert run_guard(bash("")).returncode == 0
+    assert run_guard(bash("   \n  ")).returncode == 0
+
+
+def test_deep_nesting_does_not_crash_or_block():
+    command = "echo " + "$(" * 300 + "date" + ")" * 300
+    assert run_guard(bash(command)).returncode == 0
+
+
+def test_settings_json_has_exactly_the_one_hook():
+    data = json.loads(SETTINGS.read_text())
+    assert list(data) == ["hooks"]
+    assert list(data["hooks"]) == ["PreToolUse"]
+    entries = data["hooks"]["PreToolUse"]
+    assert len(entries) == 1
+    assert entries[0]["matcher"] == "Bash"
+    assert len(entries[0]["hooks"]) == 1
+    hook = entries[0]["hooks"][0]
+    assert hook["type"] == "command"
+    assert "host_python_guard.py" in hook["command"]
+    assert "uv run" in hook["command"]
+    assert "$CLAUDE_PROJECT_DIR" in hook["command"]
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not on PATH")
+@pytest.mark.parametrize(
+    ("command", "code"), [("python3 -c 1", 2), ("uv run python -c 1", 0)]
+)
+def test_hook_command_as_configured_runs_through_uv(command, code, tmp_path):
+    """The invocation in settings.json, from another cwd, with CLAUDE_PROJECT_DIR set, JSON on stdin."""
+    import os
+
+    hook = json.loads(SETTINGS.read_text())["hooks"]["PreToolUse"][0]["hooks"][0][
+        "command"
+    ]
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)}
+    r = subprocess.run(
+        hook,
+        shell=True,
+        cwd=tmp_path,
+        env=env,
+        input=json.dumps(bash(command)),
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert r.returncode == code, (r.stdout, r.stderr)
+    if code == 2:
+        assert MESSAGE in r.stderr
