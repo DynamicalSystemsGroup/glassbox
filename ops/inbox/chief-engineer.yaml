@@ -82,4 +82,7 @@ items:
     register audit exception of 2026-12-31T17:28:47Z; age 1.4 h; count 1'
   refs:
   - watchdog:inbox-incomplete
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:08:45Z'
+  outcome: The nine register-audit-2 exceptions are now in the ACE's inbox, put there by the gate PM's triage (8d5fe2f) after
+    it resumed at 20:32Z; the ACE's calls on them are on ace/audit2-calls (8fe36da).
