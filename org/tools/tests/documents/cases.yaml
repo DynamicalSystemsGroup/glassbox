@@ -21,7 +21,7 @@ cases:
   exit: 1
   message: "prose-allow-stale org/tools/prose-allow.yaml:2: `docs/exists.md` is allow-listed but now exists; remove the entry"
   tree:
-    README.md: "x\n"
+    README.md: "`docs/exists.md`\n"
     docs/exists.md: "x\n"
     org/tools/prose-allow.yaml: "allow:\n- {path: docs/exists.md, reason: planned, phase: S1}\n"
 - id: allow-file-missing
@@ -29,11 +29,12 @@ cases:
   exit: 1
   message: "prose-allow-invalid org/tools/prose-allow.yaml: cannot read the allow-list: the file is missing"
   tree:
-    README.md: "x\n"
+    README.md: "`org/ORG.md`\n"
+    org/ORG.md: "x\n"
 - id: allow-entry-no-reason
   rule: prose-allow-invalid
   exit: 1
   message: "prose-allow-invalid org/tools/prose-allow.yaml:2: an entry needs a `path`, a `reason` and a `phase`"
   tree:
-    README.md: "x\n"
+    README.md: "`docs/later.md`\n"
     org/tools/prose-allow.yaml: "allow:\n- {path: docs/later.md, phase: S1}\n"

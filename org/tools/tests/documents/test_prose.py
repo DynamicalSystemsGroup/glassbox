@@ -72,7 +72,7 @@ def test_placeholders_and_wildcards_and_other_prefixes_are_skipped(tmp_path):
             "`docs/WPn.md`\n"
         },
     )
-    code, lines = check(t)
+    _, lines = check(t)
     assert rule(lines, "prose-missing-path") == [
         "prose-missing-path README.md:1: `src/lib.rs` does not exist and is not planned or allow-listed"
     ]
@@ -81,7 +81,10 @@ def test_placeholders_and_wildcards_and_other_prefixes_are_skipped(tmp_path):
 def test_trailing_punctuation_line_and_anchor_are_stripped(tmp_path):
     t = tree(
         tmp_path,
-        {"README.md": "`org/ORG.md`, `org/ORG.md:12`, `org/ORG.md#a`, (`org/`).\n", "org/ORG.md": "x"},
+        {
+            "README.md": "`org/ORG.md`, `org/ORG.md:12`, `org/ORG.md#a`, (`org/`).\n",
+            "org/ORG.md": "x",
+        },
     )
     assert check(t) == (0, [])
 
@@ -101,20 +104,20 @@ def test_planned_by_catalogue_deliverable_and_shared_file(tmp_path):
         tmp_path,
         {
             "ops/work-packages/S9/WP1-scope-of-work.md": scope,
-            "README.md": "`docs/planned.md` `docs/dir/a.md` `docs/design/baseline.yaml` `org/schemas/new.yaml` `org/ORG.md`\n",
+            "README.md": "`docs/planned.md` `docs/dir/a.md` `docs/design/baseline.yaml` `org/schemas/new.yaml` `org/other.md`\n",
         },
     )
     _, lines = check(t)
     assert rule(lines, "prose-missing-path") == [
-        "prose-missing-path README.md:1: `org/ORG.md` does not exist and is not planned or allow-listed"
+        "prose-missing-path README.md:1: `org/other.md` does not exist and is not planned or allow-listed"
     ]
 
 
 def test_plan_yaml_deliverables_are_planned(tmp_path):
-    plan = (
-        "subsystem: S9\nwork_packages:\n- {id: S9/WP1, deliverables: [{id: d, path: docs/p.md, serves: [x]}]}\n"
+    plan = "subsystem: S9\nwork_packages:\n- {id: S9/WP1, deliverables: [{id: d, path: docs/p.md, serves: [x]}]}\n"
+    t = tree(
+        tmp_path, {"ops/work-packages/S9/plan.yaml": plan, "README.md": "`docs/p.md`\n"}
     )
-    t = tree(tmp_path, {"ops/work-packages/S9/plan.yaml": plan, "README.md": "`docs/p.md`\n"})
     _, lines = check(t)
     assert not rule(lines, "prose-missing-path")
 
@@ -129,7 +132,9 @@ def test_allow_listed_path_passes_and_covers_files_under_a_directory(tmp_path):
 
 
 def test_unreadable_allow_list_is_a_finding_not_a_skip(tmp_path):
-    t = make_tree(tmp_path, {"README.md": "`docs/zz.md`\n", ALLOW: "allow: [unclosed\n"})
+    t = make_tree(
+        tmp_path, {"README.md": "`docs/zz.md`\n", ALLOW: "allow: [unclosed\n"}
+    )
     code, lines = check(t)
     assert code == 1
     assert rule(lines, "prose-allow-invalid")
@@ -137,3 +142,7 @@ def test_unreadable_allow_list_is_a_finding_not_a_skip(tmp_path):
 
 def test_no_documents_runs_nothing(tmp_path):
     assert check(make_tree(tmp_path)) == (0, [])
+
+
+def test_a_document_naming_no_path_needs_no_allow_list(tmp_path):
+    assert check(make_tree(tmp_path, {"README.md": "no paths here\n"})) == (0, [])
