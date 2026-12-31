@@ -44,7 +44,7 @@ cases:
 - id: pm-approval-unaudited
   rule: register-pm-unaudited
   exit: 1
-  message: "register-pm-unaudited ops/logs/register.jsonl:1: a `by: PM` approval with no audit entry after 6 hours (decision audit-exception or by: auditor, `corrects` 2027-01-05T05:00:00Z)"
+  message: "register-pm-unaudited ops/logs/register.jsonl:1: a `by: PM` approval with no audit entry after 6 hours (decision audit-exception or audit-held, or by: auditor, `corrects` 2027-01-05T05:00:00Z)"
   tree:
     ops/logs/register.jsonl:
     - {<<: *approved, by: PM, ts: "2027-01-05T05:00:00Z"}
@@ -130,7 +130,7 @@ cases:
 - id: auditor-decides-a-drop
   rule: register-by-gate
   exit: 1
-  message: "register-by-gate ops/logs/register.jsonl:1: `by: auditor` on dropped: an auditor decides nothing; its exceptions reach the register as the ACE's or office's audit-exception"
+  message: "register-by-gate ops/logs/register.jsonl:1: `by: auditor` on dropped: an auditor writes only audit-exception and audit-held, and decides nothing else"
   tree:
     ops/logs/register.jsonl:
     - {ts: "2027-01-04T10:00:00Z", subsystem: S0, package: null, decision: dropped, by: auditor, reviewers: [], evidence: [], note: n}

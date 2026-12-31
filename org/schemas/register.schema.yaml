@@ -28,10 +28,9 @@ allOf:
     then: {properties: {by: {enum: [office, ACE, auditor]}}, required: [corrects]}
   - if: {properties: {decision: {const: audit-held}}, required: [decision]}
     then: {properties: {by: {const: auditor}}, required: [corrects]}
-  - if: {properties: {by: {const: auditor}}, required: [by]}
+  - if: {properties: {by: {const: auditor}, decision: {enum: [audit-exception, audit-held]}}, required: [by, decision]}
     then:
       properties:
-        decision: {enum: [audit-exception, audit-held]}
         evidence: {minItems: 1}
         note: {minLength: 1}
   - if: {properties: {decision: {const: accepted}, package: {type: string}}, required: [decision, package]}

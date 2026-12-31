@@ -373,7 +373,7 @@ class Reg:
         }
         if decision == "call":
             e["not_escalated_because"] = f"nb:{note}"
-        if decision == "overturned" or decision == "audit-exception":
+        if decision in ("overturned", "audit-exception", "audit-held"):
             e["corrects"] = "2026-12-01T00:00Z"
         if decision == "accepted" and package:
             e["record"] = f"ops/records/{package}.yaml"
@@ -480,6 +480,7 @@ def planted_register():
     # the audits themselves: by auditor, never in the sample (one of them would be trust on its reviewer)
     r.add("auditor:1", AUDITOR, "accepted", by="auditor")
     r.add("auditor:2", AUDITOR, "returned", by="auditor")
+    r.add("auditor:held", AUDITOR, "audit-held", by="auditor")
     r.add(
         "auditor:trust-looking",
         AUDITOR,
@@ -766,6 +767,7 @@ DECISION_CLASS = {
     "overturned": OTHER,
     "call": OTHER,
     "audit-exception": OTHER,
+    "audit-held": AUDITOR,  # only an auditor writes it, and auditor lines are never in the sample
 }
 
 
