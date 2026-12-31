@@ -183,3 +183,97 @@ def test_an_auditor_confirmation_closes_the_audit(tmp_path):
 def test_entries_before_the_cutoff_are_exempt(tmp_path):
     e = reg(by="auditor", ts="2026-12-31T01:00Z")
     assert run(tmp_path, [e]) == (0, [])
+
+
+# --- auditors write their own register lines (IN-ACE-34) ---
+
+PM_TS = "2027-01-05T05:00:00Z"  # 7 hours before NOW, past the audit cadence
+S3_PLAN = [("S3", ("S3/WP1", "T4", 1))]
+
+
+def aud(decision="audit-exception", by="auditor", **kw):
+    e = reg(
+        decision=decision,
+        by=by,
+        package=None,
+        ts="2027-01-05T06:00:00Z",
+        evidence=["ops/records/S3/WP1.yaml"],
+        note="audited: the approval stands",
+    )
+    e["corrects"] = PM_TS
+    e.update(kw)
+    return e
+
+
+def schema_lines(lines):
+    return [ln for ln in lines if ln.startswith("schema ops/logs/register.jsonl")]
+
+
+@pytest.mark.parametrize("decision", ["audit-exception", "audit-held"])
+def test_auditor_audit_entry_with_corrects_passes(tmp_path, decision):
+    code, lines = run(tmp_path, [aud(decision)])
+    assert (code, lines) == (0, [])
+
+
+@pytest.mark.parametrize("decision", ["audit-exception", "audit-held"])
+@pytest.mark.parametrize("missing", ["corrects", "evidence", "note"])
+def test_auditor_audit_entry_without_a_required_field_is_refused(
+    tmp_path, decision, missing
+):
+    e = aud(decision)
+    if missing == "corrects":
+        del e["corrects"]
+    else:
+        e[missing] = [] if missing == "evidence" else ""
+    code, lines = run(tmp_path, [e])
+    assert code == 1
+    assert schema_lines(lines)
+
+
+@pytest.mark.parametrize(
+    "decision,extra",
+    [
+        ("approved", {}),
+        ("call", {"not_escalated_because": "x"}),
+        ("accepted", {"record": "ops/records/S3/WP1.yaml"}),
+    ],
+)
+def test_auditor_on_any_other_decision_is_refused(tmp_path, decision, extra):
+    code, lines = run(tmp_path, [aud(decision, package="S3/WP1", **extra)])
+    assert code == 1
+    assert schema_lines(lines) or rule(lines, "register-by-gate")
+
+
+def test_pm_audit_held_is_refused(tmp_path):
+    code, lines = run(tmp_path, [aud("audit-held", by="PM")])
+    assert code == 1
+    assert schema_lines(lines)
+
+
+def test_office_audit_held_is_refused(tmp_path):
+    code, lines = run(tmp_path, [aud("audit-held", by="office")])
+    assert code == 1
+    assert schema_lines(lines)
+
+
+def test_office_audit_exception_with_corrects_still_passes(tmp_path):
+    code, lines = run(tmp_path, [aud(by="office", evidence=[], note="")])
+    assert (code, lines) == (0, [])
+
+
+def test_an_auditor_audit_held_closes_the_pm_audit(tmp_path):
+    entries = [reg(by="PM", ts=PM_TS), aud("audit-held")]
+    code, lines = run(tmp_path, entries, S3_PLAN)
+    assert (code, lines) == (0, [])
+
+
+def test_pm_approval_without_audit_held_is_reported_unaudited(tmp_path):
+    _, lines = run(tmp_path, [reg(by="PM", ts=PM_TS)], S3_PLAN)
+    found = rule(lines, "register-pm-unaudited")
+    assert found and "audit-held" in found[0]
+
+
+def test_real_register_checks_clean():
+    from recordslib.cli import main
+
+    assert main(["check", "--root", str(ROOT)]) == 0
