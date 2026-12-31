@@ -289,3 +289,103 @@ items:
   state: done
   closed_at: 2026-12-31T02:38Z
   outcome: deferred by the ACE to S0/WP17; register entry
+- id: IN-ACE-18
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:01Z copied by the watchdog: Bootstrap register audit of 2026-12-31 (fresh
+    register auditor dispatched by S0''s delivery PM, OD-26), exception A. Entry 11 (S0/WP2a approved) states S0/WP15''s R2
+    now cites uv run org/tools/records.py check and uv run pytest org/tools/tests word for word; at the cited commits it did
+    not. Read it as: the ACE required that revision; it lands with the delivery PM''s WP15 revision, whose commit will be
+    cited in a further entry. No decision changes; this entry corrects the record. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:01Z
+  pile: queue
+  state: open
+- id: IN-ACE-19
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:01Z copied by the watchdog: Bootstrap register audit of 2026-12-31 (fresh
+    register auditor dispatched by S0''s delivery PM, OD-26), exception B. Entry 11 (S0/WP2a approved) cites 715a672 for R19''s
+    window ending at WP2a''s accepted line; that text is in ee338de, the condition met after approval. No decision changes;
+    this entry corrects the record. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:01Z
+  pile: queue
+  state: open
+- id: IN-ACE-20
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:01Z copied by the watchdog: Bootstrap register audit of 2026-12-31 (fresh
+    register auditor dispatched by S0''s delivery PM, OD-26), exception C. Entries 1 and 2 (S0/WP1b and S0/WP2b approved,
+    at 2026-12-31T01:52Z) cite 5f1ea0b; the scopes were approved there, and the conditions they list are met in 247880e, which
+    is cited as well. No decision changes; this entry corrects the record. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:01Z
+  pile: queue
+  state: open
+- id: IN-ACE-21
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:01Z copied by the watchdog: Bootstrap register audit of 2026-12-31 (fresh
+    register auditor dispatched by S0''s delivery PM, OD-26), exception D. Entry 6 (S0/WP2a team-addition) says the reasons
+    are the ones the scope gives; WP2a''s scope gives none for python-developer and test-engineer. The ACE''s approval stands;
+    the reason is being added to the scope by the delivery PM, whose commit will be cited in a further entry. No decision
+    changes; this entry corrects the record. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:01Z
+  pile: queue
+  state: open
+- id: IN-ACE-22
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:01Z copied by the watchdog: Bootstrap register audit of 2026-12-31 (fresh
+    register auditor dispatched by S0''s delivery PM, OD-26), exception E. Entries 1, 2, 9, 10 and 11 (approvals of S0/WP1b,
+    WP2b, WP1a, WP15, WP2a) and 6 list reviewers code-reviewer without evidence. The code-reviewer was convened by the ACE
+    and reviewed the first drafts at 889441c; its report is in the ACE''s session, not in the repository. It did not review
+    the revisions at 5f1ea0b, 537d35c or 715a672, which the ACE approved on the gate PM''s check of the return items. Entry
+    6, a team addition, had no code review. Also corrects entries 9 to 11 (2026-12-31T01:54Z and 01:56Z). No decision changes;
+    this entry corrects the record. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:01Z
+  pile: queue
+  state: open
+- id: IN-ACE-23
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:02Z copied by the watchdog: Bootstrap register audit of 2026-12-31, exception
+    A closed: S0/WP15''s R2 cites uv run org/tools/records.py check and uv run pytest org/tools/tests word for word at 85edd10
+    (on dev by 1325ee9); entry 11''s claim is true from that commit. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:02Z
+  pile: queue
+  state: open
+- id: IN-ACE-24
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:02Z copied by the watchdog: Bootstrap register audit of 2026-12-31, exception
+    D closed: S0/WP2a''s scope gives the reasons for python-developer and test-engineer (''Addition, with its reason'') at
+    85edd10 (on dev by 1325ee9); entry 6 cites it. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:02Z
+  pile: queue
+  state: open
+- id: IN-ACE-25
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T02:02Z copied by the watchdog: Bootstrap register audit of 2026-12-31, amendment
+    of exception E''s correction, at the ACE''s word: the code-reviewer the ACE convened reviewed both 889441c and 5f1ea0b
+    and sent two reports; the second checked the gate PM''s revision and its findings became the ACE''s returns. The ACE then
+    approved the final revisions (S0/WP1a and S0/WP15 at 537d35c, S0/WP2a at 715a672) on the gate PM''s checks of those items.
+    Entry 6, a team addition, had no code review. Written by S0''s gate PM.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T02:02Z
+  pile: queue
+  state: open

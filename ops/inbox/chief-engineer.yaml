@@ -19,3 +19,14 @@ items:
   refs:
   - watchdog:watchdog-failed
   state: open
+- id: IN-CE-3
+  ts: '2026-12-31T04:39:29Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog inbox-incomplete: 8 event(s) addressed to the ACE not in its inbox after 1 h: register audit exception of
+    2026-12-31T02:01Z; register audit exception of 2026-12-31T02:01Z; register audit exception of 2026-12-31T02:01Z; register
+    audit exception of 2026-12-31T02:01Z; register audit exception of 2026-12-31T02:01Z; register audit exception of 2026-12-31T02:02Z;
+    register audit exception of 2026-12-31T02:02Z; register audit exception of 2026-12-31T02:02Z; age 2.6 h; count 1'
+  refs:
+  - watchdog:inbox-incomplete
+  state: open
