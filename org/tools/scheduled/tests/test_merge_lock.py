@@ -181,7 +181,9 @@ def _held_run(tmp_path, wd, monkeypatch, release_after):
         )
         timer.start()
     try:
-        rc = fx.run(extra=["--sync", "--commit", "--push"])  # no --lock-timeout: the constant is the default
+        rc = fx.run(
+            extra=["--sync", "--commit", "--push"]
+        )  # no --lock-timeout: the constant is the default
     finally:
         if timer:
             timer.join()

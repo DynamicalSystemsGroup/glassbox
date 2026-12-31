@@ -26,8 +26,15 @@ commit other than the watchdog's, or any worklog line, is newer than gates.movin
 The merge lock is taken and released through org/tools/records_lock.py (a token): a SIGKILL (or power loss) while the
 run holds it leaves a lock that records the watchdog's pid, so the next taker reclaims it as soon as that process is
 dead, or after the time to live. Only a legacy mkdir directory at the lock name still needs a person to remove it
-(after checking that no merge is in progress); until then every run fails closed on the lock timeout, with the alarm and
+(after checking that no merge is in progress); until then every run fails closed on the lock wait, with the alarm and
 the notification of any failed run.
+A run that has an entry to commit waits for a lock another party holds (a merge-gate hold) up to LOCK_WAIT_SECONDS,
+25 minutes, retrying; the wait is not the hold (the run takes the lock only to commit and push). Past the wait it fails
+as any failed run does (the failure entry waits once more, so a run is bounded well inside the launchd interval).
+`--check-heartbeat` is the stand-up's check, not a watchdog run: it prints whether the heartbeat is fresh, stale or
+missing (older than HEARTBEAT_PERIODS periods of cadence.watchdog) and appends one alarm (source watchdog, kind alarm, ref
+watchdog:heartbeat-stale, pile now) to ops/inbox/ACE.yaml, never a second while one is open; it edits the file on disk and
+leaves the commit to the round.
 Every git call has a timeout (GIT_TIMEOUT), so a hung fetch or push fails the run loudly instead of holding the lock.
 """
 
@@ -49,7 +56,10 @@ import yaml
 
 AUTHOR = "glassbox-watchdog"
 AUTHOR_EMAIL = "glassbox-watchdog@localhost"
-LOCK_NAME = "glassbox-merge.lock"  # in the repository's common git directory (org/PROTOCOL.md section 12)
+LOCK_WAIT_SECONDS = 1500  # how long a run waits for a merge-gate hold: 25 min, inside the hourly period (docstring)
+COMMIT_DATE = None  # set from --now: the date of the commits the run makes (the tests); unset in real runs
+HEARTBEAT_STALE = "heartbeat-stale"
+HEARTBEAT_PERIODS = 2  # the stand-up check: a heartbeat older than this many watchdog periods is an alarm
 DEFAULT_STEPS = [0, 4, 24]
 FAILED = "watchdog-failed"
 GIT_TIMEOUT = 120  # seconds, for every git call
@@ -168,12 +178,18 @@ def git(root, *args, check=True, ident=False):
             "-c",
             "core.hooksPath=/dev/null",
         ]
+    env = None
+    if ident and COMMIT_DATE:
+        env = dict(
+            os.environ, GIT_AUTHOR_DATE=COMMIT_DATE, GIT_COMMITTER_DATE=COMMIT_DATE
+        )
     try:
         r = subprocess.run(
             cmd + list(args),
             cwd=str(root),
             capture_output=True,
             text=True,
+            env=env,
             timeout=GIT_TIMEOUT,
             check=False,
         )
@@ -213,7 +229,7 @@ def last_not_ours(root, *paths):
 RECORDS_LOCK = (
     Path(__file__).resolve().parent.parent / "records_lock.py"
 )  # the same worktree's, never another's
-LOCK_HELD, LOCK_NOT_HOLDER = 3, 4  # records_lock's exit statuses: held; not the holder
+LOCK_HELD = 3  # records_lock's exit status for a lock held by another
 
 
 def tool_path():
@@ -729,7 +745,8 @@ def publish(args, root, pending, message):
     files = sorted(pending.dirty())
     own = None  # the SHA of the commit this run made
     try:
-        with merge_lock(root, args.lock_timeout):
+        wait = LOCK_WAIT_SECONDS if args.lock_timeout is None else args.lock_timeout
+        with merge_lock(root, wait):
             pending.write()
             git(root, "add", "--", *files)
             git(root, "commit", "-q", "-m", message, "--", *files, ident=True)
@@ -774,6 +791,54 @@ def stamp(state_path, now):
     tmp = state_path.with_name(state_path.name + ".tmp")
     tmp.write_text(iso(now) + "\n")
     os.replace(str(tmp), str(state_path))
+
+
+def check_heartbeat(args, root, now):
+    """The stand-up's check: a heartbeat missing or older than HEARTBEAT_PERIODS watchdog periods (cadence.watchdog of
+    the limits file) appends one alarm to ACE.yaml, unless an open one is there already. Writes the file on disk only."""
+    limits = load_limits(args.limits or root / "ops" / "limits.yaml")
+    limit_h = HEARTBEAT_PERIODS * interval_hours(
+        limits["cadence"]["watchdog"], limits["cadence"]
+    )
+    state = Path(os.path.expanduser(str(args.state_file)))
+    try:
+        age_h = hours(now - parse_ts(state.read_text().strip()))
+        why = (
+            None
+            if age_h <= limit_h
+            else f"last run {age_h:.1f} h ago, limit {limit_h:g} h"
+        )
+    except (OSError, ValueError):
+        age_h, why = 0.0, "no readable heartbeat file"
+    if why is None:
+        print(f"heartbeat: fresh ({age_h:.1f} h old)")
+        return 0
+    print(f"heartbeat: {'missing' if age_h == 0.0 else 'stale'} ({why})")
+    ref = "watchdog:" + HEARTBEAT_STALE
+    pending = Pending(root)
+    items = pending.items(ACE)
+    if any(
+        ref in (i.get("refs") or []) and i.get("state") not in ("done", "moved")
+        for i in items
+    ):
+        print("an open alarm for it is in ops/inbox/ACE.yaml already")
+        return 0
+    pending.write_item(
+        ACE,
+        {
+            "id": next_id(items, "IN-ACE"),
+            "ts": iso(now),
+            "source": "watchdog",
+            "kind": "alarm",
+            "text": f"watchdog {HEARTBEAT_STALE}: {why}; the watchdog's hourly run is not completing, so its checks are blind",
+            "refs": [ref],
+            "pile": "now",
+            "state": "open",
+        },
+    )
+    pending.write()
+    print("alarm written to ops/inbox/ACE.yaml")
+    return 0
 
 
 def run(args, root, now, notices):
@@ -896,12 +961,31 @@ def main(argv=None):
         action="store_true",
         help="push the commit to origin/<branch> (never forced)",
     )
-    p.add_argument("--lock-timeout", type=float, default=60.0)
+    p.add_argument(
+        "--lock-timeout",
+        type=float,
+        default=None,
+        help="seconds to wait for the merge lock (default: LOCK_WAIT_SECONDS)",
+    )
+    p.add_argument(
+        "--check-heartbeat",
+        action="store_true",
+        help="the stand-up's check: print whether the heartbeat is stale and, if so, append an alarm to ops/inbox/ACE.yaml "
+        "(on disk only; the round commits it)",
+    )
     args = p.parse_args(argv)
     now = parse_ts(args.now) if args.now else datetime.now(UTC).replace(microsecond=0)
     root = args.root.resolve() if args.root.exists() else args.root
     prefix = shlex.split(args.notify_cmd) if args.notify_cmd else None
     notices = []
+    global COMMIT_DATE
+    COMMIT_DATE = iso(now) if args.now else None
+    if args.check_heartbeat:
+        try:
+            return check_heartbeat(args, root, now)
+        except Exception as e:  # noqa: BLE001 - a read-only check: say what failed and exit non-zero
+            print(f"heartbeat check failed: {type(e).__name__}: {e}", file=sys.stderr)
+            return 1
     try:
         run(args, root, now, notices)
         rc = 0

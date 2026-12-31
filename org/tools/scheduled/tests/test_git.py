@@ -253,5 +253,5 @@ def test_the_watchdogs_commit_carries_the_clock_it_was_given(fx):
     silent_gate_pm(fx)
     assert fx.run(extra=["--commit"]) == 0
     assert fx.git("log", "-1", "--format=%an") == AUTHOR
-    assert fx.git("log", "-1", "--format=%cI") == "2027-01-10T12:00:00+00:00"
-    assert fx.git("log", "-1", "--format=%aI") == "2027-01-10T12:00:00+00:00"
+    assert fx.git("log", "-1", "--format=%ct") == str(int(NOW.timestamp()))
+    assert fx.git("log", "-1", "--format=%at") == str(int(NOW.timestamp()))
