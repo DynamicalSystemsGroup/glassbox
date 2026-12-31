@@ -105,9 +105,9 @@ S0's gate PM runs it at each sync. The union is computed when read, so there is 
 | **staffed** | the PM has formed its team from the library (§5) and planned its units with points | `board.yaml`; worklog |
 | **in execution** | its first unit starts | `board.yaml`; worklog |
 | **delivered** | every unit is merged into `dev` and closed in the worklog | `board.yaml`; worklog |
-| **accepted** | the ACE accepts it against its scope (§8) | `ops/records/<S>/WPn.yaml`; register; worklog |
+| **accepted** | the gate holder (the office; the ACE for S0's work) accepts it against its scope (§8) | `ops/records/<S>/WPn.yaml`; register; worklog |
 | **returned** | acceptance finds items unmet; it goes back to **in execution** with the list | `ops/records/<S>/WPn.yaml`; register; worklog |
-| **dropped** | the ACE drops it as no longer serving the mission, with the reason; any branch is kept as an `archive/` tag | `plan.yaml`; register; worklog |
+| **dropped** | the gate holder drops it as no longer serving the mission, with the reason; any branch is kept as an `archive/` tag | `plan.yaml`; register; worklog |
 
 Only **accepted** work counts toward a milestone (§12 says when a milestone PR may open).
 
@@ -143,7 +143,7 @@ all of these hold: its type is build (T4) or documentation (T10); it lies inside
 needs no contract change; it touches no trust boundary (B1 to B13) and no shared file (`org/SCOPES.md` §2, rule 5); and
 its scope passes `records.py check`. No specialist reviewer is convened for it; the type's specialist still reviews
 at acceptance. Every such approval is audited afterwards, all of them rather than a sample, by fresh register
-auditors: dispatched by the office for S1 to S10, and by the ACE for S0's own. A failed audit is recorded as
+auditors: dispatched by the office for S1 to S10, and by the scheduled audit task for S0's own (DIR-31). A failed audit is recorded as
 `audit-exception`; the approval is then overturned (`overturned`) or confirmed.
 In phase 1, S0's delivery PM also approves its own spikes and user tests (T1, T9) on the same terms and the same full audit
 (OD-20). Everything else goes to the gate holder. This paragraph is the one statement of the rule; other documents
@@ -551,7 +551,7 @@ An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends o
   `session_hours_per_window_max` (`limits.yaml`): new work stops, units in flight drain,
   and the ACE retunes or asks him;
 - a session that has crashed or hung more than `session_restarts_max` times in a window: it is not restarted again
-  until the ACE has looked;
+  until S0's gate PM or the ACE has looked;
 - a guard or permission refusal that blocks a unit for longer than `guard_block_hours` (`limits.yaml`) or touches the
   trust path;
 - the same thrash signal twice (`org/SCOPES.md` §2, rule 8).
