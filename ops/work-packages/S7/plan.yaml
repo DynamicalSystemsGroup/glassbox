@@ -1,0 +1,5 @@
+# S7: plan. Schema: org/schemas/plan.schema.yaml. Written only by S7's PM.
+subsystem: S7
+name: 'Persistence and git'
+scope: 'org/missions/1/mission.yaml, subsystem S7; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

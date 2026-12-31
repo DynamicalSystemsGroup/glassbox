@@ -1,0 +1,5 @@
+# S6: plan. Schema: org/schemas/plan.schema.yaml. Written only by S6's PM.
+subsystem: S6
+name: 'Interpretive runtime'
+scope: 'org/missions/1/mission.yaml, subsystem S6; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

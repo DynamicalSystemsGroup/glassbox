@@ -1,0 +1,5 @@
+# S3: plan. Schema: org/schemas/plan.schema.yaml. Written only by S3's PM.
+subsystem: S3
+name: 'Routes and directions'
+scope: 'org/missions/1/mission.yaml, subsystem S3; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

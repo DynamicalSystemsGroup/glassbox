@@ -1,0 +1,5 @@
+# S5: plan. Schema: org/schemas/plan.schema.yaml. Written only by S5's PM.
+subsystem: S5
+name: 'Reflection engine'
+scope: 'org/missions/1/mission.yaml, subsystem S5; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []
