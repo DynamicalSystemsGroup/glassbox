@@ -305,10 +305,13 @@ package of S0's delivery PM (S0/WP12); findings go to the owning PMs and to the 
 
 ## 9. Change control and decisions
 
-- **Baselines** (OD-26). The functional baseline is `org/missions/1/mission.yaml` with MG8's thresholds; the allocated
-  baseline is the scopes, contracts and capability map at the M1 merge commit; the product baseline is the M3 commit.
-  Contracts are versioned 0.x until M3: a breaking change bumps the version with both sides' tests changed in one work
-  package, and CI checks every consumer against the versions it names.
+- **Baselines** (OD-26, OD-27). The functional baseline is `org/missions/1/mission.yaml` with MG8's thresholds; the
+  allocated baseline is the scopes, contracts, capability map, fixtures, thresholds and trade-study outputs at the M1
+  merge commit; the integration baseline is the M2 commit; the product baseline is the M3 commit. Each is listed, with
+  versions, in `docs/design/baseline.yaml` (first written by S0/WPn+2), which CI's consumer check reads and the M3
+  audit checks against. Contracts are versioned 0.x until M3: a breaking change bumps the version with both sides'
+  tests changed in one work package, S10 sizes it, and the register counts it; a rising count goes in his report as a
+  sign that M1's decisions were premature.
 - **The mission's scope** changes only with the chief engineer's explicit approval (`org/missions/1/MISSION.md`, Governance).
 - **Subsystem scopes and work packages** change by the ACE's approval (§4), each change traced.
 - **Interface contracts** change by the office's decision, recorded in the register; both sides' tests change in
@@ -362,7 +365,8 @@ summarised in status reports.
 **Status reports.** The chief engineer gets a report on his clock (`chief_engineer_report`, weekly). It opens with
 a one-page summary, then what his inbox holds (`ops/inbox/chief-engineer.yaml`), oldest first, with each item's age
 and an estimate of the hours each asks of him (OD-24, OD-26), and the test-card triggers fired since the last (card,
-result, decision). It sums the
+result, decision), human results received against those needed, the watchdog's last run and any missed runs,
+the date of the last issue-form sweep once 0.1.0 is out, and the count of breaking contract changes. It sums the
 **reporting windows** since the last (`reporting_window`, one day on the agent clock; it
 is a window for reporting, not a sprint): what was completed, what is in flight and which role is working on it,
 what is queued and what it waits on, throughput, cycle time, gate waits, cost, asks of his time, the burnup, the
@@ -408,13 +412,18 @@ audit exception, the office's own work for acceptance, a step-back pack, a repor
 proposed rule or limit change, an alarm) lands with S0's gate PM, its chief of staff, which triages it within the
 gate-latency target: **office** (handled in the office, delegated to the delivery PM, a scout, specialist reviewers
 or the org trade analyst; recorded in the register); **queue** (waits for the ACE's next look, oldest first); or **now** (a possible intent gap, a trust or spend alarm, the office's own work for
-acceptance, an overturn or a rule change, a checkpoint). When an item in his inbox blocks a phase, no work starts beyond that gate, and his report says so (OD-26). His
+acceptance, an overturn or a rule change, a checkpoint). When an item in his inbox blocks a phase, no work package beyond that gate starts executing (its scopes may be
+drafted), and his report says so (OD-26). His
 availability is ad hoc and bursty (DIR-36): his inbox is kept current and batched, each item ready to answer in one
 sitting, so a burst can clear it; his cadence is estimated after the fact from when he answered, and forecasts use
-that estimate rather than a weekly rate.
+that estimate (answer times clustered into bursts; burst gap and burst size, not hours, OD-27) rather than a weekly
+rate. While his inbox blocks a gate, the office pre-stages the next phase's scopes and pulls forward work that is
+not gated, and records the idle time. Whenever he opens a session the ACE gives him a **burst brief**: one page of
+what needs him, oldest and phase-blocking first, with the hours each asks.
 Alarms land at the head of the inbox and are triaged at once (§13); triage never
 delays one. The inbox is data, not a document: `ops/inbox/ACE.yaml` (schema `org/schemas/inbox.schema.yaml`), one entry per
-item with its source, time, kind, pile and state, updated in place as it moves and written only by the gate PM. The
+item with its source, time, kind, pile and state, updated in place as it moves and written by the gate PM, and by the watchdog only for a missing auditor exception
+(OD-27). The
 chief engineer's inbox is the same kind of file, `ops/inbox/chief-engineer.yaml`, written by the ACE (and by the watchdog for its own alarm entries, §13): every
 gate, release, intent gap and trust or spend alarm waiting on him. The register auditors sample the triage, and an
 item held back that should have gone up is an exception. The ACE may move an item between piles and tell the gate PM why, which the gate PM records as a learning.
@@ -550,9 +559,12 @@ triaged at once, never within the ordinary gate-latency target (DIR-33):
 - **the rest** go to the office: S0's gate PM handles and closes it, and it goes to the ACE now if it stays open past
   `alarm_open_hours` (`limits.yaml`).
 
-**The watchdog** (OD-26). An alarm passes through the inbox, so silence must never pass for health: a scheduled task
-with no model watches the ACE's queue, open alarms, the gate PM's activity and the inbox's completeness, and writes
-straight to the chief engineer's inbox when one goes stale (`org/signals.yaml`, `watchdog`).
+**The watchdog** (OD-26, OD-27). An alarm passes through the inbox, so silence must never pass for health: a
+scheduled task with no model, running at all times, watches the ACE's queue, open alarms, the gate PM's activity, the
+inbox's completeness (auditor exceptions and scout findings included, copying a missing auditor exception into the
+ACE's inbox itself), whether the register audit ran, and how long a phase has waited on the chief engineer. It
+writes straight to his inbox, one entry per check updated in place, notifies him in steps, and stamps its last run
+for his report (`org/signals.yaml`, `watchdog`).
 
 Each alarm is closed by a new record naming it, with what was done (OD-24). The chief engineer's weekly report lists
 every alarm of the period with its time to close. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE

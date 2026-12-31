@@ -1,0 +1,29 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: baseline.schema.yaml
+title: >-
+  docs/design/baseline.yaml, the configuration baselines (org/PROTOCOL.md §9, OD-27): at M1 the allocated baseline, at
+  M2 the integration baseline, at M3 the product baseline, each a list of configuration items with their versions.
+  First written by S0/WPn+2; S0/WPn+2 may refine this schema
+type: object
+required: [baselines]
+properties:
+  baselines:
+    type: array
+    items:
+      type: object
+      required: [id, commit, items]
+      properties:
+        id: {enum: [allocated, integration, product]}
+        commit: {type: string, description: "the milestone merge commit"}
+        items:
+          type: array
+          items:
+            type: object
+            required: [path, kind, version]
+            properties:
+              path: {type: string}
+              kind: {enum: [contract, fixture, threshold, trade-study, capability-map, scope, lockfile, image, other]}
+              version: {type: string}
+            additionalProperties: false
+      additionalProperties: false
+additionalProperties: false

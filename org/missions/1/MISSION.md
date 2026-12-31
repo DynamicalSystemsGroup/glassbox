@@ -155,8 +155,8 @@ State lives in files.
 | Phase | Work | Output | Gate |
 |---|---|---|---|
 | **0. Opening** | `dev` created from `main`; front doors and work records; the records tool's core; CI and the pins that can exist (all S0) | D-1 and D-2, their phase-0 parts (the rest by M1, OD-26) | ACE |
-| **1. Architecture and contracts** | Confirm the subsystem decomposition and write the capability map. Resolve the open design items of `docs/users.md` §8 by trade studies under the decision rule (list below). S0 drafts the interface contracts and the ACE decides them (the office's own work goes to the ACE). Build the **walking skeleton**: the smoke claim end to end through minimal real components, throwaway under the spike rules, widened by one slice (a Mathlib real-number claim, a stub module hook, a session commit and fetch, a Confirm, two sessions), against which the contracts are checked; contracts are versioned 0.x until M3 (OD-26). Run the **user-evidence test plan** (the market review's test cards) to confirm or revise the primary user and set MG8's outcome thresholds. Write the initial scope of work for each subsystem (for his approval at M1), the trace from them to the mission, and the integration test plan. Open the custom-code ledger and the risk register; draft the maintenance roles. Interviews, human tests and recruiting are human tasks, posted as issues and never blocking (`org/PROTOCOL.md` §17) | D-3, D-12 (opened), D-13, D-14 (draft), D-15 | **His design review**; **M1**, his merge |
-| **2. Subsystems, built and tested individually** | S1 to S9 in parallel, each by its own PM, each tested against its contracts. Each provider ships the contract fake its consumers test against; no consumer builds its own. S9 builds the module contract, the basic-maths test module as its first and easiest-to-validate client, and a second thin module (dynamical systems), so the contract's generality is tested before M2. Integration (S10) starts with the phase: the walking skeleton's smoke claim `n - 1 + 1 = n` *(default; false at n = 0, which reflection must show)* runs end to end daily, its parts replaced by each subsystem's first cut as it lands (`org/PROTOCOL.md` §8) | D-4, D-5, D-6, D-11 (first cut) | the ACE accepts each subsystem |
+| **1. Architecture and contracts** | Confirm the subsystem decomposition and write the capability map. Resolve the open design items of `docs/users.md` §8 by trade studies under the decision rule (list below). S0 drafts the interface contracts and the ACE decides them (the office's own work goes to the ACE). Build the **walking skeleton**: the smoke claim end to end through minimal real components, throwaway under the spike rules, widened by one slice (a Mathlib real-number claim carried through reflection with a real-valued sum or derivative, OD-27; a stub module hook, a session commit and fetch, a Confirm, two sessions), against which the contracts are checked; contracts are versioned 0.x until M3 (OD-26). Run the **user-evidence test plan** (the market review's test cards) to confirm or revise the primary user and set MG8's outcome thresholds. Write the initial scope of work for each subsystem (for his approval at M1), the trace from them to the mission, and the integration test plan. Open the custom-code ledger and the risk register; draft the maintenance roles. Interviews, human tests and recruiting are human tasks, posted as issues and never blocking (`org/PROTOCOL.md` §17) | D-3, D-12 (opened), D-13, D-14 (draft), D-15 | **His design review**; **M1**, his merge |
+| **2. Subsystems, built and tested individually** | S1 to S9 in parallel, each by its own PM, each tested against its contracts. Each provider ships the contract fake its consumers test against; no consumer builds its own. S9 builds the module contract, the basic-maths test module as its first and easiest-to-validate client, and a second thin module (dynamical systems), so the contract's generality is tested before M2. Integration (S10) starts with the phase: the walking skeleton's smoke claim `n - 1 + 1 = n` *(default; false at n = 0, which reflection must show)* runs end to end daily, its parts replaced by each subsystem's first cut as it lands (`org/PROTOCOL.md` §8); the running skeleton also carries one thin optimization claim through reflection from early in the phase (OD-27) | D-4, D-5, D-6, D-11 (first cut) | the ACE accepts each subsystem |
 | **3. Integration** | The subsystems joined; integration tests for every contract pair; the six transitions end to end on the smoke claim through the basic-maths test module, and on one thin optimization claim (reflection, experimentation, Confirm), so the worked example's risk shows before M2 (OD-26); Confirm and refusal; both statuses at every level; fetch, merge and rebuild | D-11 | ACE; **M2**, his merge |
 | **4. Domain modules and worked example** | Optimization and topology join dynamical systems through the one contract, optimization first; the paper fits for DSG's client domains (R-40) are confirmed against the built contract; the worked example through the integrated system | D-7 | ACE |
 | **5. Acceptance** | The acceptance test (OD-6); the documents brought to the as-built state; the ledger reviewed; the maintenance roles handed over; a fresh acceptance review | D-8, D-9, D-10, D-12, D-14, D-16, D-17 | **His acceptance**; **M3**, his merge; the 0.1.0 tag, his |
@@ -269,8 +269,11 @@ the calendar) is assumed binding (OD-13): all three are measured, the tunable li
 
 Mission 1 ends with the 0.1.0 tag; the evidence starts there (OD-26). One channel announces the release, chosen by
 him (an outward act); one metric is watched, external users reaching a first reflected result (from the friction
-form); one named maintenance role reads the issue forms weekly and turns each into a card input or a fix (D-14). The
-first quarter's read-out goes into `docs/design/user-evidence.md`.
+form); one maintenance role, named before the tag, sweeps the issue forms and turns each into a card input or a fix
+(D-14). The sweep is dated rather than weekly, and his report shows the date of the last one, so a lapse shows. A
+floor with a decision (OD-27): fewer than 5 external users reaching a first reflected result by day 90 means a
+debrief into the test cards and a change of cohort, not silence. The first quarter's read-out goes into
+`docs/design/user-evidence.md`.
 
 ## Agent's defaults
 
@@ -335,11 +338,11 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   - components, assembly, labels and the floor, with unrolling supported, never forced (`docs/glossary.md` §0,
     §2).
 - **Licence and repository:** Apache-2.0, a public repository (2026-12-30).
-- **Mission 1's own decisions and directions:** OD-1 to OD-26 and DIR-1 to DIR-36, recorded in `ops/decisions.yaml`.
+- **Mission 1's own decisions and directions:** OD-1 to OD-27 and DIR-1 to DIR-36, recorded in `ops/decisions.yaml`.
 
 ## Open decisions (for the chief engineer)
 
 None. Every item was resolved through the decision loop (SC-3 of the market and UX review was left unanswered, so U3
-stays as `docs/users.md` states it): 21 raised (OD-6 by OD-4; OD-7 to OD-10 by the
+stays as `docs/users.md` states it): 22 raised (OD-6 by OD-4; OD-7 to OD-10 by the
 rehearsal reviews; OD-11 by DIR-8; OD-12 to OD-18 by the consultants' reviews; OD-19 by the rehearsal review; OD-20 to OD-23 by the second consultant
-round and the market and UX review; OD-24 by the third round; OD-25 by the factoring audit; OD-26 by the fourth round). 26 decided, 0 deferred. The records are in `ops/decisions.yaml`.
+round and the market and UX review; OD-24 by the third round; OD-25 by the factoring audit; OD-26 by the fourth round; OD-27 by the fifth). 27 decided, 0 deferred. The records are in `ops/decisions.yaml`.

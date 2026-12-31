@@ -361,7 +361,7 @@ or it is not).
 What these documents deliberately do not settle:
 1. **How glassbox drives Lean behind its API.** Settled **[owner]**: glassbox does not
    build Lean-native construction, import or analysis tools; it wraps and exposes them
-   through the orchestration runtime (`interpretation-loop.md` B7, B11). Settled **[owner]**, though phase 1's parity study may revisit it: the Rust orchestration
+   through the orchestration runtime (`interpretation-loop.md` B7, B11). Settled **[owner]**, though phase 1's parity study revisits it (R-37): the Rust orchestration
    runtime drives Lean directly: the REPL for batch checks, saved states and InfoTrees;
    Lean Beam (bundled in the toolchain) and the language server for interactive proof
    states; Loogle run directly. glassbox bets on the Lean FRO and matures alongside it

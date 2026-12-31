@@ -20,5 +20,6 @@ properties:
         addressed_by: {type: array, items: {type: string}, description: "spikes, work packages or test cards"}
         source: {type: string}
         state: {enum: [open, watching, closed]}
+        review_by: {type: string, description: "when the owner next reviews it (OD-27)"}
       additionalProperties: false
 additionalProperties: false

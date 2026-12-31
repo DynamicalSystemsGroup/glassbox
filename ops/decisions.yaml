@@ -924,3 +924,22 @@ records:
     limits.yaml human.chief_engineer_hours_per_week 5 as a guide, and chief_engineer_availability: ad hoc and bursty,
     estimated after the fact from when he answered; his inbox kept current and batched so a burst can clear it;
     RK-14 reads his measured cadence; PROTOCOL §10 updated.
+- id: OD-27
+  kind: decision
+  title: 'The fifth consultant round: apply all'
+  asked_at: 2026-12-31T01:23Z
+  asked: >-
+    whether to apply N1 to N5 of the ACE's response to the fifth round (ops/consultations/round-5-response.md):
+    reflection in the walking skeleton and the thin optimization claim in phase 2's running skeleton; R-37's revisit
+    of how glassbox drives Lean made mandatory with a wrapping spike; a 90-day floor after 0.1.0 with a dated sweep;
+    R-32's decision table; two more M1 criteria (README first reader and quickstart; hazards mapped and failures
+    read unknown), together with the items within the ACE's delegation, then open the pull request from mission/1
+    to main
+  answer_verbatim: Apply all
+  outcome: >-
+    decided. All applied: mission.yaml (D-13, R-32, R-37), MISSION.md (phase 1 and 2 rows, after 0.1.0), triggers
+    TC-1; gates (phase-0 gate tidied, kill test, bootstrap end; M1 to M3 criteria made checkable); PROTOCOL §9 baselines
+    and baseline.yaml, §10 burst brief, blocked-gate rule, report lines; the watchdog (moving, heartbeat, de-duplication,
+    new checks, auditor exceptions); limits; RK-14, RK-15, review dates; scout coverage; the S0 plan (WP4a and WP4b,
+    contracts split, WP19 before the contracts, WP8 before WP18, estimates). The watchdog, rather than the scheduled
+    audit task, copies a missing auditor exception into the ACE's inbox, so one mechanical writer serves both inboxes.

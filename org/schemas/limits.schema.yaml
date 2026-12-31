@@ -22,6 +22,9 @@ properties:
       office_inbound_queue: {type: integer, minimum: 1}
       queue_max_hours: {type: number, minimum: 0}
       gate_pm_silent_hours: {type: number, minimum: 0}
+      moving_hours: {type: number, minimum: 0}
+      watchdog_notify_hours: {type: array, items: {type: number, minimum: 0}}
+      hours_per_point_guess: {type: number, minimum: 0}
   audit:
     type: object
     required: [register_sample_rate, merged_unit_sample_rate]
@@ -58,6 +61,7 @@ properties:
     properties:
       chief_engineer_hours_per_week: {type: [number, "null"], minimum: 0}
       chief_engineer_availability: {type: string}
+      chief_engineer_silent_days: {type: number, minimum: 0}
     additionalProperties: false
   lateral:
     type: object

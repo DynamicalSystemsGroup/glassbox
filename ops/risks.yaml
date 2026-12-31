@@ -2,23 +2,30 @@
 # Seeded from the consultants' reviews (ops/consultations/), 2026-12-30.
 risks:
 - id: RK-1
-  risk: U1, the named primary user, may not have the job; the evidence favours reviewers and assistants (U4, U2)
+  risk: >-
+    U1, the named primary user, may not have the job; the evidence favours reviewers and assistants (U4, U2)
   owner: office
   likelihood: medium
   impact: high
-  trigger: TC-1 fails (at most 1 in 12 interviewees with a real instance; the number of interviews is agreed with him)
+  trigger: >-
+    TC-1 fails (at most 1 in 12 interviewees with a real instance; the number of interviews is agreed with him)
   response: revisit the primary user and the journeys' emphasis at M1 (an intent gap for the chief engineer)
-  addressed_by: [D-15, TC-1, TC-3]
+  addressed_by:
+  - D-15
+  - TC-1
+  - TC-3
   source: market and UX review
   state: open
 - id: RK-2
-  risk: Contracts written in phase 1 are wrong at the meaning-bearing seams (S3, S4, S5, S6) and fakes encode the errors
+  risk: >-
+    Contracts written in phase 1 are wrong at the meaning-bearing seams (S3, S4, S5, S6) and fakes encode the errors
   owner: office
   likelihood: medium
   impact: high
   trigger: the walking skeleton contradicts a contract; contract changed twice in a phase
   response: check every contract against the walking skeleton before M1
-  addressed_by: [D-13]
+  addressed_by:
+  - D-13
   source: agile/PMP review
   state: open
 - id: RK-3
@@ -28,7 +35,9 @@ risks:
   impact: high
   trigger: a reflection disagrees with the Lean statement on a seeded case
   response: an intent gap to the chief engineer, with the cases
-  addressed_by: [TC-2, R-28]
+  addressed_by:
+  - TC-2
+  - R-28
   source: agile/PMP review
   state: open
 - id: RK-4
@@ -38,17 +47,20 @@ risks:
   impact: medium
   trigger: swap pressure, out-of-memory kills, or disk under 50 GB free
   response: lower lean_heavy_processes in limits.yaml; share the Mathlib cache
-  addressed_by: [limits.yaml]
+  addressed_by:
+  - limits.yaml
   source: VSM review
   state: open
 - id: RK-5
-  risk: An upstream change (Lean, Mathlib, the REPL, Beam, rmcp, the MCP specification) overtakes a phase-1 trade
+  risk: >-
+    An upstream change (Lean, Mathlib, the REPL, Beam, rmcp, the MCP specification) overtakes a phase-1 trade
   owner: office
   likelihood: medium
   impact: medium
   trigger: the weekly watch finds a release that fires a trade's recorded reversal condition
   response: reopen the trade study
-  addressed_by: [the outside watch]
+  addressed_by:
+  - the outside watch
   source: VSM review
   state: open
 - id: RK-6
@@ -58,7 +70,8 @@ risks:
   impact: high
   trigger: a reviewer's rerun disagrees with pasted output; a test weakened without a recorded decision
   response: fresh reviewers rerun every check; planted failures on the trust path; register audits
-  addressed_by: [org/PROTOCOL.md §7]
+  addressed_by:
+  - org/PROTOCOL.md §7
   source: agile/PMP review
   state: open
 - id: RK-7
@@ -68,7 +81,8 @@ risks:
   impact: medium
   trigger: TC-5 fails (median over 60 minutes or under 50% succeed)
   response: make a hosted trial cheap (OD-2 keeps hosting ready)
-  addressed_by: [TC-5]
+  addressed_by:
+  - TC-5
   source: market and UX review
   state: open
 - id: RK-8
@@ -77,8 +91,10 @@ risks:
   likelihood: medium
   impact: medium
   trigger: TC-6 under 25%
-  response: choose the worked example and module content from what Mathlib supports; report to the chief engineer
-  addressed_by: [TC-6]
+  response: >-
+    choose the worked example and module content from what Mathlib supports; report to the chief engineer
+  addressed_by:
+  - TC-6
   source: market and UX review
   state: open
 - id: RK-9
@@ -88,17 +104,22 @@ risks:
   impact: medium
   trigger: gate wait over latency_target_hours for a reporting window
   response: more parallel reviewer sessions; widen risk-tiered self-approval by a logged ACE call
-  addressed_by: [org/PROTOCOL.md §4]
+  addressed_by:
+  - org/PROTOCOL.md §4
   source: both process reviews
   state: open
+  review_by: at the phase-0 gate
 - id: RK-10
   risk: The free incumbent (an LLM with lean-lsp-mcp) is good enough, so assistants never call glassbox
   owner: office
   likelihood: medium
   impact: high
   trigger: TC-4 fails
-  response: include the incumbent rather than compete with it (R-37); differentiate on reflection and the computed audit
-  addressed_by: [TC-4, TC-2]
+  response: >-
+    include the incumbent rather than compete with it (R-37); differentiate on reflection and the computed audit
+  addressed_by:
+  - TC-4
+  - TC-2
   source: market and UX review
   state: open
 - id: RK-11
@@ -107,10 +128,15 @@ risks:
   likelihood: medium
   impact: medium
   trigger: sessions throttled or refused; throughput flat as pm_sessions or agents rise
-  response: lower concurrency in limits.yaml by a logged call; sequence PMs by the critical path; recurring paid extra usage raises the spend alarm (org/signals.yaml, spend.extra_usage_windows, DIR-35)
-  addressed_by: [limits.yaml, org/signals.yaml]
+  response: >-
+    lower concurrency in limits.yaml by a logged call; sequence PMs by the critical path; recurring paid extra usage
+    raises the spend alarm (org/signals.yaml, spend.extra_usage_windows, DIR-35)
+  addressed_by:
+  - limits.yaml
+  - org/signals.yaml
   source: agile/PMP review, second round
   state: open
+  review_by: at the phase-0 gate
 - id: RK-12
   risk: connecting an MCP-capable client to glassbox is hard enough that users stall before a first result
   owner: ACE
@@ -118,33 +144,62 @@ risks:
   impact: high
   trigger: TC-5 failures traced to client setup; setup steps that differ between client releases
   response: >-
-    standard MCP only and a tested setup for every client in the matrix (R-36), rerun when the outside watch sees a
-    client release; client setup counted in the trial time (TC-5, R-33). No glassbox client is built (DIR-17)
-  addressed_by: [R-36, S0/WP13]
+    standard MCP only and a tested setup for every client in the matrix (R-36), rerun when the outside watch sees a client
+    release; client setup counted in the trial time (TC-5, R-33). No glassbox client is built (DIR-17)
+  addressed_by:
+  - R-36
+  - S0/WP13
   source: market and UX review; DIR-17
   state: open
 - id: RK-13
-  risk: lean-lsp-mcp, if adopted under R-37, depends largely on one maintainer and could stall or change direction
+  risk: >-
+    lean-lsp-mcp, if adopted under R-37, depends largely on one maintainer and could stall or change direction
   owner: ACE
   likelihood: medium
   impact: medium
   trigger: no release or response for a reporting window of the outside watch; breaking changes upstream
-  response: pin its version and contribute upstream; if it proves too immature or stalls, reach parity with glassbox's own implementation (DIR-21), by a logged call
-  addressed_by: [R-37, S0/WP5]
+  response: >-
+    pin its version and contribute upstream; if it proves too immature or stalls, reach parity with glassbox's own implementation
+    (DIR-21), by a logged call
+  addressed_by:
+  - R-37
+  - S0/WP5
   source: DIR-20; docs/tools-inventory.md (maintainer concentration)
   state: open
 - id: RK-14
-  risk: the chief engineer's weekly hours fall short of what the mission asks of him (gates, interviews, recruiting, reviews)
+  risk: >-
+    the chief engineer's answering cadence falls short of what the mission asks of him (gates, interviews, recruiting, reviews)
   owner: ACE
   likelihood: medium
   impact: high
   trigger: >-
-    his measured answering cadence (from the inbox's closed_at and the worklog's asks, estimated after the fact,
-    DIR-36) falls behind what the asks need; items in his inbox ageing past a week
+    no answer from him for human.chief_engineer_silent_days while a phase waits on him (OD-27); his measured cadence
+    (bursts, estimated after the fact, DIR-36) falls behind what the asks need
   response: >-
     keep his inbox current and batched so a burst can clear it; an hours estimate on every ask; a one-page summary at
-    the head of his report; plan against his measured cadence, not a weekly rate; fewer human tasks per phase by a
-    logged call, or ask him to re-plan
-  addressed_by: [ops/limits.yaml, ops/inbox/chief-engineer.yaml]
+    the head of his report; plan against his measured cadence, not a weekly rate; fewer human tasks per phase by a logged
+    call, or ask him to re-plan
+  addressed_by:
+  - ops/limits.yaml
+  - ops/inbox/chief-engineer.yaml
   source: agile/PMP review, fourth round (OD-26)
   state: open
+  review_by: at the phase-0 gate
+- id: RK-15
+  risk: >-
+    mechanical checks (the watchdog, records.py) raise false or repeated alarms, and he stops reading the one channel
+    that bypasses the filter
+  owner: ACE
+  likelihood: medium
+  impact: medium
+  trigger: more than 3 watchdog notifications in a week that needed no action; an entry he closes as noise
+  response: >-
+    one entry per check, notified in steps (gates.watchdog_notify_hours); tune or retire a noisy check by a logged call;
+    the count of no-action notifications goes in his report
+  addressed_by:
+  - org/signals.yaml
+  - S0/WP1a
+  - S0/WP2a
+  source: agile/PMP and VSM reviews, fifth round (OD-27)
+  state: open
+  review_by: at the phase-0 gate

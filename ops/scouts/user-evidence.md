@@ -9,6 +9,11 @@ the issue forms once they exist; findings feed the test cards' inputs, never the
 
 Not yet surveyed: the first pass runs in S0/WP5, after S0/WP1a.
 
+## Coverage
+
+What each pass looked at and what it did not, so a beat that found nothing differs from one that did not look
+(OD-27).
+
 ## What changed
 
 | Date | What | Matters to | Tried? |

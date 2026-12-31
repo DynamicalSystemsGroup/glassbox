@@ -11,7 +11,8 @@ work_packages:
   purpose: >-
     create `dev` from `main`; review the front doors written before the merge (`AGENTS.md`, `CLAUDE.md`, `org/README.md`,
     `ops/README.md`); the S1 to S10 folders in `ops/work-packages/` with empty plans and boards; scheduled tasks in Claude
-    Code for the cadences (OD-17), the register audit and the watchdog (OD-26) included
+    Code for the cadences (OD-17), the register audit and the watchdog (OD-26) included; the watchdog's kill test: stop
+    the gate PM and see an entry reach his inbox (OD-27)
   phase: 0
   depends_on:
   - gate:mission-merge
@@ -44,7 +45,7 @@ work_packages:
   depends_on:
   - S0/WP1a
   state: proposed
-  est: 13
+  est: 21
   critical: true
 - id: S0/WP2b
   type: T8
@@ -80,6 +81,7 @@ work_packages:
   depends_on:
   - S0/WP15
   state: proposed
+  est: 8
 - id: S0/WP17
   type: T10
   purpose: >-
@@ -101,30 +103,43 @@ work_packages:
   phase: 1
   depends_on:
   - S0/WP1a
+  - S0/WP1b
   - S0/WP2a
+  - S0/WP2b
   state: proposed
   est: 5
-- id: S0/WP4
+- id: S0/WP4a
   type: T3
   purpose: >-
-    confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`); the design record walks
-    each of U1 to U4 through the capability map and contracts (R-39) and works one representative claim per DSG client
-    domain through the module contract on paper (R-40); and the architecture decisions the contracts rest on (OD-26,
-    the architecture and systems-engineering reviews): one Lean library owns status, labels and their aggregation, and
-    Rust relays its typed output, never classifying; the reflection intermediate representation (versioned, language-neutral)
-    and the Rust–Python transport (a supervised worker, its protocol, streaming and cancellation), with Rust and Python
-    types from one schema; what B3 and B5 can guarantee over plain MCP, a Confirm pinned to the reflection id and artefact
-    hash; the domain module manifest and loading lifecycle, and the REPL pool keys; the shared Mathlib cache, the session
-    lease and refusing a mismatched toolchain; `links/` and `record/` as plain YAML; a build-unit column in the capability
-    map (one owner per Lean, Rust and Python package); an N² matrix of contract pairs, sizing S10; a contract with an
-    adapter test for each external interface (MCP, the REPL, Beam, the language server, Loogle, git, the container boundary,
-    the client matrix); WebAssembly deferred
+    confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`) with a build-unit column
+    (one owner per Lean, Rust and Python package); the design record walks each of U1 to U4 through the capability map
+    and contracts (R-39) and works one representative claim per DSG client domain through the module contract on paper
+    (R-40); the decisions that are logical rather than measured (OD-26, OD-27): one Lean library owns status, labels
+    and their aggregation, and Rust relays its typed output, never classifying; what B3 and B5 can guarantee over plain
+    MCP, a Confirm pinned to the reflection id and artefact hash; the domain module manifest's schema and loading lifecycle;
+    `links/` and `record/` as plain YAML; an N² matrix of contract pairs, sizing S10; a contract with an adapter test
+    for each external interface (MCP, the REPL, Beam, the language server, Loogle, git, the container boundary, the client
+    matrix); WebAssembly deferred
   phase: 1
   depends_on:
   - gate:phase-0-accepted
   state: proposed
   critical: true
-  est: 13
+  est: 8
+- id: S0/WP4b
+  type: T3
+  purpose: >-
+    the decisions that need measurement (OD-27): the reflection intermediate representation (versioned, language-neutral),
+    the Rust–Python transport (a supervised worker, its protocol, streaming and cancellation) with Rust and Python types
+    from one schema, the REPL pool keys, the shared Mathlib cache, the session lease and refusing a mismatched toolchain;
+    provisional until S0/WP7 reports, and a WP7 finding that contradicts one reopens it at no change-control cost before
+    M1
+  phase: 1
+  depends_on:
+  - S0/WP4a
+  state: proposed
+  critical: true
+  est: 8
 - id: S0/WP5
   type: T2
   purpose: >-
@@ -133,7 +148,8 @@ work_packages:
     and MCP servers, lean4-skills, LeanArchitect, Astrolabe, rmcp and the MCP specification, and MCP support in the client
     matrix (R-36), opens `ops/scouts/lean-ecosystem.md` and keeps it current; a second standing scout keeps the user
     and market evidence beat (`ops/scouts/user-evidence.md`, OD-26); both checked against every trade study's recorded
-    reversal triggers; findings to the risk register; may start in phase 0, once S0/WP1a is accepted
+    reversal triggers; findings to the risk register; may start in phase 0, once S0/WP1a is accepted; each beat records
+    its coverage, and who read a finding before any card it feeds is committed (OD-27)
   phase: 1
   depends_on:
   - S0/WP1a
@@ -144,7 +160,9 @@ work_packages:
     user evidence, desk (D-15): first, the ten test cards' skeletons committed to `evaluation/cards/` before any run
     (OD-26); TC-3 (public incidents), the trace half of TC-1 (eess.SY and math.OC papers with Lean artefacts), and the
     Mathlib coverage study per module (TC-6, informing each module's first content, never dropping one: OD-23); a one-page
-    job to be done for one named, reachable 0.1.0 cohort, for his look at M1; may start in phase 0, once S0/WP1a is accepted
+    job to be done for one named, reachable 0.1.0 cohort, for his look at M1; may start in phase 0, once S0/WP1a is accepted;
+    the one-pager names the channel that reaches that cohort, one decision for him at M1, and the README block naming
+    its first reader (OD-27)
   phase: 1
   depends_on:
   - S0/WP1a
@@ -168,7 +186,8 @@ work_packages:
     and the chief engineer's and his team's own module user tests for their domains, labelled builder-user; fallback:
     TC-1's public-trace count and TC-3 decide the primary-user recommendation (R-32) at M1, marked provisional; the recommendation
     and MG8's thresholds (R-30) for M1; human tasks recorded by hand until S0/WP9 lands; each interview asks which of
-    DSG's four client domains, if any, matches the interviewee's work (R-40, OD-26)
+    DSG's four client domains, if any, matches the interviewee's work (R-40, OD-26); about 12 of his hours, his largest
+    ask, with the M1 pack (about 8) (OD-27)
   phase: 1
   depends_on:
   - S0/WP1a
@@ -177,13 +196,16 @@ work_packages:
   type: T1
   purpose: >-
     the walking skeleton (D-13): the smoke claim end to end through minimal real components over MCP, widened by one
-    slice (a Mathlib real-number claim, a stub module hook, a session commit and fetch, a Confirm, two sessions at once),
-    throwaway under the spike rules; each contract checked against it before M1, contracts versioned 0.x; a realistic
-    performance benchmark (an optimization claim with Mathlib real analysis, cold and warm, REPL and Beam together, peak
-    memory); from phase 2 it continues as S10's running skeleton
+    slice (a Mathlib real-number claim carried through reflection with a real-valued sum or derivative (OD-27), a stub
+    module hook, a session commit and fetch, a Confirm, two sessions at once), throwaway under the spike rules; each
+    contract checked against it before M1, contracts versioned 0.x; a realistic performance benchmark (an optimization
+    claim with Mathlib real analysis, cold and warm, REPL and Beam together, peak memory); from phase 2 it continues
+    as S10's running skeleton; a half-skeleton (the transport and the REPL pool) starts as soon as S0/WP4a lands; each
+    client in the matrix checked for how it renders glassbox's structured content and tool surface; Loogle's memory measured
+    against the 8 GB bound (OD-27)
   phase: 1
   depends_on:
-  - S0/WP4
+  - S0/WP4a
   state: proposed
   critical: true
   est: 13
@@ -196,6 +218,7 @@ work_packages:
   depends_on:
   - S0/WP2a
   state: proposed
+  est: 8
 - id: S0/WP9
   type: T8
   purpose: >-
@@ -204,6 +227,7 @@ work_packages:
   depends_on:
   - S0/WP2a
   state: proposed
+  est: 8
 - id: S0/WP10
   type: T8
   purpose: >-
@@ -215,6 +239,7 @@ work_packages:
   depends_on:
   - S0/WP15
   state: proposed
+  est: 8
 - id: S0/WP12
   type: T9
   purpose: >-
@@ -224,6 +249,7 @@ work_packages:
   depends_on:
   - S0/WP7
   state: proposed
+  est: 5
 - id: S0/WP13
   type: T9
   purpose: >-
@@ -248,67 +274,95 @@ work_packages:
   - S0/WP15
   - S0/WP10
   state: proposed
+  est: 13
 - id: S0/WP11..n
   type: T2
   purpose: >-
     one trade study per open item phase 1 settles (org/missions/1/MISSION.md, High-level plan), including how glassbox
     reaches parity with lean-lsp-mcp under the decision rule (R-37): measured against a pinned version, and comparing
-    Rust drivers with a supervised lean-lsp-mcp or lean-beam-mcp child behind an adapter (`docs/users.md` §8 item 1 may
-    be revisited, OD-26); if Rust drivers stand, entered in the custom-code ledger as its largest item
+    Rust drivers with a supervised lean-lsp-mcp or lean-beam-mcp child behind an adapter (`docs/users.md` §8 item 1 is
+    revisited with a wrapping spike measuring latency, restart and version lag, OD-26, OD-27); if Rust drivers stand,
+    entered in the custom-code ledger as its largest item; a reflection-scale spike sizes the intermediate representation
+    over real-valued sums, matrices and derivatives (OD-27)
   phase: 1
   depends_on:
-  - S0/WP4
+  - S0/WP4a
   state: proposed
   critical: true
-  est: 8
+  est: 13
 - id: S0/WP18
   type: T10
   purpose: >-
     the requirements made data (OD-26): each requirement's goals (serves), subsystems (allocated_to), verification method
     and status filled; compound requirements split into singular ones; deliverables' satisfies filled; a boundary-to-requirement-to-test
     matrix for B1 to B13; the trace computable with no orphan goal, requirement or deliverable, before the M1 scopes
-    are written; mission text changes go to him
+    are written; mission text changes go to him; accepted only with records.py check live for every requirement's goals,
+    subsystems and method; the boundary matrix names a negative test in every cell, never a review; no requirement over
+    one shall or about 40 words without a reason; ids stay stable through the split (R-28.1) (OD-27)
   phase: 1
   depends_on:
-  - S0/WP4
+  - S0/WP4a
+  - S0/WP8
+  - S0/WP19
   state: proposed
   critical: true
-  est: 8
+  est: 13
 - id: S0/WP19
   type: T2
   purpose: >-
     a verification and validation plan (qualification levels from unit to acceptance, a verification matrix per requirement,
     baselines at M1, M2 and M3) and a hazard analysis (STPA over the six transitions: false assurance, degraded modes
     such as a timeout or crash that must read unknown, what the audit does not see, prompt injection through reflected
-    content), producing requirements, a hazard log tied to ops/risks.yaml and trust-review test cases (OD-26)
+    content), producing requirements, a hazard log tied to ops/risks.yaml and trust-review test cases (OD-26); its control-structure
+    pass comes first and feeds the contracts and S0/WP18's split
   phase: 1
   depends_on:
-  - S0/WP4
+  - S0/WP4a
   state: proposed
   critical: true
   est: 8
-- id: S0/WPn+1
+- id: S0/WPn+1a
   type: T3
   purpose: >-
-    the interface contracts, with fakes, and the integration test plan; each checked against the walking skeleton
+    the trust-path interface contracts (the Lean status library, reflection, Confirm, verify), with fakes, each checked
+    against the walking skeleton; a contract test in which a fake Lean emitter's verdict must pass through Rust unchanged,
+    and a check that no Rust crate parses status text (OD-27); the integration test plan
   phase: 1
   depends_on:
   - S0/WP11..n
   - S0/WP7
+  - S0/WP19
+  - S0/WP4b
   state: proposed
   critical: true
-  est: 21
+  est: 13
+- id: S0/WPn+1b
+  type: T3
+  purpose: >-
+    the remaining interface contracts (sessions and persistence, modules, hosting, external interfaces), with fakes,
+    each checked against the walking skeleton; may be accepted contract by contract
+  phase: 1
+  depends_on:
+  - S0/WP11..n
+  - S0/WP7
+  - S0/WP19
+  - S0/WP4b
+  state: proposed
+  critical: true
+  est: 13
 - id: S0/WPn+2
   type: T10
   purpose: >-
     the subsystems' initial scopes (S1 to S10) and the trace they carry, with the user evidence (S0/WP6a to WP6c), for
     his approval at M1; the maintenance roles (D-14) drafted with the initial scopes; a PM start order, merging thin
-    subsystems where needed, so that active PMs never exceed pm_sessions (OD-24)
+    subsystems where needed, so that active PMs never exceed pm_sessions (OD-24); the first docs/design/baseline.yaml;
+    the M1 pack sized in his hours, about 8 to start, in two or three sittings (OD-27)
   phase: 1
   depends_on:
-  - S0/WPn+1
   - S0/WP18
   - S0/WP19
+  - S0/WPn+1a
+  - S0/WPn+1b
   state: proposed
   critical: true
   est: 13

@@ -7,6 +7,11 @@ Kept by the standing scout on this beat (`.claude/agents/scout.md`, `org/PROTOCO
 
 Not yet surveyed: the first pass runs in S0/WP5, after S0/WP1a.
 
+## Coverage
+
+What each pass looked at and what it did not, so a beat that found nothing differs from one that did not look
+(OD-27).
+
 ## What changed
 
 | Date | What | Matters to | Tried? |

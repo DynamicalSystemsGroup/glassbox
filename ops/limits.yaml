@@ -16,6 +16,9 @@ gates:
   office_inbound_queue: 10
   queue_max_hours: 4              # an item in the ACE's queue pile this old wakes the watchdog (OD-26)
   gate_pm_silent_hours: 2         # S0's gate PM silent this long while work moves wakes the watchdog (OD-26)
+  moving_hours: 2                 # work is moving if any agent committed or wrote the worklog within this (OD-27)
+  watchdog_notify_hours: [0, 4, 24]  # notify him when a watchdog entry is raised, then at these ages only (OD-27)
+  hours_per_point_guess: 0.5      # agent-clock hours per estimate point, a guess recalibrated at the first step-back (OD-27)
 audit:
   register_sample_rate: 0.2      # of contract, scope and other entries; trust entries and PM self-approvals always
   merged_unit_sample_rate: 0.1    # of units merged each window, merge-gate checks rerun
@@ -29,7 +32,7 @@ cadence:
   watercooler: every hour          # samples PMs and long-lived agents, from S0/WP1b; the ACE tunes it
   chief_engineer_report: weekly    # human clock: his report and his audit sample (OD-18)
   watch: daily                     # the scouts' beats, Lean ecosystem and user evidence (DIR-30, OD-26); a weekly digest goes in his report
-  watchdog: hourly                 # the mechanical check, while work is moving (org/signals.yaml, OD-26)
+  watchdog: hourly                 # the mechanical check, at all times (org/signals.yaml, OD-26, OD-27)
   debrief: at each milestone and returned work package; once for one longer than a reporting window (OD-21)
 alarms:
   dev_red_hours: 0.25
@@ -52,7 +55,9 @@ human:                           # human clock (OD-26)
   chief_engineer_hours_per_week: 5  # a rough guide, not a budget (DIR-36)
   chief_engineer_availability: >-
     ad hoc and bursty; estimated after the fact from when he answered (the inbox's closed_at, the worklog's ask events),
-    never planned as a steady weekly rate (DIR-36)
+    never planned as a steady weekly rate (DIR-36); estimated as bursts (gap and size); the first forecasts are marked
+    no cadence data
+  chief_engineer_silent_days: 3   # no answer this long while a phase waits on him wakes the watchdog and RK-14 (OD-27)
 lateral:
   watercooler_max_share: 0.1      # of an agent's tokens over its life, and of a subsystem's per window; at most 10%
   watercooler_window_minutes: 15
@@ -136,3 +141,9 @@ history:
   change: human.chief_engineer_hours_per_week 5 as a guide; chief_engineer_availability added
   reason: his availability is ad hoc and bursty; cadence is estimated after the fact (DIR-36)
   call: DIR-36
+- ts: "2026-12-31T01:23Z"
+  change: >-
+    gates.moving_hours 2, gates.watchdog_notify_hours [0, 4, 24], gates.hours_per_point_guess 0.5,
+    human.chief_engineer_silent_days 3
+  reason: the fifth consultant round's response (OD-27)
+  call: OD-27

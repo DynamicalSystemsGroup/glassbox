@@ -138,15 +138,14 @@ named_gates:
   all_of:
   - dev exists and is protected by convention
   - D-1's and D-2's phase-0 parts accepted, that is S0/WP1a, WP1b, WP2a, WP2b and WP15 (the rest of D-1 and D-2 by M1, OD-26)
-  - S0/WP2a and WP2b accepted (records.py check and append; merge-lock and sample)
-  - S0/WP15 accepted (CI on linux/arm64 and linux/amd64)
   - records.py check passes on every record
-  - the scheduled tasks run, the watchdog included
+  - the scheduled tasks run, the watchdog included, and the watchdog's kill test passed (S0/WP1a stops the gate PM; an entry reaches his inbox, OD-27)
+  - the scheduled audit task dispatches every register audit; the delivery PM's bootstrap dispatch has ended (OD-27)
   - S0/WP1b's probes recorded either way (sessions reaching each other, token counts, extra usage)
   - paid extra usage observable, or a named proxy recorded; if neither, ops/state.md says the spend alarm is not live
   note: >-
-    phase 1 never starts with the register or audit sampling done by hand (OD-24). S0/WP3 and WP17 are phase 0's too
-    but are not conditions: WP17 lands at this boundary, WP3 by M1
+    phase 1 never starts with the register or audit sampling done by hand (OD-24). S0/WP17 is phase 0's too but not a
+    condition: it lands by the start of phase 1, or is deferred by a logged ACE call. S0/WP3 is phase 1's, due by M1
 - id: design-review
   held_by: chief-engineer
   when: at M1
@@ -154,15 +153,17 @@ named_gates:
   held_by: chief-engineer
   when: end of phase 1; a requirements, architecture and preliminary design review (OD-26)
   all_of:
-  - every requirement has its goals, subsystems, method and status, and the trace has no orphan goal, requirement or deliverable (S0/WP18)
+  - every requirement has its goals, subsystems, method and status, and the trace has no orphan goal, requirement or deliverable (S0/WP18, checked by records.py trace)
   - every interface contract names provider, consumers and a 0.x version, and ships a fake that passes its own tests
-  - every open design item of docs/users.md §8 that phase 1 settles is settled by a recorded trade study
-  - the walking skeleton has been run against each contract
-  - the V&V plan and the hazard log exist (S0/WP19)
+  - docs/users.md §8 items 1, 2, 6 to 10, 12 to 16, 18 to 20, 22 and 23 each settled by a recorded trade study (MISSION.md, phase 1's list)
+  - a walking-skeleton transcript per contract, in the design record
+  - the V&V plan exists and every hazard in the hazard log maps to a requirement or a risk; a timeout, crash or out-of-memory kill reads unknown, never valid (S0/WP19, OD-27)
   - MG8's thresholds recorded, marked provisional where they rest on agent or desk evidence
-  - the top risks have owners and responses
+  - every risk with likelihood and impact both medium or above has an owner and a response
+  - the README names its first reader (S0/WP6a's cohort) and gives a quickstart that does not need the site (OD-27)
+  - docs/design/baseline.yaml lists the allocated baseline's configuration items and versions
   - D-1 and D-2 complete
-  note: "the allocated baseline: the scopes, contracts and capability map at the M1 merge commit (org/PROTOCOL.md §9)"
+  note: "the allocated baseline: the scopes, contracts, capability map, fixtures, thresholds and trade-study outputs at the M1 merge commit (org/PROTOCOL.md §9)"
 - id: M2
   held_by: chief-engineer
   when: end of phase 3; an integration readiness review (OD-26)
@@ -170,12 +171,13 @@ named_gates:
   - every contract pair has a passing integration test
   - the six transitions run end to end on the smoke claim and on one thin optimization claim
   - Confirm and refusal recorded; both statuses shown at every level; fetch, merge and rebuild pass
-  - every subsystem accepted
+  - every subsystem accepted by the ACE against its approved scope, each with its delivery record in ops/records/
+  note: the integration baseline, docs/design/baseline.yaml updated at the M2 merge commit (org/PROTOCOL.md §9)
 - id: M3
   held_by: chief-engineer
   when: the close; acceptance of the mission; a qualification and configuration audit (OD-26)
   all_of:
   - R-28's acceptance run passes, with transcripts
-  - the as-built tree matches the contracts and the custom-code ledger (a functional and physical configuration audit)
+  - the as-built tree matches docs/design/baseline.yaml, the contracts and the custom-code ledger (a functional and physical configuration audit, run by a fresh acceptance reviewer with records.py trace)
   - every firm and process requirement met; each conditional one met where its condition fired
   - D-1 to D-17 complete; the documents brought to the as-built state

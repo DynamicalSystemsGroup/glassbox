@@ -220,8 +220,9 @@ deliverables:
   title: The walking skeleton
   description: >-
     (phase 1, throwaway under the spike rules): the smoke claim `n - 1 + 1 = n` end to end through minimal real
-    components over MCP, widened by one slice (OD-26): a Mathlib real-number claim, one stub module hook, a session
-    commit and fetch, a Confirm, and two sessions at once; each interface contract is checked against it before M1, and
+    components over MCP, widened by one slice (OD-26): a Mathlib real-number claim carried through reflection, with at
+    least one real-valued sum or derivative (OD-27), one stub module hook, a session commit and fetch, a Confirm, and
+    two sessions at once; each interface contract is checked against it before M1, and
     contracts are versioned 0.x until M3
   serves:
   - MG2
@@ -230,8 +231,8 @@ deliverables:
   title: Maintenance roles after M3
   description: >-
     a role-based handover: the roles that own toolchain bumps (Lean, Mathlib and every Lean-side dependency together),
-    the custom-code ledger, the trust model (B1 to B13), releases (a release manager, DIR-22), reading the issue forms
-    weekly after 0.1.0 (OD-26) and each subsystem's
+    the custom-code ledger, the trust model (B1 to B13), releases (a release manager, DIR-22), sweeping the issue forms
+    on dated sweeps after 0.1.0, named before the tag (OD-26, OD-27) and each subsystem's
     code once the mission's PMs are retired,
     with what each role does and reads. Who fills them is decided later (OD-12)
   serves:
@@ -484,8 +485,11 @@ requirements:
     J1, J6, J7), with U1 kept as the long-run target; the architecture is the same either way (R-39). TC-1's interviews
     count only if at least 6 of the 12 interviewees have no connection to the chief engineer or his team, with the
     split reported; a recommendation without human interviews is a provisional lock that expires at the 0.1.0
-    release (OD-24)
-  source: OD-23 (market and UX review, §8.1)
+    release (OD-24). The decision by result (OD-27; TC-3 passes at 10 or more incidents): TC-1 passes (6 or more of
+    12) gives U1 first, whatever TC-3 says; TC-1 inconclusive (2 to 5) keeps U1 first and reruns TC-1 with a different
+    recruit pool before M1; TC-1 fails (at most 1) with TC-3 passing gives the U4 and U2 branch above; TC-1 fails
+    with TC-3 at 9 or fewer keeps U1 provisionally and raises the primary user to him at M1 as an intent gap
+  source: OD-23 (market and UX review, §8.1); OD-27
   checked_by: the primary-user recommendation at M1, citing TC-1 and TC-3
 - id: R-33
   status: conditional
@@ -533,9 +537,10 @@ requirements:
     on top. How parity is reached is decided in due course by trade study under the decision rule: adopting the tool
     (wrapping it, composing beside it, or using its parts) comes first; glassbox's own implementation is allowed if
     the tool proves too immature. Parity is measured against a pinned lean-lsp-mcp version, recorded in the design
-    record; the study may also revisit how glassbox drives Lean (`docs/users.md` §8 item 1), comparing Rust drivers
-    with a supervised lean-lsp-mcp or lean-beam-mcp child behind an adapter (OD-26)
-  source: DIR-20; DIR-21; OD-23 (SC-4); `docs/users.md` §6; OD-26
+    record. The study revisits how glassbox drives Lean (`docs/users.md` §8 item 1), comparing Rust drivers with a
+    supervised lean-lsp-mcp or lean-beam-mcp child behind an adapter, measured by a wrapping spike (latency, restart
+    time and version lag on the pinned toolchain) (OD-26, OD-27)
+  source: DIR-20; DIR-21; OD-23 (SC-4); `docs/users.md` §6; OD-26; OD-27
   checked_by: a parity checklist of lean-lsp-mcp's tools, each met in the acceptance run; whether users use them, from TC-4 (retargeted) and the acceptance run's transcripts; the trade study's choice and its reasons in the design record
 - id: R-38
   requirement: >-

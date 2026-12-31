@@ -10,8 +10,8 @@
     glassbox would state (with at least 6 of 12 unconnected to the chief engineer)
   inconclusive: 2 to 5 of 12; keep U1 first and re-run with a different recruit pool before M1
   changes: >-
-    R-32: the acceptance test and journeys lead with U4 and U2 if TC-3 passes; otherwise the primary user is raised
-    as an intent gap
+    R-32: the acceptance test and journeys lead with U4 and U2 if TC-3 passes (10 or more); otherwise U1 is kept
+    provisionally and the primary user is raised to him at M1 as an intent gap (R-32's table, OD-27)
   decider: chief engineer, at M1
   days_to_decide: 3
 - card: TC-2

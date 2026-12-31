@@ -2,12 +2,13 @@ $schema: https://json-schema.org/draft/2020-12/schema
 $id: inbox.schema.yaml
 title: >-
   ops/inbox/<owner>.yaml, an inbox kept as data: one entry per item, updated in place as it moves. ACE.yaml is written
-  only by S0's gate PM (the ACE's chief of staff); chief-engineer.yaml by the ACE, and by the watchdog for its own alarms (OD-26) (org/PROTOCOL.md §10, DIR-31,
+  by S0's gate PM (the ACE's chief of staff), and by the watchdog only for a missing auditor exception (OD-27); chief-engineer.yaml by the ACE, and by the watchdog for its own alarms (OD-26) (org/PROTOCOL.md §10, DIR-31,
   DIR-33)
 type: object
 required: [owner, items]
 properties:
   owner: {enum: [ACE, chief-engineer]}
+  watchdog_last_run: {$ref: "_defs.schema.yaml#/$defs/utc", description: "chief-engineer.yaml only: the watchdog's heartbeat (OD-27)"}
   items:
     type: array
     items:

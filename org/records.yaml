@@ -38,7 +38,7 @@ records:
 - {path: ops/decisions.yaml, kind: yaml, schema: decisions.schema.yaml, writers: [ACE], via: edit, note: "append-only; the chief engineer's words verbatim"}
 - {path: ops/limits.yaml, kind: yaml, schema: limits.schema.yaml, writers: [ACE], via: edit, section: "§14", note: "every change also appended to its history"}
 - {path: ops/risks.yaml, kind: yaml, schema: risks.schema.yaml, writers: [S0-delivery], via: edit, id: "RK-<n>", section: "§10"}
-- {path: ops/inbox/ACE.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [S0-gate], via: set}
+- {path: ops/inbox/ACE.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [S0-gate, watchdog], via: set, note: "the watchdog writes only auditor exceptions missing from it (OD-27)"}
 - {path: ops/inbox/chief-engineer.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [ACE, watchdog], via: set, note: "the watchdog writes only its own alarm entries (OD-26)"}
 - {path: ops/state.md, kind: md, writers: [ACE], via: edit}
 - {path: ops/driver-log.md, kind: md, writers: [ACE], via: edit, note: "append-only"}
@@ -49,6 +49,7 @@ records:
 - {path: ops/trades/, kind: md, writers: [org-trade-analyst], via: edit, section: "§14", note: "commissioned by S0's delivery PM or the ACE"}
 # Product design records
 - {path: docs/design/capability-map.yaml, kind: yaml, schema: capability-map.schema.yaml, writers: [S0-delivery], via: edit, note: "a shared file: changes approved by the ACE"}
+- {path: docs/design/baseline.yaml, kind: yaml, schema: baseline.schema.yaml, writers: [S0-delivery], via: edit, note: "planned: first written by S0/WPn+2, its schema with it; updated at M1, M2 and M3 (OD-27)"}
 shared_files:
   keeper: S0
   approver: ACE

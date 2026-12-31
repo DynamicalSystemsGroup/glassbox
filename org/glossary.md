@@ -72,7 +72,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **two clocks** | the agent clock, rescaled for a bot organisation's speed, and the human clock, never rescaled (`org/PROTOCOL.md` §14) |
 | **unit** | the smallest piece of a work package: one tight task, one blast zone, estimated points |
 | **walking skeleton** | the throwaway end-to-end run of the smoke claim through minimal real components, before M1 (D-13) |
-| **watchdog** | the scheduled check that uses no model: it writes straight to the chief engineer's inbox when the ACE's queue, an alarm, the gate PM or the inbox's completeness goes stale (`org/signals.yaml`, OD-26) |
+| **watchdog** | the scheduled check that uses no model: it writes straight to the chief engineer's inbox when the ACE's queue, an alarm, the gate PM, the inbox's completeness or the register audit goes stale, or a phase has waited on him too long; it runs at all times and shows its last run (`org/signals.yaml`, OD-26, OD-27) |
 | **watercooler** | a scheduled, time-boxed, ephemeral chat between PMs and long-lived agents sampled at random; at most 10% of an agent's tokens (`org/PROTOCOL.md` §15) |
 | **work package** | a gated chunk of work with its own scope of work; always written in full, never "package" alone |
 | **work package type** | one of T1 to T11 (`org/SCOPES.md` §3): sets what the scope must contain, how it is verified and validated, and its team template |
