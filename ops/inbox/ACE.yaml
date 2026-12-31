@@ -451,7 +451,9 @@ items:
   - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
   - ops/logs/register.jsonl@2026-12-31T02:02Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T14:18:53Z'
+  outcome: 'The ACE''s call (register 2026-12-31T14:18:22Z, ace/in-ace-28-34 861f0b1): the first scope approvals rest on the ACE''s own review; the code-reviewer''s reports were never committed. From now on a report behind a register entry is committed or cited by commit.'
 - id: IN-ACE-29
   ts: '2026-12-31T13:51:28Z'
   source: S0
@@ -540,4 +542,6 @@ items:
   - org/schemas/register.schema.yaml
   - org/tools/scheduled/watchdog.py
   pile: now
-  state: open
+  state: delegated
+  delegated_to: S0
+  outcome: 'The ACE''s call (register 2026-12-31T14:10:59Z, ace/in-ace-28-34 861f0b1): option (a). The register schema and check allow by: auditor for audit-exception and a new audit-held decision, matching org/records.yaml''s writers and WP1a R7; the watchdog stays unchanged. Delegated to S0''s delivery PM as one small records unit. Until it lands, the gate PM marks watchdog audit-missed alarms false citing that entry.'
