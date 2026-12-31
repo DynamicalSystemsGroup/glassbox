@@ -296,6 +296,8 @@ Total 10 points (8, and 2 for U6 added by the ACE on 2026-12-31, register entry 
 | S0/WP2b-U2 | build-engineer | 2 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
 | S0/WP2b-U3 | python-developer | 3 | `org/tools/records_sample.py` | R-4 to R-8 until their tests pass |
 | S0/WP2b-U6 | python-developer, a fresh reviewer of its own | 2 | `org/tools/recordslib/append.py`, `org/tools/tests/wp2b/**` (a new test file) | R-10: `append` under the merge gate's lock, tests first; starts after U2 has landed (the lock exists) |
+
+Note for U6, from the ACE's acceptance of S0/WP2c: the refusal that S0/WP2c-U7's commit f2bbfec added for a file the scratch copy cannot read prints the raw `shutil.Error` list; U6 touches append.py, so it tidies that message (a short `cannot run check: <first path> unreadable` with the rest summarised), with a test; no new unit.
 | S0/WP2b-U5 | python-developer, a fresh reviewer of its own | 1 | `org/tools/records.py`, the registration lines only (two imports, two subparsers); the file is shared with S0/WP2a, so U5 starts only after S0/WP2a is accepted | register `merge-lock` and `sample`; R-9 shown; starts after S0/WP2a is accepted and U2 and U3 have landed |
 
 **U2's switch plan (the ACE's ruling of 2026-12-31, register entry 030729b).** Until the tool exists the merge lock is a
