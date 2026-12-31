@@ -75,6 +75,11 @@ items:
       T3 to `self_approval.types` in org/gates.yaml turns a PM's approval of a T3 package from `register-pm-tier` (exit 1)
       into exit 0. In the suite: test_closer_is_read_from_the_signals_data, test_cutoff_is_read_from_the_data_not_the_code,
       test_phase_addition_is_not_for_other_subsystems and test_s0_delivery_may_approve_t1_in_phase_1_only pass.
+  - ref: S0/WP2a-R3
+    status: n/a
+    why: >-
+      the second half of R3's verified_by (the library-source grep test for literal lists of state, event and trigger names)
+      is MOVED to S0/WP2c R9 (unit S0/WP2c-U5) by the ACE (register 2026-12-31T04:14:37Z, calls 2026-12-31T04:22:21Z); the first half is the `met` item above
   - ref: S0/WP2a-R4
     status: met
     evidence: >-
@@ -99,6 +104,12 @@ items:
       `goals[].id` and `deliverables[].id`. Shown by hand: a deliverable id `S0/WP-2a-DX` in the scope passes `check`
       (exit 0); a goal id `S0/WP2A-G1` is found only indirectly, because the deliverables' `serves` no longer resolve
       (`xref-trace-unresolved`), and would pass if nothing served it. WP2c R7 puts the patterns on both.
+  - ref: S0/WP2a-R5
+    status: n/a
+    why: >-
+      R5's malformed goal and deliverable ids are not refused by the scope schema (no id pattern); this is MOVED to
+      S0/WP2c R7 (unit S0/WP2c-U3) by the ACE (register 2026-12-31T03:34:49Z, calls 2026-12-31T04:22:21Z), as the ACE worded it, "moved, not unmet"; the id cases
+      R5 names are the `met` item above
   - ref: S0/WP2a-R6
     status: met
     evidence: >-
@@ -203,14 +214,17 @@ items:
       a wrong exit code fails). The tool has 52 rule ids (discovered) and every one has a case; the clean tree is the real
       one (clean/merged-tree). With any one rule disabled the cases of that rule fail: test_with_the_rule_disabled_its_cases_fail
       passes for all 52 ids; it switches a rule off by dropping its findings in the harness, which is weaker than editing the rule.
-      At source level: the reviewer of U9 mutated 28 rule ids in the source, each caught by its case (worklog line of U9's
-      done, 2026-12-31T03:49:22Z); that output is not pasted in any record this unit could read, so it is cited from the
-      worklog, not reproduced. This unit repeated two source mutants in a scratch copy: `alarm-closer` (the closer test made
+      At source level: the reviewer of U9 (ad832d1f23ae4183e) mutated 25 rule ids in the source (the worklog and its
+      report said 28; its table has 25 rows, and this record corrects the number), each caught by its case; its table is pasted
+      below as comments. A second fresh reviewer (a9aab50aa09a63cf5, at origin/dev edac6b4) mutated the other 27 ids, every one
+      caught by its own case(s) and none over-caught, and each second site of the three named ids separately; its tables are
+      pasted below. So all 52 rule ids are mutated at source level and caught; the per-site result is a KNOWN LIMIT (c) below. This unit repeated two source mutants in a scratch copy: `alarm-closer` (the closer test made
       always false) and the `planned` site of `worklog-est`; the cases register/spend-alarm-closed-by-s0 and
-      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed. The other
-      24 rule ids were not mutated at source level by anyone whose output this unit could see.
-      KNOWN LIMITS: (c) per-site coverage: some rule ids have a second finding site with no corpus case (run-no-card,
-      worklog-illegal-move at the unit level, one site of schema-missing), so a mutation of that site alone is not caught;
+      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed.       KNOWN LIMITS: (c) per-site coverage: every id has a case that catches at least one site, but 22 finding sites across 14 ids have no case that catches them alone
+      (worklog.py 218, 226, 236, 255 of worklog-illegal-move; evalcards.py 122 of run-no-card, 145 of run-before-card, 100 of card-no-trigger;
+      validate.py 132 of schema-missing and 51 of yaml-unreadable; catalogue.py 121, 135, 218, 251 of catalogue-data-unreadable, 198 of
+      catalogue-schema-missing, 275 of catalogue-enum-state; prose.py 158, 166, 176 of prose-allow-invalid; rulechange.py 193, 209 of
+      rule-change-invalid; register.py 165 of register-by-gate), so a mutation of such a site alone is not caught (tables below); MOVED to S0/WP2c R11 (unit S0/WP2c-U6) by the ACE (register line 43), WP2a's R15 being met as written;
       (e) the corpus' error-message cases embed PyYAML and jsonschema wording (for example the `schema` cases quote
       "does not match" and "is not one of ..."), so a bump of either library in uv.lock can break them without any defect in
       the tool. Merged as 34d7887.
@@ -240,6 +254,13 @@ items:
       with pyyaml and jsonschema as its only dependencies, the root project holds the dev group (pytest, ruff), there is
       one lock (the root uv.lock), and the scope states the two commands word for word
       (test_scope_documents_the_two_commands_word_for_word). Merged as 39a91f6.
+  - ref: S0/WP2a-R16
+    status: n/a
+    why: >-
+      the locked-closure and wheels toolchain test is MOVED to S0/WP2c R10 (unit S0/WP2c-U5) by the ACE (register 2026-12-31T04:14:37Z);
+      the root `uv run ruff check` under spikes/ is WAIVED for WP2a by the ACE (register 2026-12-31T04:22:21Z; tier 0 is judged on org/tools, clean; a
+      green root is S0/WP15's); the run on the other architecture is deferred to WP15's CI by the scope; the `met` item above is
+      the rest of R16
   - ref: S0/WP2a-R17
     status: met
     evidence: >-
@@ -332,6 +353,15 @@ items:
       session are the only record, and they carry the reviewers' reports), but the worklog lines do not name the reviewer's
       agent or the commit it reviewed. From 2026-12-31 each review's line names the reviewer's agent id and the commit reviewed.
       Variance, logged as such: 25 realized points against 21 planned.
+      Reviewer agents, recovered from this session's subagent transcripts (the worklog does not carry them; the commit is the
+      head the reviewer's report names, or the builder's report names for a re-review): U1 a618da9e91550f404 (commit not
+      recorded); U2 ae9ff8bc6764593a3 (first review, push-back; pass at d23f086); U3 a15da7bd292bf631c (fail-open found; pass at
+      d574ae8); U4 a1f058c3c12390134 (pass at 34e2e60); U5 a1fc7498a956383d5 (pass at 8a69da2); U6 a40748c5e790d6b63 (pass at
+      9d569b1); U7 aac2af0f2cbe1d589 (push-backs at 00e131e, fixed at 3191f38 and read by the delivery PM against the merged
+      suite); U8 aaa6df3df0216e7eb (06f55b3), a8c07fbc35429dc8c (9e3dd2b), ab3ab83958060cbe8 (23427ee; the later FIFO and
+      wording delta at 81aafb3 was read by the delivery PM and accepted by the ACE as minor); U9 ad832d1f23ae4183e (4860e22).
+      The re-reviews of U2, U3 and U7 after their fixes were run by agents whose ids this unit did not recover; the commits
+      are as stated.
       Rule breaches logged as pushbacks against the host-Python rule (Python only through uv, AGENTS.md), three, all
       logged for acceptance: (1) the U5 builder ran one text substitution with the host python3, no effect in the diff, no
       rework (worklog pushback on S0/WP2a-U5); (2) the delivery PM's own session ran small text edits and worklog appends
@@ -379,14 +409,13 @@ items:
       is complete and append-only because the only way to write it is the tool (the worklog, register and alarms are still
       written by hand, `manual:`, and `append` cannot yet refuse a `ts` later than the clock, S0/WP2c R8; the 36 estimated
       timestamps are the proof); R1's, that CI runs the same command (S0/WP15); R6's, that burnup and forecast can be drawn from the log (S0/WP8) and
-      that it is true, which waits on the timestamp correction; R15's, a mutation check on every rule at source level (28 of 52 by
-      the reviewer, 2 more by this unit). Condition of gate:phase-0-accepted, not of this package: S0/WP2c (the three supersede
+      that it is true, which waits on the timestamp correction; R15's, a mutation check on every rule at source level (done for all 52, with the per-site gaps of R15's known limit (c)). Condition of gate:phase-0-accepted, not of this package: S0/WP2c (the three supersede
       gaps, the live-records test, the id patterns of R7 and `ts` later than the clock of R8) follows WP2a's acceptance and is
       added to that gate's list (register, call, 2026-12-31T02:38Z, 4eececd); WP2a's acceptance does not wait on it.
       Met: the Definition of good as far as it can be shown today. `check` from a clean clone gives one pass of named messages
       (52 rule ids, each with a case: R1, R15); `append` refuses a non-writer (exit 3) and a schema violation (exit 1) and
       cannot rewrite an earlier line (R14); a rule changed in the data is obeyed at once (the five by-hand changes under R3);
-      every rule has a planted defect (R15) and the corpus, the reviewer's source-level mutation of 28 rule ids and this unit's two
+      every rule has a planted defect (R15) and the corpus, the reviewers' source-level mutation of all 52 rule ids and this unit's two
       show a rule can fail; the library is 3316 lines in 23 files (records.py included), the longest rule module 357 lines (a reviewer can read one in
       a few minutes), wraps pyyaml and jsonschema only and is pinned by the root uv.lock. The R2 cutoff, R8 closers and
       R19's bootstrap window do what their validated_by lines say. Not yet pinned: the Python version, the
@@ -438,3 +467,99 @@ recommendation: return
 # R16 by hand: runtime closure of glassbox-records in uv.lock = attrs, jsonschema, jsonschema-specifications, pyyaml,
 #   referencing, rpds-py, typing-extensions; pyyaml and rpds-py have linux aarch64 and x86_64 wheels, the rest are none-any wheels.
 # worklog: `ts` later than the clock at 04:09Z: 9 lines of 126, 6 of them S0/WP2a (see worklog-closed).
+
+# R15: the builder harness's per-rule output, all 52 rule ids, re-run on origin/dev at the time of writing:
+#   uv run pytest org/tools/tests/corpus -v -k test_with_the_rule_disabled_its_cases_fail
+# (the harness drops one rule's findings in the check run and requires that rule's cases to fail; it does not edit the rule)
+#   [alarm-close-missing] PASSED [  1%]
+#   [alarm-close-twice] PASSED [  3%]
+#   [alarm-closer] PASSED [  5%]
+#   [alarm-id-duplicate] PASSED [  7%]
+#   [alarm-trigger] PASSED [  9%]
+#   [card-no-trigger] PASSED [ 11%]
+#   [catalogue-data-unreadable] PASSED [ 13%]
+#   [catalogue-enum-event] PASSED [ 15%]
+#   [catalogue-enum-state] PASSED [ 17%]
+#   [catalogue-enum-trigger] PASSED [ 19%]
+#   [catalogue-schema-missing] PASSED [ 21%]
+#   [catalogue-threshold-unresolved] PASSED [ 23%]
+#   [catalogue-union-stray] PASSED [ 25%]
+#   [catalogue-union-unmarked] PASSED [ 26%]
+#   [frontmatter-missing] PASSED [ 28%]
+#   [history-unavailable] PASSED [ 30%]
+#   [inbox-late] PASSED [ 32%]
+#   [inbox-missing] PASSED [ 34%]
+#   [inbox-pile] PASSED [ 36%]
+#   [jsonl-malformed] PASSED [ 38%]
+#   [prose-allow-invalid] PASSED [ 40%]
+#   [prose-allow-stale] PASSED [ 42%]
+#   [prose-missing-path] PASSED [ 44%]
+#   [record-unknown] PASSED [ 46%]
+#   [register-by-gate] PASSED [ 48%]
+#   [register-gate-field] PASSED [ 50%]
+#   [register-pm-tier] PASSED [ 51%]
+#   [register-pm-unaudited] PASSED [ 53%]
+#   [register-record-missing] PASSED [ 55%]
+#   [rule-change-invalid] PASSED [ 57%]
+#   [rule-change-orphans] PASSED [ 59%]
+#   [rule-change-unlogged] PASSED [ 61%]
+#   [run-before-card] PASSED [ 63%]
+#   [run-no-card] PASSED [ 65%]
+#   [schema] PASSED [ 67%]
+#   [schema-invalid] PASSED [ 69%]
+#   [schema-missing] PASSED [ 71%]
+#   [ts-unreadable] PASSED [ 73%]
+#   [worklog-corrects-dangling] PASSED [ 75%]
+#   [worklog-corrects-order] PASSED [ 76%]
+#   [worklog-est] PASSED [ 78%]
+#   [worklog-illegal-move] PASSED [ 80%]
+#   [worklog-lifecycle-unreadable] PASSED [ 82%]
+#   [worklog-open-unit] PASSED [ 84%]
+#   [worklog-unit-unplanned] PASSED [ 86%]
+#   [worklog-unknown-event] PASSED [ 88%]
+#   [xref-blast-outside] PASSED [ 90%]
+#   [xref-capability-owner] PASSED [ 92%]
+#   [xref-data-unreadable] PASSED [ 94%]
+#   [xref-depends-unresolved] PASSED [ 96%]
+#   [xref-trace-unresolved] PASSED [ 98%]
+#   [yaml-unreadable] PASSED [100%]
+#   ===================== 52 passed, 106 deselected in 28.79s ======================
+
+# R15, source-level mutation, first reviewer (ad832d1f23ae4183e, head 4860e22): 25 ids, each caught by its case(s) and no other case failed.
+#   method: the id of the rule's Finding( sites replaced by "mutated" on a git-archive copy; pytest org/tools/tests/corpus -k test_case_raises_its_finding
+#   alarms: alarm-trigger (register/unknown-trigger), alarm-close-twice (register/alarm-closed-twice)
+#   catalogue: catalogue-union-unmarked (catalogue/union-path-not-marked), catalogue-enum-trigger (catalogue/trigger-missing-from-the-enum)
+#   evalcards: run-no-card (history/run-names-no-card)
+#   history: history-unavailable (history/shallow-clone-under-strict-history)
+#   inbox: inbox-late (register/inbox-item-after-the-target), inbox-pile (register/trust-breach-filed-in-the-office-pile)
+#   prose: prose-allow-stale (documents/allow-stale), prose-missing-path (documents/missing-path)
+#   register: register-pm-tier (register/pm-approves-a-t3), register-gate-field (register/gate-on-an-approval)
+#   rulechange: rule-change-orphans (history/schema-change-orphans-a-record), rule-change-unlogged (history/rule-file-changed-and-not-logged)
+#   worklog: worklog-corrects-order (worklog/corrects-before-its-target), worklog-illegal-move (worklog/skipped-state, worklog/move-out-of-a-terminal-state),
+#            worklog-est (worklog/approved-without-est, worklog/planned-with-est-4)
+#   xref: xref-blast-outside (catalogue/blast-zone-outside-the-subsystem-files), xref-capability-owner (catalogue/capability-with-two-owners),
+#         xref-trace-unresolved (catalogue/trace-to-a-missing-requirement)
+#   core: schema-missing (core/schema-missing), jsonl-malformed (core/jsonl-malformed), ts-unreadable (core/ts-unreadable), schema (core/schema-line-in-a-log, core/schema-record),
+#         record-unknown (core/record-unknown and the four ids/path-* cases)
+# R15, second reviewer (a9aab50aa09a63cf5, origin/dev edac6b4): the other 27 ids, all sites of an id mutated together. Command per mutation:
+#   UV_PYTHON_PREFERENCE=only-managed uv run pytest org/tools/tests/corpus -q -p no:cacheprovider -k test_case_raises_its_finding
+#   alarm-closer 84 -> register/spend-alarm-closed-by-s0; alarm-close-missing 71 -> register/close-of-a-missing-alarm; alarm-id-duplicate 63 -> register/duplicate-alarm-id
+#   catalogue-data-unreadable (79,121,135,218,251) -> catalogue/lifecycle-unreadable-with-a-worklog; catalogue-enum-event 291 -> catalogue/event-missing-from-the-enum
+#   catalogue-enum-state (265,275) -> catalogue/state-missing-from-the-enum; catalogue-enum-trigger 326 (redone: the first run mutated 0 sites) -> catalogue/trigger-missing-from-the-enum
+#   catalogue-schema-missing (176,198) -> catalogue/catalogue-schema-file-missing; catalogue-threshold-unresolved 343 -> catalogue/threshold-names-no-limit
+#   catalogue-union-stray 156 -> catalogue/mark-the-catalogue-does-not-list; card-no-trigger (100,104) -> history/card-has-no-triggers-row
+#   run-before-card (145,152; 116 is a label) -> history/run-committed-before-its-card; inbox-missing 117 -> register/alarm-with-no-inbox-item
+#   prose-allow-invalid (149,158,166,176,196) -> documents/allow-file-missing, documents/allow-entry-no-reason; register-by-gate (165,180) -> register/office-approves-the-offices-own-work
+#   register-pm-unaudited 203 -> register/pm-approval-unaudited; register-record-missing 194 -> register/accepted-names-a-missing-record
+#   rule-change-invalid (183,193,209) -> history/changed-rule-file-does-not-parse; worklog-corrects-dangling 140 -> worklog/corrects-with-no-target
+#   worklog-lifecycle-unreadable 353 -> worklog/lifecycle-corrupt; worklog-open-unit 319 -> worklog/delivered-with-an-open-unit
+#   worklog-unit-unplanned 246 -> worklog/unit-started-unplanned; worklog-unknown-event 180 -> worklog/event-not-in-the-lifecycle
+#   xref-data-unreadable 69 -> catalogue/mission-unreadable-with-a-scope; xref-depends-unresolved 213 -> catalogue/depends-on-a-missing-package
+#   frontmatter-missing 60 -> core/frontmatter-missing; schema-invalid 42 -> core/schema-invalid; yaml-unreadable (51,72) -> core/yaml-unreadable
+# R15, per-site runs of the ids with a second site: caught / NOT caught
+#   run-no-card: evalcards.py:133 caught (history/run-names-no-card); :122 (directory name is not <date>-<card>) NOT caught
+#   worklog-illegal-move: worklog.py:309 caught (worklog/skipped-state, worklog/move-out-of-a-terminal-state); :218, :226, :236, :255 NOT caught
+#   schema-missing: validate.py:36 caught (core/schema-missing); :132 NOT caught
+#   other multi-site ids, caught sites / uncaught sites: catalogue-data-unreadable 79 / 121,135,218,251; prose-allow-invalid 149,196 / 158,166,176;
+#     rule-change-invalid 183 / 193,209; run-before-card 152 / 145; catalogue-schema-missing 176 / 198; register-by-gate 180 / 165;
+#     yaml-unreadable 72 / 51; card-no-trigger 104 / 100; catalogue-enum-state 265 / 275
