@@ -485,7 +485,7 @@ def test_test_mode_is_loud(world):
     chk = world.checks()
     r = world.run(chk, "unit-a")
     assert r.code == 0, r.text
-    assert f"TEST MODE: checks replaced by {chk}" in r.stderr
+    assert f"TEST MODE: checks replaced by {chk}" in r.err
 
 
 def _in_process(world, monkeypatch, wrapper):
