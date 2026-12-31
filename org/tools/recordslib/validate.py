@@ -1,13 +1,15 @@
 """Per-record validation: the core's own findings (S0/WP2a R1, R2).
 
 Rule ids raised here: record-unknown, schema-missing, schema-invalid, yaml-unreadable, frontmatter-missing,
-jsonl-malformed, ts-unreadable, schema.
+jsonl-malformed, ts-unreadable, correction-dated-before, schema.
 """
 
 from recordslib.cutoff import parse_ts
 from recordslib.findings import Finding
 from recordslib.loader import CATALOGUE, Record
 from recordslib.yamlio import YamlError, load_yaml, read_jsonl, split_frontmatter
+
+WORKLOG = "ops/logs/worklog.jsonl"
 
 CORE_RULES = {
     "record-unknown": "a file under ops/ that no record of org/records.yaml covers",
@@ -17,6 +19,7 @@ CORE_RULES = {
     "frontmatter-missing": "a markdown record with a schema and no leading front matter",
     "jsonl-malformed": "a line of a JSON-lines log that is not JSON",
     "ts-unreadable": "a log line whose `ts` is not a time, so the cutoff cannot be applied",
+    "correction-dated-before": "a correcting line, in a log other than the worklog, dated before the line it corrects",
     "schema": "a record, or a line of a log, that breaks its schema (the finding names the path inside it)",
 }
 
@@ -80,7 +83,12 @@ def _dated_after(correction, target):
     return own is not None and then is not None and own >= then
 
 
-def _superseded(lines, dated_after=False):
+def _is_backdated(correction, target):
+    own, then = parse_ts(correction.get("ts")), parse_ts(target.get("ts"))
+    return own is not None and then is not None and own < then
+
+
+def _superseded(lines, dated_after=False, backdated=None):
     """Map each superseded line number to the correcting line that supersedes it.
 
     A correcting line names the `ts` of the line it corrects in `corrects` and has the same package, unit and event
@@ -92,7 +100,8 @@ def _superseded(lines, dated_after=False):
     With `dated_after` (the validation of a log's lines, which is what hides a defect) a correction dated before the
     line it names supersedes nothing (S0/WP2c R3), which also keeps a correction dated before the cutoff from hiding
     a line at or after it (R1). The worklog replay calls it without, so its own rules (S0/WP2a-U3) see the match as
-    before and report the order with `worklog-corrects-order`.
+    before and report the order with `worklog-corrects-order`. With `backdated` (a list) it collects the (correcting
+    line, named line) pairs rejected for dating alone, so the validation can report them.
     """
     out = {}
     for n, obj, _ in lines:
@@ -104,15 +113,33 @@ def _superseded(lines, dated_after=False):
             if prev.get("ts") == obj["corrects"] and all(
                 prev.get(k) == obj.get(k) for k in ("package", "unit", "event")
             ):
-                if m not in out and (not dated_after or _dated_after(obj, prev)):
-                    out[m] = n
+                if m not in out:
+                    if not dated_after or _dated_after(obj, prev):
+                        out[m] = n
+                    elif backdated is not None and _is_backdated(obj, prev):
+                        backdated.append((n, m))
                 break
     return out
 
 
 def _validate_jsonl(ctx, rec, schema, text):
     lines = list(read_jsonl(text))
-    superseded = _superseded(lines, dated_after=True)
+    backdated = []
+    superseded = _superseded(lines, dated_after=True, backdated=backdated)
+    if (
+        rec.path != WORKLOG
+    ):  # the worklog's own rule, worklog-corrects-order, reports the same defect
+        by_n = {n: obj for n, obj, _ in lines}
+        for n, m in backdated:
+            ts = parse_ts(by_n[n].get("ts"))
+            if ctx.cutoff is not None and ctx.cutoff.exempts(ts):
+                continue
+            yield Finding(
+                "correction-dated-before",
+                rec.path,
+                n,
+                f"a correction is dated {by_n[n]['ts']}, earlier than the line it corrects (line {m}, {by_n[m]['ts']})",
+            )
     for n, obj, err in lines:
         if n in superseded:
             ctx.superseded += 1
