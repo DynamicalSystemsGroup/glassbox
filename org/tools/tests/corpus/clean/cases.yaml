@@ -1,0 +1,4 @@
+# The clean tree (S0/WP2a R15, R16): the repository as merged, checked as it stands with the clock, exit 0 and no finding.
+clean:
+- id: merged-tree
+  real: true

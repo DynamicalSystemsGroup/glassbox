@@ -1,0 +1,136 @@
+# Planted defects for the catalogue-coherence and cross-reference rules (S0/WP2a R4, R12, R15): the real catalogue, schemas,
+# gates, signals, lifecycle, limits, mission and .gitattributes, with one thing broken in each case.
+defaults: {data: all}
+x-docs:
+  wp_scope: &wp_scope
+    id: S3/WP1
+    title: t
+    type: T4
+    subsystem: S3
+    status: draft
+    goals: [{id: S3/WP1-G1, text: g}]
+    non_goals: []
+    deliverables: [{id: S3/WP1-D1, path: src/x/a.rs, serves: [MG1]}]
+    requirements:
+    - {id: S3/WP1-R1, text: r, traces_to: [R-1], verified_by: v, validated_by: null}
+    blast_zone: ["src/x/**"]
+    factoring: {capabilities_touched: []}
+    team: [{role: rust-developer}]
+  sub_scope: &sub_scope
+    subsystem: S3
+    name: n
+    status: draft
+    capabilities: [c]
+    files: ["src/x/**"]
+    contracts: {}
+    deliverables: [{id: S3-D1, path: src/x/a.rs, serves: [S3-R1]}]
+    requirements:
+    - {id: S3-R1, text: r, traces_to: [R-1], verified_by: v, validated_by: null}
+    first_work_packages: []
+  plan: &plan
+    subsystem: S3
+    work_packages:
+    - {id: S3/WP1, type: T4, purpose: p, state: approved, phase: 1, depends_on: []}
+clean:
+- id: real-catalogue-and-data
+  tree: {}
+- id: scope-plan-and-capability-map
+  tree:
+    ops/work-packages/S3/WP1-scope-of-work.md: *wp_scope
+    ops/work-packages/S3/scope.md: *sub_scope
+    ops/work-packages/S3/plan.yaml: *plan
+    docs/design/capability-map.yaml:
+    - {capability: a, owner: S1}
+    - {capability: b, owner: S2}
+cases:
+- id: union-path-not-marked
+  rule: catalogue-union-unmarked
+  exit: 1
+  message: "catalogue-union-unmarked org/records.yaml: ops/logs/channel.jsonl is `merge: union` but .gitattributes has no `ops/logs/channel.jsonl merge=union`"
+  edits:
+  - {path: .gitattributes, old: "ops/logs/channel.jsonl merge=union\n", new: ""}
+- id: mark-the-catalogue-does-not-list
+  rule: catalogue-union-stray
+  exit: 1
+  message: "catalogue-union-stray .gitattributes: ops/state.md is marked merge=union but org/records.yaml lists no `merge: union` path it covers"
+  edits:
+  - {path: .gitattributes, old: "ops/logs/worklog.jsonl", new: "ops/state.md merge=union\nops/logs/worklog.jsonl"}
+- id: catalogue-schema-file-missing
+  rule: catalogue-schema-missing
+  exit: 1
+  message: "catalogue-schema-missing org/records.yaml: ops/logs/human-tasks.jsonl names org/schemas/human-task.schema.yaml, which does not exist"
+  remove: [org/schemas/human-task.schema.yaml]
+- id: state-missing-from-the-enum
+  rule: catalogue-enum-state
+  exit: 1
+  message: "catalogue-enum-state org/schemas/_defs.schema.yaml: $defs/state has no `proposed`, which org/lifecycle.yaml has"
+  edits:
+  - {path: org/schemas/_defs.schema.yaml, old: "proposed, scoped,", new: "scoped,"}
+- id: event-missing-from-the-enum
+  rule: catalogue-enum-event
+  exit: 1
+  message: "catalogue-enum-event org/schemas/worklog.schema.yaml: the event enum has no `watercooler`, which org/lifecycle.yaml has"
+  edits:
+  - {path: org/schemas/worklog.schema.yaml, old: ", watercooler]", new: "]"}
+- id: trigger-missing-from-the-enum
+  rule: catalogue-enum-trigger
+  exit: 1
+  message: "catalogue-enum-trigger org/signals.yaml: org/signals.yaml's alarm ids has `restarts`, which alarm.schema.yaml's trigger enum does not"
+  edits:
+  - {path: org/schemas/alarm.schema.yaml, old: ", restarts]", new: "]"}
+- id: threshold-names-no-limit
+  rule: catalogue-threshold-unresolved
+  exit: 1
+  message: "catalogue-threshold-unresolved org/signals.yaml: alarm dev-red: threshold `alarms.dev_red_minutes` is not a key in ops/limits.yaml"
+  edits:
+  - {path: org/signals.yaml, old: "alarms.dev_red_hours", new: "alarms.dev_red_minutes"}
+- id: lifecycle-unreadable-with-a-worklog
+  rule: catalogue-data-unreadable
+  exit: 1
+  message: "catalogue-data-unreadable org/lifecycle.yaml: org/lifecycle.yaml cannot be read: while parsing a flow sequence in \"<unicode string>\", line 1, column 15: work_package: [this is, not: a lifecycle ^ expected ',' or ']', but got '<stream end>' in \"<unicode string>\", line 2, column 1: ^; the state and event enums cannot be compared with it"
+  copy: {org/lifecycle.yaml: org/tools/tests/worklog/fixtures/lifecycle-corrupt.yaml}
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "2027-01-04T15:12:00Z", subsystem: S3, package: S3/WP2, unit: S3/WP2-U4, type: T4, event: planned, est: 3, realized: null, actor: rust-developer, note: ""}
+- id: trace-to-a-missing-requirement
+  rule: xref-trace-unresolved
+  exit: 1
+  message: "xref-trace-unresolved ops/work-packages/S3/WP1-scope-of-work.md: requirement S3/WP1-R1 traces_to: R-99 is not an id in org/missions/1/mission.yaml"
+  tree:
+    ops/work-packages/S3/WP1-scope-of-work.md:
+      <<: *wp_scope
+      requirements:
+      - {id: S3/WP1-R1, text: r, traces_to: [R-99], verified_by: v, validated_by: null}
+- id: depends-on-a-missing-package
+  rule: xref-depends-unresolved
+  exit: 1
+  message: "xref-depends-unresolved ops/work-packages/S3/plan.yaml: S3/WP2 depends_on 'S3/WP7': no plan or board lists it"
+  tree:
+    ops/work-packages/S3/plan.yaml:
+      subsystem: S3
+      work_packages:
+      - {id: S3/WP2, type: T4, purpose: p, state: proposed, phase: 1, depends_on: [S3/WP7]}
+- id: blast-zone-outside-the-subsystem-files
+  rule: xref-blast-outside
+  exit: 1
+  message: "xref-blast-outside ops/work-packages/S3/WP1-scope-of-work.md: blast zone src/other/** is not inside the files of S3's scope.md"
+  tree:
+    ops/work-packages/S3/scope.md: *sub_scope
+    ops/work-packages/S3/WP1-scope-of-work.md:
+      <<: *wp_scope
+      blast_zone: ["src/x/lib/**", "src/other/**"]
+- id: capability-with-two-owners
+  rule: xref-capability-owner
+  exit: 1
+  message: "xref-capability-owner docs/design/capability-map.yaml: capability 'a' is listed 2 times, with owners S1, S2; it has exactly one"
+  tree:
+    docs/design/capability-map.yaml:
+    - {capability: a, owner: S1}
+    - {capability: a, owner: S2}
+- id: mission-unreadable-with-a-scope
+  rule: xref-data-unreadable
+  exit: 1
+  message: "xref-data-unreadable org/missions/1/mission.yaml: org/missions/1/mission.yaml cannot be read: while parsing a flow sequence in \"<unicode string>\", line 1, column 8: goals: [unclosed ^ expected ',' or ']', but got '<stream end>' in \"<unicode string>\", line 2, column 1: ^; traces cannot be resolved to mission ids"
+  tree:
+    org/missions/1/mission.yaml: "goals: [unclosed\n"
+    ops/work-packages/S3/WP1-scope-of-work.md: *wp_scope
