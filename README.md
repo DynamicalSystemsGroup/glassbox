@@ -1,7 +1,7 @@
 # glassbox
 
-**An interactive theorem interpreter for scientists and engineers.** Lean 4 draws the
-formally correct line; glassbox turns it into directions a person can follow, explore and
+**An interactive theorem interpreter for scientists and engineers.** It depends on and
+leverages a trusted theorem prover, Lean 4: Lean draws the formally correct line; glassbox turns it into directions a person can follow, explore and
 reuse, while they keep working in their own notation and their own Python.
 
 glassbox is a service with three runtimes: a **Lean runtime**, the only trust root; a

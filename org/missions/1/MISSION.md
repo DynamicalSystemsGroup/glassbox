@@ -13,7 +13,8 @@
 
 glassbox gives scientists and engineers the superpowers of Lean while keeping them in their natural headspace:
 Lean draws the formally correct line; glassbox turns it into directions a person can follow, explore and reuse. It
-is an **interactive theorem interpreter**, not a prover (`docs/users.md` §1).
+is an **interactive theorem interpreter**: not a prover itself, it depends on and leverages a trusted theorem
+prover, Lean 4 (`docs/users.md` §1; DIR-23).
 
 The context documents settle *what* glassbox is: the users and their goals, the interpretation loop and its
 boundaries, the vocabulary, and the building blocks. The spikes show the riskiest claims hold. Mission 1 builds v1,
@@ -290,7 +291,8 @@ as written.
 
 Recorded in the context documents as **[owner]** statements; the main ones Mission 1 builds on:
 - **Product and form factor:**
-  - glassbox is an interactive theorem interpreter, not a prover;
+  - glassbox is an interactive theorem interpreter, not a prover: it depends on and leverages a trusted theorem
+    prover, Lean 4 (DIR-23);
   - it is an MCP server whose tools are the API, plus a `verify` CLI;
   - there is no glassbox Python API (`docs/users.md` §1, §4).
 - **Three runtimes:** Lean, the only trust root; Python, a sandbox for interpretation; Rust, for orchestration,
@@ -313,7 +315,7 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   - components, assembly, labels and the floor, with unrolling supported, never forced (`docs/glossary.md` §0,
     §2).
 - **Licence and repository:** Apache-2.0, a public repository (2026-12-30).
-- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-22, recorded in `ops/decisions.yaml`.
+- **Mission 1's own decisions and directions:** OD-1 to OD-24 and DIR-1 to DIR-23, recorded in `ops/decisions.yaml`.
 
 ## Open decisions (for the chief engineer)
 

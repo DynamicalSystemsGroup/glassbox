@@ -16,7 +16,7 @@ glassbox gives scientists and engineers the superpowers of Lean while keeping th
 their natural headspace. Lean draws the formally correct line; glassbox turns it into directions a person can follow, explore and reuse.
 
 glassbox is an **interactive theorem interpreter**, not another interactive theorem
-prover: it hosts provers and abstracts their formal detail away while keeping Lean as
+prover: it depends on and leverages a trusted theorem prover, Lean 4. It hosts provers and abstracts their formal detail away while keeping Lean as
 the canonical representation. A **Lean
 runtime** owns syntax and theoretical semantics; a **Python runtime** owns interpretive
 semantics and pragmatics (DSG's terms, after Morris: `glossary.md` §12). A thin Rust layer between them passes messages and enforces

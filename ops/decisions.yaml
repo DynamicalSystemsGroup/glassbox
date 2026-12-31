@@ -728,3 +728,12 @@ records:
     agent clock; gate PM closes non-trust alarms, gates-by-age report line, daily watch for two weeks).
   answer_verbatim: Apply all
   outcome: decided. All eleven applied.
+- id: DIR-23
+  kind: direction
+  title: The interpreter depends on and leverages a trusted prover
+  asked_at: 2026-12-31T00:04Z
+  asked: during the walkthrough, on the mission's intent line "glassbox is an interactive theorem interpreter, not
+    a prover"
+  answer_verbatim: 'it depends on and leverages a trust theorem prover Lean 4. / *trusted'
+  outcome: MISSION.md intent and owner-statements line and the README's opening now say glassbox depends on and
+    leverages a trusted theorem prover, Lean 4.
