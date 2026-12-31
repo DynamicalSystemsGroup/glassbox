@@ -17,7 +17,12 @@
       "mcp__ccd_pr__get_status",
       "mcp__claude-artifacts__list_files",
       "mcp__ccd_session_mgmt__list_sessions",
-      "Bash(uv run ruff format --check org/tools)"
+      "Bash(uv run ruff format --check org/tools)",
+      "Bash(UV_PYTHON_PREFERENCE=only-managed uv run --quiet org/tools/records.py check)",
+      "Bash(UV_PYTHON_PREFERENCE=only-managed uv run --quiet org/tools/records.py merge-lock status)",
+      "Bash(uv lock --check)",
+      "Bash(uv run --quiet org/tools/records.py check)",
+      "Bash(uv run --quiet org/tools/records.py merge-lock status)"
     ]
   },
   "hooks": {
