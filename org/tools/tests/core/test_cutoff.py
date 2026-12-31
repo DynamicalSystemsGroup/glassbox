@@ -59,7 +59,7 @@ def test_legacy_line_before_cutoff_passes(tree):
 
 
 def test_same_form_after_cutoff_is_refused(tree):
-    late = dict(LEGACY, ts="2026-12-31T02:00")
+    late = dict(LEGACY, ts="2026-12-31T02:00", event="ask")
     put(tree, "ops/logs/worklog.jsonl", jl(late))
     code, lines = run_check(tree)
     assert code == 1
@@ -156,7 +156,7 @@ def test_correction_must_come_later_and_match_package_unit_event(tree):
 
 def test_one_correcting_line_supersedes_only_the_nearest_target(tree):
     first = dict(WORKLOG_LINE, est=4)
-    second = dict(WORKLOG_LINE, est=7)
+    second = dict(WORKLOG_LINE, subsystem="S11", unit="S3/WP2-U5")
     fix = dict(WORKLOG_LINE, est=3, ts="2027-01-04T16:00:00Z", corrects=first["ts"])
     put(tree, "ops/logs/worklog.jsonl", jl(second, first, fix))
     code, lines = run_check(tree)
@@ -164,7 +164,7 @@ def test_one_correcting_line_supersedes_only_the_nearest_target(tree):
     assert len(lines) == 1
     # the nearest earlier line (est 4, line 2) is superseded; the est 7 line (line 1) keeps its finding
     assert lines[0].startswith("schema ops/logs/worklog.jsonl:1: ")
-    assert "7" in lines[0]
+    assert "S11" in lines[0]
 
 
 def test_summary_line_counts_superseded_by_default(tree, capsys):
