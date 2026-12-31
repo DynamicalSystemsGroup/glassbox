@@ -1,0 +1,12 @@
+name: glassbox-chief-engineer-report
+runner: claude-task
+cadence: chief_engineer_report
+brief:
+  - .claude/agents/pm.md
+  - org/PROTOCOL.md §10
+prompt: |
+  Draft the chief engineer's report (org/PROTOCOL.md §10, Status reports) as S0's delivery PM, for the ACE to review and
+  send: the one-page summary, his inbox (ops/inbox/chief-engineer.yaml) oldest first with each item's age and the hours
+  it asks, the reporting windows since the last, the watchdog's last run and any missed runs (the heartbeat file named in
+  org/signals.yaml, watchdog; a stale or missing file is reported as missed runs), every alarm of the period with its time
+  to close, and every rule change the ACE made since the last report. Prepare his audit sample (OD-18). Never send it.

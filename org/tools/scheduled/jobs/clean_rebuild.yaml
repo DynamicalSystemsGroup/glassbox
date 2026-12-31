@@ -1,0 +1,9 @@
+# A host-level job with no model (a launchd user agent of the same shape as the watchdog's). Its interval is
+# cadence.clean_rebuild in ops/limits.yaml.
+name: glassbox-clean-rebuild
+runner: host-job
+cadence: clean_rebuild
+brief:
+  - org/PROTOCOL.md §7
+command: null
+waits_on: "S0/WP10 (the image, by digest) and S0/WP15 (CI and the pins) deliver the rebuild's command; until then tier 1 stands in (org/PROTOCOL.md §7)"

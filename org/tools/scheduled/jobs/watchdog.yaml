@@ -1,0 +1,10 @@
+# A host-level job with no model: a launchd user agent, copied by hand from the file named below to the user's
+# launchd agents directory and loaded (the copy is logged "manual:"). Its interval is cadence.watchdog in ops/limits.yaml.
+name: glassbox-watchdog
+runner: host-job
+cadence: watchdog
+brief:
+  - org/signals.yaml (watchdog)
+  - org/PROTOCOL.md §13
+launchd: org/tools/scheduled/launchd/glassbox-watchdog.plist
+command: [uv, run, --script, --locked, --offline, org/tools/scheduled/watchdog.py, --sync, --commit, --push]

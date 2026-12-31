@@ -1,0 +1,11 @@
+name: glassbox-sync
+runner: claude-task
+cadence: sync
+brief:
+  - .claude/agents/pm.md
+  - org/PROTOCOL.md §10
+prompt: |
+  Convene the PM sync, run by S0's gate PM: the PMs' boards read together (each ops/work-packages/<S>/board.yaml, through
+  records.py board once it exists, by hand until then), conflicts between blast zones, dependencies and contract
+  negotiations. Post the minutes to the PMs' channel (ops/logs/channel.jsonl) and record agreements in the register where
+  they are decisions. Log the round in the worklog (note "manual: sync" until the tool exists).
