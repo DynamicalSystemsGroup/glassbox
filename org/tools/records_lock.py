@@ -29,9 +29,10 @@ The pid recorded. `take` exits at once, usually from a short-lived `sh -c` or `u
 would be dead within moments and a fresh lock would look crashed. The recorded pid is the nearest ancestor that is not a
 short-lived wrapper (`uv`, `uvx`, `env`, `nohup`, `timeout`, or a shell run with `-c`): in practice the PM's session or
 login shell, which lives as long as the work the lock protects. When the whole chain is wrappers up to init
-(`( sh -c "uv run ... take" & )`, cron, launchd), the OUTERMOST wrapper reached is recorded (the `sh -c`, which lives as
-long as the compound command), never the dying `uv`; the direct parent only when it cannot be read at all. A shell is a
-wrapper only when its own `-c` option comes before its first non-option word (`bash build.sh -c x` is not one). The cost: a holder that forgets to release is held up by its time to live, not by its death,
+(`( sh -c "uv run ... take" & )`, cron, launchd), every process in it exits as `take` returns, so no pid is usable and
+`pid` is `null`: such a lock is bounded by the time to live alone (no dead-process reclaim). The direct parent is
+recorded only when it cannot be read at all. A shell is a wrapper only when its own `-c` option comes before its first
+non-option word (`bash build.sh -c x` is not one; `bash -o pipefail -c x` is). The cost: a holder that forgets to release is held up by its time to live, not by its death,
 for as long as that session lives.
 
 Why two holders cannot occur. Creation is `os.link` of a private temporary file, atomic and failing if the name exists,
@@ -77,6 +78,7 @@ GUARD_SECONDS = 15  # how long one attempt waits for the short flock
 TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 WRAPPER_PROGRAMS = {"uv", "uvx", "env", "nohup", "timeout"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ash", "ksh", "fish"}
+SHELL_OPTIONS_WITH_ARGUMENT = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
 
 EXIT_OK, EXIT_USAGE, EXIT_HELD, EXIT_NOT_HOLDER = 0, 2, 3, 4
 
@@ -138,33 +140,40 @@ def _is_wrapper(argv):
     if prog in WRAPPER_PROGRAMS:
         return True
     if prog in SHELLS:
-        for a in argv[1:]:
-            if a == "--" or not a.startswith("-") or a == "-":
+        args = iter(argv[1:])
+        for a in args:
+            if a == "--" or a == "-" or not a.startswith(("-", "+")):
                 return False  # the first non-option word: a script or command, no -c of the shell's own before it
-            if not a.startswith("--") and "c" in a:
+            if a in SHELL_OPTIONS_WITH_ARGUMENT:
+                next(args, None)  # its argument is not a script
+            elif a.startswith("-") and not a.startswith("--") and "c" in a:
                 return True
-        return False
     return False
 
 
 def long_lived_pid():
-    """The pid to record: the nearest ancestor that is not a short-lived wrapper; if every ancestor is one, the
-    outermost reached; the direct parent only when it cannot be read."""
+    """The pid to record: the nearest ancestor that is not a short-lived wrapper, or None.
+
+    None when every ancestor up to init is a wrapper (`( sh -c "uv run ... take" & )`, cron, launchd) or the chain
+    cannot be followed past a wrapper: each of those exits as `take` returns, so any pid recorded would only name a dead
+    process; the time to live alone then bounds the lock. The direct parent is used only when it cannot be read at all."""
     parent = os.getppid()
+    if parent <= 1:
+        return None
     pid = parent
-    outermost = None
+    seen_wrapper = False
     for _ in range(12):
         info = _proc_info(pid)
         if info is None:
-            break
+            return None if seen_wrapper else parent
         ppid, argv = info
         if not _is_wrapper(argv):
             return pid
-        outermost = pid
+        seen_wrapper = True
         if ppid <= 1:
-            break
+            return None
         pid = ppid
-    return outermost if outermost is not None else parent
+    return None
 
 
 # ------------------------------------------------------------------------------------------------------ git, limits
