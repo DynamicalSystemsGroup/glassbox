@@ -177,6 +177,22 @@ cases:
       <<: *scope
       requirements:
       - {id: S0/WP1a-X1, text: r, traces_to: [R-1], verified_by: v, validated_by: null}
+- id: scope-goal-with-a-requirement-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/WP1a-scope-of-work.md: /goals/0/id: 'S0/WP1a-X1' does not match '^S([0-9]|10)/WP[0-9]+[a-z]?-G[0-9]+$'"
+  tree:
+    ops/work-packages/S0/WP1a-scope-of-work.md:
+      <<: *scope
+      goals: [{id: S0/WP1a-X1, text: g}]
+- id: scope-deliverable-with-an-unknown-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/WP1a-scope-of-work.md: /deliverables/0/id: 'S0/WP1a-Z9' does not match '^S([0-9]|10)/WP[0-9]+[a-z]?-D[0-9]+$'"
+  tree:
+    ops/work-packages/S0/WP1a-scope-of-work.md:
+      <<: *scope
+      deliverables: [{id: S0/WP1a-Z9, path: org/schemas/_defs.schema.yaml, serves: [S0/WP1a-G1]}]
 - id: path-delivery-record-uppercase-letter
   rule: record-unknown
   exit: 1
