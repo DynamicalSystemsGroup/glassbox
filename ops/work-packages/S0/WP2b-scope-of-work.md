@@ -26,6 +26,7 @@ deliverables:
   - {id: S0/WP2b-D3, path: org/tools/tests/wp2b/, serves: [S0/WP2b-G1, S0/WP2b-G2, S0/WP2b-G3, S0/WP2b-G5]}
   - {id: S0/WP2b-D4, path: org/tools/recordslib/append.py, serves: [S0/WP2b-G5]}
   - {id: S0/WP2b-D5, path: org/tools/merge_gate.py, serves: [S0/WP2b-G1]}
+  - {id: S0/WP2b-D6, path: org/tools/scheduled/watchdog.py, serves: [S0/WP2b-G1]}
 requirements:
   - id: S0/WP2b-R1
     text: >-
@@ -179,7 +180,27 @@ requirements:
       unmoved and the lock released; a conflict aborts the merge and releases; a held lock exits 3 and touches nothing; a
       SIGTERM to the script mid-run releases the lock; the check list is read from one place
     validated_by: "the merge gate is the only way into dev (PROTOCOL.md section 12) and its guard was wrong twice by text (the ACE, 2026-12-31)"
+  - id: S0/WP2b-R12
+    text: >-
+      the watchdog never deletes a lock it no longer holds (the ACE, 2026-12-31, register entry 1b5840a on
+      ace/wp2b-watchdog-unlink, after the U2 review found it). `merge_lock` in org/tools/scheduled/watchdog.py today
+      creates the lock name as a file with O_EXCL and unlinks it unconditionally; a run that holds the lock past the
+      ttl has it reclaimed as stale by a PM, and then deletes the PM's fresh lock. It takes and releases through
+      `records_lock` (take with a token, release by token), or else releases by an unlink checked by token or inode;
+      it keeps its retry and timeout behaviour and its own tests. The edit is limited to `merge_lock` and its tests (the
+      ACE approved the shared-file request); the watchdog's worktree follows origin/dev by itself, so this code is live
+      on the chief engineer's machine within the hour of reaching dev: it merges only with the watchdog's own suite
+      green and a fresh reviewer's pass, in the switch merge, and the launchd plist is not touched
+    traces_to: [MG9]
+    verified_by: >-
+      tests, first: a watchdog that holds the lock past the ttl and is then reclaimed by another taker leaves the new
+      holder's lock in place when the watchdog finishes (the failing case today); a normal run takes and releases; the
+      watchdog waits for a lock another party holds and times out as before; a leftover mkdir directory is refused
+      without a traceback; the scheduled suite (`env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with
+      pytest --with pyyaml --with jsonschema python -m pytest org/tools/scheduled/tests -q`) and the main suite exit 0
+    validated_by: "a PM's merge lock is never removed by a process that no longer holds it (the ACE, 2026-12-31)"
 blast_zone:
+  - "org/tools/scheduled/watchdog.py"   # U8 only: merge_lock; shared with S0/WP1a (delivered); and its tests under org/tools/scheduled/tests/
   - "org/tools/merge_gate.py"   # U7
   - "org/tools/recordslib/append.py"   # shared with S0/WP2a and S0/WP2c (both delivered): unit U6 only, the lock around read, check and write
   - "org/tools/records_lock.py"
@@ -198,7 +219,7 @@ factoring:
 team:
   - {role: test-engineer, units: 1, points: 2}
   - {role: build-engineer, units: 1, points: 2}
-  - {role: python-developer, units: 4, points: 8}
+  - {role: python-developer, units: 5, points: 10}
   - {role: reviewer}
 depends_on: [S0/WP2a, "S0/WP2a's records.py CLI entry (subcommand registration), for U5 only; U5 starts after S0/WP2a is accepted"]
 ---
@@ -272,7 +293,7 @@ missed) and each is caught.
 
 ## Definition of good enough
 
-S0/WP2b-R1 to R11 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
+S0/WP2b-R1 to R12 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
 linux/amd64 container (S0/WP15's CI runs it from a clean clone); the planted-fixture sample tests green for 30 seeds;
 tier 0 clean (`uv run ruff check`, `uv run ruff format --check`, `uv run pytest`); every unit reviewed; U5
 landed and R-9 shown; the register-auditor brief (`.claude/agents/register-auditor.md`) and `org/PROTOCOL.md` §12 need no
@@ -291,6 +312,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 | S0/WP2b-R5 | `org/PROTOCOL.md` §14 (limits are tunable data) | MG9 | rate-reading tests | the ACE retunes by editing data |
 | S0/WP2b-R7 (the chief engineer's sample) | R-31, OD-18, OD-20 | MG9 | planted-fixture test | his audit of the ACE's calls |
 | S0/WP2b-R9 | D-1 | MG9 | CLI equivalence | the commands named in PROTOCOL.md exist |
+| S0/WP2b-R12 (the watchdog's lock release) | the ACE's ruling of 2026-12-31 | MG9 | test of a reclaimed watchdog lock | a PM's lock is never deleted by a process that no longer holds it |
 | S0/WP2b-R11 (the merge gate script) | the ACE's ruling of 2026-12-31 | MG9 | throwaway-repo tests | the guard decides on exit codes |
 | S0/WP2b-R10 (append under the lock) | D-1, the ACE's ruling of 2026-12-31 | MG9 | concurrent-append test | the tool cannot be raced into writing what its check rejects |
 
@@ -308,7 +330,7 @@ D-1 serves MG9 (`org/missions/1/mission.yaml`); R-29 (the worklog, burnup and fo
 - **reviewer**, every unit; specialist: code-reviewer (T8). No trust-reviewer: no boundary B1 to B13 is touched (the
   sample is of audit coverage over the register, not a status).
 
-Total 12 points in units (U1 2, U2 2, U3 3, U5 1, U6 2, U7 2: U6 by the ACE's append-lock ruling, U7 by the merge-gate ruling), which the plan's estimate of 13 covers (the scale is 1, 2, 3, 5, 8, 13, 21) and which is under the 21-point cap.
+Total 14 points in units (U1 2, U2 2, U3 3, U5 1, U6 2, U7 2, U8 2: U6, U7 and U8 added by the ACE's rulings of 2026-12-31), which the plan's estimate of 21 covers (the scale is 1, 2, 3, 5, 8, 13, 21; 14 is not on it, so it rounds up to 21, the cap).
 
 ### Indicative units *(default)*
 
@@ -317,6 +339,7 @@ Total 12 points in units (U1 2, U2 2, U3 3, U5 1, U6 2, U7 2: U6 by the ACE's ap
 | S0/WP2b-U1 | test-engineer | 2 | `org/tools/tests/wp2b/**` | fixtures (planted register of every decision kind, a worklog, a limits file, scope files of type T7, with a boundary, and absent); the race harness; the tests of R-1 to R-8 written first, failing |
 | S0/WP2b-U2 | build-engineer | 2 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
 | S0/WP2b-U3 | python-developer | 3 | `org/tools/records_sample.py` | R-4 to R-8 until their tests pass |
+| S0/WP2b-U8 | python-developer, a fresh reviewer of its own | 2 | `org/tools/scheduled/watchdog.py` (merge_lock only), `org/tools/scheduled/tests/**` | R-12: tests first (the reclaimed-watchdog case fails today), then the edit; starts after U2; lands in the switch merge only with the scheduled suite green and the reviewer's pass |
 | S0/WP2b-U7 | python-developer, a fresh reviewer of its own | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp2b/**` (a new test file) | R-11: the merge gate script, tests first (the test-engineer's U1 does not cover it; U7's builder writes its tests first as a separate failing commit); starts after U2; standalone, not registered in records.py |
 | S0/WP2b-U6 | python-developer, a fresh reviewer of its own | 2 | `org/tools/recordslib/append.py`, `org/tools/tests/wp2b/**` (a new test file) | R-10: `append` under the merge gate's lock, tests first; starts after U2 has landed (the lock exists) |
 
