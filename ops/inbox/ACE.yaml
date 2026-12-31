@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: 2026-12-31T10:55Z
+gate_pm_stamp: 2026-12-31T12:53Z
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -405,3 +405,139 @@ items:
   state: done
   closed_at: 2026-12-31T08:29Z
   outcome: "Duplicate of IN-ACE-14 (closed 2026-12-31T02:02Z, acknowledged by the ACE): the watchdog copied this bootstrap audit exception under OD-27 because the gate PM had filed the exceptions as one item; its correction stands in the register. No action. Triaged late by the gate PM, who missed the 06:10Z copies until 08:30Z."
+- id: IN-ACE-26
+  ts: '2026-12-31T12:52:52Z'
+  source: S0
+  kind: step-back-pack
+  text: 'Step-back pack for reporting window 1 (01:32Z to 12:50Z), assembled by S0''s delivery PM through the scheduled
+    reporting-window job; a draft, nothing in it is a decision. 39 of 75 phase-0 points accepted; scope grew 49 to 75. Constraint
+    closest to binding: the chief engineer''s time (IN-CE-1, about 10 h, blocks the phase-0 gate''s audit condition). The org
+    trade analyst proposes hours_per_point_guess 0.5 to 0.45 and holds on the rest. No debrief due. Filed in the inbox by the
+    job on the gate PM''s behalf (manual: records.py set not built), triaged queue as a step-back pack.'
+  refs:
+  - ops/briefs/S0-step-back-window-1.md
+  - ops/trades/limits-2026-12-31-window-1.md
+  - ops/inbox/chief-engineer.yaml#IN-CE-1
+  pile: queue
+  state: open
+- id: IN-ACE-27
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 1: the S0/WP1b-U2 merge 12eec4b (the delivery PM, 04:47Z) landed while records.py
+    check failed (record-unknown ops/probes/P1, P2) and 7 tests failed, because its catalogue row 8296f4f was not an ancestor;
+    8296f4f reached dev later. Confirmed by the gate PM (git merge-base). It landed under the old merge guard, which read
+    summary text; the ACE has since ruled that guards decide on exit codes, and every merge now goes through merge_gate.py,
+    which pushes only if all five checks exit 0. dev passes today; WP1b''s acceptance rested on a later, passing tree.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - 12eec4b
+  - 8296f4f
+  pile: office
+  state: done
+  closed_at: '2026-12-31T13:51:28Z'
+  outcome: 'No action: the cause is closed by the merge gate (WP2b, accepted). Learning for both PMs: a merge must carry every
+    commit its tests depend on; the gate now enforces it.'
+- id: IN-ACE-28
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 2: register line 23 (gate PM, 02:02Z) rests its code-reviewer claim on the ACE''s
+    message to the gate PM, which is not committed, and no code-reviewer report is in the repository for the scope approvals
+    at lines 1, 2, 9, 10, 11 (S0/WP1a, WP15, WP2a and the first scopes). The approvals'' evidence is therefore the ACE''s word
+    only. Needs the ACE''s call: commit the two code-reviewer reports if they can be recovered, or append an entry saying the
+    approvals rest on the ACE''s own review with no committed report.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - ops/logs/register.jsonl@2026-12-31T02:02Z
+  pile: queue
+  state: open
+- id: IN-ACE-29
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 3: register lines 22 and 23 set corrects 2026-12-31T02:01Z, a ts six bootstrap
+    entries share (lines 15 to 20, written by hand at minute precision), so their target is ambiguous by ts alone. Each note
+    names its exception (D, E), so the reader can resolve it.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - ops/logs/register.jsonl@2026-12-31T02:01Z
+  pile: office
+  state: done
+  closed_at: '2026-12-31T13:51:28Z'
+  outcome: 'No correction: a further correction would be just as ambiguous, and the notes resolve it. The cause is gone: append
+    now writes second-precision ts from the clock. Learning: a corrects target must be unique; noted for the records tool
+    (a check rule for an ambiguous corrects in the register, if the ACE wants one).'
+- id: IN-ACE-30
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 4: register line 58 (the ACE, ttl 10 to 20) says a full merge step holds the lock
+    about 8 minutes, with no recorded measurement.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - ops/logs/register.jsonl@2026-12-31T10:51:41Z
+  pile: office
+  state: done
+  closed_at: '2026-12-31T13:51:28Z'
+  outcome: 'Supported after the fact by measured runs: the gate PM''s first merge_gate.py run (aaca344) took about 7.5 minutes
+    from start to push (12:44Z to 12:51:37Z), and its scratch-script merge at 10:56Z ran pytest alone for 311 s plus 27 s for
+    the scheduled suite; the main suite has since grown to 1153 tests (about 6.5 minutes). The 20-minute ttl keeps a margin
+    over twice that. No correction needed.'
+- id: IN-ACE-31
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 5: register line 43 (WP2c R11, 22 sites across 14 rules) was corrected by line 46 to
+    21 across 12, but ops/work-packages/S0/plan.yaml (WP2c purpose, line 67) still says 22.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - ops/logs/register.jsonl@2026-12-31T07:56:51Z
+  - ops/work-packages/S0/plan.yaml
+  pile: office
+  state: delegated
+  delegated_to: S0
+  outcome: 'Delegated to S0''s delivery PM: change "22 finding sites" to 21 in plan.yaml in the next records unit.'
+- id: IN-ACE-32
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 6: register line 25 (the ACE, 02:17Z) put S0/WP2a at 22 points against the 21-point
+    cap; line 26 corrected it a minute later (U10 moved out to S0/WP2c, WP2a back to 21).'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - ops/logs/register.jsonl@2026-12-31T02:18Z
+  pile: office
+  state: done
+  closed_at: '2026-12-31T13:51:28Z'
+  outcome: 'No action: already corrected by line 26 within a minute; the cap held.'
+- id: IN-ACE-33
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, exception 7: S0/WP2b''s seven unit merges on dev (U1 to U8) are titled "S0/WP2c: merge
+    S0-WP2b-Uk into dev", so git log --grep S0/WP2b- finds none. Confirmed by the gate PM. Merge commits on dev are not
+    rewritten; merge_gate.py''s message check enforces the form but cannot know the package, so a wrong package still passes.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - ops/records/S0/WP2b.yaml
+  pile: office
+  state: done
+  delegated_to: S0
+  closed_at: '2026-12-31T13:57:46Z'
+  outcome: 'Done by S0''s delivery PM at the gate PM''s request: every merge from now on is titled with its own package or unit ("S0/WP15-Uk: ...", or "S0/WPn: ..." for a run of one package), checked by git log --grep after each merge. Dev history is not rewritten; the WP2b record''s commit list maps the seven old merges. A gate refusal of a title whose package differs from its branches would be a new unit on merge_gate.py: the ACE''s call if wanted.'
+- id: IN-ACE-34
+  ts: '2026-12-31T13:51:28Z'
+  source: S0
+  kind: audit-exception
+  text: 'Register-audit run 1, tooling: no auditor entry could be written to the register. The register schema allows
+    audit-exception only by office or ACE, and check refuses any other decision by auditor. The watchdog''s audit-missed check
+    counts only by: auditor entries, so it will keep raising audit-missed although the audit ran at 13:20Z. Needs the ACE''s
+    call (a rule change): either allow an audit (or audit-held) entry by auditor in the register schema, or have the watchdog
+    read audit runs from the worklog''s register-audit run lines. Until then, expect audit-missed alarms to be false.'
+  refs:
+  - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
+  - org/schemas/register.schema.yaml
+  - org/tools/scheduled/watchdog.py
+  pile: now
+  state: open
