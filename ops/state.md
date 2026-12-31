@@ -3,8 +3,9 @@
 Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compaction resumes cleanly. Read with
 `ops/driver-log.md` and `ops/decisions.yaml`.
 
-- **Now:** Mission 1 on the branch `mission/1` (snapshot `eef822c`, then the layout change into product, `org/`
-  and `ops/`), decided through OD-27 and DIR-36; awaiting the chief engineer's walkthrough and merge (OD-1).
+- **Now:** phase 0. Mission 1 merged to `main` (`d973863`, PR 1), decided through OD-27 and DIR-36; `dev` created
+  from it. S0's gate PM and delivery PM are running; the five phase-0 scopes (S0/WP1a, WP1b, WP2a, WP2b, WP15) are
+  approved by the ACE and in the register; S0/WP1a is executing.
 - **Open calls:** none.
 - **Watching:** the consultants' findings are adopted or answered (OD-12, OD-20 to OD-24, OD-26, OD-27); nothing pending.
 - **Alarms held:** none.
