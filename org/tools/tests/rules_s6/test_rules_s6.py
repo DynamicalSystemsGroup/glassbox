@@ -112,3 +112,30 @@ def test_planted_defect_names_the_missing_bullet():
     problems = missing_bullets(planted)
     assert len(problems) == 1
     assert "bullet 4 missing" in problems[0] and BULLETS[3] in problems[0]
+
+
+def item_2_lines(agents_text):
+    """AGENTS.md item 2: from the line starting '2. ' up to the line starting '3. '."""
+    lines = agents_text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("2. "))
+    end = next(i for i, line in enumerate(lines) if line.startswith("3. "))
+    return "\n".join(lines[start:end])
+
+
+def item_2_points_at_item_3(agents_text):
+    item = norm(item_2_lines(agents_text))
+    return "item 3" in item and "org/PROTOCOL.md` §6" not in item
+
+
+def test_agents_md_item_2_points_at_item_3_not_at_section_6():
+    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert item_2_points_at_item_3(text)
+
+
+def test_item_2_check_refuses_a_planted_defect_and_admits_its_twin():
+    clean = "2. **Start**\n   - Read `org/PROTOCOL.md` §12 and item 3 below.\n3. **Rules**\n"
+    stale = "2. **Start**\n   - Read `org/PROTOCOL.md` §6, then item 3.\n3. **Rules**\n"
+    no_pointer = "2. **Start**\n   - Read your brief.\n3. **Rules**\n"
+    assert item_2_points_at_item_3(clean)
+    assert not item_2_points_at_item_3(stale)
+    assert not item_2_points_at_item_3(no_pointer)
