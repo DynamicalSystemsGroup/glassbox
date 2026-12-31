@@ -1,3 +1,39 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-items: []
+items:
+- id: IN-ACE-1
+  ts: "2026-12-31T01:41Z"
+  source: S0
+  kind: other
+  text: >-
+    Schema defect, found while opening the bootstrap records: _defs unit pattern (WP[0-9]+-U) rejects lettered ids,
+    so no unit of S0/WP1a, WP1b, WP2a or WP2b can be logged; register.schema record pattern rejects
+    ops/records/S0/WP1a.yaml; worklog.schema has no event for the bootstrap's manual cadence runs. A shared-file
+    change (the ACE approves). Recommended: the fix as S0/WP1a's first unit, via its scope; manual cadence runs logged
+    meanwhile as event done, unit "", package S0/WP1a, note "manual: ...", which WP2a's replay must skip.
+  refs: [org/schemas/_defs.schema.yaml, org/schemas/register.schema.yaml, org/schemas/worklog.schema.yaml]
+  pile: now
+  state: open
+- id: IN-ACE-2
+  ts: "2026-12-31T01:41Z"
+  source: S0
+  kind: other
+  text: >-
+    ops/state.md (the ACE's) still reads "awaiting the chief engineer's walkthrough and merge"; the mission merged
+    (d973863). Its day-one list stands.
+  refs: [ops/state.md]
+  pile: queue
+  state: open
+- id: IN-ACE-3
+  ts: "2026-12-31T01:41Z"
+  source: S0
+  kind: other
+  text: >-
+    No pinned validation command existed for the bootstrap (PROTOCOL §1 names one). The gate PM validates with uv run
+    and jsonschema 4.23.0, pyyaml 6.0.2, referencing 0.35.1 against org/schemas; WP2a's check replaces it. Recorded
+    for the audit trail.
+  refs: [org/PROTOCOL.md]
+  pile: office
+  state: done
+  closed_at: "2026-12-31T01:41Z"
+  outcome: pins recorded in the worklog's manual lines; superseded by S0/WP2a
