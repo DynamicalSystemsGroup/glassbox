@@ -170,6 +170,12 @@ def satisfies(version: tuple[int, ...], spec: str) -> bool | None:
     return True
 
 
+def exact_uv(spec: str | None) -> str | None:
+    """The x.y.z of an exact uv pin, written `==x.y.z` or `x.y.z`; None for anything else (a range, say)."""
+    m = re.fullmatch(r"(?:==)?\s*(\d+\.\d+\.\d+)", spec.strip()) if spec else None
+    return m.group(1) if m else None
+
+
 def project_pins(data: dict) -> tuple[str | None, str | None]:
     requires = data.get("project", {}).get("requires-python")
     required = data.get("tool", {}).get("uv", {}).get("required-version")
@@ -197,6 +203,14 @@ def check_pins(root: Path, found: Findings) -> str | None:
             line_matching(pyproject_text, r"^\[tool\.uv\]"),
             "R4/uv-version",
             "the root sets no `required-version` under [tool.uv]",
+        )
+
+    if required is not None and exact_uv(required) is None:
+        found.add(
+            "pyproject.toml",
+            line_matching(pyproject_text, "required-version"),
+            "R4/uv-version",
+            f"required-version {required!r} is not an exact pin (==x.y.z)",
         )
 
     lean = read(root / "lean-toolchain")
@@ -554,7 +568,9 @@ def check_uses(
             found.add(
                 rel, line, "R4/uv-version", "the uv setup step sets no `version:`"
             )
-        elif required is not None and version.value != required:
+        elif exact_uv(required) is not None and exact_uv(version.value) != exact_uv(
+            required
+        ):
             found.add(
                 rel,
                 line_of(version),
