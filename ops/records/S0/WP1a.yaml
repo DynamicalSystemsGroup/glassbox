@@ -116,9 +116,15 @@ items:
       work_packages [] and subsystem equal to its folder, and each board.yaml validates against board.schema.yaml as [].
       Checked by script on origin/dev at ed09e4d. Merged as 9d6672a.
   - ref: S0/WP1a-R6
-    status: unmet
-    missing: >-
-      the run-time half is shown for every cadence but one, and one gap and one stamp are still open. Evidence read on
+    status: met
+    evidence: >-
+      Met on the ACE's findings in register call 2026-12-31T22:32:10Z (branch ace/wp1a-r6r7, b9eae79), which settle the
+      three points the delivery PM left open below: there is no stand-up gap (stand-up 11 was the scheduled run started
+      at 21:01:24Z, merged at ee2137e; its worklog line reads 22:01Z because it waited for the merge lock); the
+      scheduled tasks' last-run stamps live in the app, and the ACE read them: every glassbox task run since the switch
+      to auto succeeded (the call is that reading); glassbox-chief-engineer-report has no slot in phase 0 (first Monday
+      2027-01-04), so it is n/a for the gate; the by-hand cadences ended at 08:29Z. The delivery PM did not read the
+      app's stamps; the paragraph "What stays open" below is the PM's text as first written, kept for the record. Evidence read on
       origin/dev at ee2137e, 2026-12-31T22:25Z (local 17:25); times are Z, commits are given as work commit, merge commit.
       Stand-ups, each worklog line "manual: standup N (cadence every 2 hours) posted to ops/logs/channel.jsonl by the
       scheduled stand-up job through records.py append" (worklog ts; commit, merge in dev; the scheduled slot is each
@@ -183,9 +189,14 @@ items:
       2026-12-31T02:37:44Z, committed ed09e4d. Removal: launchctl bootout gui/$(id -u)/glassbox-watchdog, then remove
       the plist, rm -rf ~/.glassbox, then git worktree remove <repo>-wt/watchdog.
   - ref: S0/WP1a-R7
-    status: unmet
-    missing: >-
-      half of it is shown; two parts of the item's text are not. Evidence read on origin/dev at ee2137e (register
+    status: met
+    evidence: >-
+      Met on the ACE's findings in register call 2026-12-31T22:32:10Z (branch ace/wp1a-r6r7, b9eae79): the audit of the
+      ACE's S0/WP1a approval (line 9) was drawn in run 1 (worklog 13:38:42Z) and is not among run 1's exceptions, so it
+      held (run 1 predates auditor register entries, IN-ACE-34, which is why no auditor line exists); ops/state.md now
+      says the bootstrap dispatch has ended; and the ACE finds gate:phase-0-accepted's condition on the scheduled audit
+      task met (runs 1 and 2). The paragraph "What stays open" below is the delivery PM's text as first written, kept
+      for the record. Evidence read on origin/dev at ee2137e (register
       lines counted on this branch, which holds dev), 2026-12-31T22:25Z. The task is registered (cadence 0 */6 * * *, its job
       definition carries the bootstrap clause: test_register_audit_task_dispatches_register_auditors_and_ends_the_bootstrap
       passes). Run 1: the scheduled runs of 05:12Z and 11:12Z stopped at an approval (IN-CE-1 outcome); the first audit to
@@ -319,9 +330,8 @@ items:
   - ref: verification
     status: unmet
     missing: >-
-      the unmet items above: R6 (the app's own last-run stamps are not in the repository, glassbox-chief-engineer-report
-      has had no first run, its first slot being Monday 2027-01-04) and R7 (the audit record of the ACE's S0/WP1a
-      approval, line 9, and ops/state.md's statement that the bootstrap dispatch has ended), and WP1a's own accepted state.
+      WP1a's own accepted state, and worklog-closed (the package's delivered line). R6 and R7 are met on the ACE's
+      findings (register call 2026-12-31T22:32:10Z).
       The first runs of sync, reporting-window and watch are now in the records (13:42Z, 13:08Z, 13:46Z; see R6), as
       are standups 3 to 11 and register-audit runs 1 and 2. R4 is met by probe 4 and R10 by the real event of the ACE's
       call c7603e5. Run by hand on the exact commit for
@@ -330,10 +340,9 @@ items:
   - ref: validation
     status: unmet
     missing: >-
-      the validated_by of R6 (the gate PM stopping by-hand cadences: no statement in the records, and a standup gap of
-      2 h 59 min, 19:02Z to 22:01Z, against the 2 h interval) and R7 (gate:phase-0-accepted's condition on the scheduled
-      audit task, the ACE's to find met; the audit task has dispatched auditors, runs 1 and 2, but ops/state.md does not
-      yet record the end of the bootstrap dispatch). R4 (probe 4) and R10 (the real event, c7603e5) are now met. Met: R1 (a worklog line, register entry and
+      nothing beyond the package's accepted state: R6 and R7 are met on the ACE's findings (register call
+      2026-12-31T22:32:10Z: no stand-up gap, by-hand cadences ended 08:29Z, the audit task's gate condition met).
+      R4 (probe 4) and R10 (the real event, c7603e5) are met. Met: R1 (a worklog line, register entry and
       delivery record for S0/WP1a validate), R2 (a unit landed on dev by the merge procedure), R5, R8 (the heartbeat
       advanced from 02:37:44Z to 07:39:41Z with the agent running unattended), R9 (the fixture kill test shows the
       same), R12, R14 (this package's own delivery record validates).
