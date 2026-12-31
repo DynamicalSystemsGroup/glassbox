@@ -7,6 +7,7 @@ clean twins that differ only by having the python word as an argument, in quotes
 
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -419,6 +420,34 @@ RUNNERS = [
 ]
 # Only these tools may be named bare (without parentheses): they are read-only.
 BARE_TOOLS_OK = {"Read", "Glob", "Grep", "LS"}
+ENV_ASSIGNMENT = re.compile(r"\w+=.*", re.DOTALL)
+# Variables that change what a command runs: refused as a leading assignment on a wildcard entry.
+REDIRECTING_ENV = re.compile(
+    r"PATH|LD_.*|DYLD_.*|PYTHON.*|GIT_.*|BASH_ENV|ENV|IFS|SHELL|PAGER|EDITOR|VISUAL"
+    r"|NODE_OPTIONS|PERL5OPT|RUBYOPT|UV_.*"
+)
+# git flags that write a file or run a program, refused anywhere in a git wildcard.
+GIT_BAD_FLAGS = (
+    "--output",
+    "--ext-diff",
+    "--textconv",
+    "--exec",
+    "--upload-pack",
+    "--receive-pack",
+    "--open-files-in-pager",
+)
+# The git subcommands a wildcard may cover: they read and never reach out. Anything else (branch, remote, tag,
+# stash, config, push, fetch, ...) can write or reach out and is allowed only as an exact entry.
+GIT_READ_ONLY = {
+    "log",
+    "diff",
+    "show",
+    "status",
+    "blame",
+    "ls-files",
+    "rev-parse",
+    "describe",
+}
 SHELL_METACHARACTERS = (";", "&", "|", "<", ">", "`", "$(", "\n")
 
 
@@ -439,8 +468,16 @@ def _bad_bash_pattern(inner: str) -> bool:
         )  # an exact command is fine; an empty one is a bare wildcard
     if any(m in pattern for m in SHELL_METACHARACTERS):
         return True
+    try:
+        tokens = shlex.split(pattern)  # a quoted value is one token
+    except ValueError:
+        return True  # unbalanced quotes: refuse rather than guess
+    while tokens and ENV_ASSIGNMENT.fullmatch(tokens[0]):
+        if REDIRECTING_ENV.fullmatch(tokens[0].split("=", 1)[0]):
+            return True  # `PATH=x ls *`, `GIT_PAGER=sh git log *`: the variable changes what runs
+        tokens.pop(0)  # `FOO=1 python *` is `python *`
     words = []
-    for token in pattern.split():
+    for token in tokens:
         if "*" in token:
             break
         words.append(token)
@@ -451,7 +488,25 @@ def _bad_bash_pattern(inner: str) -> bool:
         n = min(len(words), len(runner))
         if words[:n] == runner[:n]:
             return True
+    if words[0] == "git":
+        return _bad_git_wildcard(tokens, words)
     return False
+
+
+def _bad_git_wildcard(tokens: list[str], words: list[str]) -> bool:
+    """A git wildcard is admitted only over a named read-only subcommand, with no `-c` or `--config-env` anywhere."""
+    if any(t.startswith(GIT_BAD_FLAGS) for t in tokens):
+        return True  # flags that write a file or run a program, wherever they stand
+    rest = words[1:]
+    i = 0
+    while i < len(rest) and rest[i].startswith("-"):
+        if rest[i].startswith(("-c", "--config-env", "--exec-path")):
+            return True  # git-level `-c core.pager=x log` runs what the config says
+        # `-C <path>` takes a value; other leading options stand alone
+        i += 2 if rest[i] == "-C" else 1
+    if i >= len(rest):
+        return True  # no subcommand before the wildcard: `git *`, `git -C * log *`
+    return rest[i] not in GIT_READ_ONLY
 
 
 def bad_allow_entries(allow: list[str]) -> list[str]:
@@ -565,10 +620,99 @@ BAD_ALLOW = [
     "Read(*)",
     "mcp__slack__*",
     "mcp__slack",
+    # a leading env assignment hides the runner
+    "Bash(PYTHONPATH=x python *)",
+    "Bash(FOO=1 uv run *)",
+    "Bash(A=1 B=2 bash *)",
+    "Bash(FOO=1 *)",
+    "Bash(FOO=1 BAR=2 git push *)",
+    # a git wildcard that can write or reach out
+    "Bash(git *)",
+    "Bash(git:*)",
+    "Bash(git push *)",
+    "Bash(git commit *)",
+    "Bash(git add *)",
+    "Bash(git checkout *)",
+    "Bash(git reset *)",
+    "Bash(git rebase *)",
+    "Bash(git merge *)",
+    "Bash(git config *)",
+    "Bash(git -c * log *)",
+    "Bash(git -c core.pager=x log *)",
+    "Bash(git -C x -c a=b log *)",
+    "Bash(git fetch *)",
+    "Bash(git pull *)",
+    "Bash(git clone *)",
+    "Bash(git branch *)",
+    "Bash(git remote *)",
+    "Bash(git stash *)",
+    "Bash(git tag *)",
+    "Bash(git -C * log *)",
+    "Bash(/usr/bin/git push *)",
+    # a quoted env value is one token
+    'Bash(A="x y" python *)',
+    "Bash(A='x y' uv run *)",
+    'Bash(A="x y" B=2 bash *)',
+    'Bash(A="x y *)',  # unbalanced quote: refused, not guessed at
+    # env names that redirect execution
+    "Bash(GIT_EXTERNAL_DIFF=sh git diff *)",
+    "Bash(GIT_PAGER=sh git log *)",
+    "Bash(LD_PRELOAD=x ls *)",
+    "Bash(DYLD_INSERT_LIBRARIES=x ls *)",
+    "Bash(PATH=x ls *)",
+    "Bash(PYTHONPATH=x ls *)",
+    "Bash(PYTHONSTARTUP=x ls *)",
+    "Bash(BASH_ENV=x ls *)",
+    "Bash(ENV=x ls *)",
+    "Bash(IFS=x ls *)",
+    "Bash(SHELL=x ls *)",
+    "Bash(PAGER=sh ls *)",
+    "Bash(EDITOR=sh ls *)",
+    "Bash(VISUAL=sh ls *)",
+    "Bash(NODE_OPTIONS=x ls *)",
+    "Bash(PERL5OPT=x ls *)",
+    "Bash(RUBYOPT=x ls *)",
+    "Bash(UV_PYTHON=x ls *)",
+    "Bash(FOO=1 PATH=x git log *)",
+    # git read-only subcommands with flags that write or run a program
+    "Bash(git diff --output=/tmp/x *)",
+    "Bash(git log --output=x *)",
+    "Bash(git show --output=x *)",
+    "Bash(git diff --ext-diff *)",
+    "Bash(git log --ext-diff *)",
+    "Bash(git diff --textconv *)",
+    "Bash(git log --exec=x *)",
+    "Bash(git log --upload-pack=x *)",
+    "Bash(git log --receive-pack=x *)",
+    "Bash(git log --open-files-in-pager *)",
+    "Bash(git log * --output=x)",
 ]
 
 CLEAN_ALLOW = [
+    'Bash(A="x y" git log *)',
+    "Bash(A='x y' rg *)",
+    "Bash(FOO=1 PAGERISH=2 git log *)",
+    "Bash(git log -c *)",
+    "Bash(git show -c *)",
+    "Bash(git status -c *)",
+    "Bash(git diff --no-index *)",
+    "Bash(git log --stat *)",
+    "Bash(FOO=1 git log *)",
+    "Bash(A=1 B=2 rg *)",
     "Bash(git log *)",
+    "Bash(git diff *)",
+    "Bash(git show *)",
+    "Bash(git status *)",
+    "Bash(git blame *)",
+    "Bash(git ls-files *)",
+    "Bash(git rev-parse *)",
+    "Bash(git describe *)",
+    "Bash(git log:*)",
+    "Bash(git -C docs log *)",
+    "Bash(git branch --show-current)",
+    "Bash(git remote -v)",
+    "Bash(git push)",
+    "Bash(FOO=1 python3 x.py)",
     "Bash(git status)",
     "Bash(rg *)",
     "Bash(ls *)",
