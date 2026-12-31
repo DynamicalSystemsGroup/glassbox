@@ -12,13 +12,13 @@ goals:
   - {id: S0/WP1a-G3, text: "the front doors written before the merge are reviewed and true to the organisation as merged"}
   - {id: S0/WP1a-G4, text: "every subsystem S1 to S10 has its folder in ops/work-packages/ with an empty plan and an empty board, ready for its PM"}
   - {id: S0/WP1a-G5, text: "the cadences run unattended: the model-driven ones as Claude Code scheduled tasks, the mechanical ones (the watchdog first) as host-level jobs; the register audit task dispatching register auditors and ending the delivery PM's bootstrap dispatch"}
-  - {id: S0/WP1a-G6, text: "the watchdog runs with no model at its cadence, and its kill test shows that a stopped gate PM puts an entry in the chief engineer's inbox"}
+  - {id: S0/WP1a-G6, text: "the watchdog runs unattended as a launchd user agent with no model, in a stated environment, and its kill test (accepted on a fixture, then once live) shows that a stopped gate PM puts an entry in the chief engineer's inbox"}
 non_goals:
   - "the records tool: records.py check, append and the rest are S0/WP2a and S0/WP2b; every tool step here is done by hand and logged with note manual"
   - "the probes (sessions reaching each other, token counts, extra usage): S0/WP1b"
   - "CI and the pins: S0/WP15"
   - "writing any subsystem's scope.md or plan entries: each PM does that in phase 1 (the folders here hold empty plans and boards only)"
-  - "any change to the mission, the protocol or the thresholds in ops/limits.yaml and org/signals.yaml: the watchdog reads them as they stand"
+  - "any change to the mission, the protocol, the thresholds in ops/limits.yaml or the checks and thresholds in org/signals.yaml: the watchdog reads them as they stand; the only rule changes here are the heartbeat's and the gate PM stamp's wording and field, approved by the ACE (IN-ACE-9: phase-0 rule changes may land mid-phase inside an approved S0 scope, pass schema and diff checks, and are listed in the chief engineer's next report)"
   - "running Python outside uv; pushing to main (only the chief engineer merges to main); publishing anything; branch protection (a repository setting, his act)"
   - "a model in the watchdog's path: the watchdog is a mechanical check (OD-26, OD-27)"
   - "replacing the gate PM's by-hand cadences before each scheduled task is accepted: the gate PM keeps running a cadence by hand until its task is shown to run"
@@ -28,8 +28,9 @@ deliverables:
   - {id: S0/WP1a-D3, path: "AGENTS.md, CLAUDE.md, org/README.md, ops/README.md (corrections found by the review, and the review's note in the delivery record)", serves: [S0/WP1a-G3]}
   - {id: S0/WP1a-D4, path: "ops/work-packages/S1/ to ops/work-packages/S10/ (each plan.yaml and board.yaml)", serves: [S0/WP1a-G4]}
   - {id: S0/WP1a-D5, path: "org/tools/scheduled/ (committed definitions: Claude Code scheduled tasks for standup, sync, reporting window, register audit, watercooler, watch and chief engineer report; host-level jobs for the mechanical ones: watchdog, clean rebuild, running skeleton)", serves: [S0/WP1a-G5]}
-  - {id: S0/WP1a-D6, path: "org/tools/scheduled/watchdog.py with its tests, and ops/inbox/chief-engineer.yaml (watchdog_last_run and the kill test's entry)", serves: [S0/WP1a-G6]}
-  - {id: S0/WP1a-D7, path: "ops/records/S0/WP1a.yaml (the delivery record, with the kill test's transcript)", serves: [S0/WP1a-G6]}
+  - {id: S0/WP1a-D6, path: "org/tools/scheduled/watchdog.py (a PEP 723 script) with its lock file (uv lock --script), the launchd user agent definition (org/tools/scheduled/launchd/), its tests (org/tools/scheduled/tests/) and ops/inbox/chief-engineer.yaml (the kill test's entry); the heartbeat is an untracked state file outside the repository", serves: [S0/WP1a-G6]}
+  - {id: S0/WP1a-D7, path: "ops/records/S0/WP1a.yaml (the delivery record, with the fixture kill test's transcript and the wall-clock time the live run takes)", serves: [S0/WP1a-G6]}
+  - {id: S0/WP1a-D8, path: "org/schemas/inbox.schema.yaml (watchdog_last_run removed from the inbox; an optional gate_pm_stamp field on the ACE's inbox) and org/signals.yaml (the watchdog's heartbeat wording)", serves: [S0/WP1a-G6]}
 requirements:
   - id: S0/WP1a-R1
     text: "The patterns for unit, scope_id, the delivery record's deliverable and requirement ids, and the register's record path accept a lowercase letter after the work package number (WP[0-9]+[a-z]?), and the unlettered forms still pass"
@@ -87,32 +88,69 @@ requirements:
       the bootstrap dispatch has ended
     validated_by: "gate:phase-0-accepted's condition on the scheduled audit task is met (org/gates.yaml)"
   - id: S0/WP1a-R8
-    text: "The watchdog runs at its cadence with no model: its task definition invokes no model, and it runs to completion with no model credentials available"
+    text: >-
+      The watchdog runs with no model, as a launchd user agent at the watchdog cadence, in a stated environment: HOME
+      set and PATH holding only the directory of uv. It is a PEP 723 script with a locked dependency set
+      (uv lock --script), so it runs offline
     traces_to: [R-31, MG9]
     verified_by: >-
-      grep -inE "claude|model|anthropic|llm" over the watchdog's definition and script finds only comments; the script run
-      with the environment cleared (env -i, with uv on the PATH) exits 0 and stamps watchdog_last_run in
-      ops/inbox/chief-engineer.yaml
-    validated_by: "the watchdog stamp keeps advancing every hour while no session is running (shown over two intervals)"
+      grep -inE "claude|model|anthropic|llm" over the script and the agent's definition finds only comments; the agent's
+      EnvironmentVariables hold exactly HOME and a PATH of uv's directory; the script run as
+      env -i HOME="$HOME" PATH="<uv's directory>" uv run --script --locked --offline org/tools/scheduled/watchdog.py
+      against a fixture exits 0 and updates the heartbeat; uv lock --check --script reports the lock current
+    validated_by: "launchd runs the agent every hour with no session open, shown over two intervals by the heartbeat advancing"
   - id: S0/WP1a-R9
-    text: "Each check of org/signals.yaml's watchdog (inbox-stale, alarm-stale, gate-pm-silent, inbox-incomplete, audit-missed, chief-engineer-waiting) raises one open entry in ops/inbox/chief-engineer.yaml, updated in place with its age and a count, from the thresholds in ops/limits.yaml"
+    text: >-
+      Each check of org/signals.yaml's watchdog (inbox-stale, alarm-stale, gate-pm-silent, inbox-incomplete,
+      audit-missed, chief-engineer-waiting) raises one open entry in ops/inbox/chief-engineer.yaml, updated in place with
+      its age and a count, from the thresholds in ops/limits.yaml. The gate PM's activity is the latest commit touching
+      ops/inbox/ACE.yaml, which only the gate PM writes
     traces_to: [R-31, MG9]
     verified_by: >-
       tests in org/tools/scheduled/tests/, each shown failing before the script and passing after: one fixture per check
-      that fires it, one that does not (no entry: no false alarm), a second run that updates the entry in place without
-      adding another, and gate-pm-silent not firing when no agent has committed or written the worklog within
-      gates.moving_hours
-    validated_by: "the kill test (S0/WP1a-R10) shows the same on the live records"
+      that fires it, one that does not (no false alarm), a second run that updates the entry in place without adding
+      another, gate-pm-silent not firing when no agent has committed or written the worklog within gates.moving_hours,
+      and the three stamp cases of the kill test (below): the stamp alone keeps the gate PM alive (no entry); stamps stop
+      while work moves (entry raised); a stamp committed by anyone but the gate PM's session is the known limitation,
+      shown plainly, not detected
+    validated_by: "the fixture kill test (S0/WP1a-R10) shows the same on a copy of the records"
   - id: S0/WP1a-R10
-    text: "The kill test passes: with work moving, stopping S0's gate PM leads to a gate-pm-silent entry in ops/inbox/chief-engineer.yaml, and he is notified when it is first raised"
+    text: >-
+      The kill test passes on a fixture copy with lowered thresholds: with work moving, stopping the gate PM (its
+      stamps and inbox writes end) leads to a gate-pm-silent entry in ops/inbox/chief-engineer.yaml and a desktop
+      notification. One live run at the real thresholds follows in the first quiet window before gate:phase-0-accepted
+      and its wall-clock time is recorded (the ACE accepts this package on the fixture; the live run is a named follow-up the
+      gate waits on, in the delivery record)
     traces_to: [R-31, MG9]
     verified_by: >-
-      procedure in the Definition of done below, run twice: once with limits shortened in a scratch copy (a rehearsal, in
-      minutes) and once with ops/limits.yaml as it stands; the second run's entry appears no later than
-      gates.gate_pm_silent_hours plus one watchdog interval (3 hours) after the gate PM's last record, with state open,
-      source watchdog and a check id of gate-pm-silent; the control run (gate PM running) adds no such entry; the
-      notification time is recorded
-    validated_by: "the ACE accepts gate:phase-0-accepted's kill-test condition on the transcript (org/gates.yaml)"
+      the procedure below on the fixture: the entry appears no later than the fixture's gate_pm_silent threshold plus one
+      watchdog interval after the gate PM's last commit touching ops/inbox/ACE.yaml, with state open, source watchdog, check
+      gate-pm-silent; the control run (gate PM stamping) adds no such entry; the notification time is recorded; U4 records
+      the wall-clock time the whole procedure takes, fixture and the live run's expected 3 hours (gate_pm_silent_hours 2 plus
+      the hourly interval)
+    validated_by: "the ACE accepts gate:phase-0-accepted's kill-test condition on the fixture transcript and then on the live run's"
+  - id: S0/WP1a-R12
+    text: >-
+      A failed watchdog run alarms and never reads as health: the heartbeat is updated only by a run that completed every
+      check; a run that fails (an unreadable record, an unparsable limits file, a lock mismatch) sends a desktop
+      notification, writes a watchdog-failed entry to ops/inbox/chief-engineer.yaml where it can, and leaves the heartbeat
+      stale, which the weekly report shows with the missed runs
+    traces_to: [R-31, MG9]
+    verified_by: "tests with a corrupt limits file and a missing records root: exit non-zero, heartbeat unchanged, notification attempted, entry written (or the failure logged where the inbox is unreadable)"
+    validated_by: "the planted failure in the fixture kill test is seen by the ACE as an alarm"
+  - id: S0/WP1a-R13
+    text: >-
+      The watchdog runs from a dedicated clean worktree of dev (never a person's or an agent's), fetches before each run, and
+      keeps its heartbeat in an untracked state file outside the repository, which the weekly report reads. It notifies by
+      desktop notification and an entry in ops/inbox/chief-engineer.yaml; it commits to dev, under the merge lock, only when
+      an entry is raised or escalates a step of gates.watchdog_notify_hours, never to record a run
+    traces_to: [R-31, MG9]
+    verified_by: >-
+      git -C <watchdog worktree> status --porcelain empty after every run; a run with no new entry makes no commit
+      (git rev-list --count before and after equal); a run that raises an entry makes exactly one commit, on dev, taken
+      under the merge lock, and the push is not a force-push; the state file's path is outside git rev-parse --show-toplevel
+      and is not tracked
+    validated_by: "dev's history shows watchdog commits only at raised or escalated entries over the shown period"
   - id: S0/WP1a-R11
     text: "Public repository hygiene holds in everything written here: no secrets, no private paths, no personal names beyond published authorship, no AI attribution lines in commits or documents, product documents name no model vendor, and every Python invocation goes through uv"
     traces_to: [R-29, MG9]
@@ -122,6 +160,8 @@ requirements:
       org/tools/scheduled/ finds none outside uv run
     validated_by: "the reviewer's report on each unit states the grep was run and shows its output"
 blast_zone:
+  - "org/schemas/inbox.schema.yaml"
+  - "org/signals.yaml"
   - "org/schemas/_defs.schema.yaml"
   - "org/schemas/delivery.schema.yaml"
   - "org/schemas/register.schema.yaml"
@@ -146,10 +186,11 @@ factoring:
   contracts_provided: []
   shared_file_requests:
     - "org/schemas/_defs.schema.yaml lines 11 and 14, org/schemas/delivery.schema.yaml line 25 and org/schemas/register.schema.yaml line 16: allow a lowercase letter after the work package number (S0/WP1a-U1; the ACE approves)"
+    - "org/schemas/inbox.schema.yaml: remove watchdog_last_run (the heartbeat is now an untracked state file outside the repository) and add an optional gate_pm_stamp (utc) to the ACE's inbox; org/signals.yaml: the watchdog's wording on the heartbeat and on the gate PM's activity signal (ACE-approved shared-file changes, IN-ACE-9; they pass schema and diff checks and are listed in the chief engineer's next report; S0/WP1a-U3)"
     - "org/records.yaml: a line naming org/tools/scheduled/** as S0's, only if the ACE prefers the path listed in the catalogue (default: it is not a shared file, since only S0 writes it)"
     - "none to .claude/agents/**, org/*.yaml rules, lockfiles, pins or .github/: those are S0/WP15 and S0/WP3"
 team:
-  - {role: build-engineer, units: 4, points: 5}
+  - {role: build-engineer, units: 4, points: 7}
   - {role: reviewer}
 depends_on: ["gate:mission-merge"]
 ---
@@ -181,49 +222,73 @@ Each unit is at most 8 points and sized for `unit_target_hours` (2). Units after
    planted-defect corpus (the WP2a writer is told separately). The worklog's first line (R3).
 2. **S0/WP1a-U2 (1 point): the folders and the front doors.** `ops/work-packages/S1` to `S10` with empty `plan.yaml` and
    `board.yaml`; the review of the four front doors against R4, fixing what it finds. *Depends on U1.*
-3. **S0/WP1a-U3 (2 points): the scheduled tasks.** One definition per cadence under `org/tools/scheduled/`, the
-   register-audit task dispatching the register auditors, the watchdog script and its tests (R6 to R9). *Depends on U1.*
-4. **S0/WP1a-U4 (1 point): the kill test and the delivery record.** The rehearsal, the control run, the real run, the
-   transcript, `ops/records/S0/WP1a.yaml`, the end of the bootstrap dispatch of audits in `ops/state.md` (the ACE's
-   file; the build engineer reports it, the ACE writes it). *Depends on U2 and U3.*
+3. **S0/WP1a-U3 (4 points, re-estimated from 2): the scheduled jobs and the watchdog.** The Claude Code task definitions
+   for the model-driven cadences and the register-audit task dispatching the register auditors (registered by hand, names
+   logged); the watchdog as a PEP 723 script with its lock, its launchd user agent, its dedicated worktree of `dev`, the
+   heartbeat state file, the desktop notification, the commit under the merge lock; the heartbeat and stamp changes to
+   `inbox.schema.yaml` and `signals.yaml`; tests for every check and for failure (R6 to R9, R12, R13). Sized at the top of
+   the 2-hour target; if it overruns, the delivery PM splits it into the tasks and the watchdog, 2 points each. *Depends on U1.*
+4. **S0/WP1a-U4 (1 point): the kill test and the delivery record.** The fixture kill test (rehearsal, control run, the
+   three stamp cases, the planted failure), the transcript with the wall-clock time it takes and the live run's
+   expected time, `ops/records/S0/WP1a.yaml` (with the live run named as a follow-up before the gate), the end of the bootstrap dispatch of audits in
+   `ops/state.md` (the ACE's file; the build engineer reports it, the ACE writes it). *Depends on U2 and U3.*
+
+**Points.** The units sum to 7 (1 + 1 + 4 + 1), above the plan's estimate of 5 (`ops/work-packages/S0/plan.yaml`);
+no unit exceeds 8. The delivery PM revises the plan's estimate to 7 at approval, or the ACE holds it at 5 and the overrun
+is recorded as a variance.
 
 Units merge into `dev` as `org/PROTOCOL.md` §12 says, each reviewed.
 
 ## The kill test (procedure)
 
 Thresholds come from `ops/limits.yaml`: `gates.gate_pm_silent_hours` (2), `gates.moving_hours` (2),
-`gates.watchdog_notify_hours` ([0, 4, 24]) and `cadence.watchdog` (hourly).
+`gates.watchdog_notify_hours` ([0, 4, 24]) and `cadence.watchdog` (hourly). The gate PM's activity is the latest commit
+touching `ops/inbox/ACE.yaml` (only the gate PM writes it).
 
-1. **Precondition.** The watchdog task is running and has stamped `watchdog_last_run`; there is no open
-   `gate-pm-silent` entry in `ops/inbox/chief-engineer.yaml`.
-2. **Keep work moving.** Some agent other than the gate PM (the delivery PM) commits or writes the worklog at least once
-   every `moving_hours`, so that the check's condition "work is moving" holds independently of the gate PM.
-3. **Stop the gate PM.** The ACE ends S0's gate PM session (the control run keeps it running). Its last record
-   (its latest commit touching ops/inbox/ACE.yaml, which only the gate PM writes) is the clock's start, T0, noted by hand.
-4. **Expected.** No later than T0 plus 2 hours (`gate_pm_silent_hours`) plus one watchdog interval (1 hour), so within 3
-   hours, `ops/inbox/chief-engineer.yaml` holds one item with source `watchdog`, kind `escalation`, text naming
-   `gate-pm-silent`, state `open`, and `watchdog_last_run` newer than T0 plus 2 hours. The ACE is told too. The
-   notification to him through the app is sent at once (step 0 of `watchdog_notify_hours`) and not again before age 4
-   hours.
-5. **Observe.** From a second session: `uv run --with pyyaml python -I -c` reading the inbox and printing the item, its
-   timestamp and `watchdog_last_run`; the notification's time is noted by hand.
-6. **Control and cleanup.** With the gate PM running, the same hours produce no `gate-pm-silent` item. After the test,
-   the gate PM is restarted and the ACE closes the entry (`state: done` with `closed_at` and `outcome` naming the test).
-7. **Rehearsal.** Steps 2 to 5 first with a scratch copy of the limits (silent 5 minutes, moving 10 minutes, cadence run
-   by hand once a minute), the watchdog taking the limits file's path as an argument, to prove the script before the
-   three-hour run.
+**The stamp.** While its cadences are run by hand, the gate PM commits a stamp (`gate_pm_stamp`, a timestamp in
+`ops/inbox/ACE.yaml`) so that a live gate PM with nothing to triage still shows as alive. The ACE has confirmed it.
+Bound: at most one stamp per `gate_pm_silent_hours`, and only when nothing else has touched `ops/inbox/ACE.yaml` in that
+window. The stamp is a liveness signal only. It is made by the gate PM's own session, by hand or in its by-hand cadence,
+never by a script or scheduled job (the watchdog included), so stopping the gate PM stops the stamps and the watchdog raises
+the entry. Limitation, stated plainly: a stamp committed by someone else is indistinguishable from the gate PM's
+(commits carry no role), so the rule that no job or other agent stamps is kept by convention and by review; a
+commit trailer naming the gate PM's session is a later refinement S0/WP2a may add.
+
+**On a fixture copy** (a scratch clone of the records with `gate_pm_silent_hours` 5 minutes, `moving_hours` 10 minutes
+and the watchdog interval 1 minute, the limits file and records root passed as arguments, the heartbeat state file in the
+scratch directory):
+1. **Precondition.** The watchdog has run and updated its heartbeat; no open `gate-pm-silent` entry.
+2. **Keep work moving.** A commit or worklog write by someone other than the gate PM at least every `moving_hours`.
+3. **Cases.** (a) Stamps alone: only the gate PM's stamps (one per silent threshold) touch `ops/inbox/ACE.yaml` and nothing
+   else does: expected, no entry, the gate PM reads as alive. (b) Stop the gate PM: its stamps and writes end; its last commit
+   touching `ops/inbox/ACE.yaml` is T0. (c) Limitation: a stamp committed by another actor after (b) masks the
+   silence; expected and shown, not detected, recorded in the transcript as the known limitation.
+4. **Expected for (b).** No later than T0 plus the fixture's threshold plus one interval, `ops/inbox/chief-engineer.yaml`
+   holds one item with source `watchdog`, kind `escalation`, text naming `gate-pm-silent`, state `open`; a desktop
+   notification is sent at once (step 0 of `watchdog_notify_hours`) and not again before step 1. A control run with stamps
+   continuing adds no entry.
+5. **Planted failure.** Corrupt the fixture limits file: expected, a notification, the heartbeat stale, a watchdog-failed
+   entry where the inbox is readable (R12).
+6. **Observe.** From a second session, `uv run --no-project --with pyyaml python -I -c` printing the item, its timestamp
+   and the heartbeat file's content; the notification's time is noted by hand. U4 records the wall-clock time from
+   precondition to cleanup.
+
+**Live, once** (a follow-up named in the delivery record, before `gate:phase-0-accepted`), in the first quiet window the ACE
+names, at the real limits: the same steps, the ACE ending the gate PM's session, the delivery PM covering the ACE's inbox by
+hand meanwhile; the entry is expected within 3 hours of T0 (2 hours plus the hourly interval); afterwards the gate PM is
+restarted and the ACE closes the entry (`state: done` with `closed_at` and `outcome` naming the test). Its wall-clock time
+is appended to the record.
 
 ## Definition of good
 
 The schemas, the folders, the doors and the tasks are such that phase 0's later work packages start from them without a
-workaround; each cadence's interval is read from `ops/limits.yaml` so a retune needs no edit here; the watchdog has no
-dependency beyond uv, the standard library and a YAML reader, and a test per check; the kill test is repeatable by anyone
-from the procedure above; the front doors send each reader to the right file in one step.
+workaround; each cadence's interval is read from `ops/limits.yaml` so a retune needs no edit here; the watchdog has a locked dependency set that runs offline, a test per check and per failure,
+and no commit unless an entry moves; the kill test is repeatable by anyone from the procedure above; the front doors send each reader to the right file in one step.
 
 ## Definition of good enough
 
 R1 to R11 met; each unit reviewed; `git rev-list --count origin/dev..origin/main` is 0; `uv run` validation of every
-record written here passes; the kill test's real run passed and is recorded; the delivery PM's bootstrap dispatch of
+record written here passes; the fixture kill test passed and is recorded with its wall-clock time, and the live run is named in the delivery record as the follow-up the phase 0 gate waits on; the delivery PM's bootstrap dispatch of
 audits ended after the audit task's first dispatch.
 
 ## Definition of done
@@ -236,9 +301,17 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
   `tests/`); a task's definition holds its name, its interval key in `ops/limits.yaml`, the prompt or command, the
   brief it runs. It is under `org/`, as a tool, and so changes only by the ACE's logged call; it is not on
   the shared-files list because only S0 writes it.
-- *(default)* The watchdog is a standalone script run as `uv run --with pyyaml python -I org/tools/scheduled/watchdog.py`,
-  so that it does not wait for S0/WP2a; once `records.py` lands, S0/WP2a's `check` validates its entries and the
-  script may be re-pointed at the tool's shared reader in a later unit.
+- *(default)* The watchdog is a PEP 723 script (`# /// script` header, `uv lock --script`, lock file beside it) run by a
+  launchd user agent as `uv run --script --locked --offline`, with `HOME` set and `PATH` holding only uv's directory, from a
+  dedicated worktree of `dev` (default `../glassbox-wt/watchdog`) that it fast-forwards before each run. The definition in
+  `org/tools/scheduled/launchd/` is copied by hand to the user's launchd agents directory and loaded; the copy is
+  logged `manual:`. Once `records.py` lands, S0/WP2a's `check` validates its entries.
+- *(default)* The heartbeat is an untracked state file in the user's home (default `~/.glassbox/watchdog-last-run`, one
+  timestamp), outside the repository; the weekly report reads it. Before S0/WP2b's `merge-lock` exists, the watchdog takes
+  the lock by the lock-file convention of `org/PROTOCOL.md` §12 and uses the tool once it exists.
+- *(default)* The desktop notification is the host's own notifier (on macOS, `osascript`'s `display notification`), sent at
+  each step of `gates.watchdog_notify_hours`; the model-driven cadences are Claude Code scheduled tasks whose
+  definitions (name, interval key, prompt, brief) are committed as files in `org/tools/scheduled/` and registered by hand.
 - *(default)* The watchdog takes its limits file and its records root as arguments, defaulting to the repository's, so that the
   rehearsal and the tests run against fixtures.
 - *(default)* `dev` is created by pushing `main`'s tip to `refs/heads/dev` as the first act of U1, since every unit
@@ -246,29 +319,16 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 - *(default)* An empty plan is `subsystem: <S>`, `name: <the subsystem's name from mission.yaml>`, `work_packages: []`.
 - *(default)* A manual cadence or tool step is a worklog line with event `done`, unit empty, package `S0/WP1a`, type
   `T8`, actor `S0`, note `manual: <what>` (worklog.schema.yaml has no event for it).
-- *(default)* The kill test's real run is on the real gate PM at a time the ACE agrees, because the gate condition
-  names it; a stand-in is not enough.
+- *(default)* The kill test is accepted on a fixture copy; one live run on the real gate PM follows in the first quiet
+  window before the phase 0 gate, because the gate condition names it.
 
 ## Open decisions
 
-1. **How a job with no model is realised, given Claude Code scheduled tasks.** *Could not be determined from the repository.*
-   Claude Code scheduled tasks start an agent session from a prompt; `org/signals.yaml` and OD-26 require a task that
-   uses no model. *Recommended default:* the watchdog's task is a host-level scheduled job (the repository's one
-   command, `uv run ... watchdog.py`, run by the machine's own scheduler at the watchdog cadence, definition
-   committed in `org/tools/scheduled/`), registered alongside the Claude Code tasks; the model-driven cadences
-   (stand-up, sync, audit dispatch and the rest) are Claude Code scheduled tasks. If Claude Code can run a
-   command-only task with no model call, use it instead. The ACE decides, since the choice is hard to undo (a T2
-   if it is contested).
-2. **How the kill test is observed, and the notification "through the app".** The check reads the files; the
-   notification to him needs a channel. *Recommended default:* the watchdog sends a desktop notification
-   with the host's own notifier and the build engineer records its time by hand; if no channel exists on the host,
-   the inbox entry and the watchdog stamp are the evidence and the notification is recorded as not live in
-   `ops/state.md`, as DIR-35 does for spend.
-3. **What counts as the gate PM's last record.** The watchdog needs a signal that the gate PM wrote something. 
-   *Recommended default:* the latest commit touching `ops/inbox/ACE.yaml`, the one file only the gate PM writes (the
-   worklog's actor S0 is written by both PMs, and `S0-gate` is not a register value, so neither tells them apart);
-   S0/WP2a may refine the detect rule as `org/signals.yaml` allows. A gate PM that is alive but has had nothing to
-   triage writes nothing there, so the gate PM's by-hand cadence includes an inbox stamp commit at least once per
-   `gate_pm_silent_hours`; the ACE confirms this default.
-4. **Whether stopping the real gate PM for three hours is acceptable now.** *Recommended default:* yes, once, at a
-   time the ACE picks, with the delivery PM covering the ACE's inbox by hand meanwhile; the rehearsal runs first.
+1. **How a Claude Code scheduled task is defined, run and observed.** *Could not be determined from the repository:* where
+   Claude Code keeps a scheduled task's definition, and whether it can be committed and loaded, was not found. *Recommended
+   default:* the committed file is the specification (name, interval key, prompt, brief), the task is registered by hand in
+   Claude Code from it, its name and last-run time are logged `manual:`, and the build engineer reports what Claude Code
+   allows; if it cannot run unattended at the interval, the ACE decides whether the cadence falls to a host-level job that
+   starts a session, or stays by hand. Decided already (the ACE): the watchdog and the other mechanical jobs are launchd user
+   agents, the notification is a desktop notification plus an inbox entry, the heartbeat is outside the repository, and
+   the kill test is accepted on a fixture with one live run in a quiet window.
