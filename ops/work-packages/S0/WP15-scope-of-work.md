@@ -32,7 +32,7 @@ requirements:
     verified_by: "a workflow run on a `ci-trial/**` branch of a fresh clone is green with both legs present, and each leg's log prints `uname -m` as `aarch64` and `x86_64`; a check over `ci.yml` finds no `continue-on-error` and no `if:` on the matrix"
     validated_by: "linux/arm64 is first-class: a defect that appears on one architecture only turns the run red, and tier 2 can be read from the run"
   - id: S0/WP15-R2
-    text: "CI runs `records.py check` over every record with the single root-workspace invocation S0/WP2a cites (assumed `uv run org/tools/records.py check` from the repository root; the command is WP2a's to state and CI copies it exactly), and the run is red when it fails"
+    text: "CI runs `uv run org/tools/records.py check` over every record, from the repository root of a clean clone; this is the exact string of S0/WP2a-R16, copied word for word, and the run is red when it fails"
     traces_to: [R-29, MG9]
     verified_by: "a planted defect on a `ci-trial/**` branch (one record that breaks its schema) turns both legs red with `check`'s message in the log; the same branch without the defect is green"
     validated_by: "a broken record can no longer reach `dev` unseen, which is what the worklog's completeness (R-29) and the work records' trustworthiness rest on"
@@ -57,7 +57,7 @@ requirements:
     verified_by: "the step is in `ci.yml` and runs the directory by the command S0/WP1a states; a planted failing test copied to a `ci-trial/**` branch turns both legs red; the unplanted tree is green"
     validated_by: "the watchdog's checks keep their fixtures green on every change, on the machines the work runs on and the one it is built on"
   - id: S0/WP15-R8
-    text: "CI runs S0/WP2a's whole records suite (its single documented test command, run from the root workspace, with lint) on both architectures and is red when either leg fails"
+    text: "CI runs `uv run pytest org/tools/tests`, from the repository root of a clean clone, on both architectures, and is red when either leg fails; this is the exact string of S0/WP2a-R16's suite command, copied word for word"
     traces_to: [S0/WP2a-R16, R-13, R-14, MG4]
     verified_by: "both legs' logs show the suite's command and its pass count, equal on the two; the toolchain test's wheel check (all locked distributions have linux/arm64 and linux/amd64 wheels or are pure Python) runs on both"
     validated_by: "this is the evidence S0/WP2a-R16 defers to this package: the tool that guards the records builds the same way on both architectures"
