@@ -10,6 +10,9 @@ items:
   refs:
   - watchdog:audit-missed
   state: open
+  outcome: 'Open and now real. Raised before the first scheduled audit was due (expected then). The scheduled register audit
+    started at 05:12Z but stopped at its first shell command, which waited for an approval no one was awake to give; no audit
+    ran. For the chief engineer in the morning: allow the job''s commands, or run it by hand.'
 - id: IN-CE-2
   ts: '2026-12-31T03:37:48Z'
   source: watchdog
@@ -18,7 +21,9 @@ items:
     is held; age 0.0 h; count 1'
   refs:
   - watchdog:watchdog-failed
-  state: open
+  state: done
+  closed_at: '2026-12-31T06:10:00Z'
+  outcome: 'Transient: the watchdog ran while a PM merge held the merge lock. Its next hourly runs succeeded. No action.'
 - id: IN-CE-3
   ts: '2026-12-31T04:39:29Z'
   source: watchdog
@@ -29,4 +34,6 @@ items:
     register audit exception of 2026-12-31T02:02Z; register audit exception of 2026-12-31T02:02Z; age 2.6 h; count 1'
   refs:
   - watchdog:inbox-incomplete
-  state: open
+  state: done
+  closed_at: '2026-12-31T06:10:00Z'
+  outcome: The eight auditor exceptions of 02:01Z to 02:02Z are now in the ACE inbox, copied by the watchdog (OD-27). No action.
