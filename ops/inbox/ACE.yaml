@@ -522,10 +522,10 @@ items:
   - ops/logs/worklog.jsonl@2026-12-31T13:38:42Z
   - ops/records/S0/WP2b.yaml
   pile: office
-  state: delegated
+  state: done
   delegated_to: S0
-  outcome: 'Delegated to S0''s delivery PM: title each unit merge with its own package and unit ("S0/WP2b-Uk: ...") from now
-    on; the WP2b record''s commit list stays the map for the seven old merges.'
+  closed_at: '2026-12-31T13:57:46Z'
+  outcome: 'Done by S0''s delivery PM at the gate PM''s request: every merge from now on is titled with its own package or unit ("S0/WP15-Uk: ...", or "S0/WPn: ..." for a run of one package), checked by git log --grep after each merge. Dev history is not rewritten; the WP2b record''s commit list maps the seven old merges. A gate refusal of a title whose package differs from its branches would be a new unit on merge_gate.py: the ACE''s call if wanted.'
 - id: IN-ACE-34
   ts: '2026-12-31T13:51:28Z'
   source: S0
