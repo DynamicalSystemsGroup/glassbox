@@ -39,6 +39,7 @@ gates:
   reviewers: [architecture-reviewer]
   checks: [scope-rules, trace, capability-map]
   record: [register]
+  decisions: [scope-revised]
 - id: work-package-approval
   decides: a work package's scope, its type and its team template
   run_by: own-PM
@@ -50,6 +51,7 @@ gates:
   reviewers: [type-specialist, {trust-reviewer: touches B1-B13}]
   checks: [scope-rules, factoring-rules, trace, capability-map, type-fits-work, team-fits-type]
   record: [register]
+  decisions: [approved, returned]
 - id: team-addition
   decides: a role beyond the type's team template
   run_by: own-PM
@@ -57,6 +59,7 @@ gates:
   exercised_by: S0-gate
   checks: [reason-given, role-in-library]
   record: [register]
+  decisions: [team-addition]
 - id: contract
   decides: an interface contract or a change to one
   run_by: own-PM
@@ -65,6 +68,7 @@ gates:
   reviewers: [architecture-reviewer]
   checks: [capability-map, both-sides-tests-same-work-package]
   record: [docs/design/contracts/, register]
+  decisions: [contract-decided]
 - id: unit-merge
   decides: a unit's merge into dev
   run_by: own-PM
@@ -82,6 +86,7 @@ gates:
   reviewers: [acceptance-reviewer, type-specialist, {trust-reviewer: touches B1-B13}]
   first_pass: {types: [T2], subsystem: S0, rule: "the reviewers' verdict stands as the ACE's unless it dissents within gates.latency_target_hours, counted from a logged wake of the ACE (OD-20, OD-26)"}
   record: ["ops/records/<S>/WPn.yaml", register]
+  decisions: [accepted, returned]
 - id: subsystem-acceptance
   decides: a subsystem against its scope and contract tests
   run_by: S0-gate
@@ -117,6 +122,7 @@ gates:
   run_by: ACE
   held_by: ACE
   record: [register, ops/driver-log.md]
+  decisions: [call]
   note: rule changes land at phase boundaries only (org/PROTOCOL.md §16); a change to an [owner] entry is an intent gap
 self_approval:
   statement: >-

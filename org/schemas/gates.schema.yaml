@@ -22,6 +22,7 @@ properties:
         when: {type: string}
         reviewers: {type: array, items: {anyOf: [{type: string}, {type: object, minProperties: 1, maxProperties: 1, additionalProperties: {type: string}}]}}
         checks: {type: array, items: {type: string}}
+        decisions: {type: array, minItems: 1, uniqueItems: true, items: {enum: [approved, accepted, returned, dropped, contract-decided, team-addition, scope-revised, overturned, call, audit-exception]}, description: "the register decisions this gate records (ops/logs/register.jsonl); records.py check reads who may sign each from it"}
         first_pass: {type: object, required: [types, rule], properties: {types: {type: array, items: {type: string}}, subsystem: {type: string}, rule: {type: string}}, additionalProperties: false}
         record: {type: array, items: {type: string}, minItems: 1}
         note: {type: string}
