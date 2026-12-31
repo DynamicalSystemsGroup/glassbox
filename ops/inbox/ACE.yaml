@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2026-12-31T20:33:30Z'
+gate_pm_stamp: '2026-12-31T21:07:29Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -563,7 +563,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:14:57Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s correcting call (register 2026-12-31T20:57:30Z): the three checks of line 8 are those plan.yaml names in S0/WP2a''s purpose. Merged at f01fc0c.'
 - id: IN-ACE-36
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -579,7 +581,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:16:10Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s call (register 2026-12-31T20:57:37Z): lines 29 and 33 cite their units'' review pass lines in the worklog. The IN-ACE-9 list is compiled in ops/briefs/phase-0-rule-changes.md (by S0''s gate PM), with register line, commit and review for each change; five have no recorded review.'
 - id: IN-ACE-37
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -596,7 +600,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:16:12Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s call (register 2026-12-31T20:49:43Z): IN-ACE-28 now covers register lines 27, 28, 45 and 49. From now on the T8 specialist and a fresh acceptance-reviewer attend every approval and acceptance, with reports committed, starting with S0/WP15 and S0/WP1a.'
 - id: IN-ACE-38
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -612,7 +618,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:16:21Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s correcting call (register 2026-12-31T20:57:34Z): org/schemas/register.schema.yaml is added to line 29''s evidence.'
 - id: IN-ACE-39
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -632,7 +640,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:17:07Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s call (register 2026-12-31T20:57:40Z): recorded as the ACE''s breach of work_packages_in_flight_per_subsystem, not ratified, and taken to the step-back. In flight now: S0/WP15 and S0/WP1a (2). WP1a''s missing delivered line is with the delivery PM under IN-ACE-43''s batch.'
 - id: IN-ACE-40
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -651,7 +661,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:17:42Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s call (register 2026-12-31T20:49:43Z), as IN-ACE-37: IN-ACE-28 extended to line 45.'
 - id: IN-ACE-41
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
@@ -687,7 +699,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:23:20Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2026-12-31T21:07:29Z'
+  outcome: 'Done on the ACE''s call (register 2026-12-31T20:49:43Z), as IN-ACE-37: IN-ACE-28 extended to line 49.'
 - id: IN-ACE-43
   ts: '2026-12-31T18:40:06Z'
   source: watchdog
