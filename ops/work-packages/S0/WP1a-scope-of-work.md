@@ -11,7 +11,7 @@ goals:
   - {id: S0/WP1a-G2, text: "`dev` exists as the trunk, created from `main`, with the worklog's first line written by hand"}
   - {id: S0/WP1a-G3, text: "the front doors written before the merge are reviewed and true to the organisation as merged"}
   - {id: S0/WP1a-G4, text: "every subsystem S1 to S10 has its folder in ops/work-packages/ with an empty plan and an empty board, ready for its PM"}
-  - {id: S0/WP1a-G5, text: "the cadences run from scheduled tasks, the register audit task dispatching register auditors and ending the delivery PM's bootstrap dispatch"}
+  - {id: S0/WP1a-G5, text: "the cadences run unattended: the model-driven ones as Claude Code scheduled tasks, the mechanical ones (the watchdog first) as host-level jobs; the register audit task dispatching register auditors and ending the delivery PM's bootstrap dispatch"}
   - {id: S0/WP1a-G6, text: "the watchdog runs with no model at its cadence, and its kill test shows that a stopped gate PM puts an entry in the chief engineer's inbox"}
 non_goals:
   - "the records tool: records.py check, append and the rest are S0/WP2a and S0/WP2b; every tool step here is done by hand and logged with note manual"
@@ -27,7 +27,7 @@ deliverables:
   - {id: S0/WP1a-D2, path: "git ref origin/dev (not a file); ops/logs/worklog.jsonl (first line)", serves: [S0/WP1a-G2]}
   - {id: S0/WP1a-D3, path: "AGENTS.md, CLAUDE.md, org/README.md, ops/README.md (corrections found by the review, and the review's note in the delivery record)", serves: [S0/WP1a-G3]}
   - {id: S0/WP1a-D4, path: "ops/work-packages/S1/ to ops/work-packages/S10/ (each plan.yaml and board.yaml)", serves: [S0/WP1a-G4]}
-  - {id: S0/WP1a-D5, path: "org/tools/scheduled/ (committed task definitions: standup, sync, reporting window, register audit, clean rebuild, running skeleton, watercooler, watch, watchdog, chief engineer report)", serves: [S0/WP1a-G5]}
+  - {id: S0/WP1a-D5, path: "org/tools/scheduled/ (committed definitions: Claude Code scheduled tasks for standup, sync, reporting window, register audit, watercooler, watch and chief engineer report; host-level jobs for the mechanical ones: watchdog, clean rebuild, running skeleton)", serves: [S0/WP1a-G5]}
   - {id: S0/WP1a-D6, path: "org/tools/scheduled/watchdog.py with its tests, and ops/inbox/chief-engineer.yaml (watchdog_last_run and the kill test's entry)", serves: [S0/WP1a-G6]}
   - {id: S0/WP1a-D7, path: "ops/records/S0/WP1a.yaml (the delivery record, with the kill test's transcript)", serves: [S0/WP1a-G6]}
 requirements:
@@ -68,20 +68,22 @@ requirements:
       work_packages: [] and subsystem equal to its folder name, and each board.yaml validates against board.schema.yaml as []
     validated_by: "a PM can append its first work package to its plan.yaml without creating a file"
   - id: S0/WP1a-R6
-    text: "Each cadence in ops/limits.yaml (standup, sync, reporting_window, register_audit, clean_rebuild, running_skeleton, watercooler, chief_engineer_report, watch, watchdog) has a scheduled task in Claude Code, its definition committed under org/tools/scheduled/ and its interval read from ops/limits.yaml rather than restated"
+    text: "Each cadence in ops/limits.yaml (standup, sync, reporting_window, register_audit, clean_rebuild, running_skeleton, watercooler, chief_engineer_report, watch, watchdog; not debrief, which is event-driven) has a scheduled job, its definition committed under org/tools/scheduled/ and its interval read from ops/limits.yaml rather than restated. The model-driven cadences (standup, sync, reporting_window, register_audit, watercooler, watch, chief_engineer_report) are Claude Code scheduled tasks; the watchdog and the other mechanical jobs (clean_rebuild, running_skeleton) are host-level jobs that run a command with no model *(default)*"
     traces_to: [R-29, R-31, MG9]
     verified_by: >-
-      the committed definitions list one task per cadence key (a uv run python -I script compares the keys of
-      cadence in ops/limits.yaml with the task names and prints any missing); each task's last-run stamp is later than its
+      the committed definitions list one job per cadence key (a uv run python -I script compares the keys of
+      cadence in ops/limits.yaml, with debrief excluded by name, against the job names and prints any missing); each task's last-run stamp is later than its
       creation after one interval has passed; the register-audit task has dispatched at least one register auditor for
-      an entry not written by S0's delivery PM, recorded in the worklog
+      an entry that exists in phase 0 (R7's), recorded in the worklog
     validated_by: "the gate PM stops running the cadences by hand, and the cadence record in the worklog continues without a gap longer than one interval"
   - id: S0/WP1a-R7
-    text: "The register-audit task dispatches the register auditors for the entries the sample rule selects, including audits of S0's own approvals, and the delivery PM's bootstrap dispatch ends once it has run"
+    text: "The register-audit task dispatches the register auditors for the entries the sample rule selects, including audits of S0's own approvals, and the delivery PM's bootstrap dispatch ends once it has run (the carve-out of org/PROTOCOL.md §1)"
     traces_to: [R-31, MG9]
     verified_by: >-
-      after the task's first run: an audit record exists for an entry the delivery PM approved, written by a register
-      auditor the task dispatched; the delivery PM's last dispatch is dated before it, and ops/state.md records that
+      after the task's first run: the register entry of the ACE's approval of S0/WP1a itself (the one S0 entry certain to exist in phase 0) is
+      audited by a fresh register auditor dispatched by the delivery PM under the bootstrap carve-out, and the task's
+      first run audits an entry that exists then (that audit's record names the entry and the auditor the task
+      dispatched); the delivery PM's last dispatch is dated before the task's first, and ops/state.md records that
       the bootstrap dispatch has ended
     validated_by: "gate:phase-0-accepted's condition on the scheduled audit task is met (org/gates.yaml)"
   - id: S0/WP1a-R8
@@ -197,8 +199,7 @@ Thresholds come from `ops/limits.yaml`: `gates.gate_pm_silent_hours` (2), `gates
 2. **Keep work moving.** Some agent other than the gate PM (the delivery PM) commits or writes the worklog at least once
    every `moving_hours`, so that the check's condition "work is moving" holds independently of the gate PM.
 3. **Stop the gate PM.** The ACE ends S0's gate PM session (the control run keeps it running). Its last record
-   (its latest write to ops/inbox/ACE.yaml, a register entry by S0-gate, a worklog line of S0's gate PM, or a commit by
-   it) is the clock's start, T0, noted by hand.
+   (its latest commit touching ops/inbox/ACE.yaml, which only the gate PM writes) is the clock's start, T0, noted by hand.
 4. **Expected.** No later than T0 plus 2 hours (`gate_pm_silent_hours`) plus one watchdog interval (1 hour), so within 3
    hours, `ops/inbox/chief-engineer.yaml` holds one item with source `watchdog`, kind `escalation`, text naming
    `gate-pm-silent`, state `open`, and `watchdog_last_run` newer than T0 plus 2 hours. The ACE is told too. The
@@ -250,7 +251,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 
 ## Open decisions
 
-1. **How a scheduled task with no model is realised in Claude Code.** *Could not be determined from the repository.*
+1. **How a job with no model is realised, given Claude Code scheduled tasks.** *Could not be determined from the repository.*
    Claude Code scheduled tasks start an agent session from a prompt; `org/signals.yaml` and OD-26 require a task that
    uses no model. *Recommended default:* the watchdog's task is a host-level scheduled job (the repository's one
    command, `uv run ... watchdog.py`, run by the machine's own scheduler at the watchdog cadence, definition
@@ -264,9 +265,10 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
    the inbox entry and the watchdog stamp are the evidence and the notification is recorded as not live in
    `ops/state.md`, as DIR-35 does for spend.
 3. **What counts as the gate PM's last record.** The watchdog needs a signal that the gate PM wrote something. 
-   *Recommended default:* the latest of its writes to `ops/inbox/ACE.yaml`, its register entries (`by: S0-gate`), its
-   worklog lines (actor S0 with the gate role) and its commits; S0/WP2a may refine the detect rule as `org/signals.yaml`
-   allows. If the gate PM and delivery PM share an author identity in git, commits cannot tell them apart and the
-   inbox and register writes carry the test.
+   *Recommended default:* the latest commit touching `ops/inbox/ACE.yaml`, the one file only the gate PM writes (the
+   worklog's actor S0 is written by both PMs, and `S0-gate` is not a register value, so neither tells them apart);
+   S0/WP2a may refine the detect rule as `org/signals.yaml` allows. A gate PM that is alive but has had nothing to
+   triage writes nothing there, so the gate PM's by-hand cadence includes an inbox stamp commit at least once per
+   `gate_pm_silent_hours`; the ACE confirms this default.
 4. **Whether stopping the real gate PM for three hours is acceptable now.** *Recommended default:* yes, once, at a
    time the ACE picks, with the delivery PM covering the ACE's inbox by hand meanwhile; the rehearsal runs first.

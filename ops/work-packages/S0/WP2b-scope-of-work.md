@@ -12,7 +12,7 @@ goals:
   - {id: S0/WP2b-G3, text: "the chief engineer's audit sample of the ACE's calls is drawn by a tool, reproducibly, and always contains every rule change"}
   - {id: S0/WP2b-G4, text: "both are reachable as records.py merge-lock and records.py sample, with tests that plant their failures"}
 non_goals:
-  - "records.py's check, append, set and its schemas (S0/WP2a); this work package adds no subcommand to records.py's own file beyond the named hand-off"
+  - "records.py's check, append, set and its schemas (S0/WP2a); this work package edits records.py only for U5's registration lines"
   - "query, board, trace, burnup and forecast (S0/WP8); team, post, watercooler, learnings and human (S0/WP9)"
   - "dispatching the register auditors or running the schedule (S0/WP1a's scheduled tasks); this tool only draws the sample"
   - "recording what was sampled or what an audit found: sample writes nothing, and audit-exception entries are the ACE's (org/ORG.md)"
@@ -132,17 +132,18 @@ requirements:
   - id: S0/WP2b-R9
     text: >-
       `records.py merge-lock` and `records.py sample` run the two modules with the same arguments, exit statuses and
-      output, once the hand-off below lands; each module also runs on its own (`python org/tools/records_lock.py ...`) so
-      the lock is usable before the hand-off and the modules never share a file with records.py
+      output, once unit U5 lands; each module also runs on its own (`uv run python org/tools/records_lock.py ...`) so
+      the lock is usable before U5, and the modules themselves share no file with records.py
     traces_to: [MG9]
     verified_by: >-
-      after the hand-off: `uv run python org/tools/records.py merge-lock status` and `... sample auditors --seed 1` equal
-      the modules' own output on the same inputs; before it, the same checks against the modules directly
+      after U5: `uv run python org/tools/records.py merge-lock status` and `... sample auditors --seed 1` equal
+      the modules' own output on the same inputs; before it, the same checks through `uv run python org/tools/records_lock.py` and `uv run python org/tools/records_sample.py`
     validated_by: "org/PROTOCOL.md §1 and §12 name `records.py merge-lock` and `records.py sample` as the way"
 blast_zone:
   - "org/tools/records_lock.py"
   - "org/tools/records_sample.py"
   - "org/tools/tests/wp2b/**"
+  - "org/tools/records.py"   # unit U5 only, and only the registration lines (two imports, two subparsers); no other line
 factoring:
   boundaries: []
   capabilities_touched:
@@ -150,14 +151,14 @@ factoring:
   contracts_consumed: []
   contracts_provided: []
   shared_file_requests:
-    - "org/tools/records.py (a shared file, WP2a's): register `merge-lock` and `sample` as subcommands that call records_lock.main and records_sample.main; a named unit-level hand-off, done by S0's delivery PM as keeper once S0/WP2a is accepted, no more than the two imports and two subparsers"
+    - "org/tools/records.py (a shared file, WP2a's): register `merge-lock` and `sample` as subcommands that call records_lock.main and records_sample.main; done as the named unit U5 of this work package (own blast zone: only those registration lines, own fresh reviewer), starting only once S0/WP2a is accepted; the ACE's approval of this scope is the keeper's approval of that edit; no more than the two imports and two subparsers"
     - "ops/limits.yaml and org/schemas/limits.schema.yaml (the ACE's, with the schema S0's): add time_boxes.merge_lock_ttl_minutes: 10 and, if the ACE accepts the open decision, audit.ace_call_sample_rate: 0.2, each with its history entry"
 team:
   - {role: test-engineer, units: 1, points: 2}
-  - {role: build-engineer, units: 1, points: 3}
-  - {role: python-developer, units: 1, points: 3}
+  - {role: build-engineer, units: 1, points: 2}
+  - {role: python-developer, units: 2, points: 4}
   - {role: reviewer}
-depends_on: [S0/WP2a, "S0/WP2a's records.py CLI entry (subcommand registration), for the hand-off only"]
+depends_on: [S0/WP2a, "S0/WP2a's records.py CLI entry (subcommand registration), for U5 only; U5 starts after S0/WP2a is accepted"]
 ---
 
 # S0/WP2b — the records tool's core, part b (merge-lock and sample)
@@ -168,15 +169,15 @@ Phase 0's gate says phase 1 never starts with the merge lock held by convention 
 (OD-24). This work package builds the two commands that remove both: `merge-lock`, which lets many PMs in many worktrees
 take turns on `dev` (`org/PROTOCOL.md` §12), and `sample`, which draws, reproducibly, what the register auditors and the
 chief engineer look at (`org/ORG.md`, OD-18, OD-20). Both live in modules of their own, beside `records.py`, so they share no file
-with S0/WP2a; one hand-off registers them in `records.py`.
+with S0/WP2a; unit U5 registers them in `records.py`.
 
 **The assumption about S0/WP2a.** Its scope was not yet written when this one was drafted. This scope assumes it delivers
 `org/tools/records.py` as an argparse command with one subparser per subcommand, with PyYAML as its dependency (declared
 in `pyproject.toml`, which WP2a owns), and that `org/tools/` is the directory modules are imported from. If WP2a's
-layout differs, only the hand-off changes. WP2b adds no dependency of its own (standard library and PyYAML).
+layout differs, only U5 changes. WP2b adds no dependency of its own (standard library and PyYAML).
 
 **How the tool is run.** Python only through uv: `uv run python org/tools/records_lock.py take --as <PM>` (and
-`uv run python org/tools/records.py merge-lock take ...` after the hand-off). The modules read nothing from the host's Python.
+`uv run python org/tools/records.py merge-lock take ...` after U5). The modules read nothing from the host's Python.
 
 ### merge-lock (the design)
 
@@ -228,7 +229,7 @@ missed) and each is caught.
 
 S0/WP2b-R1 to R9 met: the two-worktree race test green 50 rounds in a row, on the host and in a linux/arm64 and a
 linux/amd64 container (S0/WP15's CI runs it from a clean clone); the planted-fixture sample tests green for 30 seeds;
-tier 0 clean (`uv run ruff check`, `uv run ruff format --check`, `uv run pytest`); every unit reviewed; the hand-off
+tier 0 clean (`uv run ruff check`, `uv run ruff format --check`, `uv run pytest`); every unit reviewed; U5
 landed and R-9 shown; the register-auditor brief (`.claude/agents/register-auditor.md`) and `org/PROTOCOL.md` §12 need no
 word changed to match the tool, or a change is requested through the shared-file rule.
 
@@ -250,9 +251,9 @@ D-1 serves MG9 (`org/missions/1/mission.yaml`); R-29 (the worklog, burnup and fo
 
 ## Team (T8 template, with additions)
 
-- **build-engineer** (the template's role), 1 unit, 3 points: merge-lock (D1) and its git-common-directory handling,
+- **build-engineer** (the template's role), 1 unit, 2 points: merge-lock (D1) and its git-common-directory handling,
   which is the infrastructure half. Units are at most 8 points and sized for `unit_target_hours` (2).
-- **python-developer**, 1 unit, 3 points: the sampler (D2). *Addition, with its reason:* the T8 template has no
+- **python-developer**, 2 units, 4 points: the sampler (D2, 3 points) and the registration unit U5 (1 point). *Addition, with its reason:* the T8 template has no
   Python author; this is Python tooling, and the role file says Python only through uv with tier 0 as above.
 - **test-engineer**, 1 unit, 2 points: the planted register, worklog, limits and scope fixtures and the two-worktree race
   harness (D3). *Addition, with its reason:* the planted-defect fixtures and a concurrency harness are the work, and the
@@ -267,9 +268,9 @@ Total 8 points, which equals the plan's estimate and is under the 21-point cap.
 | Unit | Role | Points | Blast zone | Content |
 |---|---|---|---|---|
 | S0/WP2b-U1 | test-engineer | 2 | `org/tools/tests/wp2b/**` | fixtures (planted register of every decision kind, a worklog, a limits file, scope files of type T7, with a boundary, and absent); the race harness; the tests of R-1 to R-8 written first, failing |
-| S0/WP2b-U2 | build-engineer | 3 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
+| S0/WP2b-U2 | build-engineer | 2 | `org/tools/records_lock.py` | R-1 to R-3 until their tests pass |
 | S0/WP2b-U3 | python-developer | 3 | `org/tools/records_sample.py` | R-4 to R-8 until their tests pass |
-| hand-off | S0's delivery PM (keeper of `org/tools/records.py`) | none of this package's points | `org/tools/records.py`, `ops/limits.yaml` and its schema by the shared-file rule | register the two subcommands; the ACE's limits entries; R-9 shown |
+| S0/WP2b-U5 | python-developer, a fresh reviewer of its own | 1 | `org/tools/records.py`, the registration lines only (two imports, two subparsers) | register `merge-lock` and `sample`; R-9 shown; starts after S0/WP2a is accepted and U2 and U3 have landed |
 
 U2 and U3 touch disjoint files and run in parallel after U1. A unit stays local until its merge, and the merge takes the
 merge lock it builds only from the first of the lock's own merges onward; the first merges use the convention.

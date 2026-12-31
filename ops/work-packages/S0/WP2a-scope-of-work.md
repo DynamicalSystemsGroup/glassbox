@@ -37,7 +37,8 @@ deliverables:
   - {id: S0/WP2a-D2, path: org/tools/recordslib/, serves: [S0/WP2a-G1, S0/WP2a-G2, S0/WP2a-G3]}
   - {id: S0/WP2a-D3, path: org/tools/pyproject.toml, serves: [S0/WP2a-G4]}
   - {id: S0/WP2a-D4, path: org/tools/uv.lock, serves: [S0/WP2a-G4]}
-  - {id: S0/WP2a-D5, path: org/tools/tests/, serves: [S0/WP2a-G1, S0/WP2a-G2, S0/WP2a-G3]}
+  - {id: S0/WP2a-D5, path: "org/tools/tests/{core,toolchain,worklog,register,catalogue,documents,append}/", serves: [S0/WP2a-G1, S0/WP2a-G2, S0/WP2a-G3]}
+  - {id: S0/WP2a-D7, path: org/tools/prose-allow.yaml, serves: [S0/WP2a-G1]}
   - {id: S0/WP2a-D6, path: org/tools/tests/corpus/, serves: [S0/WP2a-G4]}
 requirements:
   - id: S0/WP2a-R1
@@ -221,23 +222,34 @@ requirements:
     traces_to: [R-29, MG9]
     verified_by: "tests of each exit code on a clean tree, a defective tree and an unreadable one; a test that every rule id in the corpus appears in a finding's text exactly as in the manifest"
     validated_by: "a PM or CI reading a failure knows the file, the rule and the fix without opening the tool's source"
-blast_zone:
-  - "org/tools/**"
+blast_zone:   # exactly the paths the units name; org/tools/scheduled/** (S0/WP1a) and S0/WP2b's records_lock.py, records_sample.py and tests/wp2b/** are excluded
+  - "org/tools/records.py"
+  - "org/tools/recordslib/**"
+  - "org/tools/pyproject.toml"
+  - "org/tools/uv.lock"
+  - "org/tools/prose-allow.yaml"
+  - "org/tools/tests/core/**"
+  - "org/tools/tests/toolchain/**"
+  - "org/tools/tests/worklog/**"
+  - "org/tools/tests/register/**"
+  - "org/tools/tests/catalogue/**"
+  - "org/tools/tests/documents/**"
+  - "org/tools/tests/append/**"
+  - "org/tools/tests/corpus/**"
 factoring:
   boundaries: []
   capabilities_touched:
     - {capability: records tool core (check, append), owner: S0}
     - {capability: JSON Schema validation and YAML reading (wrapped, not built), owner: S0}
   contracts_consumed: []
-  contracts_provided:
-    - {id: records-cli, version: "0.1", consumers: [S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10], note: "the command line, finding format and exit codes of R14 and R17; a convention, not a Lean-side or service contract; changes only by a logged ACE call"}
+  contracts_provided: []   # the command line, finding format and exit codes (R14, R17) are a deliverable, not a contract: no contract gate has been passed
   shared_file_requests:
     - >-
       Placement of the uv project (a default for the ACE to approve): a self-contained project at org/tools/ (its own
       pyproject.toml, uv.lock and dependency group for pytest and ruff) plus PEP 723 inline metadata in records.py
       so that `uv run org/tools/records.py check` works from any directory. The repository root's pyproject.toml and
       uv.lock, which are the ACE's, are not created or edited. If the ACE prefers a root workspace, the two files move
-      there by a separate S0 unit and nothing else here changes. Both files sit inside org/tools/**; org/tools/records.py
+      there by a separate S0 unit and nothing else here changes. Both files sit inside this blast zone; org/tools/records.py
       is itself a shared file (org/records.yaml shared_files), so the ACE approves each unit that edits it
     - >-
       org/records.yaml and org/schemas/records.schema.yaml: one key, `exempt_before` (a UTC time to the second, with
@@ -280,6 +292,8 @@ It serves D-1 (the records tool) and D-2 (reproducible, pinned) and the goals MG
 can be supervised), MG4 and MG7 (reproducible; custom code small).
 
 ## Units (indicative; the PM plans them, each at most 8 points and sized for `unit_target_hours`)
+
+The blast zone is the exact list in the front matter, not `org/tools/**`: it excludes `org/tools/scheduled/**` (S0/WP1a) and `org/tools/records_lock.py`, `org/tools/records_sample.py` and `org/tools/tests/wp2b/**` (S0/WP2b). The command line, finding format and exit codes (R14, R17) are a deliverable of this package, not an interface contract: none has passed the contract gate.
 
 At `gates.hours_per_point_guess` (0.5 hours per point, a guess), 3 points is about 1.5 agent hours, so no unit is
 above 3 points and each fits the two-hour target. Each unit is built test first (the new test shown failing, then
