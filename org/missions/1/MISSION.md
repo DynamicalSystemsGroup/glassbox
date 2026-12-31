@@ -244,8 +244,9 @@ checked. Every work package traces its requirements to these ids and to the goal
 - **His audit of what is not escalated** (OD-18): every call the ACE decides without escalating is in the register, and he
   samples them at will.
 - **Outside advice.** Three consultants (Viable System Model, agile and PMP, market and UX) reviewed the mission and
-  the organisation before approval; their reports are non-binding records in `ops/consultations/`, and
-  what was adopted is recorded as OD-12.
+  the organisation in three rounds before approval; their reports are non-binding records in `ops/consultations/`,
+  and what was adopted is recorded as OD-12, OD-20 to OD-23 and OD-24. Consultants keep advising during the mission
+  (`org/PROTOCOL.md` §18).
 - **Public repository.** Apache-2.0. No private sources committed. No personal names beyond published authorship.
   No AI attribution.
 
@@ -266,8 +267,11 @@ as written.
   `org/PROTOCOL.md` §1 says. *(Added after OD-5.)*
 - Toolchain: Lean v4.37.x, the newest patch release with an upstream REPL tag and a bundled Lean Beam
   (`docs/users.md` §8 item 5); one toolchain bump moves Lean, Mathlib and every Lean-side dependency together.
-- Layout: `crates/` for Rust, `python/` for the interpretive runtime's code, `lean/` for glassbox's Lean, `docs/`
-  (with `docs/design/`), `spikes/`, `ops/`, `templates/repository/` for the template.
+- Layout: the repository's three parts (`org/README.md`): the product's source in `src/` (Rust crates, the Python
+  package and glassbox's Lean, one crate or package per subsystem as phase 1's decomposition settles),
+  cross-subsystem tests in `tests/`, user-test cards and runs in `evaluation/`, the image and pins in `build/`,
+  `docs/` (with `docs/design/`), `spikes/`, and the repository template under `src/`; `org/` and `ops/` for the
+  organisation.
 - Rust stable, with `rmcp` (MCP's official Rust SDK) and `async-lsp` as first candidates, subject to phase 1's
   trade studies.
 - Python through uv only, version 3.12 or later; Python never from the host.
@@ -287,7 +291,6 @@ as written.
   bundle belongs to S6 (Ingest records it; S4 reads it); sessions' lifecycle and branches belong to S7 (S1 routes
   messages for them); the pinned environment belongs to S6 (S1 publishes what S6 declares).
 - The `checked_by` methods in `org/missions/1/mission.yaml`.
-- The non-goals marked *(default)*.
 
 ## Decisions
 
@@ -301,7 +304,8 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   holding no meaning (`docs/interpretation-loop.md` §1).
 - **Driving Lean:**
   - Rust drives Lean directly, betting on the Lean FRO;
-  - the Python drivers are reference implementations (`docs/users.md` §8 items 1 and 17).
+  - the Python drivers are reference implementations (`docs/users.md` §8 items 1 and 17), except lean-lsp-mcp,
+    with which glassbox reaches parity, adopting it first (R-37).
 - **Persistence:**
   - git is the protocol, with three clones and the five rules;
   - persistence is the client's responsibility, and sessions with no repository are ephemeral;
