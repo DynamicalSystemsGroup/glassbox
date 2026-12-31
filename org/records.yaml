@@ -14,6 +14,9 @@
 exempt: >-
   Records written before the mission merge, whatever their form, are exempt from their schemas and count as S0;
   so are the times in the driver log and decisions.yaml written before then (org/PROTOCOL.md §10).
+# The mission-merge cutoff (org/PROTOCOL.md §1, §10): the UTC time of the commit that merged the mission, with its id.
+# `records.py check` exempts a log line whose `ts` is before it from its schema.
+exempt_before: {utc: "2026-12-31T01:32:03Z", commit: "d973863"}
 records:
 # What we committed to
 - {path: "ops/work-packages/<S>/scope.md", kind: md+frontmatter, schema: subsystem-scope.schema.yaml, writers: [own-PM], via: edit, note: "drafted by the scope writer; initial version approved by the chief engineer at M1"}
