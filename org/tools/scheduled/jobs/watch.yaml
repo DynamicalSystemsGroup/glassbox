@@ -1,0 +1,13 @@
+name: glassbox-watch
+runner: claude-task
+cadence: watch
+brief:
+  - .claude/agents/scout.md
+  - org/PROTOCOL.md §10
+prompt: |
+  Run the outside watch. The Lean ecosystem scout checks releases of Lean, Mathlib, the REPL, Beam, the language server,
+  Lake, Loogle, doc-gen4 and lean-lsp-mcp, and rmcp and the MCP specification, against every trade study's recorded
+  reversal triggers, and keeps ops/scouts/lean-ecosystem.md current. The user and market evidence scout keeps
+  ops/scouts/user-evidence.md current. Findings that matter to a decision go to the ACE's inbox through the gate PM and to
+  the risk register through the delivery PM; a fired trigger reopens its trade study. A weekly digest goes in the chief
+  engineer's report. A scout's code is never merged or cited as evidence.

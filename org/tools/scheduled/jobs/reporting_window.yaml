@@ -1,0 +1,11 @@
+name: glassbox-reporting-window
+runner: claude-task
+cadence: reporting_window
+brief:
+  - .claude/agents/pm.md
+  - org/PROTOCOL.md §10
+prompt: |
+  Close the reporting window. S0's delivery PM assembles the step-back pack (burnup and forecast, the constraint closest
+  to binding, thrash signals, the learnings clusters, the org trade analyst's proposals for the limits) and puts it in the
+  ACE's inbox through the gate PM (ops/inbox/ACE.yaml); each PM joins the end-of-window round and the debriefs due
+  (org/PROTOCOL.md §16) are held. The pack is a draft for the ACE; nothing in it is a decision.
