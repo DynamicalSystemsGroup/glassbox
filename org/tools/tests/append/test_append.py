@@ -384,3 +384,55 @@ def test_answers_schema_violation_exit_1(tree):
         run(tree, rec, {"question": "Q-S3-1", "by": "x", "text": "t"}, "answerer")[0]
         == 0
     )
+
+
+# --- the write is race-free on the final component ------------------------------------------------------------------
+
+
+def test_symlink_swapped_in_after_the_check_is_not_followed(
+    tree, tmp_path_factory, monkeypatch
+):
+    import recordslib.append as ap
+
+    outside = tmp_path_factory.mktemp("outside") / "elsewhere.jsonl"
+    outside.write_text("keep\n")
+    put(tree, WORKLOG, "")
+    real = ap._no_escape
+
+    def swap_after_check(root, rel):
+        real(root, rel)  # the early check passes: it is still a plain file
+        (root / rel).unlink()
+        (root / rel).symlink_to(outside)
+
+    monkeypatch.setattr(ap, "_no_escape", swap_after_check)
+    code, _, err = run(tree, WORKLOG, WORKLOG_LINE, "S3")
+    assert code == 2, err
+    assert outside.read_text() == "keep\n"
+
+
+def test_write_helper_refuses_a_symlink_and_a_non_regular_file(tree, tmp_path_factory):
+    import recordslib.append as ap
+
+    outside = tmp_path_factory.mktemp("outside") / "elsewhere.jsonl"
+    outside.write_text("keep\n")
+    link = tree / "link.jsonl"
+    link.symlink_to(outside)
+    with pytest.raises(ap.Refusal) as e:
+        ap._write_line(link, b"x\n")
+    assert e.value.code == 2
+    assert outside.read_text() == "keep\n"
+    d = tree / "adir"
+    d.mkdir()
+    with pytest.raises(ap.Refusal) as e:
+        ap._write_line(d, b"x\n")
+    assert e.value.code == 2
+
+
+def test_write_helper_appends_and_creates(tree):
+    import recordslib.append as ap
+
+    f = tree / "ops/logs/new.jsonl"
+    f.parent.mkdir(parents=True)
+    ap._write_line(f, b"a\n")
+    ap._write_line(f, b"b\n")
+    assert f.read_bytes() == b"a\nb\n"
