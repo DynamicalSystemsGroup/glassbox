@@ -47,3 +47,20 @@ items:
   refs:
   - watchdog:audit-missed
   state: open
+- id: IN-CE-5
+  ts: '2026-12-31T17:40:02Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog inbox-stale: 1 item(s) in the ACE''s queue pile older than 4 h; oldest IN-ACE-26; age 4.8 h; count 1'
+  refs:
+  - watchdog:inbox-stale
+  state: open
+- id: IN-CE-6
+  ts: '2026-12-31T17:40:02Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog gate-pm-silent: work is moving and no commit has touched ops/inbox/ACE.yaml for 2.4 h (limit 2 h; last 2026-12-31T15:17:25Z);
+    age 2.4 h; count 1'
+  refs:
+  - watchdog:gate-pm-silent
+  state: open
