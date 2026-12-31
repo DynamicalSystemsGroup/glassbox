@@ -3,7 +3,8 @@
 What is replayed: the lines of a worklog (a record whose schema is worklog.schema.yaml) written at or after the
 cutoff; lines before it are exempt, as for the schema. A correcting line (one whose `corrects` supersedes an earlier
 line, as the core reads it) is replayed in place of the line it supersedes, at that line's position, and the
-superseded line is not replayed: a correction restates the line, it does not add a move.
+superseded line is not replayed: a correction restates the line, it does not add a move. A post-cutoff correction of a
+pre-cutoff (exempt) line is not replayed.
 
 Package moves (`unit` empty) follow the `next` lists of org/lifecycle.yaml; unit moves (`unit` named) the unit table.
 Cadence steps (event `done`, `unit` empty, a note starting `manual:`) are skipped, and only those.
@@ -26,6 +27,7 @@ RULES = {
     "worklog-est": "`approved` without `est` as points in scope, or `planned` with an `est` off the point scale",
     "worklog-corrects-dangling": "a `corrects` that supersedes no earlier line (same package, unit and event, named `ts`)",
     "worklog-corrects-order": "a correcting line whose `ts` is earlier than the `ts` it corrects",
+    "worklog-lifecycle-unreadable": "a worklog with lines at or after the cutoff while org/lifecycle.yaml is missing or unusable",
     "worklog-unknown-event": "an event that org/lifecycle.yaml names neither as a move nor as an other event",
 }
 
@@ -72,9 +74,10 @@ class _Lifecycle:
 
 
 def _load_lifecycle(ctx):
+    """The lifecycle, or the reason it cannot be used."""
     f = ctx.root / LIFECYCLE
     try:
-        return _Lifecycle(load_yaml(f.read_text(encoding="utf-8")))
+        return _Lifecycle(load_yaml(f.read_text(encoding="utf-8"))), None
     except (
         OSError,
         UnicodeDecodeError,
@@ -83,8 +86,17 @@ def _load_lifecycle(ctx):
         TypeError,
         AttributeError,
     ) as e:
-        ctx.note(f"worklog replay not run: cannot use {LIFECYCLE}: {e}")
-        return None
+        return None, f"{type(e).__name__}: {e}"
+
+
+def _has_replayable_lines(ctx, text):
+    for _n, obj, err in read_jsonl(text):
+        if err is not None or not isinstance(obj, dict):
+            continue
+        ts = parse_ts(obj.get("ts"))
+        if ts is not None and not (ctx.cutoff is not None and ctx.cutoff.exempts(ts)):
+            return True
+    return False
 
 
 def _entries(ctx, lines):
@@ -329,12 +341,23 @@ def run(ctx):
     logs = [r for r in ctx.records if r.kind == "jsonl" and r.schema == WORKLOG_SCHEMA]
     if not logs:
         return
-    lc = _load_lifecycle(ctx)
-    if lc is None:
-        return
+    lc, why = _load_lifecycle(ctx)
     for rec in logs:
         try:
             text = rec.file.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue  # the core reports an unreadable record
+        if lc is None:
+            if _has_replayable_lines(ctx, text):
+                yield Finding(
+                    "worklog-lifecycle-unreadable",
+                    rec.path,
+                    None,
+                    f"the worklog cannot be replayed: {LIFECYCLE} is missing or unusable ({why})",
+                )
+            else:
+                ctx.note(
+                    f"{rec.path}: nothing at or after the cutoff; {LIFECYCLE} not needed"
+                )
+            continue
         yield from _replay_worklog(ctx, rec.path, lc, text)
