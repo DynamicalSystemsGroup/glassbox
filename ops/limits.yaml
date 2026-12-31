@@ -22,6 +22,7 @@ gates:
 audit:
   register_sample_rate: 0.2      # of contract, scope and other entries; trust entries and PM self-approvals always
   merged_unit_sample_rate: 0.1    # of units merged each window, merge-gate checks rerun
+  ace_call_sample_rate: 0.2       # of the ACE's non-rule-change calls in the chief engineer's weekly sample; rule changes always (OD-18, S0/WP2b)
 cadence:
   standup: every 2 hours
   sync: each reporting window
@@ -43,6 +44,8 @@ spend:                           # guidance, not caps (DIR-35): heavy spikes are
   tokens_per_window_guide: null    # set by the ACE from S0/WP1b's first measured window; shown in each step-back pack
   session_hours_per_window_guide: 60 # agent-session hours per window, the guide until tokens are measured
   extra_usage_windows: 2           # paid extra usage (beyond his plan's allocation) in this many reporting windows...
+                                   # a window counts when the extraUsage amount spent is higher than at the previous reading;
+                                   # read once per window by a session holding the usage tool (probe P3)
   extra_usage_lookback_days: 7     # ...within this many days raises the spend alarm; one such window does not
 scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
@@ -50,6 +53,7 @@ time_boxes:
   unit_target_hours: 2
   scout_hours: 1                  # a scout's try: thin and fast (DIR-28)
   spike_hours: 4
+  merge_lock_ttl_minutes: 10      # the merge lock's time to live; a holder past it may be reclaimed (S0/WP2b)
   trade_study_hours: 8
 human:                           # human clock (OD-26)
   chief_engineer_hours_per_week: 5  # a rough guide, not a budget (DIR-36)
@@ -147,3 +151,9 @@ history:
     human.chief_engineer_silent_days 3
   reason: the fifth consultant round's response (OD-27)
   call: OD-27
+- ts: "2026-12-31T09:22Z"
+  change: >-
+    audit.ace_call_sample_rate 0.2 and time_boxes.merge_lock_ttl_minutes 10 added (S0/WP2b's approved shared-file
+    request); a comment on spend.extra_usage_windows saying how a window is counted (S0/WP1b request 3); no value changed
+  reason: S0/WP2b's sampler and lock read them; probe P3 settled how extra usage is read
+  call: register entry 2026-12-31T09:22:09Z
