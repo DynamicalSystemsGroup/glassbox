@@ -250,8 +250,9 @@ def test_pm_audit_held_is_refused(tmp_path):
     assert schema_lines(lines)
 
 
-def test_office_audit_held_is_refused(tmp_path):
-    code, lines = run(tmp_path, [aud("audit-held", by="office")])
+@pytest.mark.parametrize("by", ["office", "ACE"])
+def test_office_and_ace_audit_held_are_refused(tmp_path, by):
+    code, lines = run(tmp_path, [aud("audit-held", by=by)])
     assert code == 1
     assert schema_lines(lines)
 
