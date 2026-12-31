@@ -1,0 +1,18 @@
+[project]
+name = "glassbox"
+version = "0.0.0"
+description = "glassbox: the root uv workspace (stub; S0/WP15 adds the pins)"
+requires-python = ">=3.11"
+dependencies = ["glassbox-records"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+glassbox-records = { workspace = true }
+
+[tool.uv.workspace]
+members = ["org/tools"]
