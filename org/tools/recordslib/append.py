@@ -10,6 +10,16 @@ The final component is opened with O_NOFOLLOW and checked to be a regular file, 
 check cannot redirect the write. Accepted limits: the directory components are checked early, not race-free, and hard
 links are not detected.
 
+The merge lock (S0/WP2b R10). append takes the merge gate's own lock (records_lock.py, the file
+`<git common dir>/glassbox-merge.lock`, not a second lock) around its read of the record, its check and its write, so two
+concurrent appends cannot both pass the check on the same read. It holds it for those seconds only, never across a git
+operation, and releases it on success, on refusal and on any exception. `--wait SECONDS` (default 30) bounds the wait;
+then it refuses with exit 2, naming the holder. A caller that already holds the lock (a PM appending inside its own
+merge step) passes `--lock-token TOKEN`, the token `merge-lock take` printed: append checks it is the holder's (else
+exit 2), then neither takes nor releases the lock. A root that is not in a git repository has no lock to take.
+`--wait` must be 0 or more seconds (else 2). A file of the tree that the scratch copy for the check cannot read is
+exit 2, `cannot run check: <first path> unreadable (and N more)`.
+
 Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
 alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
 guard and not authentication.
@@ -39,8 +49,11 @@ import shutil
 import stat
 import sys
 import tempfile
+import time
 from datetime import UTC, datetime
 from pathlib import Path
+
+import records_lock
 
 from recordslib.check import run_check
 from recordslib.cutoff import load_cutoff, parse_ts
@@ -52,6 +65,7 @@ from recordslib.yamlio import YamlError, load_yaml, read_jsonl
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 VIA = ("append", "post")
+DEFAULT_WAIT = 30.0
 _PM = re.compile(r"^S([0-9]|10)$")
 _NAME = re.compile(r"^[a-z][a-z-]*$")
 # The register's `by` for each writer (as the register rules read it).
@@ -299,6 +313,21 @@ def _scratch_root(root: Path, scratch: Path, rel: str, content: bytes) -> Path:
     return out
 
 
+def _unreadable_message(root, error):
+    """`cannot run check: <first path> unreadable` (and N more) for the copy's error list, in one line."""
+    try:
+        paths = [str(item[0]) for item in error.args[0]]
+    except (IndexError, TypeError, KeyError):
+        paths = []
+    if not paths:
+        return f"cannot run check: {error}"
+    first = paths[0]
+    with contextlib.suppress(ValueError):
+        first = Path(first).relative_to(root).as_posix()
+    more = f" (and {len(paths) - 1} more)" if len(paths) > 1 else ""
+    return f"cannot run check: {first} unreadable{more}"
+
+
 def _added_findings(root, rel, existing, data, now):
     """The findings `check` gives over the record with the new line that it does not give without it (S0/WP2c R12).
 
@@ -319,9 +348,81 @@ def _added_findings(root, rel, existing, data, now):
         if not after:  # the usual case: a clean tree stays clean, one run
             return []
         before = set(findings(existing))
-    except (OSError, shutil.Error) as e:  # e.g. a file of the tree that cannot be read
+    except shutil.Error as e:  # a file of the tree that the scratch copy cannot read
+        raise Refusal(2, _unreadable_message(root, e)) from e
+    except OSError as e:
         raise Refusal(2, f"cannot run check: {e}") from e
     return [f for f in after if f not in before]
+
+
+@contextlib.contextmanager
+def _merge_lock(root: Path, who: Who, wait: float, token: str | None):
+    """The merge gate's lock (records_lock.py, the same file) around append's read, check and write (S0/WP2b R10).
+
+    Taken for those seconds only, never across a git operation; waits up to `wait` seconds and then refuses (2) naming
+    the holder; released on success, refusal and any exception. A caller that holds the lock passes its `token`: it is
+    checked to be the holder's and the lock is then neither taken again nor released here. A root that is not in a git
+    repository has no common directory to hold a lock in and no merge gate: append then runs without one.
+    """
+    lock = records_lock
+    try:
+        top, common = lock.locate(root)
+    except lock.ConfigError:
+        yield
+        return
+    if token is not None:
+        _check_token(lock, common, token)
+        yield  # the caller's lock: not taken again, not released here
+        return
+    rec = _take(lock, common, top, who, wait)
+    try:
+        yield
+    finally:
+        _release(lock, common, rec["token"])
+
+
+def _check_token(lock, common, token):
+    try:
+        seen = lock.look(Path(common) / lock.LOCK_NAME)
+    except OSError as e:
+        raise Refusal(2, f"cannot read the merge lock: {e}") from e
+    if seen is None or not seen.rec or seen.rec.get("token") != token:
+        held = seen.describe() if seen else "nobody"
+        raise Refusal(
+            2, f"--lock-token is not the holder's of the merge lock, held by {held}"
+        )
+
+
+def _take(lock, common, top, who, wait):
+    try:
+        ttl = lock.ttl_minutes(top, None)
+        deadline = time.monotonic() + wait
+        while True:
+            rec, seen = lock.attempt(common, top, f"append --as {who.name}", ttl)
+            if rec is not None:
+                return rec
+            if time.monotonic() >= deadline:
+                held = seen.describe() if seen else "someone who has just released it"
+                raise Refusal(
+                    2,
+                    f"the merge lock is held by {held}; waited {wait:g} s (a merge step can take minutes: "
+                    "try again, or raise --wait)",
+                )
+            time.sleep(min(0.2, max(0.0, deadline - time.monotonic())))
+    except (lock.ConfigError, OSError) as e:
+        raise Refusal(2, f"cannot take the merge lock: {e}") from e
+
+
+def _release(lock, common, token):
+    try:
+        with lock.guard(common):
+            seen = lock.look(Path(common) / lock.LOCK_NAME)
+            if seen is not None and seen.rec and seen.rec.get("token") == token:
+                lock.remove_observed(common, seen)
+    except (lock.ConfigError, OSError) as e:
+        print(
+            f"records.py: append could not release the merge lock: {e}", file=sys.stderr
+        )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -339,6 +440,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--now", help="the time to use as now, UTC (default: the clock), for `ts`"
+    )
+    p.add_argument(
+        "--wait",
+        type=float,
+        default=DEFAULT_WAIT,
+        metavar="SECONDS",
+        help=f"how long to wait for the merge lock before refusing, exit 2 (default {DEFAULT_WAIT:g})",
+    )
+    p.add_argument(
+        "--lock-token",
+        metavar="TOKEN",
+        help="the token of a merge lock the caller already holds (`merge-lock take`): append then does not take it",
     )
     return p
 
@@ -401,30 +514,33 @@ def _append(args) -> str:
             errors.append(f"/ts: {late}")
     if errors:
         raise Refusal(1, "\n".join(errors))
-    _entry_checks(who, spec, rel, line, root)
-    target = root / rel
-    existing = b""
-    if target.exists():
+    if not args.wait >= 0:
+        raise Refusal(2, f"--wait {args.wait!r} must be 0 or more seconds")
+    with _merge_lock(root, who, args.wait, args.lock_token):
+        _entry_checks(who, spec, rel, line, root)
+        target = root / rel
+        existing = b""
+        if target.exists():
+            try:
+                existing = target.read_bytes()
+            except OSError as e:
+                raise Refusal(2, f"cannot read {rel}: {e}") from e
+            if existing and not existing.endswith(b"\n"):
+                raise Refusal(
+                    2,
+                    f"{rel} does not end with a newline; append never repairs an earlier line",
+                )
+        data = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
+        added = _added_findings(root, rel, existing, data, now)
+        if added:
+            raise Refusal(1, "\n".join(f.format() for f in added))
         try:
-            existing = target.read_bytes()
+            target.parent.mkdir(parents=True, exist_ok=True)
         except OSError as e:
-            raise Refusal(2, f"cannot read {rel}: {e}") from e
-        if existing and not existing.endswith(b"\n"):
-            raise Refusal(
-                2,
-                f"{rel} does not end with a newline; append never repairs an earlier line",
-            )
-    data = (json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n").encode()
-    added = _added_findings(root, rel, existing, data, now)
-    if added:
-        raise Refusal(1, "\n".join(f.format() for f in added))
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-    except OSError as e:
-        raise Refusal(2, f"cannot write {rel}: {e}") from e
-    _write_line(target, data)
-    number = existing.count(b"\n") + 1
-    return f"appended {rel}:{number}"
+            raise Refusal(2, f"cannot write {rel}: {e}") from e
+        _write_line(target, data)
+        number = existing.count(b"\n") + 1
+        return f"appended {rel}:{number}"
 
 
 def main(argv) -> int:
