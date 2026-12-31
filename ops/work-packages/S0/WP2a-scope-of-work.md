@@ -103,7 +103,7 @@ requirements:
       carries `est` as points in scope; `planned` carries an estimate on the point scale; `corrects` names an existing
       `ts`; events not in lifecycle.yaml are refused. Lines whose `note` starts `manual:` that are cadence steps (the bootstrap's hand-run
       steps, logged as event `done`, `unit` "", a package such as S0/WP1a) are tolerated: they are schema-checked after
-      the cutoff but left out of the replay; the other `manual:` lines are replayed as R19 says. Lines before the cutoff are left out too
+      the cutoff but left out of the replay; the other package-level lifecycle events are replayed as R19 says. Lines before the cutoff are left out too
     traces_to: [R-29, MG9]
     verified_by: >-
       planted cases: skipped state, a move out of a terminal state, a unit started unplanned, delivered with an open
@@ -159,22 +159,24 @@ requirements:
     validated_by: "CI's default checkout is shallow, so a history rule that silently passed there would hide a card committed after its run; S0/WP15 must request full depth and `--strict-history`, and this test keeps it honest"
   - id: S0/WP2a-R19
     text: >-
-      During the bootstrap window (from the cutoff until the first worklog line that is not noted `manual:`, the
-      first line the tool itself could have written), the replay counts the lifecycle events noted `manual:`
-      (proposed, scoped, approved, staffed and the rest) per package and accepts them out of file and `ts` order,
-      matching each package's moves in the lifecycle's state order (the order `next` in org/lifecycle.yaml gives);
-      a manual lifecycle event that makes an illegal move in that order (accepted with no approved, for example) is
-      refused; manual cadence steps (event `done`, empty unit) are skipped, and only those; every line that is not
-      noted `manual:`, and every line after the window, is replayed in file order as R6 says
+      During the bootstrap window (from the cutoff until S0/WP2a's own `accepted` worklog line), the replay takes each
+      package's lifecycle events (`unit` empty: proposed, scoped, approved, staffed and the rest), whether or not noted
+      `manual:`, and accepts them out of file and `ts` order, matching the package's moves in the lifecycle's state
+      order (the order `next` in org/lifecycle.yaml gives); a move that is illegal in that order (accepted with no
+      approved, for example) is refused. Hand-entered lines written before the `manual:` prefix was used are covered,
+      because union-merge order makes file order unreliable. Manual cadence steps (event `done`, empty unit) are
+      skipped, and only those. Events of units, and all other events, are replayed in file order as R6 says. After the
+      window ends, every line, `manual:` or not, is replayed in file order like any other
     traces_to: [R-29, MG9]
     verified_by: >-
-      a corpus case built from the real lines of ops/logs/worklog.jsonl as they stand when U3 starts (copied, with
-      the file's `approved` lines at 2026-12-31T01:52Z for S0/WP1b and S0/WP2b and the later-timestamped `proposed` and
-      `scoped` lines for the same packages), which passes; the same lines with `manual:` removed from one note,
-      which is refused as an out-of-order move; a manual `accepted` for a package that has no `approved`, which is refused with
-      `worklog-illegal-move`; a manual line after the window, out of order, which is refused; a manual `done` with an
-      empty unit among them, which is skipped
-    validated_by: "the bootstrap's hand-logged moves, written late and out of order because the tool did not exist, no longer fail the check, while a real illegal move in them still does"
+      a corpus case built from the real lines of ops/logs/worklog.jsonl as they stand when U3 starts (copied: the
+      `approved` lines for S0/WP1b, S0/WP2b, S0/WP1a and S0/WP15 dated 2026-12-31T01:52Z onwards, with and without the
+      `manual:` prefix, and the later-timestamped `proposed` and `scoped` lines for the same packages), which passes
+      inside the window; a package's `accepted` with no `approved` in the window, which is refused with
+      `worklog-illegal-move`; the same out-of-order lines placed after S0/WP2a's `accepted` line, which are
+      refused; an out-of-order unit event inside the window, which is refused; a manual `done` with an empty unit among
+      them, which is skipped
+    validated_by: "the bootstrap's hand-logged moves, written late, out of order and sometimes without the prefix because the tool did not exist, no longer fail the check, while a real illegal move in them still does, and the window closes when the tool is accepted"
   - id: S0/WP2a-R11
     text: >-
       Rule changes to org/*.yaml and org/schemas/*.yaml are checked against schema and diff: for each such file changed
@@ -345,7 +347,7 @@ history rules, one unit of 3 points in the first draft, are now two (U6 and U7),
 |---|---|---|---|---|---|
 | U1 | build-engineer | 2 | pyproject.toml (the workspace stub), uv.lock, org/tools/pyproject.toml, org/tools/tests/toolchain/** | the root uv workspace with member `glassbox-records`, the first lock, the two documented commands of R16, the clean-clone, lock and dependency-set tests | S0/WP1a |
 | U2 | python-developer | 3 | org/tools/records.py, org/tools/recordslib/*.py (core: cli, loader, cutoff, schemas, findings, rule discovery), org/tools/tests/core/** | `check` driver, exit codes, `-h`, the catalogue-driven loader, schema registry with `$ref`, per-record validation, the cutoff (R1, R2, R3 in part, R17); clean on the merged tree | U1, records.yaml `exempt_before` |
-| U3 | python-developer | 2 | org/tools/recordslib/rules/worklog.py, org/tools/tests/worklog/** (with its corpus fixtures) | worklog replay against lifecycle.yaml, the cadence-step skip, the bootstrap-window rule, est and corrects rules (R6, R19) | U2 |
+| U3 | python-developer | 2 | org/tools/recordslib/rules/worklog.py, org/tools/tests/worklog/** (with its corpus fixtures) | worklog replay against lifecycle.yaml, the cadence-step skip, the bootstrap-window rule (package events in state order until WP2a's `accepted` line), est and corrects rules (R6, R19) | U2 |
 | U4 | python-developer | 3 | org/tools/recordslib/rules/register.py, alarms.py, inbox.py, org/tools/tests/register/** | gates and self-approval, alarm closers, the inbox's completeness (R7, R8, R9) | U2, gates.yaml `decisions` |
 | U5 | python-developer | 2 | org/tools/recordslib/rules/catalogue.py, xref.py, org/tools/tests/catalogue/** | union and schema-exists and enum coherence; the cross-references that can run (R4, R12) | U2 |
 | U6 | python-developer | 2 | org/tools/recordslib/rules/prose.py, org/tools/prose-allow.yaml, org/tools/tests/documents/** | file names in the prose documents, with the allow-list (R13) | U2 |
@@ -388,7 +390,7 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 - **Placement.** The tool is the member `glassbox-records` of the root uv workspace; its dependencies are in the member's pyproject.toml, there is no inline script metadata, the one lock is the root uv.lock. Exact commands, run from the repository root: `uv run org/tools/records.py check` and `uv run pytest org/tools/tests`. U1 creates the workspace stub, WP15 adds the pins (see factoring).
 - **Cutoff (confirmed by the ACE).** The timestamp of commit d973863, 2026-12-31T01:32:03Z, stored in org/records.yaml as `exempt_before` with the commit's id beside it; compared with each line's `ts`.
-- **Bootstrap window (R19).** Ends at the first worklog line not noted `manual:`; after it, `manual:` lifecycle lines are replayed in file order like any other.
+- **Bootstrap window (R19).** Ends at S0/WP2a's `accepted` worklog line (the ACE's call). Inside it, package-level lifecycle events are replayed per package in state order, with or without the `manual:` prefix (the gate PM prefixes it from now on); unit events are not. After it, everything replays in file order.
 - **Where rules live.** One module per area under `org/tools/recordslib/rules/`, discovered, never registered in a shared file.
 - **Findings.** `<rule-id> <path>[:<line>]: <message>`; rule ids are the names used in the requirements above, kebab-case.
 - **Writer identity for `append`.** `--as <token>` (for example S3, ACE, S0-gate, S0-delivery, watchdog, or an agent name for any-agent records). It is a guard against honest mistakes by a writer, not authentication: the commit's author and the PM's hourly batch are the check of who really wrote.
