@@ -169,7 +169,9 @@ items:
   - org/schemas/register.schema.yaml
   - ops/logs/register.jsonl
   pile: queue
-  state: open
+  state: done
+  closed_at: 2026-12-31T01:57Z
+  outcome: 'ACE call: record required only for acceptance-stage returns; fix in S0/WP1a U1; register entry'
 - id: IN-ACE-11
   ts: 2026-12-31T01:54Z
   source: S0
