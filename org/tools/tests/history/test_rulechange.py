@@ -3,6 +3,8 @@
 import json
 import re
 
+import pytest
+
 from ghelpers import (
     ROOT,
     check,
@@ -235,3 +237,34 @@ def test_full_clone_runs_the_rule_with_no_warning(tmp_path):
 def test_this_test_module_never_touches_the_real_history():
     before = git(ROOT, "rev-parse", "HEAD")
     assert json.dumps(before)
+
+
+def unlogged_with(tmp_path, evidence):
+    repo, base = base_repo(tmp_path)
+    append_comment(repo, GATES)
+    put(repo, "ops/logs/register.jsonl", jl(reg(evidence=[evidence])))
+    commit(repo, "change")
+    _, lines, _ = check(repo, "--base", base)
+    return rule(lines, "rule-change-unlogged")
+
+
+@pytest.mark.parametrize(
+    "other", [f"{GATES}.bak", f"{GATES}~", f"{GATES}.orig", f"{GATES}x"]
+)
+def test_entry_naming_a_backup_of_the_file_does_not_log_it(tmp_path, other):
+    assert len(unlogged_with(tmp_path, other)) == 1
+
+
+@pytest.mark.parametrize(
+    "ok",
+    [
+        f"{GATES} (line 3)",
+        f'"{GATES}"',
+        f"{GATES}, signals",
+        f"{GATES}.",
+        f"{GATES}:12",
+        f"{GATES}@abc1234",
+    ],
+)
+def test_entry_naming_the_file_with_punctuation_after_it_logs_it(tmp_path, ok):
+    assert unlogged_with(tmp_path, ok) == []
