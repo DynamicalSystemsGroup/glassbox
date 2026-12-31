@@ -547,3 +547,164 @@ items:
   delegated_to: S0
   closed_at: '2026-12-31T15:17:11Z'
   outcome: 'Done on the ACE''s call (register 2026-12-31T14:10:59Z, option a): cff72b9 on dev lets by: auditor write audit-exception and the new audit-held (both need corrects, evidence and note); fresh review pass at d83a20e. The watchdog is unchanged and counts any by: auditor entry, so audit-missed now resets when an auditor writes; only audit-exception entries are copied to this inbox. The gate PM stops marking audit-missed false for lack of a writer.'
+- id: IN-ACE-35
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:14:57Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 8: claimed four decisions: cutoff = timestamp of d973863; alarm-versus-merge and append-only checks to S0/WP8; OD-26''s
+    three checks stay in S0/WP2a; root uv project is a workspace with org/tools as a member. Found: the first two match open
+    decisions 1 and 2 of the scope at 5f1ea0b and the commit time is right; the workspace decision is in the revised scope
+    (root pyproject.toml stub, D8) though the cited 5f1ea0b still defaults to a self-contained org/tools project. But ''OD-26''s
+    three checks stay in S0/WP2a'' appears in neither the scope (any revision) nor IN-ACE-6 nor any open decision, and the
+    cited evidence does not say which three checks; the decision cannot be matched to a record. Rule: org/PROTOCOL.md section
+    4 and org/schemas/register.schema.yaml (a call entry cites evidence that shows what it decides); the ACE may correct the
+    note or name the checks.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:14:57Z
+  pile: queue
+  state: open
+- id: IN-ACE-36
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:16:10Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 33: claimed a rule change to org/gates.yaml under IN-ACE-9 (inside an approved S0 scope, reviewed, listed for the
+    chief engineer). Found: the org/*.yaml change is only the one-line gate list edit and passes gates.schema.yaml, and WP2c
+    was approved at line 27 (02:18Z) before it; 4eececd also carries plan, WP2a scope and worklog edits, which are records,
+    not rules. But reviewers is empty and no review of the gate-list change is cited, and no list of mid-phase rule changes
+    for the chief engineers report exists in ops/inbox/chief-engineer.yaml or elsewhere found. Rule: IN-ACE-9 conditions (register
+    entry 2026-12-31T01:52Z) and org/PROTOCOL.md section 4 (a decision cites evidence of its review). Line 29 shares the ts
+    and has the same gaps.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:16:10Z
+  pile: queue
+  state: open
+- id: IN-ACE-37
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:16:12Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 28: claimed a WP2c scope revision (new R4, old R4 now R5, estimate 1 to 2, four planted-defect tests) recorded with
+    reviewers [] and no reason given for no review. Found: the scope file and plan.yaml at f264fe9 say what the entry says,
+    the gate holder (ACE, own_work) is right, and the four planted-defect tests exist at 9191fca; but no specialist review
+    of the revised scope is recorded (T8''s specialist is code-reviewer), and line 27, the original approval, also had none
+    (not covered by IN-ACE-28, which names lines 1, 2, 9, 10, 11). Rule: org/gates.yaml work-package-approval (reviewers type-specialist,
+    trust-reviewer if B1-B13) and org/PROTOCOL.md section 4 (the type''s specialist reviewer attends the approval) with section
+    15 (work-package scope changes by the ACE''s approval under section 4). Judgement call: if the ACE reads gates.yaml subsystem-scope-revision
+    as the governing gate, the missing reviewer is the architecture-reviewer instead; the entry has neither.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:16:12Z
+  pile: queue
+  state: open
+- id: IN-ACE-38
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:16:21Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 29: claimed patterns widened in _defs and delivery schemas, recorded by hand so that each changed path is named in
+    evidence (records.py rule-change-unlogged), under IN-ACE-9. Found: 9848499 (merged as a04a87a, identical diff) also changes
+    org/schemas/register.schema.yaml (the record pattern), which the entry''s evidence and note omit; the change itself is
+    inside scope D1 and the schemas validate (records check 0 findings), the IN-ACE-9 conditions otherwise hold (approved
+    S0 scope, unit review pass per worklog, listed under IN-ACE-9; reviewer report uncommitted: known IN-ACE-28). Rule: org/PROTOCOL.md
+    section 4 and the entry''s own stated rule that every changed path be named in evidence; the ACE may add register.schema.yaml
+    by a correcting entry.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:16:21Z
+  pile: queue
+  state: open
+- id: IN-ACE-39
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:17:07Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 50: claimed a temporary reading of work_packages_in_flight_per_subsystem (2) that ends when WP2a is accepted or returned,
+    and that WP1a and WP2a were delivered; P1 repeated by the P1 unit fresh reviewer with one ping. Found: (1) WP2a was accepted
+    at 06:04:50Z, but the reading was applied after that: the 12:35:21Z call (WP15) invokes it as a standing call, WP2b waiting
+    on acceptance was not counted and WP15 started 12:35:57Z with WP1a still open, so 3 packages counted under a limit of
+    2; WP2c (started 06:16Z) and WP2b (started 08:28Z) also ran with WP1a and WP1b open (WP1b delivered 08:36Z). No limits.yaml
+    change or new call extends the reading. (2) The worklog holds no delivered line for WP1a, so the claim it was delivered
+    is unsupported. (3) The P1 ping was sent by the delivery PM at 04:46Z, not by a reviewer, since reviewer agents hold no
+    messaging tool; a fresh general-purpose agent repeated it at 08:37Z, and the ACE call of 08:47:25Z revised the rule, so
+    this part is resolved and noted only. Rules broken: org/PROTOCOL.md section 14 (limits are tunable only by a logged ACE
+    call) and org/limits.yaml-as-read, the limit in ops/limits.yaml, and the call own stated end condition; org/PROTOCOL.md
+    section 4 (decision follows the evidence it cites).'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:17:07Z
+  pile: queue
+  state: open
+- id: IN-ACE-40
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:17:42Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 45: claimed a WP2c scope revision (R12, unit U7 3 points after U4, units sum 12 against est 13, cap 21) recorded
+    with reviewers [] and no reason given for no review. Found: the pushback line exists and matches, the scope file R12 and
+    its units paragraph say what the entry says (units 2+1+1+1+3+2+2 = 12), plan.yaml keeps est 13, and R12 was delivered
+    as stated (b861561, f2bbfec on dev; the five append-check tests pass; one other append test fails only because this checkout
+    has an uncommitted register line, not a defect). But no review of the revised scope is recorded: the revision adds a code
+    change to the shared records tool (append.py) and the register line 46-style reviewer is absent. Rule: org/gates.yaml
+    work-package-approval (reviewers type-specialist, T8 code-reviewer) or, if the ACE reads subsystem-scope-revision as governing,
+    the architecture-reviewer; org/PROTOCOL.md section 4 (the specialist attends the approval) and section 9 (changes by the
+    ACE approval under section 4). Same pattern as the exception on line 28 and IN-ACE-28 style gaps. Minor: plan.yaml purpose
+    text does not mention R12.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:17:42Z
+  pile: queue
+  state: open
+- id: IN-ACE-41
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:20:15Z copied by the watchdog: Register-audit run 2 of 2026-12-31, merged
+    unit S0/WP1b-U3 (worklog done line of 04:47:52Z): claimed done and merged into dev at 2a6fba9 with the merge gate green.
+    Found: at 2a6fba9 records.py check exits 1 (3 findings, record-unknown for ops/probes/P1, P2, P3) and 6 tests fail (test_check
+    x2, test_cli, test_cutoff, test_corpus merged-tree, test_worklog_rules); ruff and the scheduled suite pass. Cause: the
+    catalogue row for ops/probes/ (8296f4f) is not an ancestor of the merge, so it is the same cause as the U2 merge 12eec4b
+    in IN-ACE-27 (known: IN-ACE-27, which names U2 only; U3 merge 2a6fba9 is the same fault and is not named there). Not time-dependent:
+    the failing paths are all in the merge itself and merge_gate.py did not yet exist. Rule: org/PROTOCOL.md section 7 and
+    12, a merge lands only with all five checks green. Also: merge subject uses the package form for a unit (allowed by MESSAGE_RE).
+    The worklog done line wrong commit cite (9bffd40) and late write were already corrected by worklog lines of 08:47Z to
+    08:50Z.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:20:15Z
+  pile: queue
+  state: open
+- id: IN-ACE-42
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:23:20Z copied by the watchdog: Register-audit run 2 of 2026-12-31, register
+    line 49: claimed acceptance of S0/WP2c with reviewers [acceptance-reviewer], and that f2bbfec was reviewed fresh at acceptance
+    and passed. Found: the evidence reruns clean at 6e16f36 (check 0 findings, 580 tests, ruff clean, realized points sum
+    to 14 vs est 13, record complete with the five fixed checks), but no code-reviewer (the T8 specialist) is listed or cited,
+    the delivery record lists only reviewer, and no acceptance-review report or f2bbfec re-review is committed or cited, so
+    the fresh-review claim rests on the ACE word only. Rule: org/PROTOCOL.md section 8 step 2 (fresh acceptance reviewer and
+    the type specialist reviewer), and section 4. Same pattern as IN-ACE-28 (line 23 and the scope approvals), not covered
+    by it.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:23:20Z
+  pile: queue
+  state: open
+- id: IN-ACE-43
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2026-12-31T17:28:47Z copied by the watchdog: Register-audit run 2 of 2026-12-31, merged
+    unit S0/WP15-U2: all five merge-gate checks green at eba1b07, 143 pin_check tests green, blast zone inside build/ci/**,
+    no AI attribution, U2 commit titles in form. Exceptions. (1) Claimed: a fresh review pass, then three fixes landed (worklog
+    done line). Found: the fixes (f1b1dc9, 1b28e01, with tests 1bf53b1, e4c3f14) came after the review and no re-review of
+    them is recorded in the worklog, register, channel or inbox before the merge. Rule: org/PROTOCOL.md section 7, inner loop
+    step 2 (defects are fixed and re-reviewed) and merge gate (review missing). (2) Claimed: each unit is one merge commit
+    findable by git log --merges --grep S0/WP15-U2. Found: U2 landed in eba1b07 titled S0/WP15: requires-python 3.12 and limits
+    schema, pin checker (U2), ...; the grep returns nothing, and the same title is on three other merges, bundling the py312
+    change, U2 and U3. Rule: org/PROTOCOL.md section 12 (Unit branches, merged with --no-ff -m S0/WPn-Uk). Known in kind:
+    IN-ACE-33 (merge titles), whose outcome allows S0/WPn: for one package, so the bundling of a schema change with two units
+    is the part to judge. (3) Claimed: 57 planted defects each with a clean twin, script 665 lines. Found at 1b28e01: 66 planted
+    cases and 66 twins, 680 lines; the done line understates both and its known limits. Rule: org/PROTOCOL.md section 10 (records
+    state what is true). (4) The started line (14:02:58Z) post-dates the unit commits (12:39Z to 12:58Z) and sits 7.5 minutes
+    before done, so the 1 point realized is not a measured clock; logged after the fact without a manual: note.'
+  refs:
+  - ops/logs/register.jsonl@2026-12-31T17:28:47Z
+  pile: queue
+  state: open

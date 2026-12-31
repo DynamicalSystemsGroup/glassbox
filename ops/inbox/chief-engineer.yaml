@@ -64,3 +64,15 @@ items:
   refs:
   - watchdog:gate-pm-silent
   state: open
+- id: IN-CE-7
+  ts: '2026-12-31T18:40:06Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog inbox-incomplete: 9 event(s) addressed to the ACE not in its inbox after 1 h: register audit exception of
+    2026-12-31T17:14:57Z; register audit exception of 2026-12-31T17:16:10Z; register audit exception of 2026-12-31T17:16:12Z;
+    register audit exception of 2026-12-31T17:16:21Z; register audit exception of 2026-12-31T17:17:07Z; register audit exception
+    of 2026-12-31T17:17:42Z; register audit exception of 2026-12-31T17:20:15Z; register audit exception of 2026-12-31T17:23:20Z;
+    register audit exception of 2026-12-31T17:28:47Z; age 1.4 h; count 1'
+  refs:
+  - watchdog:inbox-incomplete
+  state: open
