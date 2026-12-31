@@ -17,3 +17,8 @@ glassbox-records = { workspace = true }
 
 [tool.uv.workspace]
 members = ["org/tools"]
+
+# The root command `uv run ruff check` is green: spikes/ are thin, throwaway builds under their own rules
+# (S0/WP15). org/tools stays checked, with the same defaults, by `uv run ruff check org/tools`.
+[tool.ruff]
+extend-exclude = ["spikes"]
