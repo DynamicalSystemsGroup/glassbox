@@ -494,6 +494,13 @@ CASES = [
         add_step("      - run: git status\n"),
     ),
     (
+        "twine-upload",
+        "R5",
+        CI,
+        add_step("      - run: twine upload dist/*\n"),
+        add_step("      - run: twine check dist/*\n"),
+    ),
+    (
         "uv-publish",
         "R5",
         CI,
@@ -759,3 +766,20 @@ def test_the_script_runs_as_a_program(tmp_path):
         text=True,
     )
     assert usage.returncode == 2
+
+
+def test_a_folded_permissions_value_stays_on_one_line(tmp_path, capsys):
+    bad = edit(CI, "permissions:\n  contents: read", "permissions: >\n  write-all")
+    code, lines = check(tree(tmp_path, bad), capsys)
+    assert code == 1
+    assert any(": R5/permissions: " in ln for ln in lines), lines
+    assert all(
+        re.match(r"^[^\s:][^:]*(:\d+)?: R[456]/[a-z-]+: \S", ln) for ln in lines
+    ), lines
+
+    bad = edit(CI, "contents: read", "contents: >\n    write")
+    code, lines = check(tree(tmp_path / "m", bad), capsys)
+    assert code == 1
+    assert all(
+        re.match(r"^[^\s:][^:]*(:\d+)?: R[456]/[a-z-]+: \S", ln) for ln in lines
+    ), lines
