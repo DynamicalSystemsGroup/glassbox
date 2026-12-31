@@ -61,7 +61,11 @@ jobs:
       - name: Ruff format check
         run: uv run ruff format --check
 
-      # The pin checker of build/ci/ (S0/WP15-U2) is added here as a step.
+      - name: Pin check
+        run: uv run build/ci/pin_check.py
+
+      - name: Pin checker tests
+        run: uv run pytest build/ci/tests -q
 
       - name: Records check
         run: uv run org/tools/records.py check
