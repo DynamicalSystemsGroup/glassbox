@@ -57,9 +57,12 @@ done by others and reaches it as an event: register audits by a scheduled task, 
 report's draft by S0's delivery PM, limit proposals by the org trade analyst. This is how the ACE keeps the chief
 engineer's attention for what only he can do, applied to the ACE itself.
 
-**Alarms bypass the chain.** Any agent may raise an alarm (`ops/logs/alarms.jsonl`, `org/PROTOCOL.md` §13) on a
-few defined triggers, such as a breach of a trust boundary. An open alarm blocks merges in its scope and reaches
-the ACE and the chief engineer at once, without passing up the chain.
+**Alarms skip the queue, not the inbox** (DIR-33). Any agent may raise an alarm (`ops/logs/alarms.jsonl`,
+`org/PROTOCOL.md` §13) on a few defined triggers, such as a breach of a trust boundary. It blocks merges in its scope
+at once, without waiting for anyone, and lands at the head of the ACE's inbox, triaged at once: a trust breach or
+spend goes to the ACE now, and the ACE notifies the chief engineer the same hour; the rest the gate PM handles and
+closes, going to the ACE if one stays open past `alarm_open_hours`, and they reach the chief engineer in his weekly
+report.
 
 | Role | Who | Model |
 |---|---|---|

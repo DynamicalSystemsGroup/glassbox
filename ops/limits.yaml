@@ -33,6 +33,7 @@ alarms:
   guard_block_hours: 0.25
   tokens_per_window_max: null      # set by the ACE from S0/WP1's first measured window (about twice it)
   session_hours_per_window_max: 60 # hard spend cap until tokens are measured: agent-session hours per window
+  alarm_open_hours: 1              # a non-trust alarm open this long goes to the ACE (DIR-33)
   session_restarts_max: 3          # per session per reporting window
 scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
@@ -104,3 +105,7 @@ history:
   change: models.gate_pm opus at medium effort
   reason: the gate PM triages the ACE's inbox; judgment pays there (DIR-32)
   call: DIR-32
+- ts: "2026-12-31T00:39Z"
+  change: alarm_open_hours 1
+  reason: alarms go through the ACE's inbox (DIR-33)
+  call: DIR-33

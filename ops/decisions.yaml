@@ -846,3 +846,14 @@ records:
     Gate PM session on Opus 5.5 at medium effort with a bounded stance in pm.md; limits.models.gate_pm records it,
     to be compared with Sonnet after the first windows on gate wait, overturn and audit-exception rate, and tokens
     per decision.
+- id: DIR-33
+  kind: direction
+  title: Alarms go through the ACE's inbox
+  said_at: 2026-12-31T00:39Z
+  said_context: walkthrough stop 5, on every alarm notifying the chief engineer within the hour
+  said_verbatim: change the alarm rule to be inbox based
+  outcome: >-
+    An alarm still blocks merges at once; it lands at the head of the ACE's inbox and is triaged at once. Trust
+    breaches and spend go to the ACE now, and the chief engineer is notified the same hour; the rest are handled
+    and closed by the gate PM, go to the ACE if open past alarm_open_hours (1), and reach him in his weekly report.
+    PROTOCOL §10, §13, ORG, glossary and limits updated.

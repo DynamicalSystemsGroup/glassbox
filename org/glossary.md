@@ -11,7 +11,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **ACE state file** | `ops/state.md`: the ACE's open calls, watches, alarms, risks and next steps (`org/PROTOCOL.md` §10) |
 | **ACE's inbox** | where every event addressed to the ACE lands; S0's gate PM triages each into office, queue or now, so the ACE keeps no running tasks (`org/PROTOCOL.md` §10, DIR-31) |
 | **agent library** | the roles agents are provisioned from, one definition each in `.claude/agents/` (`org/ORG.md`, The workforce) |
-| **alarm** | a signal that bypasses the chain, on a few defined triggers; it blocks merges in its scope and reaches the ACE and the chief engineer at once (`org/PROTOCOL.md` §13) |
+| **alarm** | a signal on a few defined triggers that blocks merges in its scope at once and lands at the head of the ACE's inbox: a trust breach or spend goes to the ACE, which tells the chief engineer the same hour; the rest the office closes, and he sees them in his weekly report (`org/PROTOCOL.md` §13, DIR-33) |
 | **blast radius** | the files a work package owns, and nothing else |
 | **blast zone** | the files one unit may write: part of its work package's blast radius |
 | **board** | the union of every subsystem's `board.yaml`: work packages and units, states, blast zones and dependencies; each PM writes only its own and reads all (`org/PROTOCOL.md` §1) |

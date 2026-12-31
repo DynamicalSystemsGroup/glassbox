@@ -420,7 +420,7 @@ proposed rule or limit change, an alarm) lands with S0's gate PM, its chief of s
 gate-latency target: **office** (handled in the office, delegated to the delivery PM, a scout, specialist reviewers
 or the org trade analyst; recorded in the register); **queue** (waits for the ACE's next look, oldest first, in
 `ops/state.md`'s queue); or **now** (a possible intent gap, a trust or spend alarm, the office's own work for
-acceptance, an overturn or a rule change, a checkpoint). Alarms also reach the ACE directly (§13); triage never
+acceptance, an overturn or a rule change, a checkpoint). Alarms land at the head of the inbox and are triaged at once (§13); triage never
 delays one. The register auditors sample the triage, and an item held back that should have gone up is an
 exception. The ACE may move an item between piles and tell the gate PM why, which the gate PM records as a learning.
 
@@ -556,10 +556,16 @@ An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends o
   trust path;
 - the same thrash signal twice (`org/SCOPES.md` §2, rule 8).
 
-An open alarm names its scope (a subsystem, a contract or `all`). It blocks merges in that scope (§7), shows in the
-board's union view, and is put in front of the ACE at once; the ACE sends the chief engineer a notification through
-the app the same hour. It is closed by a new record naming it, with what was done: by the ACE for a trust breach or
-spend, and by S0's gate PM or the ACE for the rest (OD-24); each weekly report gives the closure times. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
+An open alarm names its scope (a subsystem, a contract or `all`). It blocks merges in that scope at once (§7), with
+no one's decision needed, and shows in the board's union view. It lands at the head of the ACE's inbox (§10) and is
+triaged at once, never within the ordinary gate-latency target (DIR-33):
+- **a trust breach or spend** goes to the ACE now; the ACE closes it, and notifies the chief engineer through the app
+  the same hour;
+- **the rest** (red `dev`, restarts, guard blocks, thrash) go to the office: S0's gate PM handles and closes it, and
+  it goes to the ACE now if it stays open past `alarm_open_hours` (`limits.yaml`).
+
+Each alarm is closed by a new record naming it, with what was done (OD-24). The chief engineer's weekly report lists
+every alarm of the period with its time to close. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
 call.
 
 ## 14. Limits and calibration
