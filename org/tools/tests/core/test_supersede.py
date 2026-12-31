@@ -86,7 +86,7 @@ def test_r4_a_correction_hides_only_the_line_it_names(tree):
         corrects=second["ts"],
     )
     put(tree, REGISTER, jl(first, second, fix))
-    code, lines = run_check(tree)
+    _code, lines = run_check(tree)
     assert ("schema", f"{REGISTER}:1:") in _rules(lines), lines
 
 
@@ -103,5 +103,5 @@ def test_r4_a_second_correction_of_a_superseded_line_does_not_fall_through(tree)
     )
     fix2 = dict(fix1, ts="2027-01-04T17:00:00Z")
     put(tree, REGISTER, jl(first, second, fix1, fix2))
-    code, lines = run_check(tree)
+    _code, lines = run_check(tree)
     assert ("schema", f"{REGISTER}:1:") in _rules(lines), lines

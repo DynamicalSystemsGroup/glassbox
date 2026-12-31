@@ -74,31 +74,45 @@ def validate_record(ctx, rec: Record):
     yield from _schema_findings(ctx, rec.path, None, schema, data)
 
 
-def _superseded(lines):
+def _dated_after(correction, target):
+    """True when both `ts` read and the correction is not dated before its target."""
+    own, then = parse_ts(correction.get("ts")), parse_ts(target.get("ts"))
+    return own is not None and then is not None and own >= then
+
+
+def _superseded(lines, dated_after=False):
     """Map each superseded line number to the correcting line that supersedes it.
 
     A correcting line names the `ts` of the line it corrects in `corrects` and has the same package, unit and event
-    (records are never edited; a correction is a new line, org/PROTOCOL.md §10). It supersedes at most one line, the
-    nearest earlier match not already superseded; any other matching line keeps its own findings.
+    (records are never edited; a correction is a new line, org/PROTOCOL.md §10). It names one line, the nearest
+    earlier match, and supersedes that line only: if the named line is already superseded by another correction, the
+    correction supersedes nothing and never falls through to an unrelated line that shares its keys (S0/WP2c R4). A
+    `corrects` that names no line supersedes nothing (R2; the worklog rules report it).
+
+    With `dated_after` (the validation of a log's lines, which is what hides a defect) a correction dated before the
+    line it names supersedes nothing (S0/WP2c R3), which also keeps a correction dated before the cutoff from hiding
+    a line at or after it (R1). The worklog replay calls it without, so its own rules (S0/WP2a-U3) see the match as
+    before and report the order with `worklog-corrects-order`.
     """
     out = {}
     for n, obj, _ in lines:
         if not isinstance(obj, dict) or "corrects" not in obj:
             continue
         for m, prev, _ in reversed(lines[: n - 1]):
-            if m in out or not isinstance(prev, dict):
+            if not isinstance(prev, dict):
                 continue
             if prev.get("ts") == obj["corrects"] and all(
                 prev.get(k) == obj.get(k) for k in ("package", "unit", "event")
             ):
-                out[m] = n
+                if m not in out and (not dated_after or _dated_after(obj, prev)):
+                    out[m] = n
                 break
     return out
 
 
 def _validate_jsonl(ctx, rec, schema, text):
     lines = list(read_jsonl(text))
-    superseded = _superseded(lines)
+    superseded = _superseded(lines, dated_after=True)
     for n, obj, err in lines:
         if n in superseded:
             ctx.superseded += 1
