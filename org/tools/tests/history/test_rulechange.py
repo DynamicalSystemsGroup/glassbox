@@ -83,7 +83,7 @@ def test_entry_naming_another_file_does_not_log_this_one(tmp_path):
     append_comment(repo, GATES)
     put(repo, "ops/logs/register.jsonl", jl(reg(evidence=["org/signals.yaml"])))
     commit(repo, "change")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert len(rule(lines, "rule-change-unlogged")) == 1
 
 
@@ -92,7 +92,7 @@ def test_register_missing_leaves_changes_unlogged_not_unchecked(tmp_path):
     (repo / "ops/logs/register.jsonl").unlink()
     append_comment(repo, GATES)
     commit(repo, "change")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert rule(lines, "rule-change-unlogged")
 
 
@@ -113,16 +113,20 @@ def test_changed_file_that_does_not_parse_is_invalid(tmp_path):
     put(repo, GATES, "a: [unclosed\n")
     put(repo, "ops/logs/register.jsonl", jl(reg(evidence=[GATES])))
     commit(repo, "break gates")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert len(rule(lines, "rule-change-invalid")) == 1
 
 
 def test_changed_schema_that_is_not_a_schema_is_invalid(tmp_path):
     repo, base = base_repo(tmp_path)
     put(repo, "org/schemas/inbox.schema.yaml", "type: 5\n")
-    put(repo, "ops/logs/register.jsonl", jl(reg(evidence=["org/schemas/inbox.schema.yaml"])))
+    put(
+        repo,
+        "ops/logs/register.jsonl",
+        jl(reg(evidence=["org/schemas/inbox.schema.yaml"])),
+    )
     commit(repo, "break the schema")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert len(rule(lines, "rule-change-invalid")) == 1
 
 
@@ -142,7 +146,7 @@ def test_orphaning_schema_change_logged_as_a_call_is_allowed(tmp_path):
     tighten_worklog_schema(repo)
     put(repo, "ops/logs/register.jsonl", jl(reg(evidence=[WORKSCHEMA])))
     commit(repo, "tighten, logged")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert not rule(lines, "rule-change-orphans")
     assert not rule(lines, "rule-change-unlogged")
 
@@ -154,7 +158,7 @@ def test_orphaning_schema_change_logged_only_as_approved_still_orphans(tmp_path)
     entry.pop("not_escalated_because")
     put(repo, "ops/logs/register.jsonl", jl(entry))
     commit(repo, "tighten, approved only")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert rule(lines, "rule-change-orphans")
     assert not rule(lines, "rule-change-unlogged")
 
@@ -166,7 +170,7 @@ def test_record_already_invalid_under_the_old_schema_is_not_orphaned(tmp_path):
     base = commit(repo, "a bad line already there")
     tighten_worklog_schema(repo)
     commit(repo, "tighten")
-    code, lines, _ = check(repo, "--base", base)
+    _, lines, _ = check(repo, "--base", base)
     assert not rule(lines, "rule-change-orphans")
 
 
@@ -184,7 +188,7 @@ def test_default_base_is_the_cutoff_commit(tmp_path):
         jl(reg(evidence=["org/records.yaml"])),
     )
     commit(repo, "move the cutoff commit, change gates")
-    code, lines, _ = check(repo)
+    _, lines, _ = check(repo)
     found = rule(lines, "rule-change-unlogged")
     assert len(found) == 1 and GATES in found[0]
 
@@ -198,7 +202,9 @@ def test_base_not_in_history_is_history_unavailable(tmp_path):
 
 
 def test_unresolvable_default_base_is_history_unavailable(tmp_path):
-    repo, _ = base_repo(tmp_path)  # the copied catalogue names the real cutoff commit, not in this repository
+    repo, _ = base_repo(
+        tmp_path
+    )  # the copied catalogue names the real cutoff commit, not in this repository
     code, lines, _ = check(repo, "--strict-history")
     assert code == 1 and rule(lines, "history-unavailable")
 

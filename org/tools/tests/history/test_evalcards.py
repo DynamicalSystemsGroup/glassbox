@@ -111,7 +111,7 @@ def test_card_one_is_not_card_ten(tmp_path):
 
 def test_no_cards_and_no_runs_needs_nothing(tmp_path):
     repo = new_repo(tmp_path)
-    code, lines, err = check(repo)
+    code, lines, err = check(repo, "--base", "HEAD")
     assert (code, lines) == (0, []) and "history-unavailable" not in err
 
 
@@ -134,7 +134,7 @@ def test_shallow_clone_under_strict_history_is_a_finding(tmp_path):
 def test_full_clone_runs_the_rule_with_no_warning(tmp_path):
     src = card_then_run(tmp_path)
     full = clone(src, tmp_path / "full")
-    code, lines, err = check(full, "--strict-history")
+    code, lines, err = check(full, "--strict-history", "--base", "HEAD")
     assert (code, lines) == (0, []) and "history-unavailable" not in err
 
 

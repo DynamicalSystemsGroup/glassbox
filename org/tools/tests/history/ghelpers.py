@@ -115,4 +115,6 @@ def reg(**kw):
 
 
 CARD = "# card\n"
-TRIGGERS = "- card: TC-1\n  fail_line: f\n  changes: c\n  decider: ACE\n  days_to_decide: 2\n"
+TRIGGERS = (
+    "- card: TC-1\n  fail_line: f\n  changes: c\n  decider: ACE\n  days_to_decide: 2\n"
+)
