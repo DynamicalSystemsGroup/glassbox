@@ -64,7 +64,7 @@ work_packages:
     the records tool's core, part c: close the four supersede gaps the WP2a-U2 reviews and the U4 build found (a correction dated
     before the cutoff hiding a later bad line; a `corrects` that matches no earlier line; a correction dated before
     its target; a correction matching an unrelated line that shares its package, unit, event and ts), each with a
-    planted-defect test; and a test that read the live records under a moved clock (R6); the id patterns of a scope's goals and deliverables (R7); a ts later than the clock refused by append and check (R8); the library-literal grep test and the locked-closure and wheels test moved from S0/WP2a (R9, R10); a corpus case for each of 22 finding sites no case catches alone (R11)
+    planted-defect test; and a test that read the live records under a moved clock (R6); the id patterns of a scope's goals and deliverables (R7); a ts later than the clock refused by append and check (R8); the library-literal grep test and the locked-closure and wheels test moved from S0/WP2a (R9, R10); a corpus case for each of 21 finding sites, across 12 rules, no case catches alone (R11)
   phase: 0
   depends_on:
   - S0/WP2a
