@@ -9,7 +9,7 @@ CHECKS, and if all five are green push the merged commit to `<base>`. The lock i
 on an exception, and on SIGTERM and SIGINT (the running check is stopped too), but only if the script still holds it.
 
 `--message` (`-m`) is required and is never defaulted: it is the merge commit subject, `S<n>/WP<id>-U<k>: <summary>` for a
-unit or `S<n>/records: <summary>` for a records merge, checked against MESSAGE_RE (the one place the form is written). With
+unit, `S<n>/WP<id>: <summary>` for a package or `S<n>/records: <summary>` for a records merge, checked against MESSAGE_RE (the one place the form is written). With
 several branches the same message is used for each merge. A missing or malformed message exits 2 before the lock is taken.
 
 A branch is a LOCAL branch name only: it is resolved as `refs/heads/<name>`, so a tag, a sha, `HEAD` or a remote ref
@@ -64,9 +64,9 @@ import records_lock
 EXIT_OK, EXIT_USAGE, EXIT_HELD, EXIT_CONFLICT, EXIT_RED, EXIT_PUSH = 0, 2, 3, 4, 5, 6
 LOCK_PY = Path(records_lock.__file__).resolve()
 HOLDER_NAME = "merge-gate"
-# The merge commit subject: a unit "S<n>/WP<id>-U<k>: <summary>" or a records merge "S<n>/records: <summary>" (PROTOCOL 12).
-MESSAGE_RE = re.compile(r"^(S\d+/WP\w+-U\d+|S\d+/records): \S")
-MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary>, or S<n>/records: <summary>"
+# The merge commit subject, three forms: a unit "S<n>/WP<id>-U<k>: <summary>", a package "S<n>/WP<id>: <summary>", or a records merge "S<n>/records: <summary>" (PROTOCOL 12).
+MESSAGE_RE = re.compile(r"^(S\d+/WP\w+(-U\d+)?|S\d+/records): \S")
+MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a package), or S<n>/records: <summary>"
 TAIL_LINES = 20
 
 # The five checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. Each runs as its
@@ -271,8 +271,8 @@ def build_parser():
         "-m",
         "--message",
         required=True,
-        help="the merge commit subject, used for each merge; form 'S<n>/WP<id>-U<k>: <summary>' "
-        "or 'S<n>/records: <summary>'",
+        help="the merge commit subject, used for each merge; form S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a package) "
+        "or S<n>/records: <summary>",
     )
     p.add_argument(
         "--checks-file",
