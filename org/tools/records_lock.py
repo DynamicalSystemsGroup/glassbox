@@ -14,18 +14,24 @@ anything. The tool never runs git beyond `rev-parse` and never writes outside th
 Exit statuses: 0 success (also `release` of a lock nobody holds, which it notes); 2 usage or configuration error (also
 a directory that is not in a git repository, a bad `--ttl`, a bad limit); 3 `take` refused because the lock is held
 (the holder, its worktree and the time it took the lock are named; `--wait` retries until the time is up); 4 `release`
-refused because the token is not the holder's.
+refused because the token is not the holder's. Nothing else is ever returned and nothing ends in a traceback: a failure
+of the file system (a full disk, say) is reported as exit 2 with its message.
 
 Time to live: `--ttl` (minutes) over `time_boxes.merge_lock_ttl_minutes` in the taker's worktree's ops/limits.yaml over
 the built-in 10. A lock is stale when it is older than the TAKER's time to live (the holder's own `expires_at` is
 information, not the test) or when it was taken on this host by a process that no longer exists (a pid means nothing
-for another host's lock). A stale lock is reclaimed by `take`, reported on stderr with the previous record.
+for another host's lock). A stale lock is reclaimed by `take`, reported on stderr with the previous record. The time to
+live is a number of minutes above 0 and at most 1440, else exit 2 naming `--ttl` or the key. A taker's very small
+`--ttl` is allowed (it only makes that taker readier to reclaim). There is no renewal, by design: a merge that runs longer
+than the time to live can be reclaimed while it is still running.
 
 The pid recorded. `take` exits at once, usually from a short-lived `sh -c` or `uv run`, so its own pid and its parent
 would be dead within moments and a fresh lock would look crashed. The recorded pid is the nearest ancestor that is not a
 short-lived wrapper (`uv`, `uvx`, `env`, `nohup`, `timeout`, or a shell run with `-c`): in practice the PM's session or
-login shell, which lives as long as the work the lock protects. Falls back to the direct parent when the chain cannot be
-read or is all wrappers. The cost: a holder that forgets to release is held up by its time to live, not by its death,
+login shell, which lives as long as the work the lock protects. When the whole chain is wrappers up to init
+(`( sh -c "uv run ... take" & )`, cron, launchd), the OUTERMOST wrapper reached is recorded (the `sh -c`, which lives as
+long as the compound command), never the dying `uv`; the direct parent only when it cannot be read at all. A shell is a
+wrapper only when its own `-c` option comes before its first non-option word (`bash build.sh -c x` is not one). The cost: a holder that forgets to release is held up by its time to live, not by its death,
 for as long as that session lives.
 
 Why two holders cannot occur. Creation is `os.link` of a private temporary file, atomic and failing if the name exists,
@@ -39,6 +45,11 @@ it back with `os.link` and treat the take as lost. That second layer covers the 
 reported on stderr as a displaced lock, loudly, because no POSIX call can delete a file only if it is still a given
 file. `status` takes no `flock` (it is read-only), so it may report `free` during the microseconds of a reclaim.
 
+A legacy lock (a directory, or anything that is not a regular file, as the old `mkdir` convention leaves) is held by an
+unknown holder: `take` exits 3 naming it, `status` prints it as held, `release` exits 4, and none is ever reclaimed or
+removed. Temporary files (`glassbox-merge.lock.tmp-*`, `.reclaim-*`) are removed on any failure, and those older than an
+hour (left by a kill) are swept by the next `take`.
+
 A lock file this tool did not write (the watchdog's `watchdog pid N`, or an empty file being written) is treated as held;
 its age is the file's mtime and only the time to live can make it stale.
 """
@@ -51,6 +62,7 @@ import json
 import os
 import secrets
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -126,16 +138,21 @@ def _is_wrapper(argv):
     if prog in WRAPPER_PROGRAMS:
         return True
     if prog in SHELLS:
-        return any(
-            a.startswith("-") and not a.startswith("--") and "c" in a for a in argv[1:]
-        )
+        for a in argv[1:]:
+            if a == "--" or not a.startswith("-") or a == "-":
+                return False  # the first non-option word: a script or command, no -c of the shell's own before it
+            if not a.startswith("--") and "c" in a:
+                return True
+        return False
     return False
 
 
 def long_lived_pid():
-    """The pid to record: the nearest ancestor that is not a short-lived wrapper; the parent if there is none."""
+    """The pid to record: the nearest ancestor that is not a short-lived wrapper; if every ancestor is one, the
+    outermost reached; the direct parent only when it cannot be read."""
     parent = os.getppid()
     pid = parent
+    outermost = None
     for _ in range(12):
         info = _proc_info(pid)
         if info is None:
@@ -143,10 +160,11 @@ def long_lived_pid():
         ppid, argv = info
         if not _is_wrapper(argv):
             return pid
+        outermost = pid
         if ppid <= 1:
             break
         pid = ppid
-    return parent
+    return outermost if outermost is not None else parent
 
 
 # ------------------------------------------------------------------------------------------------------ git, limits
@@ -178,9 +196,18 @@ def locate(cwd):
     return top, common.resolve()
 
 
+MAX_TTL_MINUTES = 1440
+
+
 def positive_number(value, what):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not value > 0:
-        raise ConfigError(f"{what} must be a number of minutes above 0, got {value!r}")
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not 0 < value <= MAX_TTL_MINUTES  # false for nan, inf and any huge number
+    ):
+        raise ConfigError(
+            f"{what} must be a number of minutes above 0 and at most {MAX_TTL_MINUTES}, got {value!r}"
+        )
     return float(value)
 
 
@@ -215,12 +242,15 @@ class Seen:
     ident: tuple
     mtime: datetime
     rec: dict | None
+    legacy: bool = False
 
     @property
     def holder(self):
         return str(self.rec.get("holder")) if self.rec else "unknown"
 
     def describe(self):
+        if self.legacy:
+            return f"unknown (a legacy lock, not a regular file: the old mkdir convention; modified {fmt(self.mtime)})"
         if self.rec:
             r = self.rec
             return (
@@ -239,11 +269,32 @@ class Seen:
 def look(path):
     """Read the lock file once, through one descriptor, so identity and bytes are of the same file. None if absent."""
     try:
-        fd = os.open(path, os.O_RDONLY)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except FileNotFoundError:
         return None
-    with os.fdopen(fd, "rb") as f:
-        st = os.fstat(f.fileno())
+    except OSError as e:
+        if e.errno == errno.ELOOP:  # a symbolic link: not ours
+            st = os.lstat(path)
+            return Seen(
+                b"",
+                (st.st_dev, st.st_ino),
+                datetime.fromtimestamp(st.st_mtime, UTC),
+                None,
+                True,
+            )
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            mtime = datetime.fromtimestamp(st.st_mtime, UTC)
+            os.close(fd)
+            return Seen(b"", (st.st_dev, st.st_ino), mtime, None, True)
+        f = os.fdopen(fd, "rb")
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.close(fd)
+        raise
+    with f:
         raw = f.read()
     rec = None
     try:
@@ -259,6 +310,8 @@ def look(path):
 
 def staleness(seen, ttl, now):
     """Why the lock is stale, or None when it is live: the taker's ttl, or a dead process on this host."""
+    if seen.legacy:
+        return None  # a legacy directory is never reclaimed
     age = now - seen.acquired()
     if age > timedelta(minutes=ttl):
         return f"older than the time to live ({ttl:g} minutes; age {int(age.total_seconds())} s)"
@@ -345,13 +398,28 @@ def remove_observed(common, seen):
 
 def write_private(common, text):
     path = _unique(common, "tmp")
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     try:
-        os.write(fd, text.encode("utf-8"))
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        try:
+            os.write(fd, text.encode("utf-8"))
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(path)
+        raise
     return path
+
+
+def sweep(common, older_than=3600):
+    """Remove this tool's own debris (temporary and reclaim files) older than an hour: a kill leaves them."""
+    cutoff = time.time() - older_than
+    for p in Path(common).glob(f"{LOCK_NAME}.*"):
+        if p.name.startswith((f"{LOCK_NAME}.tmp-", f"{LOCK_NAME}.reclaim-")):
+            with contextlib.suppress(OSError):
+                if p.is_file() and p.stat().st_mtime < cutoff:
+                    p.unlink()
 
 
 # ------------------------------------------------------------------------------------------------------- commands
@@ -370,6 +438,7 @@ def attempt(common, top, name, ttl):
     }
     text = json.dumps(rec)
     with guard(common):
+        sweep(common)
         tmp = write_private(common, text + "\n")
         try:
             for _ in range(5):
@@ -506,6 +575,9 @@ def main(argv=None, prog=None):
         ](args)
     except ConfigError as e:
         print(f"merge-lock: {e}", file=sys.stderr)
+        return EXIT_USAGE
+    except OSError as e:
+        print(f"merge-lock: file system error: {e}", file=sys.stderr)
         return EXIT_USAGE
 
 
