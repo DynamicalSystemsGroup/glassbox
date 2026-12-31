@@ -108,3 +108,55 @@ def test_a_leftover_directory_fails_the_run_cleanly_from_the_command_line(
     assert "Traceback" not in out.out + out.err
     assert "legacy" in out.out + out.err
     assert (fx.root / ".git" / "glassbox-merge.lock").is_dir()
+
+
+def _planted(repo):
+    marker = repo / "planted-ran"
+    for name in ("git", "ps"):
+        p = repo / name
+        p.write_text(f"#!/bin/sh\necho {name} >> '{marker}'\nexit 1\n")
+        p.chmod(0o755)
+    return marker
+
+
+@pytest.mark.parametrize("git_value", ["git", "/nonexistent/dir/git"])
+def test_the_tool_path_has_no_relative_or_empty_entry_and_runs_nothing_planted(
+    repo, wd, monkeypatch, git_value
+):
+    marker = _planted(repo)
+    monkeypatch.setattr(wd, "GIT", git_value)
+    monkeypatch.setenv("PATH", "")
+    for entry in wd.tool_path().split(":"):
+        assert entry
+        assert Path(entry).is_absolute()
+    with wd.merge_lock(repo, 5):
+        assert lock_file(repo).exists()
+    assert not marker.exists()
+    assert not lock_file(repo).exists()
+
+
+def test_the_inherited_relative_and_empty_path_entries_are_not_passed_on(
+    repo, wd, monkeypatch
+):
+    monkeypatch.setenv("PATH", ".::relative/bin:/usr/local/bin")
+    entries = wd.tool_path().split(":")
+    assert all(e and Path(e).is_absolute() for e in entries)
+    assert "/usr/local/bin" in entries
+
+
+def test_a_failing_release_does_not_mask_the_original_error(
+    repo, wd, monkeypatch, capsys
+):
+    real = wd.lock_tool
+
+    def flaky(root, *args):
+        if args[0] == "release":
+            raise wd.WatchdogError("the merge lock tool could not run: boom")
+        return real(root, *args)
+
+    monkeypatch.setattr(wd, "lock_tool", flaky)
+    with pytest.raises(RuntimeError, match="the real failure"), wd.merge_lock(repo, 5):
+        raise RuntimeError("the real failure")
+    assert "not released" in capsys.readouterr().err
+    # the lock lingers until its ttl (the tool could not be reached to release it): clean it for the test
+    tool(repo, "release", "--token", json.loads(lock_file(repo).read_text())["token"])
