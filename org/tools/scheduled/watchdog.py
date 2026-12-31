@@ -23,9 +23,11 @@ Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watch
 someone else is indistinguishable from the gate PM's (the known limitation of the kill test). Work is moving if any
 commit other than the watchdog's, or any worklog line, is newer than gates.moving_hours.
 
-Known limitation: a SIGKILL (or power loss) while the run holds the merge lock leaves a stale glassbox-merge.lock in the
-repository's common git directory. Every later run then fails closed on the lock timeout, with the alarm and the
-notification of any failed run, until a person removes the file after checking that no merge is in progress.
+The merge lock is taken and released through org/tools/records_lock.py (a token): a SIGKILL (or power loss) while the
+run holds it leaves a lock that records the watchdog's pid, so the next taker reclaims it as soon as that process is
+dead, or after the time to live. Only a legacy mkdir directory at the lock name still needs a person to remove it
+(after checking that no merge is in progress); until then every run fails closed on the lock timeout, with the alarm and
+the notification of any failed run.
 Every git call has a timeout (GIT_TIMEOUT), so a hung fetch or push fails the run loudly instead of holding the lock.
 """
 
@@ -35,6 +37,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -213,15 +216,31 @@ RECORDS_LOCK = (
 LOCK_HELD, LOCK_NOT_HOLDER = 3, 4  # records_lock's exit statuses: held; not the holder
 
 
+def tool_path():
+    """The PATH for the lock tool: absolute entries only, never "." or an empty entry (which mean the repository).
+
+    The directory of the git the watchdog uses (resolved now, only when absolute), then /usr/bin and /bin as fallbacks,
+    then the inherited PATH's absolute entries."""
+    entries = []
+    found = shutil.which(GIT)
+    if found and os.path.isabs(found):
+        entries.append(str(Path(found).parent))
+    entries += ["/usr/bin", "/bin"]
+    entries += [
+        e
+        for e in os.environ.get("PATH", "").split(os.pathsep)
+        if e and os.path.isabs(e)
+    ]
+    return os.pathsep.join(dict.fromkeys(entries))
+
+
 def lock_tool(root, *args):
     """Run `records_lock.py <args>` in `root`, with the interpreter that runs the watchdog.
 
     The launchd agent's PATH is the uv directory alone, so the tool is given the git and ps it needs (it runs bare `git`
     and `ps`); a hung tool fails the run on the timeout like any git call."""
     env = dict(os.environ)
-    env["PATH"] = os.pathsep.join(
-        [str(Path(GIT).parent), "/usr/bin", "/bin", env.get("PATH", "")]
-    )
+    env["PATH"] = tool_path()
     try:
         return subprocess.run(
             [sys.executable, str(RECORDS_LOCK), *args],
@@ -248,6 +267,7 @@ def merge_lock(root, timeout):
         r = lock_tool(root, "take", "--as", f"watchdog pid {os.getpid()}")
         if r.returncode == 0:
             try:
+                # (if the tool took the lock but printed no token, the run fails with the lock held until its ttl)
                 token = json.loads(r.stdout)["token"]
             except (ValueError, KeyError, TypeError) as e:
                 raise WatchdogError(
@@ -264,11 +284,19 @@ def merge_lock(root, timeout):
     try:
         yield
     finally:
-        rel = lock_tool(root, "release", "--token", token)
-        if rel.returncode != 0:
+        # a failed release is a warning, never an exception that masks the block's own
+        try:
+            rel = lock_tool(root, "release", "--token", token)
+            problem = (
+                None
+                if rel.returncode == 0
+                else f"exit {rel.returncode}: {rel.stderr.strip()}"
+            )
+        except WatchdogError as e:
+            problem = str(e)
+        if problem:
             print(
-                "watchdog: the merge lock was not released by this run (exit "
-                f"{rel.returncode}): {rel.stderr.strip()}",
+                f"watchdog: the merge lock was not released by this run ({problem})",
                 file=sys.stderr,
             )
 
