@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from ahelpers import NOW, WORKLOG, WORKLOG_LINE, check, jl, make_tree, put, run
+from ahelpers import WORKLOG, WORKLOG_LINE, check, jl, make_tree, put, run
 
 U1 = "S3/WP2-U1"
 U2 = "S3/WP2-U2"
