@@ -284,6 +284,52 @@ CASES = [
         edit(CI, 'version: "==0.9.5"', "version: '==0.9.5'"),
     ),
     (
+        "ci-uv-version-bare-differs",
+        "R4",
+        CI,
+        edit(CI, 'version: "==0.9.5"', 'version: "0.9.6"'),
+        edit(CI, 'version: "==0.9.5"', 'version: "0.9.5"'),
+    ),
+    (
+        "ci-uv-version-range",
+        "R4",
+        CI,
+        edit(CI, 'version: "==0.9.5"', 'version: ">=0.9.5"'),
+        edit(CI, 'version: "==0.9.5"', "version: 0.9.5"),
+    ),
+    (
+        "required-version-range",
+        "R4",
+        "pyproject.toml",
+        edit(
+            "pyproject.toml",
+            'required-version = "==0.9.5"',
+            'required-version = ">=0.9"',
+        ),
+        both(
+            edit(
+                "pyproject.toml",
+                'required-version = "==0.9.5"',
+                'required-version = "0.9.5"',
+            ),
+            edit(CI, 'version: "==0.9.5"', 'version: "==0.9.5"'),
+        ),
+    ),
+    (
+        "required-version-range-with-matching-ci",
+        "R4",
+        "pyproject.toml",
+        both(
+            edit(
+                "pyproject.toml",
+                'required-version = "==0.9.5"',
+                'required-version = ">=0.9"',
+            ),
+            edit(CI, 'version: "==0.9.5"', 'version: ">=0.9"'),
+        ),
+        edit(CI, 'version: "==0.9.5"', 'version: "0.9.5"'),
+    ),
+    (
         "ci-uv-version-unset",
         "R4",
         CI,
