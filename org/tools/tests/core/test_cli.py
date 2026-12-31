@@ -1,7 +1,7 @@
 """The command line: `-h`, options, commands not yet built (S0/WP2a R17)."""
 
 import pytest
-from conftest import ROOT, real_tree_findings
+from conftest import ROOT, run_check
 from recordslib.cli import main
 
 
@@ -54,6 +54,7 @@ def test_verbose_lists_nothing_extra_on_clean_tree(capsys):
     assert main(["check", "--root", str(ROOT), "-v"]) == 0
 
 
-def test_now_is_parsed_and_bad_now_exits_two():
-    assert real_tree_findings("--now", "2027-01-01T00:00:00Z") == (0, [])
-    assert main(["check", "--root", str(ROOT), "--now", "yesterday"]) == 2
+def test_now_is_parsed_and_bad_now_exits_two(tree):
+    # a fixture tree, never the live records: a moved clock must not depend on live alarms or inbox state
+    assert run_check(tree, "--now", "2027-01-01T00:00:00Z") == (0, [])
+    assert main(["check", "--root", str(tree), "--now", "yesterday"]) == 2
