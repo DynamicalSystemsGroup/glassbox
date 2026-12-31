@@ -37,3 +37,97 @@ items:
   state: done
   closed_at: "2026-12-31T01:41Z"
   outcome: pins recorded in the worklog's manual lines; superseded by S0/WP2a
+- id: IN-ACE-4
+  ts: "2026-12-31T01:48Z"
+  source: S0
+  kind: gate
+  text: >-
+    S0/WP1a scope (T8, 5 pts) for the ACE's approval. Gate PM recommends RETURN with 4 items: (1) R6 requires every
+    cadence, the watchdog included, to be "a scheduled task in Claude Code" while R8 and G6 require the watchdog to
+    use no model: state the watchdog's task as the host-level job of open decision 1 in R6 and D5; (2) R6's check
+    compares every cadence key in ops/limits.yaml with the task names, but cadence.debrief is event-driven and has no
+    task, so the check fails as written: exclude debrief by name; (3) R7's check needs "an audit record for an entry
+    the delivery PM approved", and R6's needs a register auditor dispatched for "an entry not written by S0's delivery
+    PM". In phase 0 neither the delivery PM nor any PM approves (S0's T8s are the ACE's; S1 to S10 are not started),
+    so R7 cannot be met: name an entry that will exist, such as the ACE's approval of S0/WP1a; (4) open decision 3
+    detects the gate PM by register by S0-gate, which is not in the register's by enum, and by worklog actor S0,
+    which both S0 PMs write: name a signal that exists, such as commits touching ops/inbox/ACE.yaml (only the gate PM
+    writes it). For the ACE to decide with it: open decisions 1 (no-model task), 2 (notification channel) and 4 (stop
+    the gate PM about 3 hours, once, at a time the ACE picks).
+  refs: ["claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP1a-scope-of-work.md"]
+  pile: now
+  state: open
+- id: IN-ACE-5
+  ts: "2026-12-31T01:48Z"
+  source: S0
+  kind: gate
+  text: >-
+    S0/WP1b scope (T8, 5 pts, the probes) for the ACE's approval. Gate PM recommends APPROVE: SCOPES §4 sections
+    present, R1 to R8 each with a runnable check, blast zone ops/probes/** and spikes/wp1b-probes/** disjoint from the
+    others, team within the T8 template. For the ACE: open decision 1 (P3 reads local output only; if that is not
+    enough, one human task for the chief engineer); open decision 2 (the delivery PM starts the probe sessions);
+    shared-file request to list ops/probes/ in org/records.yaml. Note for P1: the two S0 PM sessions already exchanged
+    messages through the app today.
+  refs: ["claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP1b-scope-of-work.md"]
+  pile: now
+  state: open
+- id: IN-ACE-6
+  ts: "2026-12-31T01:48Z"
+  source: S0
+  kind: gate
+  text: >-
+    S0/WP2a scope (T8, 21 pts, at the cap; check and append) for the ACE's approval. Gate PM recommends RETURN with 2
+    items: (1) blast_zone org/tools/** contains S0/WP1a's org/tools/scheduled/** and S0/WP2b's records_lock.py,
+    records_sample.py and tests/wp2b/**. The delivery PM's "disjoint" check does not hold: narrow it to the paths its
+    units name (records.py, recordslib/**, pyproject.toml, uv.lock, prose-allow.yaml, tests/ less tests/wp2b/);
+    (2) contracts_provided declares records-cli 0.1 with S1 to S10 as consumers. That is an interface contract outside
+    the contract gate (architecture reviewer; docs/design/contracts/): move it to an agent's default or a note. For the
+    ACE: open decision 1 (cutoff by timestamp from d973863, recommended (a)), open decision 2 (the alarm-versus-merge
+    and log-never-edited checks to S0/WP8), and the root-or-org/tools uv project placement (ties to S0/WP15).
+  refs: ["claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP2a-scope-of-work.md"]
+  pile: now
+  state: open
+- id: IN-ACE-7
+  ts: "2026-12-31T01:48Z"
+  source: S0
+  kind: gate
+  text: >-
+    S0/WP2b scope (T8, 8 pts; merge-lock and sample) for the ACE's approval. Gate PM recommends RETURN with 2 items:
+    (1) R9 runs the modules as bare python org/tools/records_lock.py: make it uv run (AGENTS.md rule 3); (2) the
+    records.py hand-off is "done by S0's delivery PM as keeper", but a PM edits shared files only through units
+    (SCOPES §2 rule 5) and never builds the work itself: make it a named unit with a fresh reviewer. Note, not an
+    item: R1 to R3, R5 and R9 trace to MG9 only, since no mission requirement names the merge lock. For the ACE: open
+    decision 1 (the ACE-call sample rate, recommended to reuse register_sample_rate) and the limits keys
+    merge_lock_ttl_minutes and ace_call_sample_rate (the ACE's file).
+  refs: ["claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP2b-scope-of-work.md"]
+  pile: now
+  state: open
+- id: IN-ACE-8
+  ts: "2026-12-31T01:48Z"
+  source: S0
+  kind: gate
+  text: >-
+    S0/WP15 scope (T8, 8 pts; CI on arm64 and amd64, the phase-0 pins) for the ACE's approval. Gate PM recommends
+    APPROVE, provided the approval also settles its root uv project branch. The scope's fallback ("creates root
+    pyproject and uv.lock with records.py's dependencies") would put a second copy of org/tools' dependencies in a
+    second lock, two owners of one dependency set: the approval should choose either root pins only (required-version,
+    requires-python) or a uv workspace with org/tools as a member. For the ACE: open decision 1 (native arm64 hosted
+    runner, emulation as provisional fallback); the ci-trial/** pushed-branch exception to PROTOCOL §12; his human
+    tasks (enable Actions, confirm arm64 runners, branch settings), which gate U3 and phase 0, so ask early; and
+    adding .python-version to shared_files.
+  refs: ["claude/s0-delivery-9c0f66@889441c:ops/work-packages/S0/WP15-scope-of-work.md"]
+  pile: now
+  state: open
+- id: IN-ACE-9
+  ts: "2026-12-31T01:48Z"
+  source: S0
+  kind: rule-change
+  text: >-
+    Phase 0 needs shared-file and rule changes before phase 0's boundary, but gates.yaml rules-and-library says rule
+    changes land at phase boundaries only: the lettered-id schema patterns (S0/WP1a), records.yaml exempt_before and
+    the ops/probes row, gates.yaml decisions lists, .python-version in shared_files, limits keys. Gate PM recommends one
+    logged ACE call admitting phase 0's bootstrap rule changes as they are approved inside S0's scopes, each still in
+    the register and in his sample.
+  refs: [org/gates.yaml, "IN-ACE-4 to IN-ACE-8"]
+  pile: now
+  state: open
