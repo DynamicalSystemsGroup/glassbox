@@ -2,11 +2,24 @@
 to live values, leaked temporary files, a leaked descriptor, and the traceback-free exit set (0, 2, 3, 4)."""
 
 import importlib
+import json
 import os
+import shlex
+import subprocess
 import time
+from pathlib import Path
 
 import pytest
-from wp2bhelpers import LOCK_NAME, common_listing, lock, make_repo, take, taken
+from wp2bhelpers import (
+    LOCK_NAME,
+    alive,
+    clean_env,
+    common_listing,
+    lock,
+    make_repo,
+    take,
+    taken,
+)
 
 rl = importlib.import_module(
     "records_lock"
@@ -20,23 +33,55 @@ def _fake_chain(monkeypatch, table, parent):
     monkeypatch.setattr(rl.os, "getppid", lambda: parent)
 
 
-def test_an_all_wrapper_chain_up_to_init_records_the_outermost_wrapper(monkeypatch):
-    """`( sh -c "uv run ... take" & )` under launchd or cron: uv dies at once, the outer sh -c lives with the command."""
+def test_an_all_wrapper_chain_up_to_init_records_no_pid(monkeypatch):
+    """`( sh -c "uv run ... take" & )` under launchd or cron: every process in the chain exits as take returns, so
+    no pid is usable; recording any of them would only name a dead process. Only the ttl then decides."""
     table = {
         100: (200, ["uv", "run", "python", "records_lock.py"]),
         200: (1, ["sh", "-c", "uv run python records_lock.py take"]),
     }
     _fake_chain(monkeypatch, table, 100)
-    assert rl.long_lived_pid() == 200
+    assert rl.long_lived_pid() is None
 
 
-def test_a_chain_cut_short_records_the_outermost_wrapper_reached(monkeypatch):
+def test_a_chain_cut_short_after_wrappers_records_no_pid(monkeypatch):
     table = {
         100: (200, ["uv", "run"]),
         200: (300, ["sh", "-c", "x"]),
-    }  # 300 cannot be read
+    }  # 300 cannot be read: unknown, so not recorded
     _fake_chain(monkeypatch, table, 100)
-    assert rl.long_lived_pid() == 200
+    assert rl.long_lived_pid() is None
+
+
+def test_an_unreadable_direct_parent_falls_back_to_it(monkeypatch):
+    _fake_chain(monkeypatch, {}, 100)
+    assert rl.long_lived_pid() == 100
+
+
+def test_a_detached_take_is_not_stale_after_its_wrappers_exit(tmp_path):
+    """LIVE: `( sh -c "... take" & )`: the whole chain is gone within moments; the lock must still read live."""
+    repo = make_repo(tmp_path)
+    tools = Path(rl.__file__).parent
+    inner = shlex.join(
+        ["uv", "run", "--project", str(tools), "python", str(rl.__file__)]
+        + ["take", "--as", "detached", "--ttl", "5"]
+    )
+    subprocess.run(
+        ["sh", "-c", f"( sh -c {shlex.quote(inner)} >/dev/null 2>&1 & )"],
+        cwd=str(repo.a),
+        env=clean_env() | {"UV_PYTHON_PREFERENCE": "only-managed"},
+        check=True,
+    )
+    deadline = time.monotonic() + 90
+    while not repo.lock_file.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert repo.lock_file.exists(), "the detached take never took the lock"
+    time.sleep(3)
+    doc = json.loads(repo.lock_file.read_text(encoding="utf-8"))
+    assert doc["pid"] is None or alive(doc["pid"]), doc
+    s = lock(["status"], repo.b)
+    assert s.code == 0 and "detached" in s.out and "stale" not in s.out, s.text
+    assert take(repo.b, "other").code == 3, "a seconds-old lock is not reclaimed"
 
 
 def test_the_first_non_wrapper_ancestor_is_still_the_choice(monkeypatch):
@@ -62,6 +107,11 @@ def test_the_first_non_wrapper_ancestor_is_still_the_choice(monkeypatch):
         (["bash", "-l"], False),
         (["uv", "run"], True),
         (["zsh", "--", "-c"], False),
+        (["bash", "-o", "pipefail", "-c", "x"], True),
+        (["bash", "-O", "extglob", "-c", "x"], True),
+        (["bash", "--rcfile", "f", "-c", "x"], True),
+        (["bash", "--init-file", "f", "-c", "x"], True),
+        (["bash", "-o", "pipefail", "build.sh", "-c"], False),
     ],
 )
 def test_a_shell_is_a_wrapper_only_if_its_own_c_option_comes_first(argv, wrapper):
