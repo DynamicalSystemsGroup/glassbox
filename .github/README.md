@@ -7,7 +7,8 @@ and on a push to a throwaway `ci-trial/**` branch (each is deleted after use). O
 with no emulation: `ubuntu-24.04` (linux/amd64) and `ubuntu-24.04-arm` (linux/arm64); each prints `uname -m` first.
 A leg checks out with full history (`records.py check` and the worklog replay read it), installs uv at the version
 the root `pyproject.toml` requires, lets uv provide the Python of `.python-version`, and runs, in order: `uv lock
---check`, `ruff check` and `ruff format --check` at the root, `records.py check`, the records suite
+--check`, `ruff check` and `ruff format --check` at the root, the pin check (`build/ci/pin_check.py`) and its own tests
+(`build/ci/tests`, a separate step), `records.py check`, the records suite
 (`org/tools/tests`), the host-job tests (`org/tools/scheduled/tests`, a separate step, because both directories hold
 a `conftest.py`) and the link check (lychee, `--offline --include-fragments`, over the tracked markdown; external URLs
 are not fetched). No step may fail or be skipped on either leg.
