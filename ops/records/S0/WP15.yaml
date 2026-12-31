@@ -1,0 +1,280 @@
+# The delivery record of S0/WP15 (org/PROTOCOL.md section 8), written by a records unit for the ACE's decision. It
+# carries no verdict: the ACE decides acceptance. Evidence was gathered on origin/dev at e8fa354 in a clean worktree of
+# that commit made for this record, and with `gh` against the repository's own Actions runs. Every verified_by below was
+# run by this unit unless an item says it was not; the CI runs were READ (`gh run view <id> --json jobs,headSha,conclusion`
+# and the run logs), not made by this unit. Local commands ran as UV_PYTHON_PREFERENCE=only-managed uv run ..., with the
+# exit status read directly. The 5-minute records suite was NOT rerun here: its counts are CI's, from run 52989095596.
+#
+# The status field of a delivery item takes met, unmet or n/a only (org/schemas/delivery.schema.yaml). Where a requirement
+# is met but with a limit, the item is `met` and the limit is in its evidence text; what is open is an `unmet` item
+# (validation, worklog-closed) with a `missing` field. The ACE should read the limits first: they are in every item.
+package: S0/WP15
+reviewed_at: "2026-12-31T16:00Z"
+# The merge commits on dev that delivered it: 9ea6f63 (merged U1, tip 4c098d4, with the WP2b accepted line), 6065828 (the
+# combined merge: requires-python 3.12 and the limits schema, the pin checker U2 at 1b28e01, the CI workflow U3 at
+# 27489ac, worklog lines) and 275f8e5 (U3b at fb60c3a: the pin check and its tests as CI steps). Confirmed with
+# `git merge-base --is-ancestor <sha> origin/dev` (all of 9ea6f63, 6065828, 275f8e5, and the unit tips 4c098d4,
+# 1b28e01, 27489ac, fb60c3a, are on dev at e8fa354) and by the parents of each merge (6065828 has parents eba1b07 and
+# 27489ac; 275f8e5 has parents cff72b9 and fb60c3a; 9ea6f63 has parents e4e3a3a and 4c098d4). Units: U1 2 points, U2 1,
+# U3 2, U4 1 (the trial runs; U3b, the pin-check steps, was folded into U4 and has no points of its own). This record
+# is written by a records unit with no points, which is not one of the scope's units.
+commits: ["9ea6f63", "6065828", "275f8e5"]
+files:
+  - .github/workflows/ci.yml
+  - .github/README.md
+  - build/pins.md
+  - build/ci/pin_check.py
+  - build/ci/tests/
+  - .python-version
+  - lean-toolchain
+  - pyproject.toml
+  - org/tools/pyproject.toml
+  - uv.lock
+  - org/schemas/limits.schema.yaml
+  - ops/work-packages/S0/plan.yaml
+  - ops/records/S0/WP15.yaml
+ci_run: "52989095596 (the clean trial: ci-trial/wp15-u4-clean at 275f8e5, success on both legs); dev runs 52981544535 (6065828), 52982653917 (0a814b2) and 52983527418 (642a709), all success; planted trials 52989098404, 52989102274, 52989528004, 52990170339, 52990166758, 52991287791, each red as designed (see R1 to R5, R7). The head of dev, e8fa354, has no CI run read here: it is one commit after 275f8e5's line and touches no CI file (see verification)"
+reviewers: [reviewer]
+items:
+  - ref: S0/WP15-D1
+    status: met
+    evidence: >-
+      .github/workflows/ci.yml, 88 lines on dev; delivered by 6065828 (tip 27489ac, the first build bc7dbf3) and
+      amended by 275f8e5 (tip fb60c3a: the Pin check and Pin checker tests steps). One job `check` with a two-leg matrix
+      (ubuntu-24.04 as amd64, ubuntu-24.04-arm as arm64); steps in order: Architecture (`uname -m`), checkout, Install
+      uv, Lock is current, Ruff check, Ruff format check, Pin check, Pin checker tests, Records check, Records suite,
+      Host-job tests, List tracked markdown, Link check. The workflow's behaviour is in R1 to R9.
+  - ref: S0/WP15-D2
+    status: met
+    evidence: >-
+      build/pins.md on dev, one table of ten pins (Lean toolchain, Python version, Python range, uv version, Python
+      lock, actions, hosted runners, then Cargo.lock, lake-manifest.json and the image digests as due by M1), each with
+      its file, what it fixes, how it is bumped and whether it is phase 0's or due by M1; a section "What cannot be pinned
+      by digest" and one "Exceptions: pinned by version, not by hash". Delivered by 9ea6f63 (U1, bb874cb) and amended by
+      6065828. LIMIT found by this unit: the Python range row says `>=3.11` while the root and member pyproject.toml
+      now say `>=3.12` (the ACE's requires-python call, ce75355, changed the files and the pin checker still passes; the
+      page was not updated, and the checker does not compare the page's value). The wording is stale in one cell.
+  - ref: S0/WP15-D3
+    status: met
+    evidence: >-
+      lean-toolchain is `leanprover/lean4:v4.37.0`; .python-version is `3.12.12`; the root pyproject.toml has
+      `requires-python = ">=3.12"` and `[tool.uv] required-version = "==0.9.18"`, with `extend-exclude = ["spikes"]` in
+      `[tool.ruff]` (the scope's agent's default on the root ruff command); org/tools/pyproject.toml has `requires-python
+      = ">=3.12"`; the one root uv.lock is as uv rewrote it (ce75355). `uv lock --check` here: "Resolved 16 packages",
+      exit 0; the same step is green on both legs of 52989095596. Delivered by 9ea6f63 (U1: bb874cb, 4c098d4) and
+      6065828 (ce75355, the ACE's call). LIMITS: lean-toolchain is v4.37.0 because the REPL repository has no v4.37.1 tag.
+      NOT verified: that Lean Beam bundles v4.37.0 (the scope asked the build engineer to check this before committing
+      the pin; nothing here shows the check was made). The Python pin is the exact patch 3.12.12 uv provides.
+  - ref: S0/WP15-D4
+    status: met
+    evidence: >-
+      build/ci/pin_check.py (680 lines on dev) and build/ci/tests/test_pin_check.py (831 lines). `uv run pytest
+      build/ci/tests -q` here: 143 passed, exit 0 (CI: 143 passed in 0.68 s on arm64, 0.81 s on amd64). `uv run
+      build/ci/pin_check.py` here: no output, exit 0. Rule ids in the checker: R4/lean-toolchain, R4/member-pin,
+      R4/pyproject, R4/python-version, R4/requires-python, R4/second-uv-lock, R4/uv-version, R5/image-digest,
+      R5/permissions, R5/publish, R5/python-via-uv, R5/runner-latest, R5/secrets, R5/uses-comment, R5/uses-sha, R5/yaml,
+      R6/pins-md. Delivered by 6065828 (U2 tip 1b28e01; tests first 402ffe5, the build b61b4d1, review fixes f1b1dc9 and
+      1b28e01). LIMIT: the checker does not catch shell evasions of the Python-through-uv and no-push rules (`bash -c
+      "python ..."`, an absolute path to a python, `git -C x push`).
+  - ref: S0/WP15-D5
+    status: met
+    evidence: >-
+      .github/README.md, 27 lines on dev: the triggers, the two legs, the order of the steps, the hermetic rules, the
+      known limit (lychee, uv, the managed CPython and the runner image fixed by version or label, not by hash), and "To
+      come". Delivered by 6065828 (U3, bc7dbf3 and 27489ac) and amended by 275f8e5.
+  - ref: S0/WP15-R1
+    status: met
+    evidence: >-
+      Clean trial 52989095596, branch ci-trial/wp15-u4-clean, headSha 275f8e5, event push, conclusion success, both jobs
+      success (`gh run view 52989095596 --repo DynamicalSystemsGroup/glassbox --json jobs,headSha,conclusion`), no step
+      skipped or failed. The Architecture step prints `aarch64` on `check (arm64)` and `x86_64` on `check (amd64)`; uv
+      0.9.18 installs as the aarch64 and the x86_64 binary and uv downloads cpython-3.12.12-linux-aarch64-gnu on the
+      arm64 leg: native, no emulation. ci.yml has `fetch-depth: 0` on the checkout, the triggers push to dev and
+      ci-trial/**, pull_request into dev and main, `permissions: contents: read`, a matrix with no `if:` and no
+      `continue-on-error` anywhere (grep of ci.yml). The dev runs 52981544535 (6065828), 52982653917 (0a814b2) and
+      52983527418 (642a709) are success on both legs. Limits: the run is the ONE clean trial; the clean run's head 275f8e5
+      is one commit before the dev head e8fa354, which touches no CI file (the files changed between 275f8e5 and e8fa354,
+      listed with `git diff --name-only`, include no .github, build, pyproject.toml, uv.lock, lean-toolchain or
+      .python-version path); no CI run was read for e8fa354 itself. One step is red at a time (a failed step skips the
+      later ones; see R2 to R5), so a planted defect shows only the first red step. The pull_request trigger into dev or
+      main was NOT exercised by any trial (every trial was a push).
+  - ref: S0/WP15-R2
+    status: met
+    evidence: >-
+      The command in ci.yml is the exact string `uv run org/tools/records.py check`, run from the root of a clean
+      checkout. On the clean trial it prints "checked: 0 finding(s), 61 superseded" on both legs. Planted trial 52989098404
+      (branch ci-trial/wp15-u4-record, headSha 64fc2b8): both legs red at `Records check`, the steps after it skipped
+      (Records suite, Host-job tests, List tracked markdown, Link check); the log on both legs reads "checked: 1
+      finding(s), 61 superseded" and "schema ops/logs/register.jsonl:65: /decision: 'agreed' is not one of ['approved',
+      'accepted', 'returned', ...]", exit 1. Same check here at e8fa354: `uv run org/tools/records.py check` gives
+      "checked: 0 finding(s), 61 superseded", exit 0. Limit: CI repeats a check the merge gate also runs, so on the
+      path through the merge gate CI re-confirms rather than gates.
+  - ref: S0/WP15-R3
+    status: met
+    evidence: >-
+      The Link check step is lychee-action pinned by SHA e7477775783ea5526144ba13e8db5eec57747ce8 (v2.9.0), lychee
+      v0.24.2, `--no-progress --offline --include-fragments --files-from <git ls-files '*.md'>`. Clean trial: 59 links
+      total, 37 successful, 22 excluded, 0 errors, on both legs. Planted dead relative link, trial 52989102274 (branch
+      ci-trial/wp15-u4-link, headSha 0aff621): both legs red at `Link check` (lychee reports "Errors 1", "Errors in
+      README.md"). Planted dead anchor, trial 52989528004 (branch ci-trial/wp15-u4-anchor, headSha 00f4a4a): both legs
+      red at `Link check`; the arm64 log reads "[ERROR] <file:///home/runner/work/glassbox/glassbox/README.md#no-such-
+      heading> (at 70:5) | Cannot find fragment". Verified here only through those logs. Limits: the scope's third
+      planted case (a missing file name in prose turning the `records.py check` step red) was NOT run as a trial; it is
+      WP2a's behaviour and is not shown here. The lychee binary is fixed by version, not by hash (no checksum), and
+      external URLs are not fetched by design (22 excluded).
+  - ref: S0/WP15-R4
+    status: met
+    evidence: >-
+      The pins are committed (D3) and `uv lock --check` is a CI step and passed on both legs of the clean trial; here it
+      is exit 0. The checker's R4 rules (R4/python-version, R4/requires-python, R4/member-pin, R4/second-uv-lock,
+      R4/lean-toolchain, R4/uv-version) are tested red first on a planted fixture each in build/ci/tests (143 tests pass).
+      Pin trials on CI: trial 52990166758 (branch ci-trial/wp15-u4-pins, headSha 255ac10) went red at `Lock is
+      current`, NOT at Pin check: uv rejected the planted python 3.11.9 first ("The Python request from
+      `.python-version` resolved to Python 3.11.9, which is incompatible with the project's Python requirement:
+      `>=3.12`", exit 2), so that run did NOT exercise the pin checker. Trial 52991287791 (branch ci-trial/wp15-u4-pins2,
+      headSha 94aecab) went red at `Pin check` on both legs with ".github/workflows/ci.yml:43: R5/uses-sha:
+      'actions/checkout@v4' is not pinned by a full commit SHA", exit 1; that exercises the checker on an R5 rule (a
+      floating tag), not on an R4 pin. The R4 rules are therefore shown by the checker's unit tests only, and not by a CI
+      run. Limit: the pins page's Python range cell says `>=3.11` against the files' `>=3.12` (D2), a disagreement the
+      checker does not report.
+  - ref: S0/WP15-R5
+    status: met
+    evidence: >-
+      ci.yml here: every `uses:` is a full 40-character SHA with its version in a comment (checkout 3d3c42e... v7.0.1,
+      setup-uv 36300ba... v10.4.2, lychee-action e747777... v2.9.0); runners ubuntu-24.04 and ubuntu-24.04-arm; no
+      container; `permissions: contents: read`; no `secrets.`; no publish or push step; no setup-python and no bare python
+      or pip (Python is reached through `uv run`, and `uv run --no-project --managed-python` for the host-job step). The
+      checker (build/ci/pin_check.py, 680 lines) enforces each rule, with its tests (143, red first on planted
+      fixtures: the U2 tests-first commit 402ffe5 ran against a stub that reports nothing, and the planted fixtures for
+      a tag-pinned action, a `-latest` runner, a `secrets.` reference, a `pip install`, a missing `permissions:` are in
+      the suite). The checker runs as the `Pin check` CI step (275f8e5), green on both legs of the clean trial and red at
+      `Pin check` on pins2 (52991287791, above). Limits: lychee, uv, the uv-managed CPython 3.12.12 and the runner
+      image are fixed by version or label, not by hash (build/pins.md, "Exceptions"); the checker does not catch shell
+      evasions (`bash -c "python ..."`, an absolute python path, `git -C x push`). The "red first" for the unit tests
+      is as the unit's commits show (402ffe5 stub, then b61b4d1); this unit did not rerun them against the stub.
+  - ref: S0/WP15-R7
+    status: met
+    evidence: >-
+      ci.yml's step `Host-job tests` runs `env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with
+      pytest --with pyyaml --with jsonschema python -m pytest org/tools/scheduled/tests -q`. Clean trial: 70 passed in
+      10.07 s on arm64, 70 passed in 10.94 s on amd64. Planted failing test, trial 52990170339 (branch
+      ci-trial/wp15-u4-hostjob, headSha 53dea10): both legs red at `Host-job tests` ("1 failed, 70 passed", the planted
+      org/tools/scheduled/tests/test_planted_trial.py::test_planted_failure), with the Records suite step green on both
+      legs (it ran before; only Host-job tests failed) and List tracked markdown and Link check skipped.
+  - ref: S0/WP15-R8
+    status: met
+    evidence: >-
+      ci.yml's step `Records suite` runs the exact string `uv run pytest org/tools/tests -q`. Clean trial: "1172 passed
+      in 275.73s (0:04:35)" on arm64 and "1172 passed in 337.30s (0:05:37)" on amd64: equal counts. The toolchain test's
+      wheel check (org/tools/tests/toolchain/test_runtime_closure.py) is part of that directory and so ran on both legs
+      (inside the 1172; this unit did not isolate its line). This unit did NOT rerun the suite (about 5 minutes); the
+      counts are CI's from run 52989095596. The suite takes about 5 of the run's roughly 6 minutes.
+  - ref: S0/WP15-R9
+    status: met
+    evidence: >-
+      ci.yml has the two suites as separate steps, never in one pytest invocation: `Records suite` (org/tools/tests,
+      1172 passed) and `Host-job tests` (org/tools/scheduled/tests, 70 passed), both counts equal on the two legs
+      (52989095596). The scope's figures "107 and 60 at the time of writing" are not the counts now (1172 and 70); the
+      scope said "or what they are then". Build/ci/tests is a third, separate step (`Pin checker tests`, 143 passed).
+  - ref: S0/WP15-R6
+    status: met
+    evidence: >-
+      build/pins.md lists every pin file the checker knows, with file, what it fixes, how it is bumped and phase 0 or M1,
+      and states D-2's split: phase 0 delivers dev, CI, lean-toolchain and uv.lock, with the Python and uv pins and the
+      actions' SHAs; Cargo.lock, lake-manifest.json and the image digests are due by M1 (S0/WP10 owns the image). The
+      checker's R6/pins-md rule fails when a known pin file is not on the page (tested; green here, exit 0). A
+      reviewer's reading of the page against D-2 in org/missions/1/mission.yaml is the validation named in the scope, and
+      is NOT done here. Limit: the stale `>=3.11` cell (D2) shows the page is checked for which pin files it lists,
+      not for their values.
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      The units' non-ops changes (`git diff --name-only <merge>^1 <merge>` on 9ea6f63, 6065828, 275f8e5, and the unit
+      branches' own commits): U1 .python-version, lean-toolchain, build/pins.md, pyproject.toml (root ruff exclude and
+      required-version); U2 build/ci/pin_check.py, build/ci/tests/test_pin_check.py; U3 .github/workflows/ci.yml,
+      .github/README.md, build/pins.md; U3b .github/workflows/ci.yml, .github/README.md. The combined merge 6065828
+      also carried two changes by the ACE's own calls, outside this package's zone: requires-python `>=3.12` in
+      pyproject.toml, org/tools/pyproject.toml and uv.lock (ce75355; the scope names pyproject.toml and uv.lock, and the
+      member's pyproject.toml is a member's file the scope said it would never edit), and org/schemas/limits.schema.yaml
+      (44ec510, the ACE's call 124a158); plus ops/work-packages/S0/plan.yaml. Other files changed on dev between U1's
+      base and e8fa354 (the register rule and its schema and tests, the wp2b fixtures) came in through other
+      merges and are not this package's. No file outside the zone was changed by a unit of this package.
+  - ref: team
+    status: met
+    evidence: >-
+      The staffed line is build-engineer U1 2, U2 1, U3 2, U4 1 (6 points) and a reviewer per unit, against the approved
+      est 8 (the scope's team is build-engineer 4 units 6 points, reviewer 4 units 2 points). Realized points in the
+      worklog: U1 2, U2 1, U3 2; U4 1 per the delivery PM's instruction (its done line was not in the log when this
+      record was written): 6 against the approved 8, the units' sum. U3b, the pin-check steps, was folded into U4 and has
+      no line of its own. Reviews are in the worklog, not re-read here.
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      After this record was first written the delivery PM appended U4's started and done lines (realized 1) and the
+      package's `delivered` line (realized 6 against the approved 8), at ops/logs/worklog.jsonl lines 269 to 271 on the
+      branch that carries this record; the log now holds planned lines for U1 to U4, started and done lines with
+      realized points for U1 (2), U2 (1), U3 (2) and U4 (1), and the delivered line. `accepted` follows the ACE's
+      decision. `uv run org/tools/records.py check` exits 0 with those lines in. This record does not write ops/logs.
+  - ref: verification
+    status: met
+    evidence: >-
+      Run here on a clean worktree of origin/dev at e8fa354, UV_PYTHON_PREFERENCE=only-managed: `uv run
+      build/ci/pin_check.py` exit 0 (no output); `uv run pytest build/ci/tests -q` 143 passed, exit 0; `uv lock --check`
+      "Resolved 16 packages", exit 0; `uv run ruff check` "All checks passed!", exit 0; `uv run ruff format --check`
+      "171 files already formatted", exit 0; `uv run org/tools/records.py check` "checked: 0 finding(s), 61 superseded",
+      exit 0. The records suite (1172 passed on both legs) and the host-job tests (70 passed on both) are CI's from
+      52989095596, not rerun here. Not verified here: a CI run at e8fa354 itself (the clean run is at 275f8e5, one
+      commit before the later merge e8fa354, which touches no CI file); that Lean Beam bundles v4.37.0; the
+      pull_request trigger; the reviewers' own runs (taken as stated in the worklog). Also stated: CI runs the checks
+      the merge gate also runs, so it re-confirms rather than gates; one step is red at a time, later steps skipped; the
+      this unit made no push and created no branch.
+  - ref: validation
+    status: unmet
+    missing: >-
+      Open: (1) the pull_request trigger into dev or main has not been seen to start a run (all trials were pushes).
+      (2) the scope's R3 planted case of a missing file name in prose was not run. (3) the R4 pin rules were shown red
+      by the checker's tests only: the pins trial 52990166758 failed at `Lock is current` (uv refused python 3.11.9
+      before the checker ran) and pins2 52991287791 exercised an R5 rule, so no CI run shows an R4 rule red. (4) the
+      pins page's `>=3.11` cell contradicted `requires-python >=3.12` and nothing caught it: the cell is corrected to
+      `>=3.12` in the same change as this record, but the checker still does not compare that prose. (5) Lean Beam bundling
+      v4.37.0 is not verified; v4.37.0 stands because the REPL repository has no v4.37.1 tag. (6) a CI run at the dev
+      head e8fa354 was not read. (7) tier 2 is live as a check, but tier 1 is not yet shown retired: it is the ACE's call,
+      and CI re-confirms the merge gate's own checks rather than gating them. (8) the scope's good-enough asks a
+      code-reviewer to rerun the three runs at acceptance, not done here. (9) the pins and checker are hermetic by
+      version, not by hash, for lychee, uv, the managed CPython and the runner image. (10) the pin checker does not catch
+      shell evasions (bash -c, absolute python path, git -C x push). Conditions that hold and are known limits: the
+      records suite is about 5 minutes of a roughly 6-minute run; no cache is used (a clean install each run).
+recommendation: accept   # required by the schema, with no verdict. The evidence supports acceptance of D1 to D5 and R1 to R9 as delivered; the ACE decides; the open points are in `worklog-closed` and `validation`
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose). <clone> is the clean
+# worktree of origin/dev at e8fa354 made for this record. export UV_PYTHON_PREFERENCE=only-managed.
+# =============================================================================================================
+# $ git merge-base --is-ancestor <sha> origin/dev     for 6065828 275f8e5 9ea6f63 4c098d4 1b28e01 27489ac fb60c3a 642a709 -> on dev (exit 0 each)
+# $ git log -1 --format='%h %p | %s' 6065828          -> 6065828 eba1b07 27489ac | S0/WP15: requires-python 3.12 and limits schema, pin checker (U2), CI workflow (U3), worklog lines
+# $ git log -1 --format='%h %p | %s' 275f8e5          -> 275f8e5 cff72b9 fb60c3a | S0/WP15: pin check and its tests as CI steps (U3 follow-up)
+# $ git log -1 --format='%h %p | %s' 9ea6f63          -> 9ea6f63 e4e3a3a 4c098d4 | S0/records: WP2b accepted line and WP15-U1
+# $ uv run build/ci/pin_check.py                      -> (no output)                        exit 0
+# $ uv run pytest build/ci/tests -q                   -> 143 passed in 1.22s                exit 0
+# $ uv lock --check                                   -> Resolved 16 packages in 8ms        exit 0
+# $ uv run ruff check                                 -> All checks passed!                 exit 0
+# $ uv run ruff format --check                        -> 171 files already formatted        exit 0
+# $ uv run org/tools/records.py check                 -> checked: 0 finding(s), 61 superseded   exit 0
+#
+# gh run view <id> --repo DynamicalSystemsGroup/glassbox --json jobs,headSha,conclusion  (steps that failed / were skipped):
+#   52989095596  ci-trial/wp15-u4-clean   275f8e5  success   arm64 success, amd64 success; uname -m: aarch64 / x86_64
+#   52981544535  dev                      6065828  success   both legs
+#   52982653917  dev                      0a814b2  success   both legs
+#   52983527418  dev                      642a709  success   both legs
+#   52989098404  ci-trial/wp15-u4-record  64fc2b8  failure   Records check (register.jsonl:65); later steps skipped, both legs
+#   52989102274  ci-trial/wp15-u4-link    0aff621  failure   Link check, both legs (dead relative link)
+#   52989528004  ci-trial/wp15-u4-anchor  00f4a4a  failure   Link check, both legs (README.md#no-such-heading, at 70:5)
+#   52990170339  ci-trial/wp15-u4-hostjob 53dea10  failure   Host-job tests, both legs; Records suite green
+#   52990166758  ci-trial/wp15-u4-pins    255ac10  failure   Lock is current (uv: python 3.11.9 vs >=3.12), NOT Pin check
+#   52991287791  ci-trial/wp15-u4-pins2   94aecab  failure   Pin check (ci.yml:43 R5/uses-sha, 'actions/checkout@v4')
+#
+# From the clean trial's log (52989095596):
+#   arm64: Records check "checked: 0 finding(s), 61 superseded"; Records suite "1172 passed in 275.73s (0:04:35)";
+#          Host-job tests "70 passed in 10.07s"; Pin checker tests "143 passed in 0.68s"; Link check 59 total, 37 ok, 22 excluded, 0 errors
+#   amd64: Records suite "1172 passed in 337.30s (0:05:37)"; Host-job tests "70 passed in 10.94s"; Pin checker tests "143 passed in 0.81s";
+#          Link check 59 total, 37 ok, 22 excluded, 0 errors
