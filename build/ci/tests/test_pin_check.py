@@ -547,6 +547,27 @@ CASES = [
         add_step("      - run: twine check dist/*\n"),
     ),
     (
+        "twine-verbose-upload",
+        "R5",
+        CI,
+        add_step("      - run: twine --verbose upload dist/*\n"),
+        add_step("      - run: twine --version\n"),
+    ),
+    (
+        "twine-repository-upload",
+        "R5",
+        CI,
+        add_step("      - run: twine -r testpypi upload dist/*\n"),
+        add_step("      - run: twine -r testpypi check dist/*\n"),
+    ),
+    (
+        "twine-register",
+        "R5",
+        CI,
+        add_step("      - run: twine register x\n"),
+        add_step("      - run: twine check x\n"),
+    ),
+    (
         "uv-publish",
         "R5",
         CI,
