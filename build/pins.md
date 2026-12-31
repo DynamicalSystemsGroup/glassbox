@@ -38,3 +38,10 @@ is pinned by digest yet; once one is, it is pinned by digest and listed above.
 `requires-python`, when a member's `requires-python` differs from the root's, when a second `uv.lock` exists outside
 `spikes/`, when `lean-toolchain` is absent or not of the form `leanprover/lean4:v<x.y.z>`, or when a pin file it knows
 is not listed here.
+
+## Exceptions: pinned by version, not by hash
+
+In phase 0 four inputs are fixed by a version or a label, not by a hash: the lychee binary (`lycheeVersion: v0.24.2`,
+downloaded by its action as a version-tagged tarball, with no checksum), the uv binary that the uv setup action fetches
+(`version: "0.9.18"`), the uv-managed CPython (`3.12.12`, downloaded by uv), and the hosted runner image (its label). The
+Python wheels are not among them: `uv.lock` pins each by hash.

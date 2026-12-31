@@ -15,6 +15,8 @@ are not fetched). No step may fail or be skipped on either leg.
 The workflow reads no secret, publishes nothing, pushes nothing and has a read-only token. Every `uses:` is a full
 commit SHA with its version in a comment; runners are explicit versions, never `-latest`; nothing is cached. The pins
 are listed in [`build/pins.md`](../build/pins.md). A superseded run on a branch is cancelled; a run on `dev` never is.
+Known limit: the lychee and uv binaries, the uv-managed CPython and the runner image are fixed by version or label, not
+by hash (`build/pins.md`, "Exceptions").
 
 ## To come
 
