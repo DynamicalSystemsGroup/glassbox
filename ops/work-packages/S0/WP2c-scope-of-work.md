@@ -65,7 +65,21 @@ requirements:
       `uv run org/tools/records.py check` exits 0; `uv run pytest org/tools/tests -q` green; `uv run ruff check` and
       `uv run ruff format --check` clean
     validated_by: "the four fixes found no defect already hidden in the repository's records"
-blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**"]
+  - id: S0/WP2c-R6
+    text: >-
+      No test in org/tools/tests depends on the live records under a moved clock. The test that does
+      (org/tools/tests/core/test_cli.py::test_now_is_parsed_and_bad_now_exits_two, which runs `check` on the real
+      repository with `--now 2027-01-01T00:00:00Z` and expects no findings) runs on a fixture tree and keeps its
+      assertions (`--now` parsed; a bad `--now` exits 2). Every other test is checked for the same fault and any found is
+      moved to a fixture too; only explicit live-tree checks at the real clock stay on the real tree
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      on a scratch copy of the repository with one valid open alarm line appended to ops/logs/alarms.jsonl,
+      `uv run pytest org/tools/tests -q` passes at the real clock; the unchanged test fails there first (shown); the
+      unit's report lists every test checked and every test changed. Found when a legitimate open alarm turned dev
+      red (alarm A-S0-1); added at the ACE's direction, 2026-12-31
+    validated_by: "a legitimate record in the live tree can no longer fail a test of the tool"
+blast_zone: ["org/tools/recordslib/validate.py", "org/tools/tests/core/**"]   # R6: only core tests expected; any other test file it finds is a scope revision
 factoring:
   boundaries: []
   capabilities_touched: [{capability: records tool, owner: S0}]
@@ -73,7 +87,7 @@ factoring:
   contracts_provided: []
   shared_file_requests: []
 team:
-  - {role: python-developer, units: 1, points: 2}
+  - {role: python-developer, units: 2, points: 3}
   - {role: reviewer}   # a fresh reviewer, not the one of S0/WP2a-U2
 depends_on: [S0/WP2a]
 ---
@@ -88,8 +102,8 @@ each with a planted-defect test written first. Gate holder: the ACE (S0's work).
 condition of `gate:phase-0-accepted`, which is why it follows S0/WP2a (the records core is accepted first; U2's code is
 already on dev) and does not wait for the other work.
 
-One unit, **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
-fix to `validate.py`, then the four passing. The glossary's words are not touched; this is organisation tooling.
+Two units. **U1** (python-developer, 2 points): the four tests first, each shown failing on a planted defect, then the
+fix to `validate.py`, then the four passing. **U2** (python-developer, 1 point, R6): the live-records test moved to a fixture and the audit of the other tests, built first as it needs no U1 code and is already running. The glossary's words are not touched; this is organisation tooling.
 
 ## Definition of good
 
@@ -98,8 +112,8 @@ earlier line, and not dated before it. Anything else is a finding. The change is
 
 ## Definition of good enough
 
-S0/WP2c-R1 to R5 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
-acceptance evidence, shown by the unit's review); the real tree clean; the unit reviewed and merged.
+S0/WP2c-R1 to R6 met; each of the four planted-defect tests fails on the planted defect before the fix and passes after (the
+acceptance evidence, shown by the unit's review); the real tree clean; each unit reviewed and merged.
 
 ## Definition of done
 
