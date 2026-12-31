@@ -26,18 +26,19 @@ goals:
 non_goals:
   - "the SQLite `query` command, `set`, `board`, `trace`, `burnup`, `forecast`, `team`, `post`, `watercooler`, `learnings`, `human` (S0/WP8, S0/WP9; org/PROTOCOL.md §1)"
   - "`merge-lock` and `sample` (S0/WP2b)"
-  - "CI, the pins at the repository root and the link check (S0/WP15); this package makes `check` runnable in CI, it does not write the workflow"
+  - "CI, the pins beyond the workspace stub (the Python version pin, the Lean and image pins) and the link check (S0/WP15); this package makes `check` runnable in CI and fixes the two commands WP15 cites, it does not write the workflow"
   - "moving the command list into the tool's own help, and generating ops/README.md (S0/WP17)"
-  - "the check that a merge commit does not land in the scope of an open alarm, and the check that a committed log line is never edited (R-31 and R-29 name both; no work package in the plan owns them: see open decision 2)"
+  - "the check that a merge commit does not land in the scope of an open alarm (R-31), and the check that a committed log line is never edited (R-29): both go to S0/WP8 by the ACE's call, which adds them to its plan"
   - "cross-references that need files that do not exist yet: contract resolution (`contract:<id>@<v>`), and the baseline (S0/WP4a, WP4b, a later WP); the rules for them are built here and run when the files appear"
   - "any change to a schema or a data file under org/ (shared files, kept by S0 and requested below); any change to the product"
   - "a second YAML reader, a second JSON Schema engine, a git wrapper beyond reading history and diffs, or any model call"
 deliverables:
   - {id: S0/WP2a-D1, path: org/tools/records.py, serves: [S0/WP2a-G1, S0/WP2a-G2]}
   - {id: S0/WP2a-D2, path: org/tools/recordslib/, serves: [S0/WP2a-G1, S0/WP2a-G2, S0/WP2a-G3]}
-  - {id: S0/WP2a-D3, path: org/tools/pyproject.toml, serves: [S0/WP2a-G4]}
-  - {id: S0/WP2a-D4, path: org/tools/uv.lock, serves: [S0/WP2a-G4]}
-  - {id: S0/WP2a-D5, path: "org/tools/tests/{core,toolchain,worklog,register,catalogue,documents,append}/", serves: [S0/WP2a-G1, S0/WP2a-G2, S0/WP2a-G3]}
+  - {id: S0/WP2a-D3, path: org/tools/pyproject.toml, serves: [S0/WP2a-G4]}   # the workspace member glassbox-records: the tool's runtime dependencies
+  - {id: S0/WP2a-D4, path: uv.lock, serves: [S0/WP2a-G4]}   # the root lock, rewritten by uv for the member's dependencies
+  - {id: S0/WP2a-D8, path: pyproject.toml, serves: [S0/WP2a-G4]}   # the root workspace stub only: the member, pytest and ruff; no pins
+  - {id: S0/WP2a-D5, path: "org/tools/tests/{core,toolchain,worklog,register,catalogue,documents,history,append,corpus}/", serves: [S0/WP2a-G1, S0/WP2a-G2, S0/WP2a-G3]}
   - {id: S0/WP2a-D7, path: org/tools/prose-allow.yaml, serves: [S0/WP2a-G1]}
   - {id: S0/WP2a-D6, path: org/tools/tests/corpus/, serves: [S0/WP2a-G4]}
 requirements:
@@ -49,8 +50,8 @@ requirements:
       finding per defect, and 2 when it cannot run
     traces_to: [R-29, MG9]
     verified_by: >-
-      `uv run org/tools/records.py check` from the repository root and from another directory exits 0 on the merged
-      tree; each schema-violation case in the corpus exits 1 with message `schema` naming file, line and path
+      `uv run org/tools/records.py check` from the repository root, and `uv run --project <clone> <clone>/org/tools/records.py check` from
+      another directory, in a clean clone, exit 0 on the merged tree (R16); each schema-violation case in the corpus exits 1 with message `schema` naming file, line and path
     validated_by: >-
       the one command CI will run on every push is the command a PM runs before a merge, with the same result
   - id: S0/WP2a-R2
@@ -100,14 +101,14 @@ requirements:
       `check` replays the worklog, in file order, against org/lifecycle.yaml: each work package and unit move is legal;
       a unit is planned before it starts and closed (done or dropped) before its package is delivered; `approved`
       carries `est` as points in scope; `planned` carries an estimate on the point scale; `corrects` names an existing
-      `ts`; events not in lifecycle.yaml are refused. Lines whose `note` starts `manual:` (the bootstrap's hand-run
+      `ts`; events not in lifecycle.yaml are refused. Lines whose `note` starts `manual:` that are cadence steps (the bootstrap's hand-run
       steps, logged as event `done`, `unit` "", a package such as S0/WP1a) are tolerated: they are schema-checked after
-      the cutoff but left out of the replay. Lines before the cutoff are left out too
+      the cutoff but left out of the replay; the other `manual:` lines are replayed as R19 says. Lines before the cutoff are left out too
     traces_to: [R-29, MG9]
     verified_by: >-
       planted cases: skipped state, a move out of a terminal state, a unit started unplanned, delivered with an open
       unit, `approved` without est, `planned` with est 4, a `corrects` with no target, each refused with its named
-      message; and a test that a manual-noted `done` line with an empty unit passes the replay while the same line
+      message; and a test that a manual-noted `done` line with an empty unit (a cadence step) passes the replay while the same line
       without the `manual:` prefix is refused
     validated_by: "burnup and forecast (R-29) can be drawn from a log that is true to the lifecycle; the manual bootstrap steps are logged without breaking the replay"
   - id: S0/WP2a-R7
@@ -142,11 +143,38 @@ requirements:
     text: >-
       No evaluation run predates its card: for each directory in evaluation/runs/, the card file it names in
       evaluation/cards/ exists and its first commit is earlier than the run's first commit; each card has a row in
-      evaluation/triggers.yaml. Where git history is not present the rule reports `history-unavailable` (a warning;
-      a finding under `--strict-history`, which CI passes)
+      evaluation/triggers.yaml. Where git history is not present (a shallow clone) the rule reports `history-unavailable` (a warning;
+      a finding under `--strict-history`, which CI passes; see R18)
     traces_to: [R-30, MG8]
     verified_by: "corpus repository built with git in a temporary directory: a run committed before its card is refused with `run-before-card`; a card with no triggers row with `card-no-trigger`; card first, run second passes"
     validated_by: "a test card is pre-registered before its data is gathered (R-30), by the commit that proves it, not by a date someone typed"
+  - id: S0/WP2a-R18
+    text: >-
+      A shallow clone is detected, not guessed: in a clone made with `--depth 1`, the rules that need history (R10 runs
+      before cards, R11 rule changes since the cutoff) report `history-unavailable` instead of passing or crashing,
+      exiting 0 with the message printed as a warning, and exiting 1 under `--strict-history`; in a full clone the same
+      rules run and the warning is absent
+    traces_to: [R-29, R-30, MG8, MG9]
+    verified_by: "a test that builds a corpus repository with git, clones it with `git clone --depth 1 file://…`, and runs `check`: exit 0 with `history-unavailable` for each history rule; with `--strict-history` exit 1; the same repository cloned in full runs the rules with no such message"
+    validated_by: "CI's default checkout is shallow, so a history rule that silently passed there would hide a card committed after its run; S0/WP15 must request full depth and `--strict-history`, and this test keeps it honest"
+  - id: S0/WP2a-R19
+    text: >-
+      During the bootstrap window (from the cutoff until the first worklog line that is not noted `manual:`, the
+      first line the tool itself could have written), the replay counts the lifecycle events noted `manual:`
+      (proposed, scoped, approved, staffed and the rest) per package and accepts them out of file and `ts` order,
+      matching each package's moves in the lifecycle's state order (the order `next` in org/lifecycle.yaml gives);
+      a manual lifecycle event that makes an illegal move in that order (accepted with no approved, for example) is
+      refused; manual cadence steps (event `done`, empty unit) are skipped, and only those; every line that is not
+      noted `manual:`, and every line after the window, is replayed in file order as R6 says
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      a corpus case built from the real lines of ops/logs/worklog.jsonl as they stand when U3 starts (copied, with
+      the file's `approved` lines at 2026-12-31T01:52Z for S0/WP1b and S0/WP2b and the later-timestamped `proposed` and
+      `scoped` lines for the same packages), which passes; the same lines with `manual:` removed from one note,
+      which is refused as an out-of-order move; a manual `accepted` for a package that has no `approved`, which is refused with
+      `worklog-illegal-move`; a manual line after the window, out of order, which is refused; a manual `done` with an
+      empty unit among them, which is skipped
+    validated_by: "the bootstrap's hand-logged moves, written late and out of order because the tool did not exist, no longer fail the check, while a real illegal move in them still does"
   - id: S0/WP2a-R11
     text: >-
       Rule changes to org/*.yaml and org/schemas/*.yaml are checked against schema and diff: for each such file changed
@@ -197,22 +225,28 @@ requirements:
       exist, or a case passes
     traces_to: [R-29, MG7, MG9]
     verified_by: >-
-      `uv run --project org/tools pytest org/tools/tests/corpus` is green; with any one rule disabled the corpus test
+      `uv run pytest org/tools/tests/corpus` is green; with any one rule disabled the corpus test
       for it fails (a mutation check run once per rule by the reviewer, output pasted)
     validated_by: "a checker no planted defect has tried is not trusted; the corpus is the evidence that each rule can fail"
   - id: S0/WP2a-R16
     text: >-
-      The tool and its tests run through uv only, from a clean clone, on linux/arm64 and linux/amd64: the runtime
-      depends on pyyaml and jsonschema (with its own dependencies) and on no other package, both tools wrapped and
-      neither reimplemented; the lock is committed; the suite runs in one documented command a CI job can call
+      The tool and its tests run through uv only, from a clean clone, on linux/arm64 and linux/amd64, with two
+      invocations from the root uv workspace, run from the repository root: `uv run org/tools/records.py check` and
+      `uv run pytest org/tools/tests` (from any other directory, the same with `--project <repository root>` and the
+      path made absolute). The tool is the workspace member `glassbox-records` at org/tools, its runtime dependencies
+      are in the member's pyproject.toml (none in the script), the root project depends on the member and holds the
+      dev group (pytest, ruff), and the one lock is the root uv.lock. S0/WP15 cites these two strings word for word.
+      The runtime depends on pyyaml and jsonschema (with their own dependencies) and on no other package, both wrapped
+      and neither reimplemented
     traces_to: [R-13, R-14, R-21, MG4, MG7]
     verified_by: >-
-      `uv lock --check` in org/tools; a toolchain test that the locked runtime set equals {pyyaml, jsonschema and their
-      dependencies} and that every locked distribution has wheels for both linux/arm64 and linux/amd64 (or is pure
-      Python); `uv run --project org/tools pytest` and `uv run --project org/tools ruff check` green on the machine
-      and in a clean clone; the same suite on the other architecture is S0/WP15's CI, and this package records the
-      command it will call
-    validated_by: "the tool that guards the records builds and rebuilds the same way anywhere the project does (R-13, R-14), and the custom code is the least that does the job"
+      in a clean clone (`git clone` to a temporary directory, nothing installed): `uv run org/tools/records.py check`
+      and `uv run pytest org/tools/tests` exit 0 from the root, and the `--project` forms exit 0 from another directory;
+      `uv lock --check` at the root passes; a toolchain test that the locked runtime set of the member equals
+      {pyyaml, jsonschema and their dependencies} and that every locked distribution has wheels for both linux/arm64 and
+      linux/amd64 (or is pure Python); `uv run ruff check` green; the run on the other architecture is deferred to
+      S0/WP15's CI, which runs the same two commands unchanged (`org/tools/tests` also holds S0/WP2b's suite, which runs with them)
+    validated_by: "the tool that guards the records builds and rebuilds the same way anywhere the project does (R-13, R-14), one pair of commands serves a PM and CI alike, and the custom code is the least that does the job"
   - id: S0/WP2a-R17
     text: >-
       Every finding has the form `<rule-id> <path>[:<line>]: <message>` on standard output, in the order of the files;
@@ -222,11 +256,12 @@ requirements:
     traces_to: [R-29, MG9]
     verified_by: "tests of each exit code on a clean tree, a defective tree and an unreadable one; a test that every rule id in the corpus appears in a finding's text exactly as in the manifest"
     validated_by: "a PM or CI reading a failure knows the file, the rule and the fix without opening the tool's source"
-blast_zone:   # exactly the paths the units name; org/tools/scheduled/** (S0/WP1a) and S0/WP2b's records_lock.py, records_sample.py and tests/wp2b/** are excluded
+blast_zone:   # exactly the paths the units name. Excluded: org/tools/scheduled/** (S0/WP1a) and S0/WP2b's records_lock.py, records_sample.py and tests/wp2b/**. org/tools/records.py is shared with S0/WP2b, whose U5 edits only its subcommand registration lines and starts only after this package is accepted
   - "org/tools/records.py"
   - "org/tools/recordslib/**"
   - "org/tools/pyproject.toml"
-  - "org/tools/uv.lock"
+  - "pyproject.toml"      # the root workspace stub only (U1); a shared file, requested below
+  - "uv.lock"             # the root lock, rewritten by uv for the member's dependencies only (U1); a shared file, requested below
   - "org/tools/prose-allow.yaml"
   - "org/tools/tests/core/**"
   - "org/tools/tests/toolchain/**"
@@ -234,6 +269,7 @@ blast_zone:   # exactly the paths the units name; org/tools/scheduled/** (S0/WP1
   - "org/tools/tests/register/**"
   - "org/tools/tests/catalogue/**"
   - "org/tools/tests/documents/**"
+  - "org/tools/tests/history/**"
   - "org/tools/tests/append/**"
   - "org/tools/tests/corpus/**"
 factoring:
@@ -245,12 +281,15 @@ factoring:
   contracts_provided: []   # the command line, finding format and exit codes (R14, R17) are a deliverable, not a contract: no contract gate has been passed
   shared_file_requests:
     - >-
-      Placement of the uv project (a default for the ACE to approve): a self-contained project at org/tools/ (its own
-      pyproject.toml, uv.lock and dependency group for pytest and ruff) plus PEP 723 inline metadata in records.py
-      so that `uv run org/tools/records.py check` works from any directory. The repository root's pyproject.toml and
-      uv.lock, which are the ACE's, are not created or edited. If the ACE prefers a root workspace, the two files move
-      there by a separate S0 unit and nothing else here changes. Both files sit inside this blast zone; org/tools/records.py
-      is itself a shared file (org/records.yaml shared_files), so the ACE approves each unit that edits it
+      The root uv workspace (the ACE's WP15 decision): the repository root's pyproject.toml and uv.lock are S0-kept
+      shared files that S0/WP15 also touches. Default: this package's U1 creates the root stub (a pyproject.toml with
+      `[tool.uv.workspace] members = ["org/tools"]`, a project `glassbox` that depends on the member `glassbox-records`
+      through `[tool.uv.sources]`, a dev group of pytest and ruff, and no pins) and the first root uv.lock, and adds
+      the member org/tools/pyproject.toml (dependencies pyyaml and jsonschema); the lock's rewrite is the tool's own
+      (shared_files mechanical exception). S0/WP15 adds the pins (the Python version, the rest) afterwards.
+      Sequencing: S0/WP15 depends on S0/WP2a and so is not in flight while U1 runs; were WP15 started first, the two
+      would share a file and this package would yield it. The ACE approves U1 as an edit of shared files, and U2's
+      edit of org/tools/records.py (a shared file) likewise
     - >-
       org/records.yaml and org/schemas/records.schema.yaml: one key, `exempt_before` (a UTC time to the second, with
       the mission-merge commit's id beside it), so the cutoff of open decision 1 is data the tool reads. Needed
@@ -266,12 +305,12 @@ factoring:
       exist (S0/WP4a and phase 1); no change to them is requested
 team:
   - {role: build-engineer, units: 1, points: 2}
-  - {role: python-developer, units: 6, points: 17}
+  - {role: python-developer, units: 7, points: 17}
   - {role: test-engineer, units: 1, points: 2}
   - {role: reviewer}
 depends_on:
   - S0/WP1a
-  - "the shared-file changes of factoring (records.yaml before U2, gates.yaml before U4), approved by the ACE"
+  - "the shared-file changes of factoring (the root workspace stub in U1; records.yaml before U2; gates.yaml before U4), approved by the ACE"
 ---
 
 # S0/WP2a — the records tool's core, part a (check and append)
@@ -293,29 +332,37 @@ can be supervised), MG4 and MG7 (reproducible; custom code small).
 
 ## Units (indicative; the PM plans them, each at most 8 points and sized for `unit_target_hours`)
 
-The blast zone is the exact list in the front matter, not `org/tools/**`: it excludes `org/tools/scheduled/**` (S0/WP1a) and `org/tools/records_lock.py`, `org/tools/records_sample.py` and `org/tools/tests/wp2b/**` (S0/WP2b). The command line, finding format and exit codes (R14, R17) are a deliverable of this package, not an interface contract: none has passed the contract gate.
+The blast zone is the exact list in the front matter, not `org/tools/**`: it excludes `org/tools/scheduled/**` (S0/WP1a) and `org/tools/records_lock.py`, `org/tools/records_sample.py` and `org/tools/tests/wp2b/**` (S0/WP2b). `org/tools/records.py` is shared with S0/WP2b, whose U5 edits only its subcommand registration lines and starts only after this package is accepted. The command line, finding format and exit codes (R14, R17) are a deliverable of this package, not an interface contract: none has passed the contract gate.
 
 At `gates.hours_per_point_guess` (0.5 hours per point, a guess), 3 points is about 1.5 agent hours, so no unit is
 above 3 points and each fits the two-hour target. Each unit is built test first (the new test shown failing, then
 passing), owns the rule files and tests of one area, and ships its own corpus fixtures, so blast zones are disjoint and
-no unit edits another's file. Rules are found by discovery in `recordslib/rules/` (each rule module declares its rule
-ids), so no shared registry file is contested.
+no unit edits another's file: records.py is U2's alone in this package, because rule and command modules are discovered, not registered there. Rules are found by discovery in
+`recordslib/rules/` (each rule module declares its rule ids), so no shared registry file is contested. The prose and
+history rules, one unit of 3 points in the first draft, are now two (U6 and U7), so each fits the target and the total stays 21.
 
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
-| U1 | build-engineer | 2 | org/tools/pyproject.toml, org/tools/uv.lock, org/tools/tests/toolchain/** | the uv project: runtime pyyaml and jsonschema, a dev group (pytest, ruff), lock, the single documented test command, the lock and dependency-set tests (R16) | S0/WP1a |
+| U1 | build-engineer | 2 | pyproject.toml (the workspace stub), uv.lock, org/tools/pyproject.toml, org/tools/tests/toolchain/** | the root uv workspace with member `glassbox-records`, the first lock, the two documented commands of R16, the clean-clone, lock and dependency-set tests | S0/WP1a |
 | U2 | python-developer | 3 | org/tools/records.py, org/tools/recordslib/*.py (core: cli, loader, cutoff, schemas, findings, rule discovery), org/tools/tests/core/** | `check` driver, exit codes, `-h`, the catalogue-driven loader, schema registry with `$ref`, per-record validation, the cutoff (R1, R2, R3 in part, R17); clean on the merged tree | U1, records.yaml `exempt_before` |
-| U3 | python-developer | 3 | org/tools/recordslib/rules/worklog.py, org/tools/tests/worklog/** (with its corpus fixtures) | worklog replay against lifecycle.yaml, the manual tolerance, est and corrects rules (R6) | U2 |
+| U3 | python-developer | 2 | org/tools/recordslib/rules/worklog.py, org/tools/tests/worklog/** (with its corpus fixtures) | worklog replay against lifecycle.yaml, the cadence-step skip, the bootstrap-window rule, est and corrects rules (R6, R19) | U2 |
 | U4 | python-developer | 3 | org/tools/recordslib/rules/register.py, alarms.py, inbox.py, org/tools/tests/register/** | gates and self-approval, alarm closers, the inbox's completeness (R7, R8, R9) | U2, gates.yaml `decisions` |
-| U5 | python-developer | 3 | org/tools/recordslib/rules/catalogue.py, xref.py, org/tools/tests/catalogue/** | union and schema-exists and enum coherence; the cross-references that can run (R4, R12) | U2 |
-| U6 | python-developer | 3 | org/tools/recordslib/rules/prose.py, evalcards.py, rulechange.py, org/tools/prose-allow.yaml, org/tools/tests/documents/** | file names in prose, runs before cards, rule changes against schema and diff (R10, R11, R13); the three read documents and git history | U2 |
-| U7 | python-developer | 2 | org/tools/recordslib/append.py, org/tools/tests/append/** | `append`, writer tokens resolved, refusals and exit codes (R14) | U2 |
-| U8 | test-engineer | 2 | org/tools/tests/corpus/runner/**, org/tools/tests/corpus/ids/**, org/tools/tests/corpus/clean/** | the corpus manifest runner, the lettered-id cases (R5), the clean tree, the coverage test (every rule has a case; every case catches; mutation by rule), and the run command for CI (R15) | U3 to U7 |
+| U5 | python-developer | 2 | org/tools/recordslib/rules/catalogue.py, xref.py, org/tools/tests/catalogue/** | union and schema-exists and enum coherence; the cross-references that can run (R4, R12) | U2 |
+| U6 | python-developer | 2 | org/tools/recordslib/rules/prose.py, org/tools/prose-allow.yaml, org/tools/tests/documents/** | file names in the prose documents, with the allow-list (R13) | U2 |
+| U7 | python-developer | 3 | org/tools/recordslib/rules/evalcards.py, rulechange.py, history.py, org/tools/tests/history/** | runs before cards, rule changes against schema and diff, shallow-clone detection (R10, R11, R18); builds git repositories in temporary directories | U2 |
+| U8 | python-developer | 2 | org/tools/recordslib/append.py, org/tools/tests/append/** | `append`, writer tokens resolved, refusals and exit codes (R14) | U2 |
+| U9 | test-engineer | 2 | org/tools/tests/corpus/** (the runner, the lettered-id cases, the clean tree) | the corpus manifest runner, the lettered-id cases (R5), the clean tree, the coverage test (every rule has a case; every case catches; mutation by rule), and the run command for CI (R15) | U3 to U8 |
 
-Critical path: U1, U2, then U3 and U4 first (the worklog replay and the register, gates and alarms checks are what
-phase 0's gate needs), then U5, U6 and U7 as agent slots free (`agents_per_subsystem` is 4), then U8; each unit is
-reviewed by a fresh reviewer before the next that needs it starts. Four steps in series, about eight agent hours
-at the guess, plus reviews. U1 and the shared-file units of factoring start at once.
+Points: 2 + 3 + 2 + 3 + 2 + 2 + 3 + 2 + 2 = 21. U3 (it now also carries R19) and U5 are tight at 2; a PM that
+finds either above 2 at planning raises it, the total is then over the cap and the package is split along U6 and U7,
+which nothing depends on but U9.
+
+Critical path: U1 (about 1 agent hour), U2 (1.5), then the six units that follow U2, four at a time
+(`agents_per_subsystem` is 4): U4 and U7 first (1.5 hours each; the register, gates and alarms checks and the history
+rules are what phase 0's gate and R-31 need), then U3 and U5 (1 hour each), with U6 and U8 (1 hour each) taking the
+slots the first of those frees, so the wave ends about 2 hours after it starts; then U9 (1). That is about 5.5 agent
+hours of build in four steps in series; a fresh reviewer for each unit before the next that needs it adds a hand-off at the gate target (1 hour) per
+step, so about 9 to 10 hours end to end. U1 and the shared-file units of factoring start at once.
 
 ## Definition of good
 
@@ -327,12 +374,11 @@ in a few minutes.
 
 ## Definition of good enough
 
-S0/WP2a-R1 to R17 met on the repository as merged; all eight units reviewed and merged; the corpus complete (every
+S0/WP2a-R1 to R19 met on the repository as merged; all nine units reviewed and merged; the corpus complete (every
 rule id with a case; the manifest test green and the per-rule mutation check shown by the reviewer); `check` passes
 on the merged tree and from another working directory; `append` refuses a non-writer and a schema violation; the
-suite runs in the one documented command, ready for S0/WP15; the two open decisions below are decided or deferred
-to a named work package; tier 0 (`uv run ruff check`, `uv run ruff format --check`, `uv lock --check`, `uv run pytest`,
-run with `--project org/tools`) green.
+two commands of R16 run from a clean clone and are the ones S0/WP15 cites; tier 0 (`uv run ruff check`,
+`uv run ruff format --check`, `uv lock --check`, `uv run pytest org/tools/tests`) green in a clean clone.
 
 ## Definition of done
 
@@ -340,12 +386,14 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 ## Agent's defaults
 
-- **Placement.** Self-contained uv project at org/tools/ plus inline metadata in records.py (see factoring); no root file touched.
+- **Placement.** The tool is the member `glassbox-records` of the root uv workspace; its dependencies are in the member's pyproject.toml, there is no inline script metadata, the one lock is the root uv.lock. Exact commands, run from the repository root: `uv run org/tools/records.py check` and `uv run pytest org/tools/tests`. U1 creates the workspace stub, WP15 adds the pins (see factoring).
+- **Cutoff (confirmed by the ACE).** The timestamp of commit d973863, 2026-12-31T01:32:03Z, stored in org/records.yaml as `exempt_before` with the commit's id beside it; compared with each line's `ts`.
+- **Bootstrap window (R19).** Ends at the first worklog line not noted `manual:`; after it, `manual:` lifecycle lines are replayed in file order like any other.
 - **Where rules live.** One module per area under `org/tools/recordslib/rules/`, discovered, never registered in a shared file.
 - **Findings.** `<rule-id> <path>[:<line>]: <message>`; rule ids are the names used in the requirements above, kebab-case.
 - **Writer identity for `append`.** `--as <token>` (for example S3, ACE, S0-gate, S0-delivery, watchdog, or an agent name for any-agent records). It is a guard against honest mistakes by a writer, not authentication: the commit's author and the PM's hourly batch are the check of who really wrote.
 - **Cutoff compared by `ts`.** Lines without seconds or a `Z` are read as UTC to the minute for the comparison only; they are never rewritten.
-- **Git.** History is read with `git` only (`log`, `show`, `diff`); a missing history is `history-unavailable`, a finding under `--strict-history`; CI passes the flag with a full-depth checkout (S0/WP15 requests it).
+- **Git.** History is read with `git` only (`log`, `show`, `diff`); a missing history (a shallow clone) is `history-unavailable`, a warning, and a finding under `--strict-history`; CI passes the flag with a full-depth checkout (S0/WP15 requests it; R18 tests it).
 - **R9's escalation.** A PM escalation is a channel post to the ACE on topic `blocker`; the schema has no `escalation` topic. If the ACE wants a different marker it is a schema change requested then.
 - **R7's audit window.** An unaudited `by: PM` approval older than the register-audit cadence (ops/limits.yaml `cadence.register_audit`, 6 hours) is reported; younger ones are not.
 - **R12's S0 blast zones.** S0's subsystem scope is its mission entry, which lists no `files`; the blast-zone rule therefore does not run for S0 packages until S0's file list exists (a request to S0's PMs, with the first S0 scope.md or an entry in mission.yaml). It runs for S1 to S10 once each scope.md exists.
@@ -355,5 +403,6 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 ## Open decisions
 
-1. **How is "written before the mission merge" identified?** Records before the merge are exempt (org/PROTOCOL.md §1, §10), and the tool must tell them from later ones. Options: (a) by timestamp, a UTC time in `org/records.yaml` taken from the mission-merge commit (d973863, committed 2026-12-31T01:32:03Z), compared with each line's `ts`; (b) by commit, the tool asking git which commit added each line (needs full history and a blame per line, and fails in a shallow CI clone); (c) by both, a timestamp in the data and a check against git where history exists. **Recommended: (a), with the commit's id recorded beside the time and (c)'s git cross-check reported as a warning, because a log line carries a time and not a commit, and the legacy lines (latest `2026-12-30T23:53Z`) all precede it with hours to spare.** The one-key change to org/records.yaml is in factoring.
-2. **Who owns the two checks the mission's requirements name that no work package in the plan carries?** R-31 says `records.py check` tests open alarms against merges (a merge commit in the scope of an open alarm), and R-29 says the log is append-only (a committed log line never edited). Both need git history and neither is in the purpose of this package, S0/WP2b (merge-lock, sample) or the list for WP8 and WP9. **Recommended: S0/WP8 (the board's union view already shows open alarms, and its history reader serves both), added to its plan by the delivery PM; until then the manual audit stands and the gap is listed at phase 0's gate.**
+None. The ACE has decided both items the first draft raised: the cutoff is the timestamp of commit d973863 (Agent's
+defaults), and the checks of open alarms against merges and of a log line never being edited go to S0/WP8
+(non-goals).
