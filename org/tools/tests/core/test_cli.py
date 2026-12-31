@@ -32,8 +32,6 @@ def test_help_lists_commands_and_options(capsys):
         ("watercooler", "S0/WP9"),
         ("learnings", "S0/WP9"),
         ("human", "S0/WP9"),
-        ("merge-lock", "S0/WP2b"),
-        ("sample", "S0/WP2b"),
     ],
 )
 def test_unbuilt_command_exits_two_naming_package(cmd, wp, capsys):
