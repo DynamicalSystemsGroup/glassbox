@@ -170,7 +170,9 @@ requirements:
       scheduled suite with UV_PYTHON_PREFERENCE unset, `records.py check`), each as its own subprocess whose EXIT
       STATUS alone decides (0 is green; anything else is red, including pytest's 5, a strict xpass, a usage-line exit
       and an unreadable run; never the output text), pushes `HEAD:dev` only if all five are 0, and releases the lock
-      in every case. The check commands are one list in one place. The lock tool never runs git merge; this script
+      in every case it still holds. Just before the push it checks, by its token, that it still holds the lock (the
+      ACE, 2026-12-31: a merge longer than the ttl can be reclaimed mid-run); if it does not, it aborts without
+      pushing, exits 3 and says the lock was lost; it releases only a lock it still holds. The check commands are one list in one place. The lock tool never runs git merge; this script
       does. Exits: 0 pushed, 3 lock held, 4 conflict (the merge aborted), 5 a check was red (naming which, with its last
       lines). Standalone: not registered in records.py (the shared file is not touched again). Starts after U2
     traces_to: [MG9]
@@ -178,7 +180,8 @@ requirements:
       tests, first, on a throwaway repository with a bare origin: all five green pushes and releases; each of the five
       forced red, one at a time (one exiting 5, one printing the word failed but exiting 0, which is green), leaves origin
       unmoved and the lock released; a conflict aborts the merge and releases; a held lock exits 3 and touches nothing; a
-      SIGTERM to the script mid-run releases the lock; the check list is read from one place
+      SIGTERM to the script mid-run releases the lock; the lock reclaimed mid-run (planted by another taker after the
+      checks) leaves origin unmoved, exits 3 and says the lock was lost; the check list is read from one place
     validated_by: "the merge gate is the only way into dev (PROTOCOL.md section 12) and its guard was wrong twice by text (the ACE, 2026-12-31)"
   - id: S0/WP2b-R12
     text: >-
