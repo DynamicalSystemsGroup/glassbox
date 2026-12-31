@@ -17,7 +17,7 @@ Answer files: `P1-session-reach.md`, `P2-token-counts.md`, `P3-extra-usage.md`, 
 
 This package edits none of the files below. Each is a request.
 
-1. **org/records.yaml.** Add one row per probe record, so that `records.py check` stops reporting `record-unknown`
+1. **org/records.yaml.** DONE (8296f4f: one row, `ops/probes/<id>.md`, approved by the ACE). Asked: add one row per probe record, so that `records.py check` stops reporting `record-unknown`
    for them, and one for the summary:
    - `{path: "ops/probes/P1-session-reach.md", kind: md, writers: [S0-delivery], via: edit}`
    - `{path: "ops/probes/P2-token-counts.md", kind: md, writers: [S0-delivery], via: edit}`
