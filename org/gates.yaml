@@ -1,0 +1,152 @@
+# Every gate: what it decides, who runs the work up to it, who holds it, who exercises it, who reviews, and where the
+# decision is recorded. The one statement of who decides what (org/ORG.md, org/PROTOCOL.md §4, §8, §9). records.py
+# check verifies each register entry's `by` against its gate, every `by: PM` entry against self_approval, and the
+# audit coverage. Schema: org/schemas/gates.schema.yaml.
+#
+# Actor tokens (as in org/records.yaml): chief-engineer, ACE, S0-gate (S0's gate PM, the ACE's chief of staff, exercising
+# the office's authority), S0-delivery (S0's delivery PM), own-PM, S10 (the integration subsystem's PM), scheduled-task.
+gates:
+- id: mission
+  decides: the mission and every change to the mission's own scope
+  run_by: ACE
+  held_by: chief-engineer
+  record: [decisions.yaml, "his merge of the mission PR"]
+- id: breakdown-phases
+  decides: the phases and the subsystems
+  run_by: ACE
+  held_by: chief-engineer
+  record: [org/missions/1/MISSION.md, org/missions/1/mission.yaml]
+  note: phase 1 may merge thin subsystems by a logged ACE call (OD-5)
+- id: breakdown-work-packages
+  decides: a subsystem's ordered work packages, revised at each acceptance
+  run_by: own-PM
+  held_by: ACE
+  exercised_by: S0-gate
+  record: ["ops/work-packages/<S>/plan.yaml"]
+- id: subsystem-scope-initial
+  decides: each subsystem's initial scope
+  run_by: own-PM
+  held_by: chief-engineer
+  when: M1 (S0's is its mission entry, approved by the mission merge)
+  reviewers: [architecture-reviewer]
+  checks: [scope-rules, trace, capability-map, rehearsal-review]
+  record: ["ops/work-packages/<S>/scope.md", register]
+- id: subsystem-scope-revision
+  decides: a revision of a subsystem's scope after M1
+  run_by: own-PM
+  held_by: ACE
+  exercised_by: S0-gate
+  reviewers: [architecture-reviewer]
+  checks: [scope-rules, trace, capability-map]
+  record: [register]
+- id: work-package-approval
+  decides: a work package's scope, its type and its team template
+  run_by: own-PM
+  held_by: ACE
+  exercised_by: S0-gate
+  own_work: ACE
+  self_approval: true
+  note: own_work is who holds the gate for S0's own work package
+  reviewers: [type-specialist, {trust-reviewer: touches B1-B13}]
+  checks: [scope-rules, factoring-rules, trace, capability-map, type-fits-work, team-fits-type]
+  record: [register]
+- id: team-addition
+  decides: a role beyond the type's team template
+  run_by: own-PM
+  held_by: ACE
+  exercised_by: S0-gate
+  checks: [reason-given, role-in-library]
+  record: [register]
+- id: contract
+  decides: an interface contract or a change to one
+  run_by: own-PM
+  held_by: ACE
+  exercised_by: S0-gate
+  reviewers: [architecture-reviewer]
+  checks: [capability-map, both-sides-tests-same-work-package]
+  record: [docs/design/contracts/, register]
+- id: unit-merge
+  decides: a unit's merge into dev
+  run_by: own-PM
+  held_by: own-PM
+  reviewers: [reviewer]
+  checks: [merge-gate]
+  record: ["ops/work-packages/<S>/board.yaml", worklog, "the merge commit on dev"]
+- id: work-package-acceptance
+  decides: a delivered work package against its scope
+  run_by: S0-gate
+  held_by: ACE
+  exercised_by: S0-gate
+  own_work: ACE
+  note: run by the gate holder (the ACE for S0's work) with fresh reviewers, never the context that built it
+  reviewers: [acceptance-reviewer, type-specialist, {trust-reviewer: touches B1-B13}]
+  first_pass: {types: [T2], subsystem: S0, rule: "the reviewers' verdict stands as the ACE's unless it dissents within gates.latency_target_hours (OD-20)"}
+  record: ["ops/records/<S>/WPn.yaml", register]
+- id: subsystem-acceptance
+  decides: a subsystem against its scope and contract tests
+  run_by: S0-gate
+  held_by: ACE
+  exercised_by: S0-gate
+  reviewers: [acceptance-reviewer]
+  record: [register]
+- id: integration
+  decides: the subsystems tested together
+  run_by: S10
+  held_by: ACE
+  exercised_by: S0-gate
+  record: ["the integration suite", register]
+- id: milestone
+  decides: M1, M2 or M3
+  run_by: ACE
+  held_by: chief-engineer
+  checks: [rehearsal-review, consultants, spot-checks]
+  record: ["his merge of the milestone PR from dev to main"]
+- id: release
+  decides: whether and when to release, the version, release/X.Y branches, tags and all publishing (DIR-29)
+  run_by: ACE
+  held_by: chief-engineer
+  checks: [rehearsal-review, exit-report]
+  record: ["the release PR", "the tag", decisions.yaml]
+- id: checkpoint
+  decides: the collective checkpoint before the machine sleeps (OD-17)
+  run_by: ACE
+  held_by: chief-engineer
+  record: [decisions.yaml]
+- id: rules-and-library
+  decides: a change to the glossary, the agent library, the types, or these rules
+  run_by: ACE
+  held_by: ACE
+  record: [register, ops/driver-log.md]
+  note: rule changes land at phase boundaries only (org/PROTOCOL.md §16); a change to an [owner] entry is an intent gap
+self_approval:
+  statement: >-
+    A PM approves its own work package, recording it in the register with by: PM, when all of these hold. No
+    specialist reviewer is convened; the type's specialist still reviews at acceptance. Every such approval is audited
+    afterwards, all of them: by fresh register auditors the office dispatches for S1 to S10, and the scheduled audit task
+    for S0's own (DIR-31). A failed audit is recorded as audit-exception, and the approval is overturned or confirmed.
+  types: [T4, T10]
+  all_of: [inside-approved-subsystem-scope, no-contract-change, no-trust-boundary, no-shared-file, check-passes]
+  audit: all
+  phase_additions:
+  - {phase: 1, who: S0-delivery, extra_types: [T1, T9], note: "in addition to T4 and T10, on the same terms and the same full audit (OD-20)"}
+named_gates:
+- id: mission-merge
+  held_by: chief-engineer
+  when: his merge of the mission PR, after the walkthrough (OD-1)
+- id: phase-0-accepted
+  held_by: ACE
+  all_of:
+  - dev exists and is protected by convention
+  - D-1 and D-2 accepted
+  - S0/WP2 accepted (records.py check, append, merge-lock, sample)
+  - S0/WP15 accepted (CI on linux/arm64 and linux/amd64)
+  - records.py check passes on every record
+  - the scheduled tasks run
+  - S0/WP1's checks recorded either way (sessions reaching each other, token counts)
+  note: phase 1 never starts with the register or audit sampling done by hand (OD-24)
+- id: design-review
+  held_by: chief-engineer
+  when: at M1
+- {id: M1, held_by: chief-engineer, when: end of phase 1}
+- {id: M2, held_by: chief-engineer, when: end of phase 3}
+- {id: M3, held_by: chief-engineer, when: the close; acceptance of the mission}

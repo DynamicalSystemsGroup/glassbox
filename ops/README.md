@@ -1,7 +1,8 @@
 # Working data
 
 The organisation's records: what it committed to, what it delivered, and what happened on the way. They change all
-the time; each file has one writer (`org/PROTOCOL.md` §12, Records). Structured files are checked against
+the time; each file has one writer, and `org/records.yaml` is the one statement of who (this table is its summary; where they
+differ, `org/records.yaml` wins). Structured files are checked against
 `org/schemas/` by `org/tools/records.py check`. Records cite commits and file paths rather than copying them.
 
 | Where | What | Writer |
@@ -12,8 +13,8 @@ the time; each file has one writer (`org/PROTOCOL.md` §12, Records). Structured
 | `limits.yaml` | every tunable limit, with its history | the ACE |
 | `risks.yaml` | the risk register | S0's delivery PM |
 | `work-packages/<S>/` | **what we committed to**: `scope.md`, `plan.yaml`, `board.yaml`, `WPn-scope-of-work.md` (revisions are its change log) | the subsystem's PM |
-| `records/<S>/WPn.yaml` | **what we delivered**, accepted or not: commits, files, CI run, the review, the verdict | the gate holder |
-| `logs/` | append-only JSON lines: `worklog`, `register`, `channel`, `alarms`, `learnings`, `human-tasks` | each line's actor |
+| `records/<S>/WPn.yaml` | **what we delivered**, accepted or not: commits, files, CI run, the review, the verdict | S0's gate PM, with the gate holder's verdict |
+| `logs/` | append-only JSON lines: `worklog`, `register`, `channel`, `alarms`, `learnings`, `human-tasks` | per log, in `org/records.yaml` |
 | `teams/<S>.yaml`, `teams/ACE.yaml` | the team registry | the PM; the ACE |
 | `postboard/` | questions (one YAML file each) and `answers.jsonl` | the asker; the answerer |
 | `debriefs/<S>/` | debrief notes, prose | the PM |

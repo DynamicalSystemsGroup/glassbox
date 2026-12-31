@@ -1,0 +1,46 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: records.schema.yaml
+title: org/records.yaml, the catalogue of records and who writes them (org/PROTOCOL.md §1, §12)
+type: object
+required: [records, shared_files]
+properties:
+  exempt: {type: string}
+  records:
+    type: array
+    items:
+      type: object
+      required: [path, kind, writers, via]
+      properties:
+        path: {type: string}
+        kind: {enum: [yaml, jsonl, md, md+frontmatter]}
+        schema: {type: string, pattern: "\\.schema\\.yaml$"}
+        writers:
+          type: array
+          minItems: 1
+          items: {enum: [own-PM, any-PM, S0-gate, S0-delivery, ACE, auditor, any-agent, asker, answerer, scout, org-trade-analyst, chief-engineer]}
+        via: {enum: [append, set, edit, post]}
+        merge: {enum: [union]}
+        batch: {enum: [hourly, immediate]}
+        id: {type: string}
+        note: {type: string}
+        section: {type: string, pattern: "^§[0-9]+$"}
+      additionalProperties: false
+      allOf:
+        - if: {properties: {kind: {enum: [yaml, jsonl]}}}
+          then: {required: [schema]}
+        - if: {properties: {merge: {const: union}}, required: [merge]}
+          then: {properties: {kind: {const: jsonl}}}
+  shared_files:
+    type: object
+    required: [keeper, approver, paths]
+    properties:
+      keeper: {type: string}
+      approver: {type: string}
+      why: {type: string}
+      paths: {type: array, items: {type: string}, minItems: 1}
+      mechanical_exceptions:
+        type: array
+        items: {type: object, required: [path, when], properties: {path: {type: string}, when: {type: string}}, additionalProperties: false}
+      contracts: {type: string}
+    additionalProperties: false
+additionalProperties: false

@@ -1,0 +1,57 @@
+# The signals that skip the queue: alarms and thrash signals (org/PROTOCOL.md §13, org/SCOPES.md §2 rule 8).
+# records.py check verifies that each alarm id matches alarm.schema.yaml's trigger enum, that each threshold names a key
+# in ops/limits.yaml, and that each closing record comes from a listed closer (an alarm record
+# written by S0's gate PM carries raised_by: S0). Adding a trigger is a logged ACE call;
+# the triggers stay few, so an alarm is never noise. Schema: org/schemas/signals.schema.yaml.
+routing: >-
+  Every alarm blocks merges in its scope at once, with no one's decision needed, and lands at the head of the ACE's
+  inbox, triaged at once (DIR-33). An alarm triaged to the office goes to the ACE if it stays open past
+  alarms.alarm_open_hours. The chief engineer's weekly report lists every alarm of the period with its time to close.
+alarms:
+- id: trust-breach
+  when: a breach of a trust boundary (B1 to B13), including a planted failure that is not caught
+  triage: now
+  closers: [ACE]
+  chief_engineer: same-hour
+- id: spend
+  when: spend over the limit in a reporting window
+  threshold: [alarms.tokens_per_window_max, alarms.session_hours_per_window_max]
+  note: the session-hours cap applies until tokens are measured
+  effect: new work stops and units in flight drain; the ACE retunes or asks him
+  triage: now
+  closers: [ACE]
+  chief_engineer: same-hour
+- id: dev-red
+  when: dev red and unreverted past the limit
+  threshold: [alarms.dev_red_hours]
+  counts_from: the first failing check, not the start of a build
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+- id: restarts
+  when: a session crashed or hung more than the limit in a window
+  threshold: [alarms.session_restarts_max]
+  effect: not restarted again until S0's gate PM or the ACE has looked
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+- id: guard-refusal
+  when: a guard or permission refusal blocks a unit past the limit, or touches the trust path
+  threshold: [alarms.guard_block_hours]
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+- id: thrash-repeat
+  when: the same thrash signal twice
+  triage: office
+  closers: [S0-gate, ACE]
+  chief_engineer: weekly-report
+thrash_signals:
+  detect_note: the detect methods are defaults for records.py; S0/WP2 may refine them
+  rule: each is a step-back trigger (org/PROTOCOL.md §10); the same one twice raises a thrash-repeat alarm
+  signals:
+  - {id: repeat-pushback, what: two push-backs on a unit for the same reason, detect: "worklog pushback events, same unit, same reason"}
+  - {id: contested-file, what: the same file wanted by two work packages, detect: "records.py board, overlapping blast zones"}
+  - {id: unit-churn, what: a unit dropped and replaced twice, detect: "worklog dropped events on replacement units"}
+  - {id: internals-ask, what: a consumer asking for a provider's internals, detect: "by judgment, at review or in the channel"}
+  - {id: contract-churn, what: a contract changed twice in a phase, detect: "register contract decisions, same contract, same phase"}

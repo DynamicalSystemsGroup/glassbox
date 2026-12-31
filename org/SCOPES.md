@@ -50,30 +50,25 @@ or the PM for a low-risk work package, `org/PROTOCOL.md` §4) checks them at eve
    flight share a file; for a contract change, a consumer's work package in flight yields its contract tests
    until the change lands (`org/PROTOCOL.md` §12). A work package is at most 21 points of estimates *(default)*; bigger is split. A
    unit is at most 8 points.
-5. **Shared files have one keeper.** S0 keeps them (its PM edits them through units; the ACE approves each change, since they are the office's own work): `org/missions/1/MISSION.md` and `org/missions/1/mission.yaml`, `org/ORG.md`, `org/SCOPES.md`, `org/PROTOCOL.md`,
-   `org/work-package-types.yaml`, the agent library and `org/schemas/`; the context documents and the glossary; the workspace manifests, lockfiles and toolchain
-   pins (`Cargo.toml` at the root, `Cargo.lock`, `pyproject.toml` at the root, `uv.lock`, `lean-toolchain`,
-   `lake-manifest.json`); CI configuration and `.gitattributes`; the capability map (`docs/design/capability-map.yaml`);
-   the records tool (`org/tools/records.py`), `risks.yaml` (`limits.yaml` and `decisions.yaml` are written only
-   by the ACE), and the formats of
-   the worklog, the register, the alarms, the PMs' channel, the team registry, the postboard, the learnings log and human tasks (each writer appends its own records; the driver log is the ACE's; `org/missions/1/mission.yaml` changes only with the
-   mission). Each crate's or package's own manifest belongs to its subsystem. **Lockfiles by rule** (OD-20): a unit
-   that adds or changes a dependency in its own crate's or package's manifest may update the root `Cargo.lock` or
-   `uv.lock` mechanically (the tool's own rewrite, nothing by hand), and those changes count as inside its blast
-   zone; the office audits each reporting window's new dependencies against the decision rule.
-   Interface contracts are drafted by S0 in phase 1 and then belong to their providing subsystem, changing only
-   under rule 7. A work package that needs a change to one requests
-   it in its scope; it never edits the file itself.
+5. **Shared files have one keeper.** Files every subsystem depends on (these rules, the mission, the schemas, the
+   agent library, the context documents, the workspace manifests, lockfiles and toolchain pins, CI, the capability
+   map, the records tool) are kept by S0, whose PMs edit them through units; the ACE approves each change. The list,
+   and the one mechanical exception (a unit may let the tool rewrite a root lockfile for a dependency it changes in
+   its own manifest, OD-20), are `shared_files` in `org/records.yaml`; each crate's or package's own manifest belongs
+   to its subsystem, and the office audits each window's new dependencies against the decision rule. Interface
+   contracts are drafted by S0 in phase 1 and then belong to their providing subsystem, changing only under rule 7.
+   A work package that needs a change to a shared file or a contract requests it in its scope; it never edits the
+   file itself.
 6. **Split by type.** A piece of work that spans two work package types is two work packages: for example a
    contract (T3) before the build (T4) that implements it, or a trust-assurance companion (T7) beside a change to
    the trust path.
 7. **Contracts change rarely and together.** A contract change is decided by the office and recorded in the
    register, with both sides' tests
    changed in the same work package (`org/PROTOCOL.md` §9 and §12).
-8. **Watch for thrash.** Each of these is a step-back trigger (`org/PROTOCOL.md` §10), and the same one twice raises an
-   alarm (`org/PROTOCOL.md` §13): two push-backs on a unit for
-   the same reason; the same file wanted by two work packages; a unit dropped and replaced twice; a consumer
-   asking for a provider's internals; a contract changed twice in a phase.
+8. **Watch for thrash.** Signs that the factoring is wrong (the same push-back twice, a contested file, a unit
+   replaced twice, a consumer asking for a provider's internals, a contract changed twice in a phase) are each a
+   step-back trigger (`org/PROTOCOL.md` §10), and the same one twice raises an alarm (`org/PROTOCOL.md` §13). They,
+   and how each is detected, are `thrash_signals` in `org/signals.yaml`.
 
 **Worked example: the context bundle.** Projection (S4) reads the context bundle; Ingest, in the interpretive
 runtime (S6), records it. Factored badly, S4 builds its own bundle reader and writer, and S6 builds another; the

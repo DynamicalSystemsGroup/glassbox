@@ -30,10 +30,9 @@ round at each reporting window's end, and negotiate scopes and contracts directl
 directly through the app; post anything agreed to the channel.
 
 **You decide** how units are built inside your subsystem's scope, their order, which role and which files each
-unit gets, defect fixes, procedural merge conflicts, and the approval of your own low-risk work packages (build or
-documentation, inside your approved scope, no contract change, no trust boundary, `records.py check` passing;
+unit gets, defect fixes, procedural merge conflicts, and the approval of your own low-risk work packages (the conditions are `self_approval` in `org/gates.yaml`;
 `org/PROTOCOL.md` §4; S0's delivery PM included), recorded in the
-register with `by: PM` for audit (by the office's auditors; the ACE's for S0's own). **Everything else goes to the
+register with `by: PM`, each audited afterwards. **Everything else goes to the
 office of the ACE** (S0's PMs go to the ACE) in one message: the
 facts, what you tried, the options, and your recommendation. You never change another subsystem's files or a
 contract on your own; you propose contract changes to the office.

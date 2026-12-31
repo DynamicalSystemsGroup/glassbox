@@ -22,6 +22,10 @@ documents may not: glassbox is no more specific to one model vendor than to one 
 | [`ORG.md`](ORG.md) | who builds it: the chief engineer, the ACE and its office, a PM per subsystem, the agent roles, who answers for what |
 | [`SCOPES.md`](SCOPES.md) | how work is cut: mission, subsystem and work package scopes, factoring rules, templates |
 | [`work-package-types.yaml`](work-package-types.yaml) | the eleven work package types, with team templates and reviewers |
+| [`records.yaml`](records.yaml) | every record: path, format, schema, writers, merge; the shared files and their keeper |
+| [`gates.yaml`](gates.yaml) | every gate: who runs it, holds it, exercises it, reviews it; PM self-approval; named gates |
+| [`lifecycle.yaml`](lifecycle.yaml) | the states of work packages and units, their events and allowed moves |
+| [`signals.yaml`](signals.yaml) | alarm triggers, thresholds, triage and closers; thrash signals |
 | [`PROTOCOL.md`](PROTOCOL.md) | how work moves, §1 to §18: lifecycle, types and scoping (pointing to `SCOPES.md`), approval, teams, every agent's duties, execution, acceptance, change control, records and reports, hygiene, git, alarms, limits, lateral information, debriefs, human tasks, consultants |
 | [`glossary.md`](glossary.md) | the organisation's vocabulary |
 | [`schemas/`](schemas/) | a JSON Schema (in YAML) for every structured record |

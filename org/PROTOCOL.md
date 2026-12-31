@@ -38,25 +38,18 @@ data (`ops/`), which changes all the time. Data a tool must address is YAML, or 
 checked against a schema in `org/schemas/`; prose is markdown; a file that is both is markdown with YAML front
 matter. Records cite commits and file paths rather than copying what they describe, so they stay short.
 
-- **What we committed to**, in `ops/work-packages/<S>/`: `scope.md` (the subsystem's scope of work, front matter per
-  `org/SCOPES.md` §5.2; its initial version approved by the chief engineer at M1, OD-7; S0's is
-  `org/missions/1/mission.yaml`'s S0 entry, approved by the mission merge); `plan.yaml` (its ordered work packages,
-  each with id, type, purpose, phase, dependencies and state, revised at each acceptance); `board.yaml` (its part
-  of **the board**, written only by its PM, below); and for each work package `WPn` (cited as `S3/WP2`),
-  `WPn-scope-of-work.md` (front matter per `org/SCOPES.md` §5.3), whose revisions are its change log, each citing
-  the approval or decision behind it.
-- **What we delivered**, accepted or not, in `ops/records/<S>/WPn.yaml` (schema `delivery.schema.yaml`, §8): the
-  work package it is about, the commit hashes and files delivered, the checks run (the CI run on the exact commit),
-  the acceptance review item by item, and the verdict with who decided. Acceptance is recorded here once; the
-  register's entry for it points to this file.
-- **Logs**, append-only and union-merged, in `ops/logs/`: `register.jsonl` (approvals, acceptance verdicts by
-  pointer, ACE calls, audits, contract decisions and team additions, with who decided), `channel.jsonl` (the PMs'
-  channel), `worklog.jsonl` (§10), `alarms.jsonl` (§13), `learnings.jsonl` (§16) and `human-tasks.jsonl` (§17).
-- **The rest of `ops/`:** `decisions.yaml` (the chief engineer's decisions and directions, verbatim), `state.md`
-  (the ACE's state, §10), `driver-log.md` (the ACE's calls and step-backs, prose), `limits.yaml` (§14),
-  `risks.yaml` (§10), `teams/<S>.yaml` and `teams/ACE.yaml` (the team registry, §15), `postboard/` (§15),
-  `debriefs/<S>/` (§16), `briefs/` (handovers), `consultations/` (§18) and `trades/` (org trade studies, §14).
-  `ops/README.md` maps them.
+**The catalogue of records** is data: `org/records.yaml` gives every record's path, format, schema, writers, how it
+is written and how concurrent writes merge, and the shared files with their keeper. It is the one statement of who
+writes what; this protocol and `ops/README.md` point to it. In short:
+- **what we committed to** sits in `ops/work-packages/<S>/`: the subsystem's `scope.md`, its `plan.yaml`, its part
+  of **the board** (`board.yaml`, below), and each work package's `WPn-scope-of-work.md` (cited as `S3/WP2`), whose
+  revisions are its change log;
+- **what we delivered**, accepted or not, sits in `ops/records/<S>/WPn.yaml` (§8): acceptance is recorded there once,
+  and the register's entry points to it;
+- **logs** are append-only and union-merged, in `ops/logs/`;
+- **the rest of `ops/`** is the ACE's, the office's and each PM's working files: decisions, state and limits (§14),
+  risks (§10), inboxes (§10), teams and the postboard (§15), debriefs (§16), briefs, consultations (§18), org trade
+  studies (§14) and the scouts' beats.
 
 Product design records (the capability map `capability-map.yaml`, the interface contracts, design trade studies,
 user evidence) live in `docs/design/`. Records written before the layout change (OD-1 to DIR-22, the consultations,
@@ -95,19 +88,11 @@ conflicts: two in-flight items whose blast zones overlap, a dependency cycle, a 
 returned, and a wait with no matching item. Every PM runs it before planning units and before each merge; the
 S0's gate PM runs it at each sync. The union is computed when read, so there is no second copy to drift.
 
-**States.** Each move is recorded on the board and in the worklog.
-
-| State | Entered when | Recorded in |
-|---|---|---|
-| **proposed** | a PM or the ACE adds it to a subsystem's plan, with its type and a one-line purpose | `plan.yaml`; worklog |
-| **scoped** | its scope of work is drafted and has passed the PM's check against `org/SCOPES.md` §4 | `WPn-scope-of-work.md`; worklog |
-| **approved** | the gate holder approves the scope (§4) | register; worklog |
-| **staffed** | the PM has formed its team from the library (§5) and planned its units with points | `board.yaml`; worklog |
-| **in execution** | its first unit starts | `board.yaml`; worklog |
-| **delivered** | every unit is merged into `dev` and closed in the worklog | `board.yaml`; worklog |
-| **accepted** | the gate holder (the office; the ACE for S0's work) accepts it against its scope (§8) | `ops/records/<S>/WPn.yaml`; register; worklog |
-| **returned** | acceptance finds items unmet; it goes back to **in execution** with the list | `ops/records/<S>/WPn.yaml`; register; worklog |
-| **dropped** | the gate holder drops it as no longer serving the mission, with the reason; any branch is kept as an `archive/` tag | `plan.yaml`; register; worklog |
+**States.** A work package moves through **proposed**, **scoped**, **approved**, **staffed**, **in execution**,
+**delivered**, and then **accepted**, **returned** (back to in execution, with the unmet list) or **dropped**; a unit
+through **planned**, **started**, and **done** or **dropped**. `org/lifecycle.yaml` gives, for each state, what
+enters it, the worklog event that records it, where else it is recorded, and the moves allowed from it; `records.py
+check` replays the worklog against it. Each move is recorded on the board and in the worklog.
 
 Only **accepted** work counts toward a milestone (§12 says when a milestone PR may open).
 
@@ -122,8 +107,9 @@ The levels of scope, the factoring rules, the rules every scope keeps, and the t
 
 ## 4. Approval
 
-Who approves what is in `org/ORG.md` (the protocols table) and `org/missions/1/MISSION.md` (Governance, OD-7). Whoever approves, these
-checks come first:
+Who holds each gate, who exercises it, who reviews and what is checked is data, in `org/gates.yaml`, the one statement
+of who decides what (`org/ORG.md` gives the overview; `org/missions/1/MISSION.md`, Governance, the delegation, OD-7).
+Whoever approves, these checks come first:
 - **every scope:** the scope rules and factoring rules (`org/SCOPES.md` §2 and §4); the trace to the mission; the capability map; the type fits the work and
   the team fits the type;
 - **a subsystem's initial scope** (his, at M1): the ACE's rehearsal review;
@@ -138,16 +124,11 @@ reviewer every scope touching B1 to B13.
 The gate holder records each approval in the register with its evidence and appends the work package's estimate
 in scope to the worklog. Execution starts only after the approval is recorded.
 
-**Approval tiered by risk.** A PM approves its own work package, recording it in the register with `by: PM`, when
-all of these hold: its type is build (T4) or documentation (T10); it lies inside the subsystem's approved scope; it
-needs no contract change; it touches no trust boundary (B1 to B13) and no shared file (`org/SCOPES.md` §2, rule 5); and
-its scope passes `records.py check`. No specialist reviewer is convened for it; the type's specialist still reviews
-at acceptance. Every such approval is audited afterwards, all of them rather than a sample, by fresh register
-auditors: dispatched by the office for S1 to S10, and by the scheduled audit task for S0's own (DIR-31). A failed audit is recorded as
-`audit-exception`; the approval is then overturned (`overturned`) or confirmed.
-In phase 1, S0's delivery PM also approves its own spikes and user tests (T1, T9) on the same terms and the same full audit
-(OD-20). Everything else goes to the gate holder. This paragraph is the one statement of the rule; other documents
-point here.
+**Approval tiered by risk.** Low-risk work should not wait on a gate, and trust should not rest on a PM's word, so a
+PM approves its own build or documentation work package (T4, T10) with `by: PM` when it stays inside its scope and
+touches no contract, trust boundary or shared file, and every such approval is audited afterwards, all of them.
+The conditions, the audit and the phase-1 exception for S0's spikes and user tests are `self_approval` in
+`org/gates.yaml`, the one statement of the rule; other documents point there. Everything else goes to the gate holder.
 
 **Gate latency.** The office dispatches parallel reviewer sessions for its gates and keeps each gate's wait under
 the target in `limits.yaml`. When its inbound queue is full (`office_inbound_queue`), PMs stop
@@ -301,10 +282,8 @@ test from the start of phase 2, its throwaway parts replaced by real components,
 subsystem's first cut lands. It runs on `dev` at the `running_skeleton` cadence (`limits.yaml`); its spike code stays throwaway (R-22).
 
 **Phase 0's gate** (`gate:phase-0-accepted`). The ACE accepts phase 0 on its own authority (`org/missions/1/MISSION.md`, phases),
-once: `dev` exists and is protected by convention; D-1 and D-2 are accepted; S0/WP2 (the records tool's core:
-`check`, `append`, `merge-lock`, `sample`) and S0/WP15 (CI on linux/arm64 and linux/amd64) are accepted, so phase 1
-never starts with the register or audit sampling done by hand (OD-24); `records.py check` passes on every record; the scheduled tasks run; and S0/WP1's checks (sessions
-reaching each other, token counts) are recorded either way.
+once its conditions in `org/gates.yaml` (`named_gates`, `phase-0-accepted`) all hold: above all, the records tool's core and CI are
+accepted, so phase 1 never starts with the register or audit sampling done by hand (OD-24).
 
 **Milestones.** At M1, M2 and M3 the ACE runs its rehearsal review (`org/missions/1/MISSION.md`, Governance), commissions
 consultants as §18 says, opens the PR from `dev` to `main`, and briefs him. His merge rests on his own spot checks,
@@ -350,9 +329,8 @@ JSON record per line:
  "event": "planned", "est": 3, "realized": null, "actor": "rust-developer", "note": ""}
 ```
 
-Events: for a work package, `proposed`, `scoped`, `approved`, `staffed`, `started`, `delivered`, `accepted`,
-`returned`, `dropped` (with `unit` empty); for a unit, `planned`, `started`, `done`, `dropped`, `pushback`; and
-`ask` (of the chief engineer's time), `peer-ask` and `ask-granted` (§15), `watercooler` (§15). Times are UTC, from `date -u
+Events are the states' events in `org/lifecycle.yaml` (a work package's with `unit` empty), plus `pushback`, `ask`, `peer-ask`, `ask-granted` and
+`watercooler` (its `other_events`). Times are UTC, from `date -u
 +%Y-%m-%dT%H:%MZ`. Each `approved` record carries the work package's points in scope in `est`. A unit is never
 re-estimated: a unit that turns out wrong is dropped and replaced by new units. Records written before the mission
 merge (the approval of this protocol) are exempt from this schema, whatever their form, and count as S0; the
@@ -481,7 +459,7 @@ of scope maps onto git as follows.
 | Subsystem | its files (`files` in `ops/work-packages/<S>/scope.md`); no branch of its own | its PM, through units |
 | Work package | no branch of its own: its units land on `dev`, named by their merge commits | its PM, through units |
 | Unit | a short-lived branch `<S>-WPn-Uk` off `dev`, in its own worktree, merged into `dev` | its agent; merged by the PM |
-| Records | direct commits to `dev` of scopes, plans, boards, decisions, delivery records, channel posts, register entries and worklog appends, each touching only its writer's own records | each PM for its subsystem's records (its `board.yaml` and `plan.yaml`, `ops/teams/<S>.yaml`, its debriefs, its `by: PM` register entries), its posts and its learnings; S0's gate PM for the office's decisions, delivery records and register entries; S0's gate PM for S0's delivery records too, carrying the ACE's verdict, and for `ops/inbox/ACE.yaml`; S0's delivery PM for `ops/risks.yaml` and S0's board and team files; each standing scout for its beat file in `ops/scouts/`; the ACE for `ops/inbox/chief-engineer.yaml`, `ops/consultations/`, `ops/trades/`, the driver log, `ops/state.md`, `ops/teams/ACE.yaml`, `ops/limits.yaml`, alarm closures and its own register entries; any agent for an alarm it raises and its own postboard questions and answers, through `records.py append` and `post`, committed in its PM's hourly batch (an alarm at once) |
+| Records | direct commits to `dev`, each touching only its writer's own records | the writers `org/records.yaml` names for each record, through `records.py` where it says so (`via`), committed in the PM's hourly batch (an alarm at once) |
 
 **`main`.** Takes only the chief engineer's merges. It is never pushed to directly, never rewritten, and never
 force-pushed. After each merge to `main` (a mission change or a milestone), the ACE merges `main` back into `dev`,
@@ -504,12 +482,11 @@ run tier 1. Then it takes the merge lock (`records.py merge-lock`, a lock file i
 directory), fetches again, re-merges and runs only the affected tests if `dev` moved, runs `git push origin
 HEAD:dev`, and releases the lock. The lock is held only for that short step, so PMs never race and tier 1 never
 runs under it. On a rejected push it fetches and merges again; it never rebases or force-pushes `dev`.
-Every append-only log (`worklog.jsonl`, `register.jsonl`, `channel.jsonl`, `alarms.jsonl`, `learnings.jsonl`,
-`postboard/answers.jsonl`, `human-tasks.jsonl`) is marked `merge=union` in `.gitattributes`, so concurrent appends never conflict. Record appends are batched: each PM commits its records at most once an hour (an alarm at once), not one
-commit per record. Ids that must be unique across writers carry their writer, so no lock is needed: an alarm is `A-<writer>-<n>`
-and a postboard question `Q-<writer>-<n>`, where the writer is an agent's name, a subsystem's PM (`S3`) or `ACE`, and
-`n` counts that writer's own records. Single-writer ids (risks `RK-n`, human tasks `HT-n`) are numbered by their
-one writer.
+Every append-only log is marked `merge=union` in `.gitattributes` (the records with `merge: union` in
+`org/records.yaml`; `check` keeps the two in step), so concurrent appends never conflict. Record appends are batched:
+each PM commits its records at most once an hour (an alarm at once), not one commit per record. Ids that must be
+unique across writers carry their writer (`A-<writer>-<n>`, `Q-<writer>-<n>`), so no lock is needed; single-writer
+ids are numbered by their one writer (`org/records.yaml`, `id`).
 
 **Unit branches.**
 - Created by the PM: `git worktree add ../glassbox-wt/<S>-WPn-Uk -b <S>-WPn-Uk dev`.
@@ -544,27 +521,19 @@ section is only about how glassbox is built.
 
 ## 13. Alarms
 
-An alarm is a signal that bypasses the chain. Any agent, PM or the ACE appends one to `ops/logs/alarms.jsonl`
-(schema `org/schemas/alarm.schema.yaml`) when one of these triggers fires, and only then:
-- a breach of a trust boundary (B1 to B13), including a planted failure that is not caught;
-- `dev` red and unreverted for longer than `dev_red_hours` (`limits.yaml`), counted from the first failing check, not
-  from the start of a build;
-- spend over `tokens_per_window_max` in a reporting window, or, until tokens are measured, over
-  `session_hours_per_window_max` (`limits.yaml`): new work stops, units in flight drain,
-  and the ACE retunes or asks him;
-- a session that has crashed or hung more than `session_restarts_max` times in a window: it is not restarted again
-  until S0's gate PM or the ACE has looked;
-- a guard or permission refusal that blocks a unit for longer than `guard_block_hours` (`limits.yaml`) or touches the
-  trust path;
-- the same thrash signal twice (`org/SCOPES.md` §2, rule 8).
+An alarm is a signal that skips the queue. Any agent, PM or the ACE appends one to `ops/logs/alarms.jsonl` (schema
+`org/schemas/alarm.schema.yaml`) when one of a few defined triggers fires, and only then: a trust breach, `dev` red
+too long, overspend, repeated session restarts, a guard refusal blocking a unit, or the same thrash signal twice.
+Each trigger, its threshold in `limits.yaml`, its effect, its triage and who may close it are data, in
+`org/signals.yaml`.
 
 An open alarm names its scope (a subsystem, a contract or `all`). It blocks merges in that scope at once (§7), with
 no one's decision needed, and shows in the board's union view. It lands at the head of the ACE's inbox (§10) and is
 triaged at once, never within the ordinary gate-latency target (DIR-33):
 - **a trust breach or spend** goes to the ACE now; the ACE closes it, enters it in the chief engineer's inbox and
   notifies him through the app the same hour;
-- **the rest** (red `dev`, restarts, guard blocks, thrash) go to the office: S0's gate PM handles and closes it, and
-  it goes to the ACE now if it stays open past `alarm_open_hours` (`limits.yaml`).
+- **the rest** go to the office: S0's gate PM handles and closes it, and it goes to the ACE now if it stays open past
+  `alarm_open_hours` (`limits.yaml`).
 
 Each alarm is closed by a new record naming it, with what was done (OD-24). The chief engineer's weekly report lists
 every alarm of the period with its time to close. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE

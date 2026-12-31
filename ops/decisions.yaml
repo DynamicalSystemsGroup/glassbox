@@ -857,3 +857,25 @@ records:
     breaches and spend go to the ACE now, and the chief engineer is notified the same hour; the rest are handled
     and closed by the gate PM, go to the ACE if open past alarm_open_hours (1), and reach him in his weekly report.
     PROTOCOL §10, §13, ORG, glossary and limits updated.
+- id: DIR-34
+  kind: direction
+  title: Inboxes are data, not documents
+  said_at: 2026-12-31T00:51Z
+  said_context: walkthrough stop 5, while the alarm rule was being made inbox-based
+  said_verbatim: btw if its not obvious inboxes are more like databases than documents so they should be yaml
+  outcome: >-
+    ops/inbox/ACE.yaml (written by S0's gate PM) and ops/inbox/chief-engineer.yaml (written by the ACE), schema
+    org/schemas/inbox.schema.yaml; the queue section left ops/state.md; the weekly report opens with what his inbox
+    holds.
+- id: OD-25
+  kind: decision
+  title: Factor the rules' data out of the prose
+  asked_at: 2026-12-31T00:51Z
+  asked: >-
+    whether to do the factoring audit's moves 1-4 now on mission/1 (org/records.yaml, org/gates.yaml, org/lifecycle.yaml,
+    org/signals.yaml with schemas, the prose cut to context and pointers) and put moves 5-10 in a phase-0 documentation
+    work package
+  answer_verbatim: Yes, do both
+  outcome: >-
+    decided. Moves 1-4 applied, with cross-checks against the schemas, limits and .gitattributes; a fresh review's
+    fixes applied. S0/WP2 now reads the four files; S0/WP17 (T10, phase 0) takes moves 5-10.

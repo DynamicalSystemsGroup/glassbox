@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: alarm.schema.yaml
-title: one line of ops/logs/alarms.jsonl, a signal that bypasses the chain (org/PROTOCOL.md §13)
+title: one line of ops/logs/alarms.jsonl, a signal that skips the queue (org/PROTOCOL.md §13)
 type: object
 required: [ts, id, raised_by, scope, text, state]
 properties:

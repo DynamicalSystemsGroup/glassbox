@@ -1,0 +1,21 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: lifecycle.schema.yaml
+title: org/lifecycle.yaml, the states and moves of work packages and units (org/PROTOCOL.md §1, §10)
+$defs:
+  state:
+    type: object
+    required: [event, by, next]
+    properties:
+      event: {type: string}
+      by: {type: string}
+      requires: {type: string}
+      recorded_in: {type: array, items: {type: string}}
+      next: {type: array, items: {type: string}}
+    additionalProperties: false
+type: object
+required: [work_package, unit, other_events]
+properties:
+  work_package: {type: object, additionalProperties: {$ref: "#/$defs/state"}}
+  unit: {type: object, additionalProperties: {$ref: "#/$defs/state"}}
+  other_events: {type: object, additionalProperties: {type: string}}
+additionalProperties: false

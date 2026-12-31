@@ -52,7 +52,7 @@ never in user-facing content. Product vocabulary is in `docs/glossary.md`; where
 | **rehearsal review** | the ACE's full review, as the chief engineer would do it, before any review he is asked for |
 | **reporting window** | the agent clock's window (one day to start) for step-backs, debriefs and the burnup; his report sums them weekly; not a sprint |
 | **risk register** | `ops/risks.yaml`: open risks with owner, likelihood, impact, trigger and response (`org/PROTOCOL.md` §10) |
-| **risk tier** | a PM's approval of its own low-risk work package, audited afterwards (`org/PROTOCOL.md` §4) |
+| **risk tier** | a PM's approval of its own low-risk work package, audited afterwards (`org/PROTOCOL.md` §4; `self_approval` in `org/gates.yaml`) |
 | **scout** | a standing role in the office of the ACE: keeps a beat current in `ops/scouts/<beat>.md` (first, the Lean 4 ecosystem) and, as the "just let me try it" agent, tries untried assumptions thinly within `scout_hours`, logging them under `spikes/scouts/`; never merged or cited as acceptance evidence (`org/PROTOCOL.md` §7, §10; DIR-28, DIR-30) |
 | **specialist reviewer** | the reviewer a work package type pairs with at approval and acceptance (`org/work-package-types.yaml`) |
 | **spike** | a throwaway experiment that gets the evidence a call needs (type T1) |

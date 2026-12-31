@@ -23,7 +23,10 @@ work_packages:
   type: T8
   purpose: >-
     the records tool's core, a hard condition of phase 0's gate (OD-24): `org/tools/records.py` check (exempting
-    records written before the mission merge), append, merge-lock and sample, with the schemas
+    records written before the mission merge), append, merge-lock and sample, with the schemas; reading the
+    organisation's data rather than restating it: writers and union merges from `org/records.yaml`, gate holders and
+    PM self-approval from `org/gates.yaml`, a worklog replay against `org/lifecycle.yaml`, alarm closers and
+    thresholds from `org/signals.yaml`, and the schemas' state, event and trigger lists checked against them
   phase: 0
   depends_on:
   - S0/WP1
@@ -48,6 +51,21 @@ work_packages:
   phase: 1
   depends_on:
   - S0/WP15
+  state: proposed
+- id: S0/WP17
+  type: T10
+  purpose: >-
+    finish factoring the rules into data (the audit of the factoring moves, after OD-1's walkthrough): the scope
+    templates and worked examples out of `org/SCOPES.md` into `org/templates/` and `org/examples/`, checked against
+    their schemas; `org/cadences.yaml` (every cadence, its runner and its output; no scheduled entry run by the ACE,
+    DIR-31) with the inbox triage defaults; `org/checks.yaml` (tier 0 commands, the merge gate, the fixed acceptance
+    checks), with the role files pointing to it; the records tool's command list moved into its own help; the unit
+    cap and point scale into `limits.yaml`; models stated only in `limits.yaml` and the role files; `ops/README.md`'s
+    table generated from `org/records.yaml`. With the vocabulary reviewer; it changes rules, so it lands at the
+    phase-0 boundary
+  phase: 0
+  depends_on:
+  - S0/WP2
   state: proposed
 - id: S0/WP3
   type: T10

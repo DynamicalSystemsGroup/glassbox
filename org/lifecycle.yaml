@@ -1,0 +1,29 @@
+# The states of work packages and units, the moves between them, and the worklog event that records each move
+# (org/PROTOCOL.md §1, §10). records.py check replays the worklog against it and refuses an illegal move; the state
+# enums in org/schemas/_defs.schema.yaml and the event enum in worklog.schema.yaml must match it.
+# Schema: org/schemas/lifecycle.schema.yaml.
+#
+# Work package events carry an empty `unit`. A work package may be dropped from any state before accepted. A revision of
+# an approved scope is a new version of its scope file under change control (org/PROTOCOL.md §9), not a move between
+# states. The `next` lists beyond those two rules are defaults the ACE may revise (OD-1 walkthrough).
+work_package:
+  proposed:     {event: proposed,  by: "a PM or the ACE adds it to a plan, with type and a one-line purpose", recorded_in: [plan.yaml, worklog], next: [scoped, dropped]}
+  scoped:       {event: scoped,    by: "its scope is drafted and passes the PM's check against org/SCOPES.md §4", recorded_in: [WPn-scope-of-work.md, worklog], next: [approved, dropped]}
+  approved:     {event: approved,  by: "the gate holder approves it (org/gates.yaml, work-package-approval); est carries its points in scope", recorded_in: [register, worklog], next: [staffed, dropped]}
+  staffed:      {event: staffed,   by: "the PM forms its team and plans its units with points", recorded_in: [board.yaml, worklog], next: [in execution, dropped]}
+  in execution: {event: started,   by: "its first unit starts", recorded_in: [board.yaml, worklog], next: [delivered, dropped]}
+  delivered:    {event: delivered, by: "every unit is merged into dev and closed in the worklog", requires: all-units-closed, recorded_in: [board.yaml, worklog], next: [accepted, returned, dropped]}
+  accepted:     {event: accepted,  by: "the gate holder accepts it (org/gates.yaml, work-package-acceptance)", recorded_in: ["ops/records/<S>/WPn.yaml", register, worklog], next: []}
+  returned:     {event: returned,  by: "acceptance finds items unmet; it goes back with the list", requires: unmet-list, recorded_in: ["ops/records/<S>/WPn.yaml", register, worklog], next: [in execution, dropped]}
+  dropped:      {event: dropped,   by: "the gate holder drops it as no longer serving the mission, with the reason; any branch kept as an archive/ tag", recorded_in: [plan.yaml, register, worklog], next: []}
+unit:
+  planned: {event: planned, by: "the PM plans it with an estimate (never revised)", next: [started, dropped]}
+  started: {event: started, by: "its agent starts", next: [done, dropped]}
+  done:    {event: done,    by: "it is merged into dev; realized scored", next: []}
+  dropped: {event: dropped, by: "it turned out wrong; replaced by new units, never re-estimated", next: []}
+other_events:
+  pushback:    "a reviewer or gate holder pushes back on a unit, naming the role"
+  ask:         "an ask of the chief engineer's time"
+  peer-ask:    "a targeted question to another agent (org/PROTOCOL.md §15)"
+  ask-granted: "a PM grants an ask beyond the free ones"
+  watercooler: "a watercooler session (org/PROTOCOL.md §15)"

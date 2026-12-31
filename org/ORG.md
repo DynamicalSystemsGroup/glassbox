@@ -115,6 +115,9 @@ Each role's model and tools are in its definition's front matter; which types us
 
 ## The protocols and who runs them
 
+This table is the overview. Who holds each gate, who exercises it, who reviews and what is checked is data, in
+`org/gates.yaml`, which `records.py check` reads; where the two differ, `org/gates.yaml` wins and the table is fixed.
+
 | Protocol (skill) | Run by | Gate held by | Record |
 |---|---|---|---|
 | **The mission** (`scope-of-work`, at mission level) | the ACE, drawing the content from the chief engineer | **the chief engineer**: he approves the mission and every amendment | as `org/missions/1/MISSION.md`'s header says |
