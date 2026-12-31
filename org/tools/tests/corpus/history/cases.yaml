@@ -1,0 +1,95 @@
+# Planted defects for the rules that read git history: runs before cards, rule changes, and the shallow clone (S0/WP2a R10,
+# R11, R18, R15). Each tree is a git repository built from the real catalogue and data, with commits on top (see
+# corpus_runner.py: `git` steps, `args` with `{base}` for the first commit, `clone_depth`).
+defaults: {data: all}
+x-parts:
+  card: &card {evaluation/cards/TC-1.md: "# card\n"}
+  triggers: &triggers
+    evaluation/triggers.yaml:
+    - {card: TC-1, fail_line: f, changes: c, decider: ACE, days_to_decide: 2}
+  run: &run {evaluation/runs/2027-01-04-TC-1/report.md: "data\n"}
+  worklog: &worklog {ts: "2027-01-04T15:12:00Z", subsystem: S3, package: S3/WP2, unit: S3/WP2-U4, type: T4, event: planned, est: 3, realized: null, actor: rust-developer, note: ""}
+  logged: &logged {ts: "2027-01-04T10:00:00Z", subsystem: S0, package: null, decision: call, by: ACE, reviewers: [], evidence: [org/gates.yaml], note: "", not_escalated_because: "within the ACE's own remit"}
+clean:
+- id: card-committed-before-its-run
+  git:
+  - {message: card, tree: {<<: [*card, *triggers]}}
+  - {message: run, tree: *run}
+- id: rule-change-logged-in-the-register
+  args: [--base, "{base}"]
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: ""
+  git:
+  - message: change and its entry
+    edits: [{path: org/gates.yaml, old: "\n", new: "\n# a change\n"}]
+    tree:
+      ops/logs/register.jsonl: [*logged]
+cases:
+- id: run-committed-before-its-card
+  rule: run-before-card
+  exit: 1
+  message: "run-before-card evaluation/runs/2027-01-04-TC-1: its card evaluation/cards/TC-1.md was first committed at {c2:7}, not before the run's first commit {c1:7}"
+  git:
+  - {message: run first, tree: *run}
+  - {message: card second, tree: {<<: [*card, *triggers]}}
+- id: run-names-no-card
+  rule: run-no-card
+  exit: 1
+  message: "run-no-card evaluation/runs/2027-01-04-TC-1: no card file for TC-1 in evaluation/cards/"
+  tree: *triggers
+  git:
+  - {message: run, tree: *run}
+- id: card-has-no-triggers-row
+  rule: card-no-trigger
+  exit: 1
+  message: "card-no-trigger evaluation/cards/TC-1.md: no row for card TC-1 in evaluation/triggers.yaml"
+  git:
+  - message: card
+    tree:
+      <<: *card
+      evaluation/triggers.yaml: [{card: TC-2, fail_line: f}]
+- id: shallow-clone-under-strict-history
+  rule: history-unavailable
+  exit: 1
+  message: "history-unavailable evaluation/runs: run-before-card not run: the repository is a shallow clone (clone or fetch with full depth)"
+  args: [--strict-history]
+  clone_depth: 1
+  git:
+  - {message: card, tree: {<<: [*card, *triggers]}}
+  - {message: run, tree: *run}
+- id: rule-file-changed-and-not-logged
+  rule: rule-change-unlogged
+  exit: 1
+  message: "rule-change-unlogged org/gates.yaml: changed since {base} and no register entry names it"
+  args: [--base, "{base}"]
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: ""
+  git:
+  - message: change
+    edits: [{path: org/gates.yaml, old: "\n", new: "\n# a change\n"}]
+- id: changed-rule-file-does-not-parse
+  rule: rule-change-invalid
+  exit: 1
+  message: "rule-change-invalid org/gates.yaml: does not parse: while parsing a flow sequence in \"<unicode string>\", line 1, column 4: a: [unclosed ^ expected ',' or ']', but got '<stream end>' in \"<unicode string>\", line 2, column 1: ^"
+  args: [--base, "{base}"]
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: ""
+  git:
+  - message: break gates
+    tree:
+      org/gates.yaml: "a: [unclosed\n"
+      ops/logs/register.jsonl: [*logged]
+- id: schema-change-orphans-a-record
+  rule: rule-change-orphans
+  exit: 1
+  message: "rule-change-orphans ops/logs/worklog.jsonl:1: valid under the old org/schemas/worklog.schema.yaml, not under the changed one (worklog.schema.yaml): /: 'zzz' is a required property; log a `call` or `scope-revised` entry naming the schema in the register"
+  args: [--base, "{base}"]
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: ""
+  git:
+  - message: tighten
+    edits: [{path: org/schemas/worklog.schema.yaml, old: "required: [ts, subsystem", new: "required: [zzz, ts, subsystem"}]

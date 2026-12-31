@@ -10,3 +10,12 @@ items:
   refs:
   - watchdog:audit-missed
   state: open
+- id: IN-CE-2
+  ts: '2026-12-31T03:37:48Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog watchdog-failed: WatchdogError: the merge lock /Users/z/Documents/GitHub/glassbox/.git/glassbox-merge.lock
+    is held; age 0.0 h; count 1'
+  refs:
+  - watchdog:watchdog-failed
+  state: open

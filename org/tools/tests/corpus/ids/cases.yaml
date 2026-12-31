@@ -1,0 +1,203 @@
+# Lettered package, unit, goal and delivery-record ids (S0/WP2a R5, R15): valid ones accepted, malformed ones refused,
+# through the worklog, register, plan, board, delivery and scope schemas and the path rule. The valid documents are the
+# anchors below; each malformed case is one of them with one id spoiled.
+defaults: {data: all}
+x-valid:
+  worklog: &worklog {ts: "2027-01-04T15:12:00Z", subsystem: S0, package: S0/WP1a, unit: S0/WP1a-U1, type: T8, event: planned, est: 3, realized: null, actor: S0, note: ""}
+  register: &register {ts: "2027-01-04T10:00:00Z", subsystem: S0, package: S0/WP1a, decision: approved, by: ACE, reviewers: [], evidence: [], note: ""}
+  plan: &plan
+    subsystem: S0
+    work_packages:
+    - {id: S0/WP1a, type: T8, purpose: p, state: approved, phase: 0}
+    - {id: S0/WP1b, type: T8, purpose: p, state: proposed, phase: 0}
+  board: &board
+  - {id: S0/WP1a, type: T8, state: approved, blast_zone: [], depends_on: [], waits_on: []}
+  - {id: S0/WP1a-U1, type: T8, state: planned, blast_zone: [], depends_on: [], waits_on: []}
+  delivery: &delivery
+    package: S0/WP1a
+    commits: [a04a87a]
+    files: [org/schemas/_defs.schema.yaml]
+    ci_run: "1"
+    reviewers: [test-engineer]
+    items:
+    - {ref: S0/WP1a-D1, status: met, evidence: e}
+    - {ref: S0/WP1a-R1, status: met, evidence: e}
+    recommendation: accept
+  scope: &scope
+    id: S0/WP1a
+    title: t
+    type: T8
+    subsystem: S0
+    status: draft
+    goals: [{id: S0/WP1a-G1, text: g}]
+    non_goals: []
+    deliverables: [{id: S0/WP1a-D1, path: org/schemas/_defs.schema.yaml, serves: [S0/WP1a-G1]}]
+    requirements:
+    - {id: S0/WP1a-R1, text: r, traces_to: [R-1], verified_by: v, validated_by: null}
+    blast_zone: [org/schemas/**]
+    factoring: {capabilities_touched: []}
+    team: [{role: build-engineer}]
+clean:
+- id: lettered-ids-accepted-in-every-schema
+  tree:
+    ops/logs/worklog.jsonl: [*worklog]
+    ops/logs/register.jsonl: [*register]
+    ops/work-packages/S0/plan.yaml: *plan
+    ops/work-packages/S0/board.yaml: *board
+    ops/records/S0/WP1a.yaml: *delivery
+    ops/work-packages/S0/WP1a-scope-of-work.md: *scope
+- id: unlettered-ids-still-accepted
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, package: S3/WP2, unit: S3/WP2-U4, subsystem: S3}]
+    ops/records/S3/WP2.yaml: {<<: *delivery, package: S3/WP2}
+- id: lettered-package-names-in-paths
+  tree:
+    ops/records/S0/WP1b.yaml: {<<: *delivery, package: S0/WP1b}
+    ops/records/S0/WP15.yaml: {<<: *delivery, package: S0/WP15}
+    ops/records/S0/WP2b.yaml: {<<: *delivery, package: S0/WP2b}
+cases:
+- id: worklog-package-uppercase-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /package: 'S0/WP1A' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, package: S0/WP1A}]
+- id: worklog-package-hyphen-before-number
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /package: 'S0/WP-1a' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, package: S0/WP-1a}]
+- id: worklog-package-subsystem-11
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /package: 'S11/WP1a' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, package: S11/WP1a}]
+- id: worklog-unit-letter-after-the-unit-number
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /unit: 'S0/WP1-U1a' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, unit: S0/WP1-U1a}]
+- id: worklog-unit-without-a-number
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /unit: 'S0/WP1a-U' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, unit: S0/WP1a-U}]
+- id: worklog-unit-with-a-goal-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /unit: 'S0/WP1a-X1' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, unit: S0/WP1a-X1}]
+- id: worklog-unit-uppercase-package-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /unit: 'S0/WP1A-U1' is not valid under any of the given schemas"
+  tree:
+    ops/logs/worklog.jsonl: [{<<: *worklog, unit: S0/WP1A-U1}]
+- id: register-package-uppercase-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/register.jsonl:1: /package: 'S0/WP1A' is not valid under any of the given schemas"
+  tree:
+    ops/logs/register.jsonl: [{<<: *register, package: S0/WP1A}]
+- id: register-package-hyphen-before-number
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/register.jsonl:1: /package: 'S0/WP-1a' is not valid under any of the given schemas"
+  tree:
+    ops/logs/register.jsonl: [{<<: *register, package: S0/WP-1a}]
+- id: register-record-path-uppercase-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/register.jsonl:1: /record: 'ops/records/S0/WP1A.yaml' does not match '^ops/records/S([0-9]|10)/WP[0-9]+[a-z]?\\\\.yaml$'"
+  tree:
+    ops/logs/register.jsonl: [{<<: *register, decision: accepted, record: ops/records/S0/WP1A.yaml}]
+- id: plan-approved-package-uppercase-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/plan.yaml: /work_packages/0/id: 'S0/WP1A' does not match '^S([0-9]|10)/WP[0-9]+[a-z]?$'"
+  tree:
+    ops/work-packages/S0/plan.yaml:
+      subsystem: S0
+      work_packages:
+      - {id: S0/WP1A, type: T8, purpose: p, state: approved, phase: 0}
+- id: plan-proposed-package-hyphen-before-number
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/plan.yaml: /work_packages/0/id: 'S0/WP-1a' does not match '^S([0-9]|10)/WP[0-9a-z.+]+$'"
+  tree:
+    ops/work-packages/S0/plan.yaml:
+      subsystem: S0
+      work_packages:
+      - {id: S0/WP-1a, type: T8, purpose: p, state: proposed, phase: 0}
+- id: board-unit-with-a-goal-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/board.yaml: /0/id: 'S0/WP1a-X1' is not valid under any of the given schemas"
+  tree:
+    ops/work-packages/S0/board.yaml:
+    - {id: S0/WP1a-X1, type: T8, state: planned, blast_zone: [], depends_on: [], waits_on: []}
+- id: board-unit-letter-after-the-unit-number
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/board.yaml: /0/id: 'S0/WP1-U1a' is not valid under any of the given schemas"
+  tree:
+    ops/work-packages/S0/board.yaml:
+    - {id: S0/WP1-U1a, type: T8, state: planned, blast_zone: [], depends_on: [], waits_on: []}
+- id: delivery-package-uppercase-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/records/S0/WP1a.yaml: /package: 'S0/WP1A' does not match '^S([0-9]|10)/WP[0-9a-z.+]+$'"
+  tree:
+    ops/records/S0/WP1a.yaml: {<<: *delivery, package: S0/WP1A}
+- id: delivery-item-with-a-goal-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/records/S0/WP1a.yaml: /items/0/ref: 'S0/WP1a-X1' is not valid under any of the given schemas"
+  tree:
+    ops/records/S0/WP1a.yaml:
+      <<: *delivery
+      items: [{ref: S0/WP1a-X1, status: met, evidence: e}]
+- id: scope-package-subsystem-11
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/WP1a-scope-of-work.md: /id: 'S11/WP1a' does not match '^S([0-9]|10)/WP[0-9a-z.+]+$'"
+  tree:
+    ops/work-packages/S0/WP1a-scope-of-work.md: {<<: *scope, id: S11/WP1a}
+- id: scope-requirement-with-an-unknown-letter
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S0/WP1a-scope-of-work.md: /requirements/0/id: 'S0/WP1a-X1' does not match '^S([0-9]|10)(/WP[0-9]+[a-z]?)?-[GDR][0-9]+$'"
+  tree:
+    ops/work-packages/S0/WP1a-scope-of-work.md:
+      <<: *scope
+      requirements:
+      - {id: S0/WP1a-X1, text: r, traces_to: [R-1], verified_by: v, validated_by: null}
+- id: path-delivery-record-uppercase-letter
+  rule: record-unknown
+  exit: 1
+  message: "record-unknown ops/records/S0/WP1A.yaml: no record in org/records.yaml has this path"
+  tree:
+    ops/records/S0/WP1A.yaml: *delivery
+- id: path-delivery-record-hyphen-before-number
+  rule: record-unknown
+  exit: 1
+  message: "record-unknown ops/records/S0/WP-1a.yaml: no record in org/records.yaml has this path"
+  tree:
+    ops/records/S0/WP-1a.yaml: *delivery
+- id: path-delivery-record-subsystem-11
+  rule: record-unknown
+  exit: 1
+  message: "record-unknown ops/records/S11/WP1a.yaml: no record in org/records.yaml has this path"
+  tree:
+    ops/records/S11/WP1a.yaml: *delivery
+- id: path-scope-of-work-uppercase-letter
+  rule: record-unknown
+  exit: 1
+  message: "record-unknown ops/work-packages/S0/WP1A-scope-of-work.md: no record in org/records.yaml has this path"
+  tree:
+    ops/work-packages/S0/WP1A-scope-of-work.md: *scope
