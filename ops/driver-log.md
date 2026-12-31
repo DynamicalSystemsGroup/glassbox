@@ -146,3 +146,4 @@ principle. DIR-14: product and org trade analysts with tradespace (from PyPI, ne
 2026-12-31T00:40Z: inboxes kept as data (his note: inboxes are more like databases than documents): ops/inbox/ACE.yaml (gate PM) and ops/inbox/chief-engineer.yaml (ACE), schema inbox.schema.yaml; the queue section left ops/state.md.
 2026-12-31T00:51Z: OD-25: factoring moves 1-4 applied (records, gates, lifecycle, signals as YAML with schemas; prose cut to context and pointers; fresh review fixes applied); S0/WP17 takes moves 5-10. DIR-34 recorded for the YAML inboxes.
 2026-12-31T00:55Z: DIR-35: token and session-hour figures are guidance; spend alarm only on paid extra usage in 2 windows within 7 days; one window goes to his inbox and report.
+2026-12-31T00:57Z: stop 7 ripple fixes: TC-7 and TC-8 decided by the ACE (mission change to him); README and .github note the documentation site (local now, published at first release).

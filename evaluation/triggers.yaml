@@ -38,13 +38,13 @@
 - card: TC-7
   fail_line: 0 claims fall within the optimisation module's thin content
   changes: the worked example re-chosen within the module, or the module's content widened
-  decider: chief engineer
-  days_to_decide: 3
+  decider: ACE; mission change to him
+  days_to_decide: 2
 - card: TC-8
   fail_line: under 30% use an MCP-capable client weekly
   changes: R-36's setup guides and RK-12's response raised; client assumption reviewed
-  decider: chief engineer
-  days_to_decide: 3
+  decider: ACE; mission change to him
+  days_to_decide: 2
 - card: TC-9
   fail_line: comprehension gain under +0.25
   changes: 'R-9: the linked overview redesigned by trade study before M2'

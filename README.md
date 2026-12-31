@@ -14,7 +14,9 @@ work as git commits that the user fetches into their own repository.
 
 **Pre-implementation.** There is no product code yet. Mission 1 builds v1, to be released as **0.1.0**: local only,
 with a small set of thin domain modules. This repository holds the context documents, the throwaway spikes that
-tested them, and the folders the product will grow into.
+tested them, and the folders the product will grow into. A documentation site, generated on a standard toolchain
+from these documents and the Python, Rust and Lean API references, is served locally for testers during
+development and published with the first release.
 
 ## Read in this order
 
