@@ -50,7 +50,7 @@ def test_schema_violation_names_file_and_path(tree):
 
 def test_schema_violation_in_jsonl_names_line(tree):
     good = dict(WORKLOG_LINE)
-    bad = dict(WORKLOG_LINE, subsystem="S11")
+    bad = dict(WORKLOG_LINE, subsystem="S11", unit="S3/WP2-U5")
     put(tree, "ops/logs/worklog.jsonl", jl(good, bad))
     code, lines = run_check(tree)
     assert code == 1
@@ -93,7 +93,7 @@ def test_missing_schema_file(tree):
 
 
 def test_malformed_jsonl_line(tree):
-    text = jl(WORKLOG_LINE) + "{not json\n" + jl(WORKLOG_LINE)
+    text = jl(WORKLOG_LINE) + "{not json\n" + jl(dict(WORKLOG_LINE, unit="S3/WP2-U5"))
     put(tree, "ops/logs/worklog.jsonl", text)
     code, lines = run_check(tree)
     assert code == 1

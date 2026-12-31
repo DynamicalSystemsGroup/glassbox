@@ -1,4 +1,5 @@
 """Fixtures for the scheduled jobs' tests: temp git repos standing in for the records, a stub notifier, no real home."""
+
 import glob
 import importlib.util
 import json
@@ -6,7 +7,7 @@ import os
 import stat
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 SCHEDULED = HERE.parent
 REPO = SCHEDULED.parents[2]
 WATCHDOG = SCHEDULED / "watchdog.py"
-NOW = datetime(2027, 1, 10, 12, 0, 0, tzinfo=timezone.utc)
+NOW = datetime(2027, 1, 10, 12, 0, 0, tzinfo=UTC)
 
 
 def iso(dt):
@@ -60,9 +61,12 @@ def validator(schema_name):
     schemas = {}
     reg = Registry()
     for f in glob.glob(str(REPO / "org" / "schemas" / "*.yaml")):
-        d = yaml.safe_load(open(f))
+        with open(f) as fh:
+            d = yaml.safe_load(fh)
         schemas[os.path.basename(f)] = d
-        reg = reg.with_resource(os.path.basename(f), Resource.from_contents(d, DRAFT202012))
+        reg = reg.with_resource(
+            os.path.basename(f), Resource.from_contents(d, DRAFT202012)
+        )
     return Draft202012Validator(schemas[schema_name], registry=reg)
 
 
@@ -76,7 +80,9 @@ class Fx:
         self.state = tmp_path / "state" / "watchdog-last-run"
         self.notify_log = tmp_path / "notified.log"
         self.stub = tmp_path / "notify-stub.sh"
-        self.stub.write_text('#!/bin/sh\nprintf "%s|%s\\n" "$1" "$2" >> "' + str(self.notify_log) + '"\n')
+        self.stub.write_text(
+            '#!/bin/sh\nprintf "%s|%s\\n" "$1" "$2" >> "' + str(self.notify_log) + '"\n'
+        )
         self.stub.chmod(self.stub.stat().st_mode | stat.S_IXUSR)
         self.limits = real_limits()
         self.env = dict(os.environ)
@@ -84,7 +90,9 @@ class Fx:
         (self.root / "ops" / "logs").mkdir(parents=True)
         self.write_limits()
         (self.root / "ops" / "inbox" / "ACE.yaml").write_text("owner: ACE\nitems: []\n")
-        (self.root / "ops" / "inbox" / "chief-engineer.yaml").write_text("# fixture\nowner: chief-engineer\nitems: []\n")
+        (self.root / "ops" / "inbox" / "chief-engineer.yaml").write_text(
+            "# fixture\nowner: chief-engineer\nitems: []\n"
+        )
         for n in ("worklog", "alarms", "register", "channel"):
             (self.root / "ops" / "logs" / (n + ".jsonl")).write_text("")
         self.git("init", "-q", "-b", "dev")
@@ -92,17 +100,34 @@ class Fx:
 
     # git ---------------------------------------------------------------
     def git(self, *args, cwd=None, check=True, env=None):
-        r = subprocess.run(["git", *args], cwd=cwd or self.root, capture_output=True, text=True, env=env or self.env)
+        r = subprocess.run(
+            ["git", *args],
+            cwd=cwd or self.root,
+            capture_output=True,
+            text=True,
+            env=env or self.env,
+            check=False,
+        )
         if check and r.returncode != 0:
-            raise AssertionError("git %s failed: %s" % (args, r.stderr))
+            raise AssertionError(f"git {args} failed: {r.stderr}")
         return r.stdout.strip()
 
     def commit(self, msg, hours_ago=0.0, author="agent", now=NOW):
         when = iso(now - timedelta(hours=hours_ago))
         env = dict(self.env, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
         self.git("add", "-A", env=env)
-        self.git("-c", "user.name=" + author, "-c", "user.email=%s@example.invalid" % author,
-                 "commit", "-q", "--allow-empty", "-m", msg, env=env)
+        self.git(
+            "-c",
+            "user.name=" + author,
+            "-c",
+            f"user.email={author}@example.invalid",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            msg,
+            env=env,
+        )
 
     def count(self, ref="HEAD", cwd=None):
         return int(self.git("rev-list", "--count", ref, cwd=cwd))
@@ -116,7 +141,9 @@ class Fx:
         for dotted, v in overrides.items():
             a, b = dotted.split(".")
             self.limits[a][b] = v
-        (self.root / "ops" / "limits.yaml").write_text(yaml.safe_dump(self.limits, sort_keys=False))
+        (self.root / "ops" / "limits.yaml").write_text(
+            yaml.safe_dump(self.limits, sort_keys=False)
+        )
 
     def jsonl(self, name, rec):
         with open(self.root / "ops" / "logs" / (name + ".jsonl"), "a") as f:
@@ -127,13 +154,17 @@ class Fx:
         if stamp:
             doc["gate_pm_stamp"] = stamp
         doc["items"] = items
-        (self.root / "ops" / "inbox" / "ACE.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
+        (self.root / "ops" / "inbox" / "ACE.yaml").write_text(
+            yaml.safe_dump(doc, sort_keys=False)
+        )
 
     def ace(self):
         return yaml.safe_load((self.root / "ops" / "inbox" / "ACE.yaml").read_text())
 
     def ce(self):
-        return yaml.safe_load((self.root / "ops" / "inbox" / "chief-engineer.yaml").read_text())
+        return yaml.safe_load(
+            (self.root / "ops" / "inbox" / "chief-engineer.yaml").read_text()
+        )
 
     def ce_items(self, check=None):
         items = self.ce()["items"] or []
@@ -141,13 +172,37 @@ class Fx:
             items = [i for i in items if "watchdog:" + check in i.get("refs", [])]
         return items
 
-    def ace_item(self, n, hours_old, pile, state="open", refs=None, text="x", kind="other", now=NOW):
-        return {"id": "IN-ACE-%d" % n, "ts": iso(now - timedelta(hours=hours_old)), "source": "S0", "kind": kind,
-                "text": text, "refs": refs or [], "pile": pile, "state": state}
+    def ace_item(
+        self,
+        n,
+        hours_old,
+        pile,
+        state="open",
+        refs=None,
+        text="x",
+        kind="other",
+        now=NOW,
+    ):
+        return {
+            "id": f"IN-ACE-{n}",
+            "ts": iso(now - timedelta(hours=hours_old)),
+            "source": "S0",
+            "kind": kind,
+            "text": text,
+            "refs": refs or [],
+            "pile": pile,
+            "state": state,
+        }
 
     def alarm(self, aid, hours_old, scope="S1", now=NOW, state="open", closes=None):
-        rec = {"ts": iso(now - timedelta(hours=hours_old)), "id": aid, "raised_by": "S1", "scope": scope,
-               "text": "fixture alarm", "state": state}
+        rec = {
+            "ts": iso(now - timedelta(hours=hours_old)),
+            "id": aid,
+            "raised_by": "S1",
+            "scope": scope,
+            "text": "fixture alarm",
+            "state": state,
+        }
         if state == "open":
             rec["trigger"] = "dev-red"
         if closes:
@@ -157,7 +212,18 @@ class Fx:
     def moving(self, hours_ago=0.2, author="agent"):
         """Someone other than the gate PM commits, so that work is moving."""
         with open(self.root / "ops" / "logs" / "channel.jsonl", "a") as f:
-            f.write(json.dumps({"ts": "x", "from": "S1", "to": "all", "topic": "other", "text": "t%s" % hours_ago}) + "\n")
+            f.write(
+                json.dumps(
+                    {
+                        "ts": "x",
+                        "from": "S1",
+                        "to": "all",
+                        "topic": "other",
+                        "text": f"t{hours_ago}",
+                    }
+                )
+                + "\n"
+            )
         self.commit("S1/records: standup", hours_ago=hours_ago, author=author)
 
     def stamp(self, hours_ago, author="gate-pm"):
@@ -166,14 +232,27 @@ class Fx:
 
     # running -----------------------------------------------------------
     def argv(self, now=NOW, extra=()):
-        return ["--root", str(self.root), "--limits", str(self.root / "ops" / "limits.yaml"),
-                "--state-file", str(self.state), "--notify-cmd", str(self.stub), "--now", iso(now), *extra]
+        return [
+            "--root",
+            str(self.root),
+            "--limits",
+            str(self.root / "ops" / "limits.yaml"),
+            "--state-file",
+            str(self.state),
+            "--notify-cmd",
+            str(self.stub),
+            "--now",
+            iso(now),
+            *extra,
+        ]
 
     def run(self, now=NOW, extra=()):
         return self.wd.main(self.argv(now, extra))
 
     def notified(self):
-        return self.notify_log.read_text().splitlines() if self.notify_log.exists() else []
+        return (
+            self.notify_log.read_text().splitlines() if self.notify_log.exists() else []
+        )
 
 
 @pytest.fixture

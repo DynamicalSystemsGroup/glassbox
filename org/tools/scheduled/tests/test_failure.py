@@ -1,6 +1,4 @@
 """A failed run alarms and never reads as health (R12)."""
-import subprocess
-import sys
 
 from conftest import NOW, iso
 
@@ -14,17 +12,25 @@ def seed(fx):
 
 def test_corrupt_limits_file_alarms_and_leaves_heartbeat_stale(fx):
     seed(fx)
-    (fx.root / "ops" / "limits.yaml").write_text("gates: [unclosed\n  queue_max_hours: : 4\n")
+    (fx.root / "ops" / "limits.yaml").write_text(
+        "gates: [unclosed\n  queue_max_hours: : 4\n"
+    )
     rc = fx.run()
     assert rc != 0
     assert fx.state.read_text().strip() == OLD_STAMP
     assert len(fx.notified()) == 1
     failed = fx.ce_items("watchdog-failed")
-    assert len(failed) == 1 and failed[0]["state"] == "open" and failed[0]["source"] == "watchdog"
+    assert (
+        len(failed) == 1
+        and failed[0]["state"] == "open"
+        and failed[0]["source"] == "watchdog"
+    )
     assert "limits" in failed[0]["text"]
 
 
-def test_missing_records_root_alarms_and_logs_where_the_inbox_is_unreadable(fx, tmp_path):
+def test_missing_records_root_alarms_and_logs_where_the_inbox_is_unreadable(
+    fx, tmp_path
+):
     seed(fx)
     gone = tmp_path / "no-such-root"
     argv = fx.argv()

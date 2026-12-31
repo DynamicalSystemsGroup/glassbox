@@ -38,9 +38,10 @@ def root():
 
 @pytest.fixture
 def tree(tmp_path):
-    """A copy of org/records.yaml and org/schemas, with an empty ops/ and no other record."""
+    """A copy of org/records.yaml, org/lifecycle.yaml and org/schemas, with an empty ops/ and no other record."""
     (tmp_path / "org").mkdir()
     shutil.copy(ROOT / "org" / "records.yaml", tmp_path / "org" / "records.yaml")
+    shutil.copy(ROOT / "org" / "lifecycle.yaml", tmp_path / "org" / "lifecycle.yaml")
     shutil.copytree(ROOT / "org" / "schemas", tmp_path / "org" / "schemas")
     (tmp_path / "ops").mkdir()
     return tmp_path
