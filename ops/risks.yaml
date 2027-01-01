@@ -110,17 +110,23 @@ risks:
   state: open
   review_by: at the phase-0 gate
 - id: RK-10
-  risk: The free incumbent (an LLM with lean-lsp-mcp) is good enough, so assistants never call glassbox
+  risk: >-
+    A free or paid incumbent (an LLM with lean-lsp-mcp, or a commercial prover service sold to engineers) is good
+    enough, so assistants and their users never call glassbox
   owner: office
   likelihood: medium
   impact: high
-  trigger: TC-4 fails
+  trigger: >-
+    TC-4 fails; the outside watch's user and market beat (`ops/scouts/user-evidence.md`) finds an incumbent that
+    takes engineers' properties and returns proved, refuted or unresolved with its assumptions (two are named there:
+    a commercial prover service and a second company's verification effort)
   response: >-
     include the incumbent rather than compete with it (R-37); differentiate on reflection and the computed audit
   addressed_by:
   - TC-4
   - TC-2
-  source: market and UX review
+  - S0/WP5
+  source: market and UX review; the user and market evidence survey of 2027-01-01 (rows 1 to 4)
   state: open
 - id: RK-11
   risk: Claude Code usage and rate limits cap effective concurrency below the limits in limits.yaml
@@ -157,7 +163,11 @@ risks:
   owner: ACE
   likelihood: medium
   impact: medium
-  trigger: no release or response for a reporting window of the outside watch; breaking changes upstream
+  trigger: >-
+    no release or response for a reporting window of the outside watch, which is the interval between two passes of
+    the Lean beat at the `watch` cadence (its window is measured from the pass that last saw a release); breaking
+    changes upstream. First reading (2027-01-01): its last release is 2026-11-03 and the default branch has no later
+    commit, so the trigger is near and cannot be judged until the second pass (S0/WP5b)
   response: >-
     pin its version and contribute upstream; if it proves too immature or stalls, reach parity with glassbox's own implementation
     (DIR-21), by a logged call
@@ -203,3 +213,51 @@ risks:
   source: agile/PMP and VSM reviews, fifth round (OD-27)
   state: open
   review_by: at the phase-0 gate
+- id: RK-16
+  risk: >-
+    the Lean toolchain's own checks can read clean for a false theorem, and the second, independent checker in the trust
+    ladder is degraded, so a glassbox status could rest on a weaker audit than its label says
+  owner: ACE
+  likelihood: medium
+  impact: high
+  trigger: >-
+    any of the open Lean tracker reports 17691, 17623 or 17089 is closed, reviewed or reproduced on the pinned
+    toolchain; a fixed `nanoda` build is pinned; a bump of the pin (Lean v4.38 stable ships, which turns the bundled
+    `lean4lean` and `nanoda` checkers off, pull request 16903); the arm64 report 17675 is found to reach the pin
+  response: >-
+    the decision of 2027-01-01 (register line 120): stay on the pin `lean-toolchain` (v4.37.0); no status or audit
+    result rests on `#print axioms` or the exit status alone, and the confirming step is the export route (`lake check
+    --paranoid` or the comparator), recorded as the typed `export_check` (register line 121); the `leanchecker`
+    `.olean` replay modes are never a confirming step (16730, fixed after v4.37.0); `nanoda` 0.4.31 is marked degraded
+    in `docs/tools-inventory.md` (it does not type-check recursor rules, fixed upstream in 0.4.32) and is not counted
+    as independent until a fixed build is pinned; paranoid checks run on 4 KiB-page arm64 hosts until 17675 is fixed;
+    the two planted audit-floor tests run against the real toolchain at each bump
+  addressed_by:
+  - S0/WP4a
+  - S0/WP5
+  - docs/tools-inventory.md
+  source: ACE call of 2027-01-01 (register line 120); the outside watch's Lean survey (`ops/scouts/lean-ecosystem.md`, findings F1 and F3) and the user and market survey rows 18 to 20
+  state: open
+  review_by: at the first step-back, and when any trigger fires
+- id: RK-17
+  risk: >-
+    the MCP specification revision of 2026-07-28 (no `initialize` handshake, no sessions, a required discovery call,
+    tasks moved to an extension) and the clients' differing support for it break the server's client matrix, and the
+    Lean servers and the catalogue tools we rely on do not track the Lean pin
+  owner: ACE
+  likelihood: medium
+  impact: medium
+  trigger: >-
+    a client in the client matrix drops the older handshake or the newer revision; the Rust MCP library's support
+    changes; a tool the inventory relies on stays behind the pin (the outside watch's Lean survey records Loogle
+    behind the pin and Lean Beam validated only for 4.34 to 4.36)
+  response: >-
+    the server speaks both revisions through the Rust MCP library while the client matrix needs it; the client matrix
+    is the outside watch's standing row and is read at each pass; a tool behind the pin is reported to the office, not
+    worked around
+  addressed_by:
+  - S0/WP5
+  - S0/WP7
+  source: the outside watch's Lean survey (`ops/scouts/lean-ecosystem.md`, finding F2 and the client matrix)
+  state: open
+  review_by: at the first step-back
