@@ -9,20 +9,23 @@
 # no two subsystems consume each other's contract within one phase. Two pairs run both ways and carry two phases:
 # - S7 and S8: S7's repository-format is read by S8 from phase 2; S8's verify-cli is called by S7's rebuild script from
 #   phase 3.
-# - S5 and S9: S5's lean-namespace is fixed in phase 1 and applied by S9's loader from the start of phase 2; S5 consumes
-#   S9's module-contract from phase 2.
-# Open question 16 of decomposition.md (whether S1 consumes the sandbox supervisor) is not settled here: the map names
-# no S1 consumer of `sandbox`, so the S6 to S1 cell holds the contract the map names for it, interpretive-runtime.
+# - S5 and S9: S5's lean-namespace is phase 1 because S9 consumes the rule as a settled document in phase 1 (mission
+#   item 14), not S5's build; S9's loader applies it from phase 2, and the cell stays phase 1 for that reason. S5
+#   consumes S9's module-contract from phase 2.
+# Open question 16 of decomposition.md (whether S1 consumes the sandbox supervisor): ACE ruling, 2027-01-01. No crate
+# dependency runs outside the contracts, and one contract per pair stays (a cell's contract is a string, never a list).
+# S1's use of S6's sandbox-supervisor crate goes inside S6's contract to S1: the S6 to S1 cell holds
+# interpretive-runtime, which is widened to name the crate's interface, and S1 consumes it. The count of 28 is unchanged.
 
 pairs:
   # ---- provider S1 (provides mcp-surface to S10 only)
-  - {provider: S1, consumer: S2, contract: none, reason: the map names no S2 consumer of any S1 capability; S1 consumes S2's lean-runtime and S2 never calls S1}
+  - {provider: S1, consumer: S2, contract: none, reason: S1's limits reach S2's pool as request parameters on the lean-runtime contract that S2 already offers and not through a contract of S1's}
   - {provider: S1, consumer: S3, contract: none, reason: the map names no S3 consumer of any S1 capability; S3 is called by S1 through routes}
   - {provider: S1, consumer: S4, contract: none, reason: the map names no S4 consumer of any S1 capability; S4 is called by S1 through projection}
   - {provider: S1, consumer: S5, contract: none, reason: the map names no S5 consumer of any S1 capability; S5 is called by S1 through reflection}
   - {provider: S1, consumer: S6, contract: none, reason: the map names no S6 consumer of any S1 capability; S6 is called by S1 through interpretive-runtime}
-  - {provider: S1, consumer: S7, contract: none, reason: the map names no S7 consumer of any S1 capability; S7 is called by S1 through persistence}
-  - {provider: S1, consumer: S8, contract: none, reason: the map names no S8 consumer of any S1 capability; S8 reads files and is reached through verify-cli}
+  - {provider: S1, consumer: S7, contract: none, reason: S1's limits reach S7's clone as request parameters on the persistence contract that S7 already offers and not through a contract of S1's}
+  - {provider: S1, consumer: S8, contract: none, reason: the map names no S8 consumer of any S1 capability; S1 does not call verify; S8 reads the records as files}
   - {provider: S1, consumer: S9, contract: none, reason: the map names no S9 consumer of any S1 capability; S9 provides module-contract to S1 and not the reverse}
   - {provider: S1, consumer: S10, contract: mcp-surface}
 
@@ -40,7 +43,7 @@ pairs:
   # ---- provider S3 (routes to S1, S5)
   - {provider: S3, consumer: S1, contract: routes}
   - {provider: S3, consumer: S2, contract: none, reason: S3 consumes S2's lean-runtime; the map names no S2 consumer of any S3 capability}
-  - {provider: S3, consumer: S4, contract: none, reason: the map names no S4 consumer of any S3 capability; S4 reads S2 and S6 only}
+  - {provider: S3, consumer: S4, contract: none, reason: the map names no S4 consumer of any S3 capability; S4 consumes S2's lean-runtime and S6's context-bundle and S9's module-contract and nothing of S3's}
   - {provider: S3, consumer: S5, contract: routes}
   - {provider: S3, consumer: S6, contract: none, reason: the map names no S6 consumer of any S3 capability}
   - {provider: S3, consumer: S7, contract: none, reason: the map names no S7 consumer of any S3 capability; export with directions is left open in decomposition.md question 17}
@@ -93,7 +96,7 @@ pairs:
   - {provider: S7, consumer: S10, contract: none, reason: S10 reaches S7's capabilities only through the MCP surface}
 
   # ---- provider S8 (verify-cli to S7, S10)
-  - {provider: S8, consumer: S1, contract: none, reason: the map names no S1 consumer of any S8 capability; S1 reaches the re-check through S7}
+  - {provider: S8, consumer: S1, contract: none, reason: the map names no S1 consumer of any S8 capability; S1 does not call verify; the re-check is the user-side CLI (S8) which S7's rebuild script calls from phase 3 and S10 runs}
   - {provider: S8, consumer: S2, contract: none, reason: the map names no S2 consumer of any S8 capability; S8 uses S2's library as Lean code and not through a contract it provides}
   - {provider: S8, consumer: S3, contract: none, reason: the map names no S3 consumer of any S8 capability}
   - {provider: S8, consumer: S4, contract: none, reason: the map names no S4 consumer of any S8 capability}
@@ -127,4 +130,4 @@ pairs:
 
 size:
   count: 28
-  derivation: 10 subsystems remain after decomposition.md (no merge) and give 10 x 9 = 90 ordered pairs; 28 cells hold a contract, the provider-consumer cells of the 14 contracts in the capability map (mcp-surface 1, lean-runtime 4, lean-status 2, routes 2, projection 1, reflection 2, context-bundle 1, interpretive-runtime 3, sandbox 1, persistence 1, repository-format 1, verify-cli 2, module-contract 6, lean-namespace 1); the other 62 are none. The integration suite runs one test per held cell, 28 tests.
+  derivation: 10 subsystems remain after decomposition.md (no merge) and give 10 x 9 = 90 ordered pairs; 28 cells hold a contract, the provider-consumer cells of the 14 contracts in the capability map (mcp-surface 1, lean-runtime 4, lean-status 2, routes 2, projection 1, reflection 2, context-bundle 1, interpretive-runtime 3, sandbox 1, persistence 1, repository-format 1, verify-cli 2, module-contract 6, lean-namespace 1); the other 62 are none. S10's integration suite is 28 contract-pair tests (one per held cell, R-26) plus the end-to-end runs that the mission (D-11) and the map's S10 rows name, namely the smoke claim run daily (1) and the worked example through the six transitions and J1 to J8 (1), which makes 30 runs; the acceptance test with transcripts (D-8, R-28) and the client matrix run from phase 3 are counted apart as S10's own deliverables.
