@@ -996,3 +996,22 @@ items:
   - ops/logs/register.jsonl@2027-01-01T11:17:00Z
   pile: queue
   state: open
+- id: IN-ACE-62
+  ts: '2027-01-01T13:29:56Z'
+  source: S0
+  kind: step-back-pack
+  text: 'Step-back pack for reporting window 2 (2026-12-31T12:50Z to 2027-01-01T12:57Z), assembled by S0''s delivery PM
+    through the scheduled reporting-window job; a draft, nothing in it is a decision. Phase 0 closed (four packages
+    accepted in the window); phase 1 has 95 points approved, 34 accepted (WP5, WP4a). Constraint closest to binding: the
+    office''s triage (gate PM stamp 07:20Z; nine audit exceptions open), which feeds four watchdog escalations in the chief
+    engineer''s inbox, three of them cleared at their cause. Thrash: 26 of 50 audit lines are exceptions; lifecycle lines
+    late or missing (WP4a accepted, WP22, WP3 done). The org trade analyst proposes gate_pm_silent_hours 4 to 6, a separate
+    inbox_complete_hours, holding hours_per_point_guess at 0.5 (window 1''s 0.45 was not taken), and re-registering the
+    stand-up and audit tasks at OD-33''s cadences. Five learnings lines posted. No debrief due. Filed in the inbox by the
+    job on the gate PM''s behalf (manual: records.py set not built), triaged queue as a step-back pack.'
+  refs:
+  - ops/briefs/S0-step-back-window-2.md
+  - ops/trades/limits-2027-01-01-window-2.md
+  - ops/logs/learnings.jsonl
+  pile: queue
+  state: open
