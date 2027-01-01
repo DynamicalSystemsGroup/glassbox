@@ -1,0 +1,26 @@
+# The basic-maths test module (set theory, algebra, geometry): the contract's easiest client to validate.
+name: basic-maths
+version: "0.1.0"
+core_version: ">=0.1,<0.2"
+dependencies:
+  numpy: "2.1.0"
+hooks:
+  narration_vocabulary:
+    terms:
+      - {term: union, lean: "BasicMaths.Set.union"}
+      - {term: dot product, lean: "BasicMaths.Algebra.dot"}
+  drafter_context:
+    files:
+      - drafter/pitfalls.md
+  lean_definitions:
+    lean_namespace: BasicMaths
+    files:
+      - {path: lean/Set.lean}
+      - {path: lean/Algebra.lean}
+      - {path: lean/Geometry.lean}
+  reflection_entries:
+    entries:
+      - {name: dot, lean: "BasicMaths.Algebra.dot", python: "basic_maths.reflect.dot"}
+  experiment_checks:
+    checks:
+      - {name: spot-check-dot, python: "basic_maths.checks.spot_dot"}

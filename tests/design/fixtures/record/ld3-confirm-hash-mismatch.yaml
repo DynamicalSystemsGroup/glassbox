@@ -1,0 +1,8 @@
+# planted: the Confirm cites hash 9f2c, the reflection stored beside it carries another
+reflection_id: "r-0001"
+hash: "9f2c"
+reflection:
+  id: "r-0001"
+  hash: "0a11"
+level: "claim"
+responsible_agent: "alice"

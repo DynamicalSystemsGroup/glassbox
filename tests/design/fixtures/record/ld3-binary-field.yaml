@@ -1,0 +1,6 @@
+# planted: a binary field
+reflection_id: "r-0001"
+hash: !!binary |
+  nyw=
+level: "claim"
+responsible_agent: "alice"

@@ -1,0 +1,10 @@
+pairs:
+  - {provider: S1, consumer: S2, contract: c-12}
+  - {provider: S2, consumer: S1, contract: c-21, phase: 3}
+  - {provider: S2, consumer: S3, contract: c-23}
+  - {provider: S1, consumer: S3, contract: none, reason: S3 never calls S1}
+  - {provider: S3, consumer: S1, contract: none, reason: S1 never calls S3}
+  - {provider: S3, consumer: S2, contract: none, reason: S2 never calls S3}
+size:
+  count: 3
+  derivation: 3 subsystems give 3 x 2 = 6 ordered pairs; 3 cells hold a contract

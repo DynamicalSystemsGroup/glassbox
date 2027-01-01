@@ -73,6 +73,9 @@ jobs:
       - name: Records suite
         run: uv run pytest org/tools/tests -q
 
+      - name: Design record tests
+        run: uv run pytest tests/design -q
+
       - name: Host-job tests
         run: env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema python -m pytest org/tools/scheduled/tests -q
 

@@ -1,0 +1,2 @@
+- {capability: status and labels, owner: S2, contract: S2-status, consumers: [S3]}
+- {capability: the runtime, owner: S3, consumers: [S2]}

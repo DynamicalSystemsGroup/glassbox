@@ -1029,3 +1029,22 @@ records:
     event starts the next step. Scheduled tasks stay as the backstop that catches what no event reported. The
     org-trade-analyst takes it up with DIR-38 at the phase-0 step-back: which steps are triggered by events and which by
     schedules, and where each wait sits.
+- id: OD-31
+  kind: decision
+  title: Start phase 1, paced to the weekly reset; adopt the step-back; merge dev into main
+  asked_at: 2027-01-01T02:40Z
+  asked: >-
+    the phase-0 report's four questions (ops/briefs/phase-0-report.md): 1. start phase 1; 2. pacing until the plan's
+    weekly reset (2027-01-04T01:00Z): S0's two PMs only in the first window and subsystem PMs after the reset (the
+    ACE's pick), or subsystem PMs as soon as S0/WP4a confirms the decomposition with extra usage covering the gap;
+    3. apply the step-back's proposals (ops/briefs/S0-step-back-phase-0-report.md) as logged calls, test tiering first;
+    4. merge dev into main
+  answer_verbatim: yes to all 4 questions
+  outcome: >-
+    decided. Phase 1 starts. Question 2's yes is read as the ACE's pick: S0's two PMs only until the weekly reset, then
+    subsystem PMs, critical path first, up to pm_sessions. The step-back's proposals are adopted and delivered as one
+    S0 phase-1 T8 package, scoped by the delivery PM and approved by the ACE: the gate test tiers by path, parallel
+    pytest workers tried first, the in-flight limit defined as started and not yet delivered and computed from the
+    worklog, work_packages_awaiting_acceptance_per_subsystem 3, time_boxes.watchdog_lock_wait_minutes 25 with a rule
+    that ttl < wait < period, the merge gate checking the watchdog heartbeat, and event triggers for lock waiters,
+    acceptance and the rebuild. For question 4 the ACE opens a pull request from dev to main; the merge stays his act.

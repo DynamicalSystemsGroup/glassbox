@@ -1,0 +1,21 @@
+# planted: a reflection hook that declares a network dependency
+name: fixture-module
+version: "0.1.0"
+core_version: ">=0.1,<0.2"
+dependencies:
+  numpy: "2.1.0"
+hooks:
+  narration_vocabulary:
+    terms:
+      - {term: sum, lean: "BasicMaths.sum"}
+  lean_definitions:
+    lean_namespace: BasicMaths
+    files:
+      - {path: lean/Sum.lean}
+  reflection_entries:
+    network: true
+    entries:
+      - {name: sum, lean: "BasicMaths.sum", python: "fixture.sum"}
+  experiment_checks:
+    checks:
+      - {name: spot-check, python: "fixture.check"}

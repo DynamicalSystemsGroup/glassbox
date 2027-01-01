@@ -1,0 +1,21 @@
+# planted: the same `axiom` entry nested deep, inside hooks > lean_definitions > files > item
+name: fixture-module
+version: "0.1.0"
+core_version: ">=0.1,<0.2"
+dependencies:
+  numpy: "2.1.0"
+hooks:
+  narration_vocabulary:
+    terms:
+      - {term: sum, lean: "BasicMaths.sum"}
+  lean_definitions:
+    lean_namespace: BasicMaths
+    files:
+      - path: lean/Sum.lean
+        axiom: "BasicMaths.sum_comm"
+  reflection_entries:
+    entries:
+      - {name: sum, lean: "BasicMaths.sum", python: "fixture.sum"}
+  experiment_checks:
+    checks:
+      - {name: spot-check, python: "fixture.check"}

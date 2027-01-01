@@ -1,0 +1,24 @@
+# planted: forbidden names deep in the tree, under items, allOf and a hook, which a top-level read of `properties` misses
+type: object
+properties:
+  hooks:
+    type: object
+    properties:
+      experiment_checks:
+        type: object
+        properties:
+          checks:
+            type: array
+            items:
+              type: object
+              allOf:
+                - properties:
+                    verdict: {type: string}
+                    export_check: {type: string}
+              properties:
+                name: {type: string}
+                model: {type: string}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+    unevaluatedProperties: false
+unevaluatedProperties: false
