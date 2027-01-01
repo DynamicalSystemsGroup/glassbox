@@ -405,7 +405,13 @@ def fold_waits(top, token, spool_dir, now=None):
     between its push and its deletion replays safely. Known limit: after a reset of the measure file (its `n` starts again
     at 1) the fold starts from the file's start, and a new range whose id `LW-<first n>-<last n>` equals an already folded
     one is taken as applied, so a reset can drop lines on such an id collision; a generation marker in the id and the
-    measure lines would be the real fix and is not built."""
+    measure lines would be the real fix and is not built.
+
+    A second documented limit, an undetected reset: a reset is seen only while the file's highest `n` is below the last
+    folded one. If the reset file regrows past that before the next fold runs, it is not seen, and the new era's lines 1
+    to the old last folded `n` are never folded (last folded 6, then 8 new lines, gives `LW-1-6` and `LW-7-8`). It matters
+    most early in the log's life, when the last folded `n` is small and a regrowth passes it quickly. This is a measure,
+    not a control, and a generation marker would be the real fix; no detection is added here."""
     top = Path(top)
     if not (top / "org" / "records.yaml").is_file():
         return [], []  # not a records tree: nothing to fold into
