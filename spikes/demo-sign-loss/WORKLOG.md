@@ -390,6 +390,68 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   PM checks: pytest 66, no scratch, no host paths, overall pass. Committed. Open item: the 204-line `roundtrip.py`
   change has no independent review yet; the acceptance reviewer must cover it, along with the planted overwrite the
   new isolation rule requires.
+- ACE: the 33145e8 rewrite gets a narrow trust check now, not at acceptance: the diff, a planted overwrite per
+  trusted output under the isolation rule, and a rerun of U3's plants. A fresh trust-reviewer was started in
+  parallel with U7's reviews. Any findings join U7's single fix pass. U3 stays committed.
+- U7 fresh review: PASS, non-blocking notes only. test_audit all passed (7m11s); pytest 45.
+  - `classify_tool` refuses exit 0 on an empty export, a count mismatch and an empty report.
+  - The comparator is never consulted, and the plants are real.
+
+  Notes, to add to the U7 fix pass:
+  - reviewer scratch (`.trust-final-*`) is not ignored: add a catch-all;
+  - the two leanchecker reports carry no declaration count (acceptance rests on exit 0, a non-empty report, the hash
+    and membership), and the label should say so;
+  - the red runs were not verifiable by the reviewer.
+
+  Waiting for the U7 final trust review and the U3 narrow check.
+- ACE: U7's test-first evidence is required in the fix pass. `audit/DELIVERY.md` pastes a red run per plant
+  against the old code. A row written after its code is re-run against a reverted copy of the check. A row with no
+  red run possible says so in those words, and stands only if the ACE accepts it by name. The catch-all scratch
+  ignore and the leanchecker no-count label are in the same pass.
+- U3 narrow trust check of 33145e8: accept, no blocking items.
+  - Planted overwrites ran against every trusted output (`roundtrip.json`, `Roundtrip.lean`, `Axioms.lean`,
+    `versions.txt`, the logs and the olean). The attempts were a read-only filesystem, an `initialize` in process 2,
+    a detached symlink writer, a symlinked build directory and a FIFO. All were refused or left the output unchanged,
+    and the verdict was never a pass.
+  - Tests: harness 65, pytest 66.
+
+  Held for the single fix pass (to the U3 builder, alongside U7's):
+  1. Reword "out/ never mounted": it is mounted read-only via `reconstruct/`. Better, mount only `inside/`.
+  2. Validate `versions.txt` against fixed patterns (else null), or name it and `lean1.jsonl` as forgeable in the P2
+     label.
+
+  Low: a size cap on `_safe_read`; record refused logs rather than dropping them; an unsafe `versions.txt` should not
+  mask a real rejection; clear `out/salvage/` at start; after a timeout, wait for the container to be gone.
+- ACE on the U3 items: fix the code, not the wording.
+  1. Narrow the mount to what the container needs (the scripts folder), so the sentence in DELIVERY.md stays true.
+  2. The host checks the version text against the pinned toolchain and the Mathlib revision from the image's pins.
+     A mismatch gives no result, and it never masks a real rejection.
+
+  All five low points are accepted, in the same pass. They are held until U7's trust review reports, because U7's
+  freshness check reads `reconstruct/out/Roundtrip.lean`.
+- U7 final trust review: RETURN (push-back 1).
+  - The core held: a `skipKernelTC` forged `magnitude` with the exact statement was rejected by all three kernels.
+  - Blocking: the reviewer's plant in `Roundtrip.lean` rewrote the trusted Statements export in the shared reference
+    container with a matching hash, and the audit passed all 11.
+  - Fix-required: `source.ndjson` is forgeable the same way; the Mathlib reference is not independent; the U3 label
+    overclaims.
+  - Non-blocking: freshness coverage, component-tuple name keys, the all-or-nothing label, Mathlib plants, a re-hash
+    per replay, and a lock.
+
+  The single fix pass went out to the U7 builder (everything above, plus DELIVERY.md with red and green evidence) and
+  to the U3 builder (the narrow mount, the pinned version check, the five low points; `Roundtrip.lean` must stay
+  byte-identical). Reported to the ACE.
+- U3's fix pass is done.
+  - Only `inside/` is mounted. A mount-probe plant was red (the real `out/` was listed), then green.
+  - Versions are checked against pins read from `lean/` (none hard-coded). The forged-version plant and the
+    forged-version-plus-rejection plant were red, then green; a rejection still shows and overall is fail.
+  - The five minors each have a unit test (14 red, then green).
+  - Harness 77 PASS; pytest 80. The `Roundtrip.lean` SHA-256 is unchanged.
+  - Slip: a one-off Python patch script edited `roundtrip.py`, disclosed in DELIVERY.md. That is the third
+    shell-write slip on the package.
+
+  PM checks: pytest 80, overall pass, only the `inside:ro` mount, no scratch, no host paths. Committed. The same narrow
+  trust-reviewer will check the diff.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

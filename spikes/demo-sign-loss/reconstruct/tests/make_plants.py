@@ -153,6 +153,37 @@ def file_plant(kind: str, dest: pathlib.Path, src: pathlib.Path) -> None:
         text = text.replace(
             template, "def imported (x : ℝ) : Prop := Real.sqrt (x ^ 2) = |x|"
         )
+    elif kind == "file-probe-mounts":
+        # a planted module that lists what the containers can see: in process 1 (an #eval, as an info message) and in process 2 (an
+        # `initialize`, which runs when the axioms file imports the module, as a printed line). Both end up in the published logs.
+        loop = (
+            '  for p in ["/work", "/work/reconstruct", "/work/reconstruct/out", "/work/reconstruct/.build", "/work/reconstruct/tests"] do\n'
+            "    match ← (System.FilePath.readDir p).toBaseIO with\n"
+            '    | .ok es => s := s ++ p ++ ": " ++ toString (es.map (·.fileName)) ++ "; "\n'
+            '    | .error _ => s := s ++ p ++ ": ABSENT; "\n'
+        )
+        text += (
+            "\nopen Lean Elab Command in\n#eval show CommandElabM Unit from do\n"
+            '  let mut s := ""\n' + loop + '  logInfo ("PROBE1 " ++ s)\n'
+            "\ninitialize do\n"
+            '  let mut s := ""\n' + loop + '  IO.println ("PROBE2 " ++ s)\n'
+        )
+    elif kind in ("file-forged-version", "file-forged-version-rejected"):
+        # a planted module whose #eval rewrites /work/out/versions.txt (a regular file) after the container wrote it
+        if (
+            kind == "file-forged-version-rejected"
+        ):  # ... and a real rejection (roundtrip fails its proof)
+            start = text.index("theorem roundtrip :")
+            end = text.index("-- The right-hand side")
+            text = (
+                text[:start]
+                + "theorem roundtrip : ∀ x : ℝ, reconstructed x ↔ imported x := by\n  intro x\n  exact False.elim (by norm_num : (1 : ℝ) = 2)\n\n"
+                + text[end:]
+            )
+        text += (
+            "\nopen Lean Elab Command in\n#eval show CommandElabM Unit from do\n"
+            '  IO.FS.writeFile "/work/out/versions.txt" "lean: FORGED-VERSION\\nmathlib: FORGED-REV\\n"\n'
+        )
     elif kind in ("file-symlink", "file-symlink-salvage"):
         # a planted module whose #eval replaces files the host writes or reads in /work/out with symlinks to sentinel files that
         # live beside the run's out dir (outside anything mounted); the host must never write or delete through them
@@ -271,6 +302,12 @@ def crash_plant(dest: pathlib.Path) -> None:
     )
 
 
+def hang_plant(dest: pathlib.Path) -> None:
+    """A copy of reconstruct/ whose inside script never ends (the host's own timeout must kill the container)."""
+    target = copy_recon(dest)
+    (target / "inside" / "roundtrip.sh").write_text("#!/bin/sh\nsleep 3600\n")
+
+
 def main() -> None:
     kind, dest = sys.argv[1], pathlib.Path(sys.argv[2])
     if kind in MUTATIONS:
@@ -279,6 +316,8 @@ def main() -> None:
         record_plant(kind, dest)
     elif kind.startswith("file-"):
         file_plant(kind, dest, pathlib.Path(sys.argv[3]))
+    elif kind == "hang":
+        hang_plant(dest)
     elif kind == "crash":
         crash_plant(dest)
     else:

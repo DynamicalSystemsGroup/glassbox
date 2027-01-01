@@ -204,6 +204,38 @@ done
 expect "symlink plant (symlink-salvage): the salvage stage really ran (some theorem has stage salvage)" "$(eq "$(pj "$W/symlink-salvage/out/roundtrip.json" "any(t['stage']=='salvage' for t in r['theorems'])")" True)"
 fi
 
+# ---- narrow trust check: the mounts, and the version text
+if want hardening2; then
+echo "== hardening2"
+SRC=$(source_lean)
+mk file-probe-mounts "$W/probe" "$SRC" && rt probe "$SPIKE_DIR/reconstruct/roundtrip.py" --lean-file "$W/probe/Planted.lean"
+p1=$(grep -o 'PROBE1[^"]*' "$W/probe/out/lean1.jsonl" 2>/dev/null | head -1)
+p2=$(grep -o 'PROBE2.*' "$W/probe/out/lean2.jsonl" 2>/dev/null | head -1)
+echo "    process 1 saw: $p1"; echo "    process 2 saw: $p2"
+has() { case "$1" in *"$2"*) echo yes ;; *) echo no ;; esac; }
+expect "mount probe, process 1: /work/reconstruct/out is absent (the real out/ is not mounted)" "$(has "$p1" '/work/reconstruct/out: ABSENT')"
+expect "mount probe, process 1: /work/reconstruct/.build is absent (no other stage's scratch is visible)" "$(has "$p1" '/work/reconstruct/.build: ABSENT')"
+expect "mount probe, process 1: /work/reconstruct/tests is absent, inside is present" "$(eq "$(has "$p1" '/work/reconstruct/tests: ABSENT')$(has "$p1" '/work/reconstruct: #[inside]')" yesyes)"
+expect "mount probe, process 2: /work/reconstruct/out is absent" "$(has "$p2" '/work/reconstruct/out: ABSENT')"
+expect "mount probe, process 2: /work/reconstruct/.build is absent (process 1's scratch is not visible)" "$(has "$p2" '/work/reconstruct/.build: ABSENT')"
+# a forged version text must not reach roundtrip.json, and must not mask a real rejection
+mk file-forged-version "$W/fv" "$SRC" && rt fv "$SPIKE_DIR/reconstruct/roundtrip.py" --lean-file "$W/fv/Planted.lean"
+expect "forged version: every theorem is 'no result (version mismatch ...)', exit 5" "$(eq "$RC:$(pj "$W/fv/out/roundtrip.json" "all(t['result'].startswith('no result (version mismatch') for t in r['theorems'])")" "5:True")"
+expect "forged version: the forged text is not in roundtrip.json's lean_version or mathlib_rev" "$(eq "$(pj "$W/fv/out/roundtrip.json" "'FORGED' not in str(r['lean_version']) + str(r['mathlib_rev'])")" True)"
+mk file-forged-version-rejected "$W/fvr" "$SRC" && rt fvr "$SPIKE_DIR/reconstruct/roundtrip.py" --lean-file "$W/fvr/Planted.lean"
+expect "forged version plus a real rejection: roundtrip stays rejected, exit 1 (fail, not no result)" "$(eq "$RC:$(res fvr roundtrip)" "1:rejected")"
+expect "forged version plus a real rejection: the others read 'no result (version mismatch ...)'" "$(eq "$(pj "$W/fvr/out/roundtrip.json" "sorted(set(t['result'].split(':')[0] for t in r['theorems'] if t['name'] != 'roundtrip'))")" "['no result (version mismatch']")"
+fi
+
+# ---- a killed container is gone before its scratch is read
+if want kill; then
+echo "== kill"
+mk hang "$W/hang" && ROUNDTRIP_GRACE=2 rt hang "$W/hang/recon/roundtrip.py" --timeout 1
+expect "host timeout: no result (container exceeded ... and was killed), exit 5" "$(eq "$RC:$(pj "$W/hang/out/roundtrip.json" "all(t['result'].startswith('no result (container exceeded') for t in r['theorems'])")" "5:True")"
+expect "host timeout: the killed container is gone when the driver returns" "$(eq "$(docker ps -a --filter name=glassbox-wp23-roundtrip- --format '{{.Names}}' | wc -l | tr -d ' ')" 0)"
+expect "host timeout: no stage scratch directory is left in .build" "$(eq "$(ls "$HERE/.build" | grep -c '^stage-')" 0)"
+fi
+
 # ---- P2 demonstration: a planted file is never a verdict
 if want demo; then
 echo "== demo"

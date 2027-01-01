@@ -65,6 +65,13 @@ RETYPED_LITERALS = (
     "Real.sqrt (x^2) = |x|",
 )
 LOCK_PATH = SPIKE / "reconstruct" / ".build" / "lock"
+GRACE_S = int(
+    os.environ.get("ROUNDTRIP_GRACE", "300")
+)  # the host's wait beyond Lean's own timeout before it kills the container
+NOT_GONE = "the container could not be confirmed gone, so its scratch was not read"
+READ_CAP = (
+    64 * 1024 * 1024
+)  # a file a container wrote that is larger than this is refused, not read into memory
 FORGED = "forged or duplicate axioms output"
 
 CAVEAT = (
@@ -531,8 +538,9 @@ def _safe_path(scratch: pathlib.Path, rel: str):
     return cur
 
 
-def _safe_read(scratch: pathlib.Path, rel: str):
-    """The bytes of scratch/rel (opened with O_NOFOLLOW), None if absent; Unsafe on a link or a path outside scratch."""
+def _safe_read(scratch: pathlib.Path, rel: str, limit: int = READ_CAP):
+    """The bytes of scratch/rel (opened with O_NOFOLLOW), None if absent; Unsafe on a link, a path outside scratch, or a
+    file over `limit` bytes (its size is checked before anything is read)."""
     path = _safe_path(scratch, rel)
     if path is None:
         return None
@@ -543,7 +551,13 @@ def _safe_read(scratch: pathlib.Path, rel: str):
             f"{rel} could not be opened without following links: {err}"
         ) from err
     with os.fdopen(fd, "rb") as handle:
-        return handle.read()
+        size = os.fstat(handle.fileno()).st_size
+        if size > limit:
+            raise Unsafe(f"{rel} exceeds the {limit} byte read cap ({size} bytes)")
+        data = handle.read(limit + 1)
+    if len(data) > limit:
+        raise Unsafe(f"{rel} exceeds the {limit} byte read cap")
+    return data
 
 
 def _write_file(path: pathlib.Path, data) -> None:
@@ -554,14 +568,42 @@ def _write_file(path: pathlib.Path, data) -> None:
         handle.write(data.encode("utf-8") if isinstance(data, str) else data)
 
 
-def _publish(scratch: pathlib.Path, rel: str, dest_dir: pathlib.Path) -> None:
-    """Copy one named file from scratch to the real out directory as a regular file, after the checks. Unsafe: not copied."""
+def _publish(
+    scratch: pathlib.Path, rel: str, dest_dir: pathlib.Path, limit: int = READ_CAP
+):
+    """Copy one named file from scratch to the real out directory as a regular file, after the checks. Returns None (copied, or
+    absent) or the reason it was refused (not copied); the caller records the reasons in roundtrip.json."""
     try:
-        data = _safe_read(scratch, rel)
-    except Unsafe:
-        return
+        data = _safe_read(scratch, rel, limit)
+    except Unsafe as err:
+        return str(err)
     if data is not None:
         _write_file(dest_dir / pathlib.PurePosixPath(rel).name, data)
+    return None
+
+
+def _clear_dir(path: pathlib.Path) -> None:
+    """Remove a directory tree, or a symlink (the link itself, never what it points at), or nothing if absent."""
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
+def _wait_gone(name: str, limit_s: int = 60) -> bool:
+    """After a `docker kill`: True once docker no longer lists the container (running or not), False if it is still there."""
+    waited = 0
+    while True:
+        ps = subprocess.run(
+            ["docker", "ps", "-a", "--filter", f"name={name}", "--format", "{{.Names}}"],
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+        if ps.returncode == 0 and name not in ps.stdout.split():
+            return True
+        if waited >= limit_s:
+            return False
+        time.sleep(2)
+        waited += 2
 
 
 def _container(
@@ -579,7 +621,7 @@ def _container(
     cmd = [
         "docker", "run", "--rm", "--pull", "never", "--name", name, "--network", "none",
         "-e", f"ROUNDTRIP_TIMEOUT={timeout_s}",
-        "-v", f"{volume}:/cache:ro", "-v", f"{recon_dir}:/work/reconstruct:ro", "-v", f"{scratch}:/work/out",
+        "-v", f"{volume}:/cache:ro", "-v", f"{recon_dir}/inside:/work/reconstruct/inside:ro", "-v", f"{scratch}:/work/out",
         "-w", "/work/out", image, "sh", "/work/reconstruct/inside/roundtrip.sh", mode, "/work/out",
     ]  # fmt: skip
     shown = (
@@ -591,12 +633,24 @@ def _container(
         _wait_for_idle()
         start = time.monotonic()
         proc = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=timeout_s + 300, check=False
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s + GRACE_S,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         subprocess.run(["docker", "kill", name], capture_output=True, check=False)
+        gone = _wait_gone(
+            name
+        )  # nothing in its scratch is read until the container cannot write any more
         return LeanOutcome(
-            -1, "", f"container exceeded {timeout_s + 300} s and was killed", 0.0, shown
+            -1,
+            "",
+            f"container exceeded {timeout_s + GRACE_S} s and was killed"
+            + ("" if gone else f" ({NOT_GONE})"),
+            0.0,
+            shown,
         )
     except (RuntimeError, OSError) as err:
         return LeanOutcome(-1, "", f"container not run: {err}", 0.0, shown)
@@ -636,7 +690,7 @@ def run_stage(out_dir: pathlib.Path, stage: str, text: str, names, timeout_s: in
     """Process 1 on `text`, then (only if it exited 0 and wrote the module) process 2 on a generated axioms file.
     Each container gets its OWN fresh scratch directory as /work/out; the real `out_dir` is never mounted. Only expected, named
     files are copied from scratch to `out_dir`, as regular files, after the symlink and containment checks.
-    Returns (outcome1, outcome2 or None, {line: name} of the axioms commands, versions dict)."""
+    Returns (outcome1, outcome2 or None, {line: name} of the axioms commands, versions dict, refused-file reasons)."""
     sdir = out_dir / stage if stage else out_dir
     sdir.mkdir(parents=True, exist_ok=True)
     for stale in STAGE_FILES:
@@ -646,15 +700,24 @@ def run_stage(out_dir: pathlib.Path, stage: str, text: str, names, timeout_s: in
     tag = stage or "full"
     versions = {"lean": None, "mathlib_rev": None}
     o2, cmd_lines = None, {}
+    refused: list[str] = []
     s1 = _new_scratch()
     try:
         _write_file(s1 / "Roundtrip.lean", text)
         o1 = _container("compile", tag, s1, HERE, timeout_s)
+        live = NOT_GONE in (
+            o1.cause or ""
+        )  # a container that may still be writing: nothing is read from its scratch
         for rel in ("lean1.jsonl", "lean1.rc", "lean1.stderr", "versions.txt"):
-            _publish(s1, rel, sdir)
+            why = NOT_GONE if live else _publish(s1, rel, sdir)
+            if why:
+                refused.append(f"{tag}/{rel}: {why}")
         olean = None
+        try:  # an unsafe versions.txt only means "no version text" (a version problem, below); it never hides a rejection
+            versions = _parse_versions(None if live else _safe_read(s1, "versions.txt"))
+        except Unsafe:
+            versions = {"lean": None, "mathlib_rev": None}
         try:
-            versions = _parse_versions(_safe_read(s1, "versions.txt"))
             if o1.cause is None and o1.rc == 0:
                 olean = _safe_read(s1, "build/Roundtrip.olean")
         except Unsafe as err:
@@ -672,12 +735,14 @@ def run_stage(out_dir: pathlib.Path, stage: str, text: str, names, timeout_s: in
                     _write_file(s2 / "Axioms.lean", axioms_text)
                     o2 = _container("axioms", tag, s2, HERE, timeout_s)
                     for rel in ("lean2.jsonl", "lean2.rc", "lean2.stderr"):
-                        _publish(s2, rel, sdir)
+                        why = _publish(s2, rel, sdir)
+                        if why:
+                            refused.append(f"{tag}/{rel}: {why}")
                 finally:
                     shutil.rmtree(s2, ignore_errors=True)
     finally:
         shutil.rmtree(s1, ignore_errors=True)
-    return o1, o2, cmd_lines, versions
+    return o1, o2, cmd_lines, versions, refused
 
 
 STAGE_FILES = (
@@ -691,6 +756,61 @@ STAGE_FILES = (
     "lean2.stderr",
     "versions.txt",
 )
+
+
+def expected_pins() -> dict:
+    """The pinned toolchain version and Mathlib revision, read from the spike's own pin files (lean/lean-toolchain and
+    lean/lake-manifest.json); nothing is hard-coded here."""
+    toolchain = (SPIKE / "lean" / "lean-toolchain").read_text().strip()
+    manifest = json.loads((SPIKE / "lean" / "lake-manifest.json").read_text())
+    revs = [p["rev"] for p in manifest["packages"] if p["name"] == "mathlib"]
+    if not toolchain.count(":v") == 1 or len(revs) != 1:
+        raise RuntimeError(
+            "the pin files do not name one toolchain and one mathlib revision"
+        )
+    return {"lean": toolchain.rsplit(":v", 1)[1], "mathlib_rev": revs[0]}
+
+
+def _pinned_lean_string() -> str | None:
+    """The full `lean --version` text the capture recorded for the pin (lean/captures/source-pin.txt), if it is there."""
+    path = SPIKE / "lean" / "captures" / "source-pin.txt"
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            if line.startswith("lean_toolchain: "):
+                return line[len("lean_toolchain: ") :].strip()
+    return None
+
+
+def check_versions(versions: dict, pins: dict) -> str | None:
+    """None if the version text a container wrote is the pinned one; else a description that does not repeat the text."""
+    lean, rev = versions.get("lean"), versions.get("mathlib_rev")
+    if not isinstance(lean, str) or not isinstance(rev, str):
+        return "no version text was published"
+    shape = rf"Lean \(version {re.escape(pins['lean'])}, [A-Za-z0-9_.\\-]+, commit [0-9a-f]{{40}}, Release\)"
+    if not re.fullmatch(shape, lean):
+        return "the Lean version text is not the pinned toolchain"
+    full = _pinned_lean_string()
+    if full is not None and lean != full:
+        return "the Lean version text differs from the recorded pin"
+    if rev != pins["mathlib_rev"]:
+        return "the Mathlib revision is not the pinned one"
+    return None
+
+
+def apply_version_problem(results, problem):
+    """A version problem turns accepted theorems into no result, but never touches a rejection: what Lean rejected stays rejected."""
+    if not problem:
+        return results
+    out = []
+    for r in results:
+        if r["result"] == "accepted":
+            r = {
+                **r,
+                "result": f"no result (version mismatch: {problem})",
+                "axioms": None,
+            }
+        out.append(r)
+    return out
 
 
 def _parse_versions(raw) -> dict:
@@ -796,7 +916,10 @@ def main(argv=None) -> int:
         return 5
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
-        o1, o2, cmd_lines, versions = run_stage(
+        _clear_dir(
+            out_dir / "salvage"
+        )  # a leftover from an earlier run is never mistaken for this run's
+        o1, o2, cmd_lines, versions, refused = run_stage(
             out_dir, "", lean_text, names, args.timeout
         )
         v1 = compile_verdict(lean_text, o1, names)
@@ -807,15 +930,26 @@ def main(argv=None) -> int:
         if rejected and clean and o2 is None and o1.rc == 1:
             # no module was written because of the rejected theorems: compile the rest again and inventory that
             salvage = strip_theorems(lean_text, rejected, names)
-            so1, so2, scmd, _ = run_stage(
+            so1, so2, scmd, _, srefused = run_stage(
                 out_dir, "salvage", salvage, clean, args.timeout
             )
+            refused += srefused
             second = compile_verdict(salvage, so1, clean)
             axv = axioms_verdict(so2, scmd, clean) if so2 is not None else None
             stage, used1, used2 = "salvage", so1, so2
             if so2 is None and so1.cause:
                 second = {n: ("none", so1.cause) for n in clean}
         results = finalize(names, v1, second, axv)
+        try:
+            version_problem = check_versions(versions, expected_pins())
+        except (OSError, ValueError, KeyError, RuntimeError) as err:
+            version_problem = f"the pin files could not be read ({type(err).__name__})"
+        results = apply_version_problem(results, version_problem)
+        if version_problem:
+            versions = {
+                "lean": None,
+                "mathlib_rev": None,
+            }  # the unchecked text is not recorded
     finally:
         lock.__exit__(None, None, None)
 
@@ -849,6 +983,8 @@ def main(argv=None) -> int:
         "generated_file_sha256": hashlib.sha256(lean_text.encode("utf-8")).hexdigest(),
         "lean_version": versions["lean"],
         "mathlib_rev": versions["mathlib_rev"],
+        "version_problem": version_problem,
+        "refused_files": refused,
         "allowed_axioms": list(ALLOWED_AXIOMS),
         "imported_side_check": side,
         "theorems": theorems,

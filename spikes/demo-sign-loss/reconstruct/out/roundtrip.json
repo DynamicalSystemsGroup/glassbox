@@ -24,6 +24,7 @@
  "mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
  "overall": "pass",
  "record_type": "glassbox.roundtrip",
+ "refused_files": [],
  "theorems": [
   {
    "axioms": [
@@ -31,16 +32,16 @@
     "Quot.sound",
     "propext"
    ],
-   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
+   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
    "axioms_exit_code": 0,
-   "axioms_seconds": 2.9,
-   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
+   "axioms_seconds": 2.3,
+   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
    "detail": "",
    "exit_code": 0,
    "name": "imported_resolves",
    "result": "accepted",
    "route": "a",
-   "seconds": 8.1,
+   "seconds": 2.2,
    "stage": "full"
   },
   {
@@ -49,16 +50,16 @@
     "Quot.sound",
     "propext"
    ],
-   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
+   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
    "axioms_exit_code": 0,
-   "axioms_seconds": 2.9,
-   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
+   "axioms_seconds": 2.3,
+   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
    "detail": "",
    "exit_code": 0,
    "name": "roundtrip",
    "result": "accepted",
    "route": "a",
-   "seconds": 8.1,
+   "seconds": 2.2,
    "stage": "full"
   },
   {
@@ -67,16 +68,16 @@
     "Quot.sound",
     "propext"
    ],
-   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
+   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
    "axioms_exit_code": 0,
-   "axioms_seconds": 2.9,
-   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
+   "axioms_seconds": 2.3,
+   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
    "detail": "",
    "exit_code": 0,
    "name": "abs_semantics",
    "result": "accepted",
    "route": "a",
-   "seconds": 8.1,
+   "seconds": 2.2,
    "stage": "full"
   },
   {
@@ -85,16 +86,16 @@
     "Quot.sound",
     "propext"
    ],
-   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
+   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
    "axioms_exit_code": 0,
-   "axioms_seconds": 2.9,
-   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
+   "axioms_seconds": 2.3,
+   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
    "detail": "",
    "exit_code": 0,
    "name": "broken_mapping_refuted",
    "result": "accepted",
    "route": "a",
-   "seconds": 8.1,
+   "seconds": 2.2,
    "stage": "full"
   },
   {
@@ -103,17 +104,18 @@
     "Quot.sound",
     "propext"
    ],
-   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
+   "axioms_command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-axioms --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh axioms /work/out",
    "axioms_exit_code": 0,
-   "axioms_seconds": 2.9,
-   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-78131-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct:/work/reconstruct:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
+   "axioms_seconds": 2.3,
+   "command": "docker run --rm --pull never --name glassbox-wp23-roundtrip-96436-full-compile --network none -e ROUNDTRIP_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/roundtrip.sh compile /work/out",
    "detail": "",
    "exit_code": 0,
    "name": "broken_mapping_not_general",
    "result": "accepted",
    "route": "a",
-   "seconds": 8.1,
+   "seconds": 2.2,
    "stage": "full"
   }
- ]
+ ],
+ "version_problem": null
 }
