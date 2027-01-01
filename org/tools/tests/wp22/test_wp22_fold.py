@@ -555,6 +555,89 @@ def test_pending_requests_whose_lines_are_gone_are_applied_oldest_first(tmp_path
     assert applied == [older.name, newer.name]
 
 
+# ------------------------------------------------------------------------ the second review: replay and leftovers
+def _ahead():
+    return datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=10)
+
+
+def test_a_leftover_request_already_covered_by_the_log_is_dropped_not_applied_again(
+    tmp_path,
+):
+    """Replay safety: a killed run leaves the request its summary absorbed; the next merge must not write it again."""
+    s = Setup(tmp_path)
+    s.plant(SIX)
+    with redirect_stderr(io.StringIO()):
+        s.fold(now=_ahead)  # refused (a gate clock ahead): LW-1-6 stays in the spool
+    (old,) = s.requests()
+    s.plant(
+        [{"kind": "other", "wait_seconds": 2.0, "ts": "2027-01-01T13:00:00Z"}] * 2,
+        start=7,
+    )
+    s.fold(
+        delete=False
+    )  # absorbed into LW-1-8, pushed; the run is killed before it deletes the files
+    assert [x["id"] for x in s.log()] == ["LW-1-8"]
+    assert old.exists()
+    changed, applied = s.fold()  # the next merge
+    assert [x["id"] for x in s.log()] == ["LW-1-8"], (
+        "LW-1-6 is not appended after LW-1-8"
+    )
+    assert changed == [] and old.name in applied, (
+        "it is dropped (deleted) as already applied"
+    )
+    assert not old.exists()
+
+
+def test_an_absorbable_request_with_no_valid_line_above_the_folded_ones_is_settled_alone(
+    tmp_path,
+):
+    s = Setup(tmp_path)
+    sp = load("spool_for_plant2", TOOLS / "recordslib" / "spool.py")
+    good = {"kind": "other", "wait_seconds": 1.0, "ts": "2027-01-01T09:00:00Z"}
+    s.plant([good, good, good])
+    s.fold()  # LW-1-3
+    rows = [
+        {
+            "n": n,
+            "ts": "2027-01-01T09:30:00Z",
+            "kind": "other",
+            "wait_seconds": 1.0,
+            "outcome": "acquired",
+        }
+        for n in (5, 6)
+    ]
+    rid, payload = sp.lock_wait_request(rows, "2027-01-01T09:30:00Z")
+    left = sp.write(s.spool, sp.LOCK_WAIT, rid, "2027-01-01T09:30:00Z", payload)
+    # the measure file holds lines 5 and 6 only as poisoned ones: nothing valid lies above n = 3
+    s.plant([{"kind": "bogus", "wait_seconds": 1.0}] * 2, start=5)
+    changed, applied = s.fold()
+    assert [x["id"] for x in s.log()] == ["LW-1-3", "LW-5-6"]
+    assert changed == [LOG] and applied == [left.name]
+    assert not left.exists(), "it is not stranded in the spool"
+
+
+def test_an_absorbed_request_is_kept_when_the_one_append_is_refused(tmp_path):
+    s = Setup(tmp_path)
+    s.plant(SIX)
+    with redirect_stderr(io.StringIO()):
+        s.fold(now=_ahead)
+    (old,) = s.requests()
+    s.plant(
+        [{"kind": "other", "wait_seconds": 2.0, "ts": "2027-01-01T13:00:00Z"}] * 2,
+        start=7,
+    )
+    with redirect_stderr(io.StringIO()):
+        changed, applied = s.fold(now=_ahead)  # refused again: a future ts
+    assert changed == [] and applied == [], "nothing is applied, so nothing is deleted"
+    assert old.exists() and s.log() == []
+
+
+def test_the_fold_docstring_says_a_reset_can_drop_lines_on_an_id_collision():
+    gate = gate_module()
+    doc = gate.fold_waits.__doc__.lower()
+    assert "reset" in doc and "collision" in doc and "generation" in doc
+
+
 def test_the_median_of_an_even_count_is_the_mean_of_the_two_middle_values():
     assert math.isclose(
         (3.0 + 8.0) / 2, 5.5
