@@ -138,7 +138,7 @@ fn a_late_reply_is_dropped_by_request_id() {
     assert!(t[1].contains("OWN-ANSWER-FOR-2"), "request 2 gets its own answer: {t:?}");
     assert!(!t[1].contains("LATE-ANSWER-FOR-1"), "request 1's late answer reached request 2: {t:?}");
     let e = s.wait_event("dropped-late", Some(1), T).expect("the dropped late reply is an event for request 1");
-    assert!(e.detail.contains("reply"), "{e:?}");
+    assert!(e.detail.contains("request 1"), "{e:?}");
     assert_eq!(s.events().iter().filter(|e| e.kind == "dropped-late" && e.rid == 2).count(), 0, "nothing of request 2 was dropped");
 }
 

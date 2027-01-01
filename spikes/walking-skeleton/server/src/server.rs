@@ -1,9 +1,26 @@
-//! THROWAWAY SPIKE (S0/WP7-U2): the MCP server. NOT YET IMPLEMENTED (the red commit).
+//! THROWAWAY SPIKE (S0/WP7-U2): the MCP server. Standard MCP over stdio (newline-delimited JSON-RPC 2.0): `initialize`, `ping`,
+//! `tools/list`, `tools/call` of one tool `check`, and the client's `notifications/cancelled`. Progress is sent as
+//! `notifications/progress` when the client gave a `progressToken`.
+//!
+//! What `check` does: it sends the client's `claim` text to the REPL pool under the `header` key (one pool thread per key: a slow
+//! key never blocks another) and passes the REPL's reply text through unread; if a worker is configured it then sends that reply
+//! to the worker as the artefact and passes the worker's reflection body through unread. Both arrive as text items of the tool
+//! result. The server's own request id is on every call (`_meta` `glassbox/request_id`, and in every event). Every fault
+//! (timeout, cancel, crash, malformed or wrong-shaped worker reply, spawn) is a `no_result` with a fixed cause label.
+//!
+//! The server never reads, compares, maps or writes a status value or label: it has no status type, no status word and no
+//! branch on the content of a reply. It branches on JSON-RPC method names, frame types and request ids only.
 
 use crate::events::Events;
-use crate::transport::WorkerConfig;
-use glassbox_pool::Config as PoolConfig;
+use crate::json::{quote, Json};
+use crate::transport::{Fault, Transport, WorkerConfig};
+use glassbox_pool::{Cancel, Config as PoolConfig, Pool, PoolError, Reply};
+use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 pub struct Config {
@@ -14,6 +31,285 @@ pub struct Config {
     pub default_header: String,
 }
 
-pub fn serve(_cfg: Config, _events: Events, _input: impl BufRead, _output: Box<dyn Write + Send>) -> io::Result<()> {
-    Err(io::Error::other("S0/WP7-U2 red commit: the server is not implemented"))
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// One call for a key's pool thread.
+struct Job {
+    rid: u64,
+    cmd: String,
+    timeout: Duration,
+    cancel: Cancel,
+    on_line: Box<dyn FnMut(&str) + Send>,
+    done: Sender<Result<Reply, PoolError>>,
+}
+
+/// One pool thread per key. Each thread owns a `Pool` that only ever holds its own key, so a call that takes long (or a timeout
+/// kill and respawn) on one key stops nothing on another. Calls on one key are served in order, as the REPL answers one request
+/// at a time. The pool's events are copied into the server's log with the request id of the call that met them.
+struct KeyedPools {
+    cfg: PoolConfig,
+    events: Events,
+    senders: Mutex<HashMap<String, Sender<Job>>>,
+    threads: Mutex<Vec<JoinHandle<()>>>,
+}
+
+impl KeyedPools {
+    fn new(cfg: PoolConfig, events: Events) -> KeyedPools {
+        KeyedPools { cfg, events, senders: Mutex::new(HashMap::new()), threads: Mutex::new(Vec::new()) }
+    }
+
+    fn submit(&self, key: &str, job: Job) {
+        let mut senders = lock(&self.senders);
+        let tx = senders.entry(key.to_string()).or_insert_with(|| {
+            let (tx, rx) = channel::<Job>();
+            let (cfg, events, key) = (self.cfg.clone(), self.events.clone(), key.to_string());
+            lock(&self.threads).push(thread::spawn(move || pool_thread(cfg, events, key, rx)));
+            tx
+        });
+        let _ = tx.send(job);
+    }
+
+    fn shutdown(&self) {
+        lock(&self.senders).clear(); // each thread's queue closes, it finishes its call and drops its pool (which kills the REPL)
+        for h in lock(&self.threads).drain(..) {
+            let _ = h.join();
+        }
+    }
+}
+
+fn pool_thread(cfg: PoolConfig, events: Events, key: String, rx: Receiver<Job>) {
+    let mut pool = Pool::new(cfg);
+    let mut seen = 0;
+    for mut job in rx {
+        let result = if job.cancel.0.load(Ordering::SeqCst) {
+            Err(PoolError::Cancelled) // cancelled while it waited its turn on this key
+        } else {
+            pool.call_with(&key, &job.cmd, job.timeout, &job.cancel, &mut *job.on_line)
+        };
+        let all = pool.events();
+        for e in &all[seen..] {
+            events.push(job.rid, e.kind, format!("key {key:?}: {}", e.detail));
+        }
+        seen = all.len();
+        let _ = job.done.send(result);
+    }
+}
+
+type Out = Arc<Mutex<Box<dyn Write + Send>>>;
+
+struct Server {
+    cfg: Config,
+    events: Events,
+    pools: KeyedPools,
+    transport: Option<Transport>,
+    inflight: Mutex<HashMap<String, Cancel>>,
+    out: Out,
+}
+
+/// Sends a call's progress notifications: one per REPL line or worker chunk, as it arrives.
+#[derive(Clone)]
+struct Notifier {
+    srv: Arc<Server>,
+    token: Option<Json>,
+    n: Arc<AtomicU64>,
+}
+
+impl Notifier {
+    fn line(&self, text: &str) {
+        if let Some(t) = &self.token {
+            let n = self.n.fetch_add(1, Ordering::SeqCst) + 1;
+            self.srv.send(&format!(
+                "{{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{{\"progressToken\":{},\"progress\":{n},\"message\":{}}}}}",
+                t.to_json(),
+                quote(text)
+            ));
+        }
+    }
+}
+
+const TOOLS: &str = "{\"tools\":[{\"name\":\"check\",\"description\":\"Send a claim to Lean through the REPL pool and return Lean's reply text unchanged, with the worker's reflection text if a worker is attached. The server decides no status: a fault is a no_result with a cause.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"header\":{\"type\":\"string\",\"description\":\"the import header, which is also the pool key\"},\"claim\":{\"type\":\"string\",\"description\":\"the Lean text to send\"}},\"required\":[\"claim\"]}}]}";
+
+/// The client's JSON-RPC id as the key of the cancellations table.
+fn id_key(id: &Json) -> String {
+    id.to_json()
+}
+
+impl Server {
+    fn send(&self, msg: &str) {
+        let mut o = lock(&self.out);
+        let _ = writeln!(o, "{msg}");
+        let _ = o.flush();
+    }
+
+    fn respond(&self, id: &Json, result: &str) {
+        self.send(&format!("{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{result}}}", id.to_json()));
+    }
+
+    fn error(&self, id: &Json, code: i64, message: &str) {
+        self.send(&format!("{{\"jsonrpc\":\"2.0\",\"id\":{},\"error\":{{\"code\":{code},\"message\":{}}}}}", id.to_json(), quote(message)));
+    }
+
+    fn cancel_from(&self, params: Option<&Json>) {
+        let Some(id) = params.and_then(|p| p.get("requestId")) else { return };
+        match lock(&self.inflight).get(&id_key(id)) {
+            Some(c) => c.cancel(),
+            None => self.events.push(0, "cancel-ignored", format!("no call in flight with client id {}", id.to_json())),
+        }
+    }
+
+    /// A call that ends without a result: the text a client sees names the cause and nothing else.
+    fn no_result(&self, id: &Json, rid: u64, stage: &str, fault: &Fault) {
+        let cause = fault.cause();
+        self.events.push(rid, "no_result", format!("stage {stage}, cause {cause}, detail {fault:?}"));
+        self.respond(
+            id,
+            &format!(
+                "{{\"content\":[{{\"type\":\"text\",\"text\":\"no_result (cause: {cause})\"}}],\"structuredContent\":{{\"no_result\":{{\"cause\":\"{cause}\",\"stage\":\"{stage}\"}}}},\"isError\":true,\"_meta\":{{\"glassbox/request_id\":{rid}}}}}"
+            ),
+        );
+    }
+
+    fn handle_call(self: Arc<Self>, id: Json, rid: u64, cancel: Cancel, params: Json) {
+        let key = id_key(&id);
+        self.run_call(&id, rid, &cancel, &params);
+        lock(&self.inflight).remove(&key);
+    }
+
+    fn run_call(self: &Arc<Self>, id: &Json, rid: u64, cancel: &Cancel, params: &Json) {
+        let args = params.get("arguments");
+        if params.get("name").and_then(Json::as_str) != Some("check") {
+            return self.error(id, -32602, "unknown tool");
+        }
+        let Some(claim) = args.and_then(|a| a.get("claim")).and_then(Json::as_str) else {
+            return self.error(id, -32602, "the tool `check` needs a string argument `claim`");
+        };
+        let header = args.and_then(|a| a.get("header")).and_then(Json::as_str).unwrap_or(&self.cfg.default_header).to_string();
+        let notifier = Notifier {
+            srv: self.clone(),
+            token: params.get("_meta").and_then(|m| m.get("progressToken")).cloned(),
+            n: Arc::new(AtomicU64::new(0)),
+        };
+        self.events.push(rid, "request", format!("client id {}, key {header:?}", id.to_json()));
+
+        // The REPL, through the pool thread of this header.
+        let (done_tx, done_rx) = channel();
+        let n2 = notifier.clone();
+        self.pools.submit(
+            &header,
+            Job {
+                rid,
+                cmd: claim.to_string(),
+                timeout: self.cfg.repl_timeout,
+                cancel: cancel.clone(),
+                on_line: Box::new(move |l| n2.line(l)),
+                done: done_tx,
+            },
+        );
+        let reply = match done_rx.recv() {
+            Ok(Ok(r)) => r.text,
+            Ok(Err(e)) => {
+                let fault = match e {
+                    PoolError::Timeout => Fault::Timeout,
+                    PoolError::Cancelled => Fault::Cancelled,
+                    PoolError::Crashed(t) => Fault::Crashed(t),
+                    PoolError::Spawn(t) => Fault::Spawn(t),
+                };
+                return self.no_result(id, rid, "repl", &fault);
+            }
+            Err(_) => return self.no_result(id, rid, "repl", &Fault::Crashed("the pool thread is gone".into())),
+        };
+
+        // The worker, over the transport, when one is attached.
+        let mut content = format!("{{\"type\":\"text\",\"text\":{}}}", quote(&reply));
+        if let Some(t) = &self.transport {
+            match t.request(rid, &reply, self.cfg.worker_timeout, cancel, &mut |c| notifier.line(c)) {
+                Ok(body) => content.push_str(&format!(",{{\"type\":\"text\",\"text\":{}}}", quote(&body))),
+                Err(f) => return self.no_result(id, rid, "worker", &f),
+            }
+        }
+        self.events.push(rid, "done", "the reply was passed through unread");
+        self.respond(id, &format!("{{\"content\":[{content}],\"isError\":false,\"_meta\":{{\"glassbox/request_id\":{rid}}}}}"));
+    }
+
+    /// One line from the client. `tools/call` runs on its own thread so one connection can have several calls in flight.
+    fn dispatch(self: &Arc<Self>, line: &str, next_rid: &mut u64, handlers: &mut Vec<JoinHandle<()>>) {
+        let msg = match Json::parse(line) {
+            Ok(m) => m,
+            Err(e) => return self.error(&Json::Null, -32700, &format!("parse error: {e}")),
+        };
+        let id = msg.get("id").cloned();
+        let Some(method) = msg.get("method").and_then(Json::as_str) else {
+            if let Some(id) = id {
+                self.error(&id, -32600, "a request needs a `method`");
+            }
+            return; // a response from the client: nothing is waiting for one
+        };
+        let Some(id) = id else {
+            if method == "notifications/cancelled" {
+                self.cancel_from(msg.get("params"));
+            }
+            return; // every other notification is ignored
+        };
+        match method {
+            "initialize" => {
+                let version = msg.get("params").and_then(|p| p.get("protocolVersion")).and_then(Json::as_str).unwrap_or("2025-03-26");
+                self.respond(
+                    &id,
+                    &format!(
+                        "{{\"protocolVersion\":{},\"capabilities\":{{\"tools\":{{}}}},\"serverInfo\":{{\"name\":\"glassbox-walking-skeleton\",\"version\":\"0.0.0\"}}}}",
+                        quote(version)
+                    ),
+                );
+            }
+            "ping" => self.respond(&id, "{}"),
+            "tools/list" => self.respond(&id, TOOLS),
+            "tools/call" => {
+                // The server's own request id and the call's cancel token are made here, in arrival order, before the thread starts.
+                let rid = *next_rid;
+                *next_rid += 1;
+                let cancel = Cancel::new();
+                lock(&self.inflight).insert(id_key(&id), cancel.clone());
+                let params = msg.get("params").cloned().unwrap_or(Json::Null);
+                let me = self.clone();
+                handlers.retain(|h| !h.is_finished());
+                handlers.push(thread::spawn(move || me.handle_call(id, rid, cancel, params)));
+            }
+            other => self.error(&id, -32601, &format!("method not found: {other}")),
+        }
+    }
+}
+
+/// Serve one MCP connection until `input` ends. Closing the input is the client going away: calls in flight are cancelled, the
+/// pool threads end (which kills every REPL) and the worker is killed.
+pub fn serve(cfg: Config, events: Events, input: impl BufRead, output: Box<dyn Write + Send>) -> io::Result<()> {
+    let transport = cfg.worker.clone().map(|w| Transport::new(w, events.clone()));
+    let srv = Arc::new(Server {
+        pools: KeyedPools::new(cfg.repl.clone(), events.clone()),
+        transport,
+        events,
+        inflight: Mutex::new(HashMap::new()),
+        out: Arc::new(Mutex::new(output)),
+        cfg,
+    });
+    let mut handlers: Vec<JoinHandle<()>> = Vec::new();
+    let mut next_rid = 1u64;
+    for line in input.lines() {
+        let line = line?;
+        if !line.trim().is_empty() {
+            srv.dispatch(&line, &mut next_rid, &mut handlers);
+        }
+    }
+    for c in lock(&srv.inflight).values() {
+        c.cancel();
+    }
+    for h in handlers {
+        let _ = h.join();
+    }
+    srv.pools.shutdown();
+    if let Some(t) = &srv.transport {
+        t.shutdown();
+    }
+    Ok(())
 }

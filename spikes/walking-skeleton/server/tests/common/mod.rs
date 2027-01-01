@@ -25,6 +25,8 @@ pub struct Ev {
 #[derive(Default, Clone)]
 pub struct Opts {
     pub repl_args: Vec<String>,
+    /// Use the image's real pinned REPL (through the pool's default configuration) instead of the stand-in.
+    pub real_repl: bool,
     pub worker: bool,
     pub worker_args: Vec<String>,
     pub max_uses: Option<u32>,
@@ -45,9 +47,11 @@ pub struct Srv {
 impl Srv {
     pub fn start(o: Opts) -> Srv {
         let mut c = Command::new(SERVER);
-        c.args(["--repl-program", REPL]);
-        for a in &o.repl_args {
-            c.args(["--repl-arg", a]);
+        if !o.real_repl {
+            c.args(["--repl-program", REPL]);
+            for a in &o.repl_args {
+                c.args(["--repl-arg", a]);
+            }
         }
         if o.worker {
             c.args(["--worker-program", WORKER]);
