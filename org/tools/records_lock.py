@@ -6,6 +6,7 @@ for the short merge step (fetch, re-merge, affected tests, push) and releases it
     uv run python org/tools/records_lock.py take --as <name> [--wait <seconds>] [--ttl <minutes>]
     uv run python org/tools/records_lock.py release --token <token>
     uv run python org/tools/records_lock.py status [--ttl <minutes>]
+    uv run python org/tools/records_lock.py waits [--since <ts>]
 
 `take` prints one JSON line on stdout (token, holder, worktree, pid, host, acquired_at, expires_at); the lock file holds
 exactly that line. The token is the credential `release` needs. `status` prints `free` or the holder and never changes
@@ -28,6 +29,18 @@ exception). A ticket left by a killed taker is swept by the next taker to read t
 when its host is this host and its pid is gone, else when `seen_at` is older than the time to live; a `seen_at` that is
 not a time or is more than a minute ahead of the sweeper's clock is stale too. A `.q-` name that is a directory, or
 whose content is not the record, is never removed unless it is a regular file of the tool's name older than an hour.
+
+The wait measure (S0/WP22-R5). Every call of `acquire` (one that waited, one that gave up, one that took the lock at once)
+appends one JSON line to `lock-waits.jsonl` in the per-user directory beside the watchdog's heartbeat and spool
+(`~/.glassbox`, or the parent of `GLASSBOX_SPOOL_DIR`: the spool's own setting, read by `measure_dir`), never a tracked
+file and never the common directory, so one user's measure is one file across clones and worktrees: `n` (one more than
+the last line's, given under a `flock` on that directory), `ts` (UTC, at the end of the call), `taker`
+(the `--as` name), `kind` (`merge-gate`, `append` or `other`, from the name), `wait_seconds` (arrival to the end of the call, on
+the monotonic clock), `position` (tickets ahead at arrival), `holder` (who held the lock at arrival, or null) and `outcome`
+(`acquired` or `gave-up`). It is written after the ticket is removed; a failure to write it is a note on stderr and never
+changes the outcome. The last 10,000 lines are kept (`n` continues). `waits [--since <ts>]` prints per kind the count, the
+median (the mean of the two middle values for an even count), the 95th percentile (nearest rank), the largest wait and the
+gave-up count; it reads only. The merge gate folds the lines into `ops/logs/lock-waits.jsonl` (merge_gate.py `fold_waits`).
 
 Time to live: `--ttl` (minutes) over `time_boxes.merge_lock_ttl_minutes` in the taker's worktree's ops/limits.yaml over
 the built-in 10. A lock is stale when it is older than the TAKER's time to live (the holder's own `expires_at` is
@@ -103,6 +116,8 @@ FUTURE_SLACK = timedelta(
     minutes=1
 )  # a ticket dated later than this past the sweeper's clock is stale (R2c)
 DEBRIS_SECONDS = 3600  # a regular file of the tool's name that is not a record goes only when older than this (R2d)
+WAITS_NAME = "lock-waits.jsonl"  # in the per-user directory beside the spool, never the common directory; the local measure of every call of `acquire` (S0/WP22-R5)
+WAITS_KEEP = 10000  # lines kept in it
 
 EXIT_OK, EXIT_USAGE, EXIT_HELD, EXIT_NOT_HOLDER = 0, 2, 3, 4
 
@@ -688,8 +703,210 @@ def _drop_ticket(common, ticket):
         print(f"merge-lock: could not remove its ticket {ticket}: {e}", file=sys.stderr)
 
 
+# --------------------------------------------------------------------------------------------------- the wait measure
+def kind_of(name):
+    """The kind of a taker from the name it gives: `merge-gate`, `append` (`append --as <writer>`) or `other`."""
+    word = str(name).split(" ", 1)[0]
+    return word if word in ("merge-gate", "append") else "other"
+
+
+def _last_n(raw):
+    """The `n` of the last readable line of the measure file's bytes, else 0."""
+    for line in reversed(raw[-8192:].splitlines()):
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        n = doc.get("n") if isinstance(doc, dict) else None
+        if isinstance(n, int) and not isinstance(n, bool):
+            return n
+    return 0
+
+
+def measure_dir(env=None):
+    """The per-user directory of the wait measure: the parent of the spool directory, found by the spool's own setting.
+
+    There is one function for both: recordslib/spool.py's `resolve_dir` (the environment variable `GLASSBOX_SPOOL_DIR`,
+    else `spool/` beside the watchdog's default heartbeat `~/.glassbox/watchdog-last-run`), made absolute, and this
+    takes its parent. A watchdog run with its own `--spool-dir` or `--state-file` is not followed: the lock helper
+    cannot know that option (the gate, which reads the spool directory it worked in, folds from that directory's parent)."""
+    import importlib
+
+    env = os.environ if env is None else env
+    heartbeat = Path(os.path.expanduser("~/.glassbox/watchdog-last-run"))
+    return (
+        importlib.import_module("recordslib.spool")
+        .resolve_dir(None, env, heartbeat)
+        .parent
+    )
+
+
+def write_wait(directory, line):
+    """Append one measure line (S0/WP22-R5) with the next `n`, under a short flock; keep the last WAITS_KEEP lines.
+
+    The flock is the one on the per-user `directory` itself (every clone of this user shares the file, so the guard is
+    the file's own directory, not a clone's common directory). One O_APPEND write; when the file is over the bound it is
+    rewritten (a private name, written and fsynced, then a rename) with `n` kept. A missing directory is made. A
+    temporary file left by a crash between the write and the rename is swept here once it is a day old."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / WAITS_NAME
+    with guard(directory):
+        cutoff = time.time() - 86400
+        for stale in directory.glob(f"{WAITS_NAME}.tmp-*"):
+            with contextlib.suppress(OSError):
+                if stale.is_file() and stale.stat().st_mtime < cutoff:
+                    stale.unlink()
+        try:
+            raw = path.read_bytes()
+        except FileNotFoundError:
+            raw = b""
+        doc = {"n": _last_n(raw) + 1, **line}
+        data = (json.dumps(doc) + "\n").encode("utf-8")
+        if raw and not raw.endswith(b"\n"):
+            data = b"\n" + data  # a torn last line is never joined to ours
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        try:
+            os.write(fd, data)
+        finally:
+            os.close(fd)
+        rows = (raw + data).splitlines(keepends=True)
+        if len(rows) > WAITS_KEEP:
+            tmp = directory / f"{WAITS_NAME}.tmp-{os.getpid()}-{secrets.token_hex(6)}"
+            try:
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+                try:
+                    os.write(fd, b"".join(rows[-WAITS_KEEP:]))
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                os.replace(tmp, path)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp)
+                raise
+
+
+def record_wait(directory, name, outcome, info, started, monotonic, now):
+    """Write the measure line of one call of `acquire`; a failure is a note on stderr and never changes the outcome."""
+    try:
+        holder = info.get("holder")
+        write_wait(
+            directory,
+            {
+                "ts": fmt(now()),
+                "taker": str(name),
+                "kind": kind_of(name),
+                "wait_seconds": round(max(0.0, monotonic() - started), 3),
+                "position": info.get("position", 0),
+                "holder": holder,
+                "outcome": outcome,
+            },
+        )
+    except Exception as e:  # noqa: BLE001 - a measure failure of any kind never changes the take
+        print(
+            f"merge-lock: could not record the wait measure ({e}); the take is not affected",
+            file=sys.stderr,
+        )
+
+
+def read_waits(directory=None):
+    """The readable lines of the measure file of the per-user `directory` (default `measure_dir()`), in file order (a
+    missing file is none; a malformed line is skipped)."""
+    directory = measure_dir() if directory is None else directory
+    try:
+        text = (Path(directory) / WAITS_NAME).read_text(
+            encoding="utf-8", errors="replace"
+        )
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(doc, dict):
+            continue
+        n, w = doc.get("n"), doc.get("wait_seconds")
+        if (
+            isinstance(n, int)
+            and not isinstance(n, bool)
+            and n > 0
+            and doc.get("kind") in ("merge-gate", "append", "other")
+            and parse_ts(doc.get("ts")) is not None
+            and isinstance(w, (int, float))
+            and not isinstance(w, bool)
+            and 0 <= w < float("inf")  # false for nan, a negative or an infinite wait
+        ):
+            out.append(doc)
+    return out
+
+
 def acquire(
     common, top, name, ttl, wait, *, now=None, sleep=None, monotonic=None, poll=None
+):
+    """`_acquire`, and one line of the wait measure for the call (S0/WP22-R5): acquired or gave up.
+
+    The line is written after the ticket is removed (`_acquire` has returned or raised). An interrupt or an error of the
+    file system writes none (a SIGTERM or an interrupt while waiting ends the call with no line: the wait did not
+    finish). A failure of the measure itself, an error or an interrupt while it is written, never changes the lock: an
+    error is a note on stderr, an interrupt releases the lock just taken and propagates. Returns the lock record;
+    raises `Held` as `_acquire` does."""
+    now = now or (lambda: datetime.now(UTC))
+    monotonic = monotonic or time.monotonic
+    info = {}
+    try:
+        directory = measure_dir()
+    except Exception:  # noqa: BLE001 - no measure, the take goes on (record_wait says so)
+        directory = None
+    started = monotonic()
+    try:
+        rec = _acquire(
+            common,
+            top,
+            name,
+            ttl,
+            wait,
+            now=now,
+            sleep=sleep,
+            monotonic=monotonic,
+            poll=poll,
+            info=info,
+        )
+    except Held:
+        record_wait(directory, name, "gave-up", info, started, monotonic, now)
+        raise
+    try:
+        record_wait(directory, name, "acquired", info, started, monotonic, now)
+    except (
+        BaseException
+    ):  # an interrupt while the measure is written: the lock is never left held by it
+        _release_own(common, rec["token"])
+        raise
+    return rec
+
+
+def _release_own(common, token):
+    """Remove the lock if it is still the one with `token`; never raises."""
+    with contextlib.suppress(Exception), guard(common):
+        seen = look(Path(common) / LOCK_NAME)
+        if seen is not None and seen.rec and seen.rec.get("token") == token:
+            remove_observed(common, seen)
+
+
+def _acquire(
+    common,
+    top,
+    name,
+    ttl,
+    wait,
+    *,
+    now=None,
+    sleep=None,
+    monotonic=None,
+    poll=None,
+    info=None,
 ):
     """Take the lock in the order of arrival (S0/WP22-R1, R2): the one helper every taker of the lock uses.
 
@@ -704,6 +921,7 @@ def acquire(
     sleep = sleep or time.sleep
     monotonic = monotonic or time.monotonic
     poll = POLL_SECONDS if poll is None else poll
+    info = {} if info is None else info
     lock_path = Path(common) / LOCK_NAME
     deadline = monotonic() + wait
     ticket = None
@@ -711,6 +929,12 @@ def acquire(
         try:
             with guard(common):
                 live = _queue(common, ttl, now())
+                try:
+                    arrival = look(lock_path)  # who held the lock at arrival
+                except OSError:
+                    arrival = None
+                info["position"] = len(live)
+                info["holder"] = arrival.holder if arrival else None
                 if wait <= 0 and live:
                     raise Held(
                         look(lock_path), len(live), [t.rec["name"] for t in live]
@@ -803,6 +1027,48 @@ def cmd_status(args):
     return EXIT_OK
 
 
+def _median(xs):
+    xs = sorted(xs)
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+
+
+def _p95(xs):
+    """The nearest rank: the ceil(0.95 n)-th smallest."""
+    xs = sorted(xs)
+    return xs[-(-95 * len(xs) // 100) - 1]
+
+
+def cmd_waits(args):
+    """Per kind: the count, the median, the 95th percentile, the largest wait and the gave-up count. Read-only."""
+    since = None  # the measure is per user: no repository is needed to read it
+    if args.since is not None:
+        since = parse_ts(args.since)
+        if since is None:
+            raise ConfigError(
+                f"--since {args.since!r} is not a UTC time (YYYY-MM-DDTHH:MM:SSZ)"
+            )
+    rows = read_waits()
+    if since is not None:
+        rows = [r for r in rows if (parse_ts(r.get("ts")) or since) >= since]
+    if not rows:
+        print("no waits recorded" + (f" since {args.since}" if since else ""))
+        return EXIT_OK
+    kinds = {}
+    for r in rows:
+        kinds.setdefault(r["kind"], []).append(r)
+    order = [k for k in ("merge-gate", "append", "other") if k in kinds]
+    for kind in order + sorted(set(kinds) - set(order)):
+        rs = kinds[kind]
+        ws = [float(r["wait_seconds"]) for r in rs]
+        gave = sum(1 for r in rs if r.get("outcome") == "gave-up")
+        print(
+            f"{kind}: count {len(rs)}, median {round(_median(ws), 3)} s, p95 {round(_p95(ws), 3)} s, "
+            f"max {round(max(ws), 3)} s, gave-up {gave}"
+        )
+    return EXIT_OK
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         self.print_usage(sys.stderr)
@@ -846,15 +1112,28 @@ def build_parser(prog=None):
         metavar="MINUTES",
         help="time to live for the stale note",
     )
+    w = sub.add_parser(
+        "waits",
+        help="per kind of taker, the count, median, p95, largest wait and gave-ups; changes nothing",
+    )
+    w.add_argument(
+        "--since",
+        default=None,
+        metavar="TS",
+        help="only lines from this UTC time (YYYY-MM-DDTHH:MM:SSZ)",
+    )
     return p
 
 
 def main(argv=None, prog=None):
     args = build_parser(prog).parse_args(argv)
     try:
-        return {"take": cmd_take, "release": cmd_release, "status": cmd_status}[
-            args.cmd
-        ](args)
+        return {
+            "take": cmd_take,
+            "release": cmd_release,
+            "status": cmd_status,
+            "waits": cmd_waits,
+        }[args.cmd](args)
     except ConfigError as e:
         print(f"merge-lock: {e}", file=sys.stderr)
         return EXIT_USAGE

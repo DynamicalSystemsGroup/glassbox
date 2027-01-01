@@ -1,0 +1,331 @@
+# The delivery record of S0/WP22 (org/PROTOCOL.md section 8), written by a records unit for the ACE's decision. It
+# carries no verdict: the ACE decides acceptance. Evidence was gathered on origin/dev at 87a21e8 (dev's head when this
+# record was written; the last commit that changed code or tests is eaa88f5, the merge of U3: 87a21e8 differs from it in
+# ops/ records only), in a clean clone of that commit made for this record. Every verified_by below was run by this unit on
+# that clone unless an item says it was not. Live checks ran on THROWAWAY repositories only, with HOME and the spool
+# setting (GLASSBOX_SPOOL_DIR) pointed at throwaway directories: never the real lock, queue, spool or ops/logs, and never the
+# real merge gate, watchdog run, audit or scheduled tasks. "Before" runs were made on a second scratch clone at the
+# tests-first commits. Both scratch clones and the live directories were removed by exact path afterwards.
+#
+# The status field of a delivery item takes met, unmet or n/a only (org/schemas/delivery.schema.yaml). Where a requirement
+# is met with a limit, the item is `met` and the limit is in its evidence text. What is open is `unmet`, with a `missing`
+# field. Read these first (details in the items): D7 and R7 are unmet (the PROTOCOL text has no sentence on the queue or
+# the wait measure, and the logged call does not name org/records.yaml or .gitattributes); `team` and `worklog-closed` are
+# unmet (there are no worklog lines for the package's units on dev, so the team, points and reviews cannot be checked);
+# `validation` is unmet (ops/logs/lock-waits.jsonl does not exist on dev yet, the first fold has not happened).
+package: S0/WP22
+reviewed_at: "2027-01-01T19:55Z"
+# The merge commits on dev that delivered the package, in the order they landed (each confirmed with `git merge-base
+# --is-ancestor <sha> origin/dev`, and by its parents):
+#   4f5f876  U2, the spool, the lock-free watchdog, the gate's drain, the gate's signal log (tip c8d4a37; the unit's first
+#            build 040752f, its review-note fixes in the U2b commits c44283e and a2dcc70). Its first parent 2f1a758 carries
+#            the same subject but delivered no code (its diff against its first parent is register lines only), so it is
+#            not listed.
+#   8ef2a40  U1, the FIFO queue (tip 2c25b90; tests first 8879af5, build 6f9eeb1, review round 2c25b90).
+#   7c08a1d  the CI fix that changed WP22-U2's files: the drain tests' fixture ignores bytecode (d1d74ba) and the gate runs
+#            the drain without bytecode (a51a357); landed with the A-S0-3 records as f5c20ce (the merge of the records-only
+#            tail; the code is in 7c08a1d). See the CI incident note below.
+#   7fcee7f  U1's flaky-test fix, the signal test (tip 4303b03; 27db706 is the first attempt under it).
+#   bc60893  U1's flaky-test fix, the fairness test (tip d7147ba).
+#   eaa88f5  U3, the lock-wait measure, `waits`, the fold and the stand-up's flag (tip 8cca8a0).
+# The scope's units are U1, U2, U3 and a review unit; "U2b" in the commit subjects is the fix round of U2 on the same
+# branch, not a unit of the scope. This record is written by a records unit with no points, which is not one of the
+# scope's units.
+#
+# The CI incident of 2027-01-01 (alarm A-S0-3, dev red 08:05Z to about 16:54Z) touched this package: the nine drain tests
+# of WP22-U2 failed in CI because their fixture repository had no .gitignore and CI does not set PYTHONDONTWRITEBYTECODE,
+# so the bytecode the drain wrote left an untracked __pycache__ and the gate's dirty check refused. The merge gate stayed
+# green because the chief engineer's shell sets that variable. Fix commits: d1d74ba (fixture), a51a357 (drain run with -B),
+# landed in 7c08a1d and f5c20ce. The debrief is ops/debriefs/S0/ci-incident-2027-01-01.md (and the ACE's own:
+# ops/debriefs/S0/ci-incident-2027-01-01-ace.md). The two flaky WP22-U1 timing tests were fixed because they would have
+# kept the chief engineer's PR red (7fcee7f, bc60893).
+commits: [4f5f876, 8ef2a40, 7c08a1d, 7fcee7f, bc60893, eaa88f5]
+files:
+  - org/tools/records_lock.py
+  - org/tools/recordslib/append.py
+  - org/tools/recordslib/spool.py
+  - org/tools/scheduled/watchdog.py
+  - org/tools/merge_gate.py
+  - org/tools/scheduled/launchd/glassbox-watchdog.plist
+  - org/tools/scheduled/tests/
+  - org/tools/tests/wp22/
+  - org/tools/tests/conftest.py
+  - org/tools/scheduled/jobs/standup.yaml
+  - org/records.yaml
+  - org/schemas/lock-waits.schema.yaml
+  - .gitattributes
+  - org/PROTOCOL.md
+  - ops/records/S0/WP22.yaml
+ci_run: >-
+  53186552145 (push to dev, headSha eaa88f5, the last commit that changed code or tests: success, check (arm64) and check
+  (amd64)) and 53188387024 (push to dev, headSha 87a21e8, dev's head and the last commit: success, check (arm64) completed
+  19:40:21Z, check (amd64) completed 19:39:39Z). Read with `gh run view <id> --json jobs`.
+reviewers: [reviewer]
+items:
+  - ref: S0/WP22-D1
+    status: met
+    evidence: >-
+      org/tools/records_lock.py (1146 lines on dev): the ticket queue, the one `acquire` helper, the wait measure and
+      `waits`; org/tools/recordslib/append.py (610 lines): `_take` calls the helper (U1's diff against its first parent
+      shows 11 insertions and 36 deletions there: the loop over `attempt` is gone). Delivered by 8ef2a40 (queue and helper)
+      and eaa88f5 (the measure and `waits`). Live, on a throwaway repository: `records_lock.py take --as pmA`, then two
+      waiters, then `waits` (see R1 and R5).
+  - ref: S0/WP22-D2
+    status: met
+    evidence: >-
+      org/tools/scheduled/watchdog.py (1098 lines): no merge lock (`grep -n records_lock org/tools/scheduled/watchdog.py`
+      prints nothing, exit 1; `grep -n 'LOCK_WAIT_SECONDS\|--lock-timeout'` prints nothing, exit 1), the spool writer, and
+      `--drain-spool`; org/tools/merge_gate.py (1063 lines): the drain step under the gate's lock, plus the per-check signal
+      log (covered by the ACE's call at register line 148) and, from U3, the fold and its opt-in flag. Delivered by 4f5f876
+      and eaa88f5. Live: see R3 and R4.
+  - ref: S0/WP22-D3
+    status: met
+    evidence: >-
+      org/tools/recordslib/spool.py (270 lines, stdlib only): the one request writer, reader and drain, with the
+      `lock-wait-summary` request builder; the watchdog loads it by path, the gate and the lock helper use it. Delivered by
+      4f5f876 and eaa88f5.
+  - ref: S0/WP22-D4
+    status: met
+    evidence: >-
+      org/tools/tests/wp22/ (new): 157 tests in 8 files (drain 18, fairness 27, fold 31, gate_signals 3, queue 19, spool 14,
+      standup_fold 7, waits 38) and queuehelpers.py; `uv run pytest org/tools/tests/wp22 -q -n 4` gives 157 passed in 71.83 s,
+      exit 0. org/tools/scheduled/tests/: the merge-lock tests (test_merge_lock.py) are replaced by test_no_lock.py (17
+      tests), and the plist assertion is edited in test_jobs.py; the scheduled suite gives 82 passed. Before: at the
+      tests-first commit 8879af5 (U1's red tests; the queue is not there yet), `uv run pytest org/tools/tests/wp22 -q -n 4`
+      gives "44 failed, 30 passed" (the 30 are the U2 tests already on that branch point and the fixtures); at 0394a33
+      (U3's red tests) `pytest test_wp22_waits.py test_wp22_fold.py` gives "34 failed, 1 passed"; at c44283e (the red tests
+      of U2's review notes) the scheduled suite gives "1 failed, 81 passed".
+  - ref: S0/WP22-D5
+    status: met
+    evidence: >-
+      org/tools/scheduled/launchd/glassbox-watchdog.plist: no `--commit` and no `--push` argument (grep finds neither in the
+      file), `StartInterval` 3600 unchanged; test_jobs.py keeps it equal to `cadence.watchdog`. The plist was not installed or
+      reloaded: that stays the chief engineer's act and is not needed (the code accepts both flags as no-ops, shown by the
+      test test_each_legacy_flag_alone_is_accepted).
+  - ref: S0/WP22-D6
+    status: met
+    evidence: >-
+      org/records.yaml line 34: `ops/logs/lock-waits.jsonl`, kind jsonl, schema lock-waits.schema.yaml, writers [S0-gate],
+      via append, merge union, batch immediate; org/schemas/lock-waits.schema.yaml exists; .gitattributes line 8:
+      `ops/logs/lock-waits.jsonl merge=union`. `uv run org/tools/records.py check` on dev gives "checked: 0 finding(s),
+      108 superseded" (it keeps the records and .gitattributes in step). Delivered by eaa88f5. The log file itself does not
+      exist on dev yet (see validation).
+  - ref: S0/WP22-D7
+    status: unmet
+    missing: >-
+      The scope asks org/PROTOCOL.md section 12 and 13 to say "a few sentences: the lock has a queue in order of arrival, the
+      watchdog takes no lock and records locally first, its repository record is a queued request drained by the merge gate,
+      and the waits are measured" (R7). Present on dev (U2, register line 148): the spool paragraph in section 12 (line 499
+      to 503) and the watchdog sentence in section 13 (line 561 to 564). Absent: any sentence on the queue or the first-in
+      first-out order of takers, and any sentence on the wait measure or its fold into ops/logs/lock-waits.jsonl
+      (`grep -n -i 'ticket\|first-in\|lock-waits\|starv' org/PROTOCOL.md` finds nothing about the lock). Neither U1 nor U3
+      touched org/PROTOCOL.md (their diffs against the first parents list no such file). The fix is a small text edit under
+      an ACE call naming org/PROTOCOL.md.
+  - ref: S0/WP22-R1
+    status: met
+    evidence: >-
+      test_wp22_queue.py (19 tests) and test_wp22_fairness.py (27 tests) pass inside the 157. The ACE's own test (three
+      loopers and a late taker) and the arrival-order test are in test_wp22_fairness.py; the single taker (no ticket, no
+      sleep), `take` without `--wait` (exit 3, naming the holder and the number ahead, no ticket) and the one-helper test
+      (append.py does not loop over `attempt`) are in test_wp22_queue.py. The whole of org/tools/tests/wp2b/ stays green
+      unedited: 576 passed in 63.64 s at -n 4. Live, on a throwaway repository (pmA takes; pmB and pmC wait with `--wait 30`,
+      B arriving 3 s before C): a `take --as probe` with no `--wait` while A held it printed "refused, the lock is held by
+      pmA (...) took it at ..., expires ..." and exit 3 with no ticket left; with B and C waiting, the common directory held
+      `glassbox-merge.lock`, `glassbox-merge.lock.q-00000001-...` (pmB, arrived 19:38:46Z) and `...q-00000002-...` (pmC,
+      arrived 19:38:49Z), each a one-line JSON record with name, pid, host, worktree, arrived_at and seen_at, and the probe
+      now read "...; 2 ahead in the queue (pmB, pmC)", exit 3. Releasing A at 14:38:52.889 gave the lock to pmB at
+      14:38:53.001 (about 0.1 s), and pmC stayed queued; releasing B gave it to pmC at 14:39:06.957. Afterwards the common
+      directory held no ticket, and `git status --porcelain` on the throwaway was empty. The throwaway measure file
+      recorded n 4 pmB position 0, wait 6.145 s and n 5 pmC position 1, wait 17.254 s, both acquired. Limits: the fairness
+      tests assert order, never elapsed time (R6); U1's fairness count was changed twice after review (d7147ba, bc60893).
+      Not run here: the overnight load against the real lock, which this unit must not touch.
+  - ref: S0/WP22-R2
+    status: met
+    evidence: >-
+      test_wp22_queue.py: head gives up (test_a_head_gives_up_its_ticket_is_removed_and_the_next_is_served_within_one_poll
+      and test_a_head_that_times_out_behind_a_held_lock_serves_the_second_at_the_next_poll), a head interrupted by a signal
+      and a head whose acquire raises, a killed head, another host's ticket swept when older than the ttl and kept when
+      younger, a live waiter older than the ttl keeping its place, skewed tickets (future-dated, unparseable), names and
+      contents that are not the record left alone unless old regular files, and a waiter whose ticket vanishes. All pass.
+      Planted failure, live, on the throwaway: pmA holds; headB (`--wait 60`) and nextC (`--wait 60`) queue; headB's own
+      polling process (pid 86508, read from its ticket; started by this unit) is killed with SIGKILL; A releases. nextC took
+      the lock within the next poll and printed "swept a stale ticket glassbox-merge.lock.q-00000001-... (its process 86508
+      on this host no longer exists); its record: {...}"; only the lock file remained, and no ticket. Limit, from the scope:
+      a dead ticket of ANOTHER host costs the others up to the ttl. The validation step (a gate PM kills a waiting
+      `merge_gate.py --wait`) was done here with `take --wait` on a throwaway, not with the real gate.
+  - ref: S0/WP22-R3
+    status: met
+    evidence: >-
+      test_wp22_spool.py (14 tests) and test_wp22_drain.py (18 tests) pass: a planted request is in the pushed commit and
+      its file deleted after the push; the checks run on the tree that is pushed; two drains are one entry; a run killed
+      between push and deletion replays to no change; requests apply oldest first whatever the order written; an escalation
+      updates in place; a red check pushes nothing and leaves the spool byte-equal; a refused push leaves the spool; a
+      malformed file and an unknown kind do not change the merge's exit status; a drain past its bound does not stop the
+      merge; `append` never drains. Live, on a throwaway copy of the clean clone with a throwaway HOME and spool: a planted
+      `watchdog-entry` request (ts 2027-01-01T10:10:10Z) run through `watchdog.py --drain-spool --root <copy>`: exit 0,
+      "applied": [the file], "changed": ["ops/inbox/ACE.yaml"], one new item IN-ACE-68 with the request's ts; run again:
+      "changed": [], the diff unchanged (one item), the request file still there (the drain deletes nothing; the gate
+      deletes after the push). A file containing "not json" went to `rejected/` with a `.reason` file ("unreadable:
+      Expecting value: line 1 column 1 (char 0)"); a request of kind "mystery" stayed in place, reported "unknown kind
+      'mystery'"; a spool path inside the repository made the drain refuse (exit 1, "the spool ... is inside the
+      repository"). In use: the watchdog ran with the spool and its six queued entries (ts
+      2027-01-01T12:19:45Z, copies of register-auditor exceptions) reached dev in the gate's drain commit 34ab1a1 (authored
+      by the drain, committed 12:56:45Z, "drain 6 queued request(s) of the watchdog", IN-ACE-58 to IN-ACE-63 with the
+      request's ts); later drains 7271814, 99ed8ef and 87a21e8 are the same. I did not read the real heartbeat file or the
+      real spool (they are live state). Each of the stand-ups 19 to 22 (commits 034dd46, b388665, e8ea7c2, 5a3b291) says
+      "watchdog heartbeat fresh, no alarm". Limit: see the known limits in validation (the watchdog's own
+      `--drain-spool` reports a leftover lock-wait-summary request as unknown, shown live: "left": [["...lock-wait-summary-LW-1-2.json",
+      "unknown kind 'lock-wait-summary'"]]).
+  - ref: S0/WP22-R4
+    status: met
+    evidence: >-
+      test_no_lock.py (17 tests) passes in the scheduled suite (82 passed at -n 4, exit 0): a run completes and stamps its
+      heartbeat while another party holds the lock all the time, the source has no trace of the lock tool, a run never starts
+      the lock tool, a failing run writes the local line, the request and the notification, a check raised in two runs is
+      one request with a greater count, a check already open in the inbox queues nothing, the spool's place and the refusal
+      of one inside the repository, the stale-spool notice once per step, each legacy flag (`--commit`, `--push`) alone is
+      accepted, and a failing fetch does not stop the heartbeat or the requests. `grep -n records_lock
+      org/tools/scheduled/watchdog.py` prints nothing (exit 1). Before: the scheduled suite at c44283e (the red tests of the
+      review notes) gives "1 failed, 81 passed". Limit: the code is in use (above), but I did not
+      run the watchdog itself here (the brief forbids it); its heartbeat is shown only by the stand-ups' statements and by
+      the entries it queued.
+  - ref: S0/WP22-R5
+    status: met
+    evidence: >-
+      test_wp22_waits.py (38 tests), test_wp22_fold.py (31 tests) and test_wp22_standup_fold.py (7 tests) pass. Live, on
+      the throwaway: the measure file is `lock-waits.jsonl` in the per-user directory beside the spool (the ACE's register
+      line 175 moved it from the common directory, because WP2b's tests list that directory after a take), with lines such as
+      {"n": 4, "taker": "pmB", "kind": "other", "wait_seconds": 6.145, "position": 0, "holder": "pmA", "outcome": "acquired"}
+      and {"n": 2, "taker": "probe", ..., "outcome": "gave-up"} (an immediate refusal writes a gave-up line, register line
+      173); `records_lock.py waits` printed "other: count 5, median 0.045 s, p95 17.254 s, max 17.254 s, gave-up 2"; `git
+      status --porcelain` in the throwaway was empty (nothing tracked is written by a taker). The fold (`merge_gate.py`
+      `fold_waits`) makes one `lock-wait-summary` request per range and writes it through `append`'s own library path.
+      The fold's move off the per-merge path: by the ACE's ruling of 2027-01-01 (given to this unit in its brief; the
+      register has no line for it) the fold runs only on a merge made with `--fold-lock-waits`, which the stand-up's records
+      merge passes (org/tools/scheduled/jobs/standup.yaml, 337e419 and a37cead), so every other merge need not take the
+      locked path; the fold's cost of 6 to 10 s per gate run was accepted by the ACE before that. Pinned by
+      test_a_gate_run_without_the_flag_folds_nothing_and_commits_nothing and test_no_other_scheduled_job_and_not_the_gate_default_fold.
+      Known limits, documented in the fold's docstring and pinned by tests, accepted by the ACE as "a measure, not a
+      control": (1) a reset of the measure file can drop lines on an id collision (`LW-<first n>-<last n>` equal to one
+      already folded is taken as applied); (2) an UNDETECTED reset loses the new era's first lines when the file regrows past
+      the last folded n before the next fold (test_an_undetected_reset_loses_the_new_eras_first_lines_a_documented_limit and
+      test_the_fold_docstring_documents_the_undetected_reset; a generation marker would be the fix and is not built); (3) the
+      flagged-merge tier test cannot show the reclassification after the fold (its tier map puts the fold's path in the same
+      tier); only WP20-U2's drain test protects it; (4) the double-fold mutation is an equivalent mutant.
+  - ref: S0/WP22-R6
+    status: met
+    evidence: >-
+      The fairness test repeated 20 times in one pytest call is `@pytest.mark.parametrize("repeat", range(20))` in
+      test_wp22_fairness.py: `uv run pytest org/tools/tests/wp22/test_wp22_fairness.py -q -n 4` gives 27 passed, exit 0. The
+      byte-equal listing test of the real common directory and ~/.glassbox is in test_wp22_fairness.py (line 158) and
+      test_wp22_waits.py (line 263). Every test runs under tmp_path with a temporary HOME; org/tools/tests/conftest.py (new in
+      U3, see blast-radius) points GLASSBOX_SPOOL_DIR at a temporary directory for every test. Checked afterwards: the real
+      per-user measure file's last line is n 13 at 19:27:00Z, before this unit began, so the suite runs here wrote nothing
+      to it. The whole of org/tools/tests/wp2b/ is green unedited (576 passed). Limit: the reviewer's "three runs, once under
+      load" (the validated_by) was not done by this unit: the full suite run once under my own concurrent live checks had
+      three failures (see verification).
+  - ref: S0/WP22-R7
+    status: unmet
+    missing: >-
+      The scope's R7 verification is that the reviewer finds each of four names in the package's register call line (`grep -c`,
+      at least 1): org/records.yaml, org/schemas/lock-waits.schema.yaml, .gitattributes and org/PROTOCOL.md. Counted here over
+      the register lines whose package is S0/WP22 (lines 146, 148, 163, 169, 173, 174, 175, 177): org/schemas/lock-waits.schema.yaml 2
+      (lines 173 and 174), org/PROTOCOL.md 2 (line 148 is the call naming it), org/records.yaml 0, .gitattributes 0.
+      The ACE's call at line 173 names the schema and the lock-wait format and ops/logs/lock-waits.jsonl, and the changes to
+      org/records.yaml and .gitattributes landed in eaa88f5 without a call that names them. Met parts: `uv run
+      org/tools/records.py check` gives 0 findings on dev (108 superseded); no WP22 merge touches ops/limits.yaml or
+      org/schemas/limits.schema.yaml (`git diff --name-only <merge>^1 <merge>` for 4f5f876, 8ef2a40, eaa88f5, 7fcee7f and
+      bc60893 lists neither). The open part is a call that names the two files (or the ACE's own ruling that the
+      approval covers them, since the scope named them as shared-file requests).
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      `git diff --name-only <merge>^1 <merge>` for each merge, ops/ aside: 8ef2a40 (U1): org/tools/records_lock.py,
+      org/tools/recordslib/append.py, org/tools/tests/wp22/{queuehelpers,test_wp22_fairness,test_wp22_queue}.py. 4f5f876 (U2):
+      org/PROTOCOL.md, org/tools/merge_gate.py, org/tools/recordslib/spool.py, the plist, org/tools/scheduled/tests/
+      (conftest, test_checks, test_git, test_jobs, test_merge_lock removed, test_no_lock new), org/tools/scheduled/watchdog.py,
+      org/tools/tests/wp22/{test_wp22_drain,test_wp22_gate_signals,test_wp22_spool}.py. 7c08a1d (CI fix): docs/design/decomposition.md
+      (the PM cap of 12, a record of the ACE's change, not WP22's; in the CI incident's fix), org/tools/merge_gate.py, and
+      org/tools/tests/wp22/test_wp22_drain.py. 7fcee7f and bc60893: one test file each. eaa88f5 (U3): .gitattributes,
+      org/records.yaml, org/schemas/lock-waits.schema.yaml, org/tools/merge_gate.py, org/tools/records_lock.py,
+      org/tools/recordslib/spool.py, org/tools/scheduled/jobs/standup.yaml, org/tools/tests/conftest.py, and in
+      org/tools/tests/wp22/ test_wp22_{drain,fold,queue,standup_fold,waits}.py. Inside the scope's zone: all of U1 and U2, and in U3 the
+      records files, the schema, records_lock.py, spool.py, merge_gate.py and the wp22 tests. ACE-confirmed widenings in U3
+      (stated to this unit by the ACE's office; the register has no line for the first two and for the third only the
+      general calls at lines 173 to 175): (1) the new org/tools/tests/conftest.py, an autouse fixture that points
+      GLASSBOX_SPOOL_DIR at a temporary directory for every test in org/tools/tests (the byte-equal assertion on the real
+      directory is in the wp22 tests, R6); (2) the wording change in org/tools/tests/wp22/test_wp22_drain.py (the test that
+      said "spool" never appears in records_lock.py and append.py now says neither tool drains, because the lock helper
+      names the spool's setting); (3) org/tools/scheduled/jobs/standup.yaml (the stand-up's records merge passes
+      --fold-lock-waits). Also: the ACE's lines 173 to 175 first widened U3's zone by one helper in org/tools/tests/wp2b/
+      (wp2bhelpers.py); that edit (8753b40) was reverted (643e3f5) when the measure file moved to the per-user directory,
+      so no org/tools/tests/wp2b file is in the final diff (`git diff --name-only eaa88f5^1 eaa88f5` lists none).
+      Observation: the scope's zone names merge_gate.py "the drain step only" and its U3 table row "none beyond U2's drain",
+      while U3's fold (`fold_waits`) and its flag live in merge_gate.py; R5 puts the fold in the gate's drain, so this is
+      the requirement's own place, but the zone text says otherwise. The per-check signal log of U2 is covered by register
+      line 148. ops/limits.yaml and org/schemas/limits.schema.yaml are in no WP22 merge.
+  - ref: team
+    status: unmet
+    missing: >-
+      The scope's team is a build-engineer (3 units, 7 points) and a fresh reviewer (1 unit, 1 point) with the code-reviewer
+      as the specialist at approval and acceptance (no trust reviewer). There are no worklog lines for S0/WP22 or its units
+      on dev (the only matches of WP22 in ops/logs/worklog.jsonl are stand-up notes of package S0/WP1a), so the units'
+      roles, planned and realized points cannot be read back, and no review brief or record for WP22 is on dev
+      (`ls ops/briefs | grep -i wp22` is empty). What the commits show: U1 went through one review round (2c25b90, "review
+      round"); U2 through four review notes (c44283e, a2dcc70, "four review fixes"); U3 through a first review fix round
+      (fac6ffe red, 34c07e8 green) and a second (7c8afca to 3eb2cc9, "second review A to E") and a third on the stand-up fold
+      (fc1f91b, 337e419, ecbc977, a37cead); the register calls at lines 173 to 175 list the code-reviewer among their
+      reviewers. The code-reviewer's attendance at the approval was not recorded (the register auditor's exception at line 163
+      says so). Observations, not counted as a rule breach here: U3 had ONE red commit for the fix round's first batch
+      (fac6ffe) instead of one per group, and the later fix rounds were per group (7c8afca, 14e5a1f, fc1f91b, ecbc977); a test
+      commit appended lines with a heredoc (reported to this unit; not located in the repository); the builder of the flaky-test
+      fix wrote into another session's scratchpad directory by mistake (ops/debriefs/S0/ci-incident-2027-01-01.md). No acceptance
+      review (the fresh acceptance reviewer and the code-reviewer of section 8 step 2) is recorded at the time of this record.
+  - ref: worklog-closed
+    status: unmet
+    missing: >-
+      No planned, started or done line for S0/WP22-U1, U2, U3 (or the review unit), and no `started` line for the package,
+      is in ops/logs/worklog.jsonl on dev. The worklog backfill for these units is blocked on the chief engineer and the lines
+      are not on dev; this record invents none. The register has the package's approval (line 146) and its calls (148, 173 to
+      175, 177); the `delivered` line is the delivery PM's and `accepted` follows the ACE's decision.
+  - ref: verification
+    status: met
+    evidence: >-
+      run on a clean clone of origin/dev at 87a21e8 (`git clone -b dev`, nothing else in the directory),
+      UV_PYTHON_PREFERENCE=only-managed, PYTHONDONTWRITEBYTECODE unset, pytest at -n 4 only: `uv run pytest
+      org/tools/tests/wp22 -q -n 4` 157 passed in 71.83 s; `uv run pytest org/tools/tests/wp2b -q -n 4` 576 passed in
+      63.64 s; `uv run pytest org/tools/tests -q -n 4` 1886 passed in 214.64 s, exit 0; the scheduled suite, `env -u
+      UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema --with
+      pytest-xdist python -m pytest org/tools/scheduled/tests -q -n 4` 82 passed in 14.00 s; `uv run ruff check` "All checks
+      passed!"; `uv run ruff format --check` "271 files already formatted"; `uv run org/tools/records.py check` "checked:
+      0 finding(s), 108 superseded"; `uv lock --check` "Resolved 18 packages". Disclosure: the records unit's FIRST run of
+      `org/tools/tests` (1883 passed, 3 failed) overlapped with its own live checks in the same clone, one of which
+      (`uv run --project`) recreated the clone's .venv while pytest ran; the three failures were
+      test_wp22_standup_fold.py::test_the_replay_case_through_the_stand_up_route,
+      test_wp2b_lock_stale.py::test_two_takers_racing_over_a_stale_lock_leave_exactly_one_winner and
+      test_wp2b_registration.py::test_merge_lock_status_equals_the_module_on_a_held_lock. The same three files together
+      gave 36 passed in 10.63 s, and the whole suite rerun with nothing else running gave 1886 passed. The first
+      failures are taken as interference from that unit's own work but this was not proved; two of the three are timing- or
+      process-based tests. CI (above) ran green on both architectures, including the pin check, the pin checker tests,
+      tests/design and the link check, which this unit did NOT rerun. Not verified here: any Linux run by this unit (CI's
+      are read, not run), the reviewers' own mutation runs (taken as stated in commit subjects only), and the real gate,
+      watchdog and scheduled tasks.
+  - ref: validation
+    status: unmet
+    missing: >-
+      Open: (1) R5's validation: "after the units have merged, one window of real merges shows, in
+      ops/logs/lock-waits.jsonl, the waits per taker kind with their positions and gave-ups". The log does not exist on dev
+      (`ls ops/logs/lock-waits.jsonl` fails at 87a21e8); the local measure file exists (its last line n 13 at 19:27:00Z)
+      and the first fold runs on the stand-up's next flagged records merge. (2) R1's and R4's replays of the overnight load
+      (gates back to back beside `append --wait` callers and a late gate run; the watchdog stamping its heartbeat and
+      notifying while the gates hold the lock) were run as tests (test_fairness, test_a_run_completes_and_stamps_while_another_party_holds_the_lock_all_the_time)
+      and shown live here only for the queue; the real overnight load was not replayed and the real lock was not touched.
+      (3) R6's validation (a reviewer reruns the package's tests three times, once under load): not done; the scope's
+      acceptance reviewer and the code-reviewer had not reviewed when this record was written. (4) D7 and R7 (above) are
+      open. (5) The launchd plist reload is pending by the chief engineer's choice and does not hold acceptance. Known
+      limits, not new findings: the lock-wait fold's two reset limits and the equivalent mutant and the flagged-merge tier
+      test (R5); the watchdog's `--drain-spool` reports a leftover `lock-wait-summary` request as "unknown kind, left in
+      place" and `stale_spool_notice` counts it (shown live in R3; watchdog.py was outside U3's zone: a follow-up); a dead
+      ticket of another host costs up to the ttl (R2). Rule changes for the chief engineer's report: org/PROTOCOL.md
+      section 12 and 13 text landed under the ACE's call at line 148, and no limit or schema key of limits was added.
+recommendation: return

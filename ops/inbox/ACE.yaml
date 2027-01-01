@@ -1048,3 +1048,56 @@ items:
   state: done
   closed_at: '2027-01-01T16:54:57Z'
   outcome: 'Done: A-S0-3 closed by A-S0-4 in the same merge as the CI fix (f5c20ce on dev); CI on f5c20ce green on both arches (runs 53168145869 and 53168143191, checked with gh run list by the gate PM). The cause, a hand-raised alarm writing no inbox item, is the ACE''s follow-up item (a). Closed by S0''s gate PM.'
+- id: IN-ACE-65
+  ts: '2027-01-01T18:22:31Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T17:22:20Z copied by the watchdog: Register-audit run 3 of 2027-01-01, register
+    line 146: claimed approval of S0/WP22 (T8, est 8) on the ACE own read, reviewers empty, with the note saying the code
+    reviewer reviews it (later). Found the type specialist, the code-reviewer, did not attend the approval: reviewers is []
+    and no scope review exists, while the scope itself requires the specialist at approval and acceptance. Rule broken: org/PROTOCOL.md
+    section 4 and org/gates.yaml work-package-approval reviewers [type-specialist]; the PM risk-tier exemption does not apply
+    to the ACE holding S0 own work. Remedy: the ACE has a fresh code-reviewer review the WP22 scope at 99ddb7e and records
+    the verdict as a register line correcting line 146 before further units merge, or records a logged call that waives it;
+    the same gap shows on line 144 (S0/WP21, reviewers []), worth checking. 1 entry audited, exception.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T17:22:20Z
+  pile: queue
+  state: open
+- id: IN-ACE-66
+  ts: '2027-01-01T19:22:54Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T17:32:26Z copied by the watchdog: Register-audit run 3 of 2027-01-01, register
+    line 122: claimed a scope-revised ACE call splitting the second pass out of S0/WP5 as S0/WP5b (16 to 13 points, units
+    and team cut, plan row added), as a planning change with no content change and so no specialist review. Found the scope
+    and plan diff at 2732361 exist and match the numbers in the entry, the gate holder (ACE) is right, the points are under
+    the cap and the arithmetic holds (10 scout plus 3 review). But the change is not without content: it removes a unit and
+    its 2 scout points, rewrites the R4 verification and the acceptance list, moves requirements R7 and R9 work out of a scope
+    the architecture-reviewer approved at line 114 as a 16-point T2 package, and creates a new T2 package row; reviewers is
+    [] with a reason that the entry itself asserts. Rule broken: org/gates.yaml (scope-revised belongs to subsystem-scope-revision
+    with reviewers [architecture-reviewer]; the type specialist attends a WP scope change, PROTOCOL section 4), and the same
+    standard line 158 applied to WP20. Low severity: the change only removes scope and adds no requirement, and the later
+    acceptance at line 126 accepted the split scope. Remedy: the ACE records either the architecture-reviewer reading the
+    diff at 2732361 (or a call that a pure split needs no specialist, settling the gates.yaml silence once for all revisions),
+    and cites the scope commit for the WP20 slot claim. 1 entry audited, exception.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T17:32:26Z
+  pile: queue
+  state: open
+- id: IN-ACE-67
+  ts: '2027-01-01T19:22:54Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T18:05:17Z copied by the watchdog: Register-audit run 3 of 2027-01-01, merged
+    unit S0/WP20-U1: claimed one fresh review pass, a measurement that recommends 4 workers, merged to dev. Found: gates green
+    on the merge commit, diff exactly the four blast-zone files, review fresh and matching the worklog claims, measurement
+    supports 4 workers, no AI attribution. Exception: the merge is f5057e0 and carries a records-batch subject listing many
+    packages instead of the unit form S0/WP20-U1: <summary>, so the package history command git log --merges --grep S0/WP20-U1
+    does not identify the unit by its own merge. Rule: org/PROTOCOL.md section 12 (Git, Unit branches: merged with git merge
+    --no-ff -m S/WPn-Uk: summary, one merge commit per unit, history by grep). Low severity, content held. Remedy: the ACE
+    notes the form slip, and the PM merges units with their own subject in future; no rewrite of dev.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T18:05:17Z
+  pile: queue
+  state: open

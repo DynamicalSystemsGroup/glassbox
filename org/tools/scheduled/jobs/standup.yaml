@@ -15,3 +15,7 @@ prompt: |
   Check the watchdog's heartbeat: UV_PYTHON_PREFERENCE=only-managed uv run org/tools/scheduled/watchdog.py --check-heartbeat
   prints whether it is stale and, if so, appends an alarm to ops/inbox/ACE.yaml; commit and merge that file with the
   rest of the round.
+  Merge the round's records through the merge gate with the lock-wait fold: UV_PYTHON_PREFERENCE=only-managed uv run org/tools/merge_gate.py
+  --fold-lock-waits --message "S0/records: stand-up round" <branch>. The flag makes this merge also fold the lock waits
+  measured since the last fold into ops/logs/lock-waits.jsonl: one extra commit per flagged run, skipped only when the
+  measure file is absent or has nothing above the last folded line; an ordinary merge never folds them.
