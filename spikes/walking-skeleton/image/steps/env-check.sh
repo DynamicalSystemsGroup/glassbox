@@ -46,6 +46,66 @@ logical() {
   ' "$1"
 }
 
+# The scans below are text matching against our own agents, not a security boundary: they parse the phrasings we write
+# (options before the subcommand, `cd` before a command) and nothing cleverer.
+# Simple commands of one logical line, one per output line (split at && || ; |).
+segments() { printf '%s\n' "$1" | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }'; }
+# The words of a simple command with quotes and brackets removed.
+words_of() { printf '%s' "$1" | tr -d "'\"\`()"; }
+# lake_parse SEGMENT: prints "subcommand|target|dir" for the first `lake` word (options and -d/--dir/-f DIR skipped), or nothing.
+lake_parse() {
+  set -f; set -- $(words_of "$1"); set +f
+  while [ $# -gt 0 ] && [ "$1" != lake ]; do shift; done
+  [ $# -gt 0 ] || return 0
+  shift
+  local dir="" sub="" target=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -d|--dir) dir=${2:-}; shift; [ $# -gt 0 ] && shift ;;
+      --dir=*) dir=${1#--dir=}; shift ;;
+      -f|--file|--lean|--packages) shift; [ $# -gt 0 ] && shift ;;
+      -*) shift ;;
+      *) break ;;
+    esac
+  done
+  sub=${1:-}; [ $# -gt 0 ] && shift
+  if [ "$sub" = build ]; then
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --log-level|--fail-level) shift; [ $# -gt 0 ] && shift ;;
+        -*) shift ;;
+        *) target=$1; break ;;
+      esac
+    done
+  fi
+  echo "$sub|$target|$dir"
+}
+# git_parse SEGMENT: prints "subcommand|first checkout argument" for the first `git` word (options such as -C DIR and -c k=v skipped).
+git_parse() {
+  set -f; set -- $(words_of "$1"); set +f
+  while [ $# -gt 0 ] && [ "$1" != git ]; do shift; done
+  [ $# -gt 0 ] || return 0
+  shift
+  local sub="" arg=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -C|-c|--git-dir|--work-tree|--namespace|--exec-path) shift; [ $# -gt 0 ] && shift ;;
+      -*) shift ;;
+      *) break ;;
+    esac
+  done
+  sub=${1:-}; [ $# -gt 0 ] && shift
+  if [ "$sub" = checkout ]; then
+    while [ $# -gt 0 ]; do case "$1" in -*) shift ;; *) arg=$1; break ;; esac; done
+  fi
+  echo "$sub|$arg"
+}
+# hash_of FILE: the sha256 of a file, or nothing when neither sha256sum nor shasum exists.
+hash_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'; fi
+}
+
 # ---- 1. every FROM and COPY --from carries a digest ----
 docker_files=$(scan_files | grep -E '(^|/)Dockerfile[^/]*$' || true)
 if [ -z "$docker_files" ]; then err no-dockerfile "no Dockerfile under image/"; fi
@@ -121,14 +181,29 @@ done
 
 # A git clone in the Dockerfile must be pinned by a 40-digit commit ARG and checked out.
 for f in $docker_files; do
-  args=$(sed -n -E 's/^ARG ([A-Z_]*COMMIT)=[0-9a-f]{40}$/\1/p' "$ROOT/$f")
+  # A commit ARG counts only if it is defined exactly once, with a 40-digit value (a later definition would override it).
+  valid=""
+  for nm in $(sed -n -E 's/^ARG ([A-Z_]*COMMIT)(=.*)?$/\1/p' "$ROOT/$f" | sort -u); do
+    defs=$(grep -Ec "^ARG $nm(=.*)?\$" "$ROOT/$f")
+    hexdefs=$(grep -Ec "^ARG $nm=[0-9a-f]{40}\$" "$ROOT/$f")
+    if [ "$defs" = 1 ] && [ "$hexdefs" = 1 ]; then valid="$valid $nm"
+    else err clone-unpinned "$f: ARG $nm is defined $defs time(s), $hexdefs with a 40-digit value: a commit ARG must be defined once, with a 40-digit value"; fi
+  done
   while IFS="$(printf '\t')" read -r n text; do
-    printf '%s' "$text" | grep -q 'git clone' || continue
-    ok=0
-    for a in $args; do
-      printf '%s' "$text" | grep -Eq "git checkout[[:space:]]+\"?\\$\{?$a\}?\"?([[:space:]]|\$)" && ok=1
-    done
-    [ "$ok" = 1 ] || err clone-unpinned "$f:$n: a git clone whose command does not check out a 40-digit commit ARG it names (git checkout \"\$NAME\")"
+    has_clone=0; has_checkout=0
+    while IFS= read -r seg; do
+      p=$(git_parse "$seg"); sub=${p%%|*}; arg=${p#*|}
+      case "$sub" in
+        clone) has_clone=1 ;;
+        checkout)
+          has_checkout=1; ok=0
+          for nm in $valid; do { [ "$arg" = "\$$nm" ] || [ "$arg" = "\${$nm}" ]; } && ok=1; done
+          [ "$ok" = 1 ] || err clone-unpinned "$f:$n: a git checkout of '$arg', not of a 40-digit commit ARG (git checkout \"\$NAME\")" ;;
+      esac
+    done <<EOF2
+$(segments "$text")
+EOF2
+    if [ "$has_clone" = 1 ] && [ "$has_checkout" = 0 ]; then err clone-unpinned "$f:$n: a git clone with no git checkout of a 40-digit commit ARG in the same command"; fi
   done <<EOF
 $(logical "$ROOT/$f")
 EOF
@@ -167,25 +242,51 @@ for f in $(scan_files); do
     fi
     # A bare `lake build` (no target) builds a project's default targets, which may include Mathlib. In scripts and the
     # Dockerfile it is refused, with one named exemption: a Dockerfile command that works in the REPL's checkout directory.
+    # The exemption is the command whose `lake build` runs after `cd /opt/repl` with no later cd in the same command, or
+    # `lake -d /opt/repl build`; a line that merely mentions /opt/repl is not exempt.
     case "$f" in *.sh|*/Dockerfile*|Dockerfile*)
-      if printf '%s' "$text" | grep -Eq 'lake[[:space:]]+build([[:space:]]+-[^[:space:];&|)"'"'"']+)*[[:space:]]*($|[;&|)"'"'"'])'; then
-        case "$f" in */Dockerfile*|Dockerfile*) printf '%s' "$text" | grep -q '/opt/repl' && continue ;; esac
-        err mathlib-build "$f:$n: a bare lake build (no target) could build Mathlib; name a target (the only exemption is the REPL build under /opt/repl in a Dockerfile)"
-      fi ;;
-    esac
+      repl=0
+      while IFS= read -r seg; do
+        set -f; set -- $(words_of "$seg"); set +f
+        [ "${1:-}" = RUN ] && shift
+        if [ "${1:-}" = cd ]; then
+          case "${2:-}" in /opt/repl|/opt/repl/) repl=1 ;; *) repl=0 ;; esac
+          continue
+        fi
+        p=$(lake_parse "$seg"); [ -n "$p" ] || continue
+        sub=${p%%|*}; rest=${p#*|}; target=${rest%%|*}; dir=${rest#*|}
+        if [ "$sub" = build ] && [ -z "$target" ]; then
+          exempt=0
+          case "$f" in */Dockerfile*|Dockerfile*) if [ "$repl" = 1 ] || [ "$dir" = /opt/repl ]; then exempt=1; fi ;; esac
+          [ "$exempt" = 1 ] || err mathlib-build "$f:$n: a bare lake build (no target) could build Mathlib; name a target (the only exemption is the REPL build in /opt/repl, in a Dockerfile)"
+        fi
+      done <<EOF2
+$(segments "$text")
+EOF2
+    ;; esac
   done <<EOF
 $(logical "$ROOT/$f")
 EOF
 done
 
 # ---- 5. no Lean or Rust build on the host ----
-build_re='(^|[^A-Za-z_-])(cargo[[:space:]]+(build|test|run|check|clippy|install)|lake[[:space:]]+(build|exe|update)|rustc)([[:space:]]|$)'
+build_re='(^|[^A-Za-z_-])(cargo[[:space:]]+(build|test|run|check|clippy|install)|rustc)([[:space:]]|$)'
+# True when a logical line runs `lake build`, `lake exe` or `lake update` (options and -d DIR before the subcommand allowed).
+runs_lake() {
+  while IFS= read -r seg; do
+    p=$(lake_parse "$seg"); sub=${p%%|*}
+    case "$sub" in build|exe|update) return 0 ;; esac
+  done <<EOF3
+$(segments "$1")
+EOF3
+  return 1
+}
 for f in $(scan_files); do
   case "$f" in */inside/*|*/Dockerfile*|Dockerfile*|image/install-pinned.sh) continue ;; esac
   case "$f" in *.sh) mode=all ;; *.md) mode=transcript ;; *) continue ;; esac
   while IFS="$(printf '\t')" read -r n text; do
     if [ "$mode" = transcript ]; then case "$text" in '$ '*|'    $ '*) ;; *) continue ;; esac; fi
-    if printf '%s' "$text" | grep -Eq "$build_re"; then
+    if printf '%s' "$text" | grep -Eq "$build_re" || runs_lake "$text"; then
       printf '%s' "$text" | grep -Eq 'in_container|docker (run|exec)' || err host-build "$f:$n: a Lean or Rust build command outside the container"
     fi
   done <<EOF
@@ -244,8 +345,16 @@ if [ "$STATIC" -eq 0 ]; then
     [ "$(sed -n 's/^MATHLIB_COMPILE_LINES=//p' "$res")" = 0 ] || err cache-compiled "results/cache-get.txt: MATHLIB_COMPILE_LINES is not 0 (Mathlib was built, or the count is missing)"
     mf="$ROOT/lean-project/lake-manifest.json"
     if [ -f "$mf" ]; then
-      if command -v sha256sum >/dev/null 2>&1; then now=$(sha256sum "$mf" | awk '{print $1}'); else now=$(shasum -a 256 "$mf" | awk '{print $1}'); fi
-      [ "$(sed -n 's/^MANIFEST_SHA256=//p' "$res")" = "$now" ] || err cache-manifest-stale "results/cache-get.txt holds another manifest hash than lean-project/lake-manifest.json now has (rerun run.sh cache-get)"
+      # Fail closed: an empty recorded hash, or no tool to hash with, is a finding, never an empty-equals-empty pass.
+      recorded=$(sed -n 's/^MANIFEST_SHA256=//p' "$res" | head -1)
+      now=$(hash_of "$mf")
+      if ! printf '%s' "$recorded" | grep -Eq '^[0-9a-f]{64}$'; then
+        err cache-hash-missing "results/cache-get.txt has no MANIFEST_SHA256 line with a 64-digit hash (rerun run.sh cache-get)"
+      elif [ -z "$now" ]; then
+        err hash-tool-missing "neither sha256sum nor shasum is on PATH, so the manifest's hash cannot be compared"
+      elif [ "$recorded" != "$now" ]; then
+        err cache-manifest-stale "results/cache-get.txt holds another manifest hash than lean-project/lake-manifest.json now has (rerun run.sh cache-get)"
+      fi
     fi
   fi
   # The volume is asked for by its exact name.
