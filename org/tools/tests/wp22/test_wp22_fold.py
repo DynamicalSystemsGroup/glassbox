@@ -632,6 +632,22 @@ def test_an_absorbed_request_is_kept_when_the_one_append_is_refused(tmp_path):
     assert old.exists() and s.log() == []
 
 
+def test_after_a_reset_the_next_fold_continues_from_the_reset_ranges_last_n(tmp_path):
+    s = Setup(tmp_path)
+    s.plant(SIX)
+    s.fold()  # last_n 6
+    s.waits.unlink()
+    good = {"kind": "other", "wait_seconds": 1.0, "ts": "2027-01-01T14:00:00Z"}
+    s.plant([good, good])
+    with redirect_stderr(io.StringIO()):
+        s.fold()  # the reset: LW-1-2
+    s.plant([good], start=3)  # n is still below the old last_n 6
+    s.fold()
+    assert [x["id"] for x in s.log()] == ["LW-1-6", "LW-1-2", "LW-3-3"], (
+        "the third fold takes only the new line, not lines 1 and 2 again"
+    )
+
+
 def test_the_fold_docstring_says_a_reset_can_drop_lines_on_an_id_collision():
     gate = gate_module()
     doc = gate.fold_waits.__doc__.lower()
