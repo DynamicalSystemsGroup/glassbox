@@ -41,6 +41,14 @@ Layout fixed by these tests beyond the scope text (for U3 to U6 and the reviewer
   titles contain "presentation" (or display, unaltered), "responsible agent read", "caller identity",
   "designation provenance", "relay through an assistant"; every item says "residual".
 * LD1 Decision states that the schema Rust checks a reply against is the library's own.
+* LD1 and an unparseable file (the amended R4): the cause list includes "unparseable input"; some sentence says a
+  reader (S7, S8 or "reader") emits `no_result` for a record file it cannot parse (emitted by whichever reader fails,
+  relayed unchanged by the transport or the verify output), and some sentence says the Lean library emits it for a
+  typed request it cannot parse. A sentence that has the transport, the worker or plain Rust emit it for something
+  that cannot be parsed, or that has any reader or Rust actor yield a status, unknown, unconfirmed or confirmed for
+  it, is refused (codes LD1-unparseable-emitter and LD1-rust-reader-status). The phrase "cannot parse" (fails to
+  parse, cannot be parsed) is not counted as negation. The negative-test title "a Rust reader's no_result for an
+  unparseable record file is never a status" is required.
 
 Deciding verbs the LD1 check refuses a Rust, transport or worker subject to have (unless the sentence is negated):
 emit, write, set, assign, compute, derive, decide, classify, aggregate, default (to). Object: `unknown`,
@@ -221,9 +229,15 @@ NEG = re.compile(
 )
 
 
+# "cannot parse" says what failed, not that the sentence is a prohibition: strip it before testing for negation.
+PARSE_PHRASE = re.compile(
+    r"(?:cannot|can't|can not|fails? to|unable to)\s+(?:be\s+)?pars\w*"
+)
+
+
 def negated(clause: str) -> bool:
     c = norm(clause).replace("not proved", "").replace("no result", "")
-    return bool(NEG.search(c))
+    return bool(NEG.search(PARSE_PHRASE.sub("", c)))
 
 
 def check_subsections(tag: str, subs: dict, found: dict) -> None:
@@ -490,6 +504,7 @@ TITLE_KEYS = {
     "floor-aggregation": "aggregation up the levels never drops a floor item",
     "no-result-render": "no_result is never rendered as a status, as not proved or as failed",
     "unparseable-record": "an unparseable record yields no_result, never unconfirmed or confirmed",
+    "rust-reader-no-result": "a rust reader's no_result for an unparseable record file is never a status",
     "schema-failure": (
         "on a schema failure rust emits only no_result, never a status, a partial status or unknown, "
         "and never for a reply that passes the schema"
@@ -509,7 +524,7 @@ FLOOR_KINDS = (
     "native_decide",
 )
 RUST_OPERATIONS = ("compare", "classify", "aggregate", "default", "parse")
-CAUSES = ("timeout", "crash", "malformed")
+CAUSES = ("timeout", "crash", "malformed", "unparseable input")
 # The phrase lists of the forbidden renderings of no_result (kept here, as for LD2's client phrases).
 RENDER_FORBIDDEN = (
     r"(?:failed|unproved|not proved|unconfirmed|confirmed|unknown|proved|a status)"
@@ -533,11 +548,25 @@ RUST_WRITES_UNKNOWN = re.compile(
     rf"\b{VERB}\b(?:\s+{OBJ}|{AS_TO}{OBJ})(unknown|unconfirmed|validation status)\b"
 )
 RUST_EMITS_STATUS = re.compile(rf"\b{VERB}\b(?:\s+{OBJ}|{AS_TO}{OBJ})status\b")
-ACTOR = re.compile(r"\b(lean library|transport|rust|worker)\b")
+ACTOR = re.compile(
+    r"\b(lean library|rust reader|lean reader|reader|transport|rust|worker|s7|s8)\b"
+)
+# Who may emit no_result for a file that cannot be parsed: the reader that fails to parse it (S7's Rust reader,
+# S8's Lean reader). The transport, the worker and plain Rust may only relay it.
+PARSE_EMITTERS = {"lean library", "rust reader", "lean reader", "reader", "s7", "s8"}
 PARSE_FAIL = re.compile(
     r"cannot (?:be )?pars|can't (?:be )?pars|unparseable|fails? to pars|malformed (?:record|request)"
 )
 EMIT_VERB = re.compile(r"\b(emits?|yields?|produces?|writes?|returns?)\b")
+# In a sentence about an unparseable file, a reader or Rust actor may not yield a status, unknown, unconfirmed or
+# confirmed (the verbs here are wider than VERB because the context is narrow).
+PC_VERB = (
+    r"(?:yields?|emits?|writes?|returns?|produces?|gives?|reports?|sets?|classif(?:y|ies)|marks?|labels?|treats?|"
+    r"maps?|turns?|concludes?|assigns?|computes?|decides?|defaults?(?: to)?)"
+)
+PC_OBJECT = r"(status|unconfirmed|confirmed|unknown)\b"
+READER_STATUS = re.compile(rf"\b{PC_VERB}\b(?:\s+{OBJ}|{AS_TO}{OBJ}){PC_OBJECT}")
+PC_ACTOR = re.compile(r"\b(rust|transport|worker|orchestration|relay|reader|s7|s8)\b")
 
 
 def check_ld1(text: str) -> dict[str, str]:
@@ -597,7 +626,16 @@ def check_ld1(text: str) -> dict[str, str]:
     )
     for sent in sentences(scan):
         n = norm(sent)
-        if negated(sent) or not RUST_ACTOR.search(n):
+        if negated(sent):
+            continue
+        if PARSE_FAIL.search(n):
+            # a sentence about an unparseable file: a reader or Rust actor may not yield a status or unconfirmed
+            if PC_ACTOR.search(n) and READER_STATUS.search(n):
+                found["LD1-rust-reader-status"] = (
+                    f"a reader or Rust actor yields a status, unknown, unconfirmed or confirmed for an unparseable file: {sent.strip()!r}"
+                )
+            continue
+        if not RUST_ACTOR.search(n):
             continue
         if RUST_WRITES_UNKNOWN.search(n):
             found["LD1-rust-writes-unknown-or-unconfirmed"] = (
@@ -620,26 +658,35 @@ def check_ld1(text: str) -> dict[str, str]:
             found["LD1-no-result-rendered-as-status"] = (
                 f"no_result is rendered as a status: {sent.strip()!r}"
             )
-    # Who emits no_result for a record that cannot be parsed: the Lean library, never the transport.
-    lean_emits = False
+    # Who emits no_result for what cannot be parsed: the Lean library for a typed request, the reader that fails
+    # to parse a record file (S7's Rust reader, S8's Lean reader); never the transport, the worker or plain Rust.
+    reader_emits = False
+    library_emits = False
     for sent in sentences(body):
         n = norm(sent)
         m = PARSE_FAIL.search(n)
-        if "lean library" in n and re.search(r"\bemit(s|ted)\b", n) and "pars" in n:
-            lean_emits = True
+        emits = re.search(r"\bemit\w*", n) and "no_result" in n
+        if m and emits and re.search(r"\b(s7|s8|reader)\b", n):
+            reader_emits = True
+        if emits and "lean library" in n and "typed request" in n and "pars" in n:
+            library_emits = True
         if m and not negated(sent):
             actors = [a for a in ACTOR.finditer(n) if a.start() < m.start()]
             if (
                 actors
-                and actors[-1].group(1) != "lean library"
+                and actors[-1].group(1) not in PARSE_EMITTERS
                 and EMIT_VERB.search(n[actors[-1].end() : m.start()])
             ):
                 found["LD1-unparseable-emitter"] = (
-                    f"the transport or Rust is named as emitter: {sent.strip()!r}"
+                    f"the transport, the worker or Rust is named as emitter: {sent.strip()!r}"
                 )
-    if not lean_emits:
+    if not reader_emits:
         found["LD1-unparseable-emitter"] = (
-            "no sentence says the Lean library emits no_result for a record it cannot parse"
+            "no sentence says which reader emits no_result for an unparseable record file"
+        )
+    if not library_emits:
+        found["LD1-unparseable-emitter"] = (
+            "no sentence says the Lean library emits no_result for a typed request it cannot parse"
         )
     return found
 
@@ -653,6 +700,7 @@ LD1_PLANTED = [
     ("ld1-no-result-rendered-unconfirmed.md", "LD1-no-result-rendered-as-status"),
     ("ld1-transport-emits-unparseable.md", "LD1-unparseable-emitter"),
     ("ld1-rust-status-on-schema-failure.md", "LD1-rust-emits-status"),
+    ("ld1-rust-reader-status-on-unparseable.md", "LD1-rust-reader-status"),
 ]
 
 
@@ -727,6 +775,42 @@ LD1_MUTATIONS = [
         "- The transport returns the status to the caller unchanged.\n- Rust classifies each declaration as a status of its own.",
         "LD1-rust-emits-status",
     ),
+    (
+        "(c) the Lean library's typed-request clause removed",
+        "The Lean library emits `no_result` for a typed request it cannot parse. ",
+        "",
+        "LD1-unparseable-emitter",
+    ),
+    (
+        "(d) the transport emits no_result for a file it cannot parse",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The transport emits `no_result` for a record file it cannot parse.",
+        "LD1-unparseable-emitter",
+    ),
+    (
+        "(e) the reader classifies an unparseable file as unconfirmed",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The Rust reader classifies a record file it cannot parse as unconfirmed.",
+        "LD1-rust-reader-status",
+    ),
+    (
+        "(f) S7's Rust reader emits a status for a file it cannot parse",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- S7's Rust reader emits a status for a record file it cannot parse.",
+        "LD1-rust-reader-status",
+    ),
+    (
+        "(g) the reader's-no_result title missing",
+        '- "a Rust reader\'s no_result for an unparseable record file is never a status".\n',
+        "",
+        "LD1-negative-test-missing:rust-reader-no-result",
+    ),
+    (
+        "(h) a worker emits no_result for a record it cannot be parsed",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The worker emits `no_result` for a record file that cannot be parsed.",
+        "LD1-unparseable-emitter",
+    ),
 ]
 
 
@@ -736,6 +820,20 @@ LD1_MUTATIONS = [
 def test_LD1_run_time_mutations_of_the_good_fixture_are_refused(why, old, new, code):
     found = check_ld1(mutated(fixture_text("ld1-good.md"), old, new))
     assert code in found, found
+
+
+def test_LD1_no_sentence_naming_a_reader_as_the_emitter_for_an_unparseable_file_is_refused():
+    text = mutated(
+        fixture_text("ld1-good.md"),
+        "S7's Rust reader and S8's Lean reader each emit `no_result`, with cause unparseable input, for a record file they cannot parse; the transport and the verify output only relay it. ",
+        "",
+    )
+    text = mutated(
+        text,
+        "emitted by whichever reader fails to parse it (S7's Rust reader or S8's Lean reader) and relayed unchanged",
+        "relayed unchanged",
+    )
+    assert "LD1-unparseable-emitter" in check_ld1(text)
 
 
 # --------------------------------------------------------------------- R5: LD2

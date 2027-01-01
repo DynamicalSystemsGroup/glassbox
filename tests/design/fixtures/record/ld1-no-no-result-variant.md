@@ -15,7 +15,8 @@ The typed fields are `status` (a member of the status set), `floor_items` (each 
 ### Guarantees
 
 - A status reaches the surface exactly as the library emitted it.
-- A record that cannot be parsed yields `no_result`, emitted by the Lean library (which parses the record) and only relayed by the transport.
+- A record file that cannot be parsed yields `no_result` with cause unparseable input, emitted by whichever reader fails to parse it (S7's Rust reader or S8's Lean reader) and relayed unchanged by the transport or the verify output.
+- The Lean library emits `no_result` for a typed request it cannot parse.
 - `no_result` is shown as "no result" with its cause.
 
 ### Does not guarantee
@@ -34,6 +35,7 @@ The typed fields are `status` (a member of the status set), `floor_items` (each 
 - Aggregation up the levels never drops a floor item: one planted declaration of each kind (`sorry`, a user `axiom`, `partial def`, `implemented_by`, `extern`, `opaque` and `native_decide`) beneath a component appears in its label.
 - "no_result is never rendered as a status, as not proved or as failed".
 - "an unparseable record yields no_result, never unconfirmed or confirmed".
+- "a Rust reader's no_result for an unparseable record file is never a status".
 - "on a schema failure Rust emits only no_result, never a status, a partial status or unknown, and never for a reply that passes the schema".
 - A fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean.
 

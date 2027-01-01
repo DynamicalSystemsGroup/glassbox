@@ -6,9 +6,9 @@
 
 One Lean library, owned by S2, computes each declaration's status, label and their aggregation up the levels, and emits them as typed output. The Rust layer relays, routes and stores that output; it may not compare, classify, aggregate, default or parse any of it as text.
 
-The typed fields are `status` (a member of the status set), `floor_items` (each floor item beneath the declaration), `label` (statement, status, audit and validation status), `validation_status` (computed by the library from the record; unconfirmed when no Confirm is found) and `no_result`, a variant outside the status set that carries a `cause`: timeout, crash or malformed reply.
+The typed fields are `status` (a member of the status set), `floor_items` (each floor item beneath the declaration), `label` (statement, status, audit and validation status), `validation_status` (computed by the library from the record; unconfirmed when no Confirm is found) and `no_result`, a variant outside the status set that carries a `cause`: timeout, crash, malformed reply or unparseable input.
 
-The transport emits `no_result` for a timeout or crash. The Lean library emits `no_result` for a record or request it cannot parse; the rest only relay it. The schema Rust checks a reply against is the library's own. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status set.
+The transport emits `no_result` for a timeout or crash. The Lean library emits `no_result` for a typed request it cannot parse. S7's Rust reader and S8's Lean reader each emit `no_result`, with cause unparseable input, for a record file they cannot parse; the transport and the verify output only relay it. A Rust reader never emits a status for an unparseable file. The schema Rust checks a reply against is the library's own. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status set.
 
 | typed output | the surface shows |
 |---|---|
@@ -18,7 +18,7 @@ The transport emits `no_result` for a timeout or crash. The Lean library emits `
 ### Guarantees
 
 - A status reaches the surface exactly as the library emitted it.
-- A record that cannot be parsed yields `no_result`, emitted by the Lean library (which parses the record) and only relayed by the transport.
+- A record file that cannot be parsed yields `no_result` with cause unparseable input, emitted by whichever reader fails to parse it (S7's Rust reader or S8's Lean reader) and relayed unchanged by the transport or the verify output.
 - `no_result` is shown as "no result" with its cause.
 - The transport returns the status to the caller unchanged.
 - The Rust layer reports the validation status exactly as the library computed it.
@@ -42,6 +42,7 @@ The transport emits `no_result` for a timeout or crash. The Lean library emits `
 - Aggregation up the levels never drops a floor item: one planted declaration of each kind (`sorry`, a user `axiom`, `partial def`, `implemented_by`, `extern`, `opaque` and `native_decide`) beneath a component appears in its label.
 - "no_result is never rendered as a status, as not proved or as failed".
 - "an unparseable record yields no_result, never unconfirmed or confirmed".
+- "a Rust reader's no_result for an unparseable record file is never a status".
 - "on a schema failure Rust emits only no_result, never a status, a partial status or unknown, and never for a reply that passes the schema".
 - A fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean.
 
