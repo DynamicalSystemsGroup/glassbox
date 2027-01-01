@@ -176,6 +176,11 @@ user is a human, an assistant or an agent. So G10's "the same reflections" means
 under the same lock. That makes the map explicit and unique. When two users' views differ, a difference in their locks
 explains it, never who is asking.
 
+**Building environments is cartography** (direction, 2027-01-01). A module environment is a chart of the proof
+territory, drawn at a chosen scale, for a chosen purpose. Lean guarantees the land, and the environment decides what
+shows, what is named and what is left out. Composing an environment is mapmaking. Judge a map by whether it serves its
+purpose, as §H says, and by whether it contradicts itself (PX-34): it must never show one feature twice under two names.
+
 | Id | Requirement | Traces | Acceptance test |
 |---|---|---|---|
 | PX-33 | The three-worlds viewer names its vantage: the active modules and their versions (the environment's lock). The conceptual and symbolic worlds are computed in that vantage, and the formal world is independent of it | B3, B8, B10 | The same node, opened in two environments, shows identical formal worlds, and each viewer names its own lock |
