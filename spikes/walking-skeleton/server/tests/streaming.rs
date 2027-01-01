@@ -79,13 +79,16 @@ fn measure_the_cost_of_one_call_through_the_server() {
 #[test]
 fn calls_on_one_key_are_served_in_order() {
     let mut s = Srv::start(Opts::default());
+    let t0 = std::time::Instant::now();
     s.call(1, "import Lean", "sleep:800", None);
     std::thread::sleep(Duration::from_millis(100));
     s.call(2, "import Lean", "second", None);
     let (a, _) = s.response(1, T);
     let (b, r2) = s.response(2, T);
-    // `<=`: the second reply is written right after the first, and the clock of the container can stamp both alike
-    assert!(a <= b, "one key serves one call at a time");
+    // The two replies are written by two threads within microseconds of each other, in either order, so the order of arrival says
+    // nothing. What shows one call at a time is that the second cannot be answered before the first's 800 ms are over.
+    let _ = a;
+    assert!(b.duration_since(t0) >= Duration::from_millis(750), "the second call was answered after {:?}: it did not wait for the first", b.duration_since(t0));
     assert!(texts(&r2)[0].contains("REPL-REPLY second"));
 }
 
