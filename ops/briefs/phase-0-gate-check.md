@@ -1,7 +1,7 @@
 # Phase-0 gate check (draft for the ACE)
 
 Drafted by S0's gate PM at the ACE's request, against `org/gates.yaml` gate `phase-0-accepted` (held by the ACE), on
-`origin/dev` at `98395da`, 2027-01-01 about 00:35Z (first drafted at `9473165`, 22:30Z). **A draft, not a decision:** the ACE holds this gate and judges it.
+`origin/dev` at `98395da`, 2027-01-01 about 00:35Z (first drafted at `9473165`, 22:30Z; final wording 2027-01-01 about 01:45Z). **A draft, not a decision:** the ACE holds this gate and judges it.
 Each condition below is marked met or open, with the commit or record that shows it.
 
 ## Conditions (`all_of`)
@@ -18,7 +18,8 @@ Each condition below is marked met or open, with the commit or record that shows
 | 7 | Paid extra usage observable, or a named proxy recorded; if neither, `ops/state.md` says the spend alarm is not live | **met** | `ops/state.md`: "Spend alarm: live, through the app's usage tool in a session (the extraUsage amount spent, account level)". P3 is yes. Per-package spend is by session hours and per-turn token sums only. |
 
 **Net:** 6 conditions are met (1, 3, 4a, 5, 6, 7). Conditions 2 and 4b turn on S0/WP1a's acceptance, which the gate PM
-recommends, pending one OK watchdog run on the fixed code.
+recommends, pending one OK watchdog run on the fixed code (the first such run is due about 01:45Z: the 00:45Z
+run still had the old code, because the watchdog fast-forwards after it runs).
 
 ## The gate's note
 
@@ -39,7 +40,15 @@ recommends, pending one OK watchdog run on the fixed code.
   (`664ac7c`). Fixed under WP1a by `ad26863`: a bounded 25-minute wait for the lock, a stale-heartbeat alarm from the
   scheduled stand-up when the heartbeat is older than 2 h, and the commit-order test pinned to its clock. Reviewed
   fresh: pass, three low items (the failure path can wait a second 25 minutes; a lock test hangs rather than fails
-  without the bound; a future-dated heartbeat reads fresh).
+  without the bound; a future-dated heartbeat reads fresh), and a fourth found in the first run after the merge: the
+  watchdog runs the code it has and only then fast-forwards, so a fix reaches it one run late. All four go to the
+  hardening unit after phase 0.
+- **DIR-38 and DIR-39 go to the org-trade-analyst at the step-back:** testing cadence and granularity as tuned limits,
+  and work moving on events with schedules as the backstop. The brief, with the limit question of IN-ACE-39 and the
+  watchdog gap, is `ops/briefs/S0-step-back-phase-0-analyst.md`.
+- **Register-audit runs 1 to 3** gave 25 exceptions in all. Each is triaged, and the office closed those it could.
+  The ACE's calls extend IN-ACE-28 to every approval and acceptance that lacked a specialist review (register lines
+  64, 81 and 107), and record fresh reviews after merge for the py312 unit and the two section 6 units.
 
 - **The OD-30 host-Python guard and the project allowlist are inactive in desktop worktree sessions** until `main`
   carries `.claude/settings.json`, because those sessions read the main checkout's settings. The guard is on dev

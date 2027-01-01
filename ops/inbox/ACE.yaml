@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2027-01-01T00:26:31Z'
+gate_pm_stamp: '2027-01-01T01:45:02Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -420,6 +420,7 @@ items:
   - ops/inbox/chief-engineer.yaml#IN-CE-1
   - ops/decisions.yaml#DIR-38
   - ops/briefs/S0-step-back-window-1-dir38.md
+  - ops/briefs/S0-step-back-phase-0-analyst.md
   pile: queue
   state: open
 - id: IN-ACE-27
@@ -737,7 +738,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:14:53Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s call (register line 107, 2027-01-01T01:35:33Z, on dev at dacbcaa): IN-ACE-28 extended to line 47.'
 - id: IN-ACE-45
   ts: '2027-01-01T00:26:31Z'
   source: S0
@@ -746,7 +749,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:16:42Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s call (register line 107): IN-ACE-28 extended to line 57; the extra watchdog.py helpers are covered by WP2b R12''s unit review, which read the whole diff.'
 - id: IN-ACE-46
   ts: '2027-01-01T00:26:31Z'
   source: S0
@@ -755,7 +760,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:16:48Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s call (register line 107): IN-ACE-28 extended to line 55.'
 - id: IN-ACE-47
   ts: '2027-01-01T00:26:31Z'
   source: S0
@@ -775,7 +782,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:17:56Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s correcting call (register line 108, 01:35:36Z): line 88 replaced line 86''s probe plan and R4 was met by probe 4; c3ac0dc and 47edfc0 had no unit review before merging, and a fresh review after the merge (ops/briefs/S0-s6-units-review.md) passes them, with push-backs accepted. The IN-ACE-9 list carries both as rows 13a and 13b.'
 - id: IN-ACE-49
   ts: '2027-01-01T00:26:31Z'
   source: S0
@@ -784,7 +793,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:18:50Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s correcting call (register line 109, 01:35:40Z): WP15''s open points are recorded as met-with-limits under PROTOCOL section 8 step 4; the acceptance and its stated limits stand.'
 - id: IN-ACE-50
   ts: '2027-01-01T00:26:31Z'
   source: S0
@@ -793,7 +804,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:26:07Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s call (register line 110, 01:35:43Z): a fresh review after the merge of the py312 unit (ce75355, 44ec510, merge 4bc8fda; ops/briefs/S0-py312-unit-review.md) passes with push-backs, which go to the pin-check hardening unit.'
 - id: IN-ACE-51
   ts: '2027-01-01T00:26:31Z'
   source: S0
@@ -802,7 +815,9 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T23:21:49Z
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:45:02Z'
+  outcome: 'Done on the ACE''s call (register line 107): IN-ACE-28 extended to line 44 (S0/WP2a accepted).'
 - id: IN-ACE-52
   ts: '2027-01-01T01:01:48Z'
   source: watchdog
