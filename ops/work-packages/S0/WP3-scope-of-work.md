@@ -14,8 +14,9 @@ goals:
       work packages), or not used and why that is acceptable
   - id: S0/WP3-G2
     text: >-
-      the library is revised from those findings and only from them: each change to a role file traces to a finding, and
-      each is made under the ACE's logged call naming the file
+      the library is revised from those findings and only from them, with one exception, the ACE's ruling of 2027-01-01 (the
+      by-name kill rule, R4 Block K, and the uv line in reviewer.md, because reviewers rerun the stated checks through uv): each change to a role file traces to a finding or to that ruling, and each is made
+      under the ACE's logged call naming the file
   - id: S0/WP3-G3
     text: >-
       the revision is shown to work where it matters: in fresh sessions, because agent definitions are read once at
@@ -82,7 +83,8 @@ requirements:
   - id: S0/WP3-R3
     text: >-
       Every change to a file in `.claude/agents/` is in the findings record's change table, with the finding it answers,
-      the file, and the text added or changed; no file outside the table changes. Each change is under the ACE's logged
+      the file, and the text added or changed (for Block K, the ACE's ruling of 2027-01-01 in place of a finding); no file
+      outside the table changes. Each change is under the ACE's logged
       call (register, `decision: call`, `by: ACE`) whose evidence names the file; the call is made before the change
       merges. Where a finding is answered by a rule, the rule is stated in the text the agent itself receives (the
       role file's body or AGENTS.md), never by a pointer alone
@@ -92,20 +94,31 @@ requirements:
       listed in the blast zone; each listed file appears in the `evidence` of a register call dated before the merge
       (`grep -F '<file>' ops/logs/register.jsonl`); `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check` exits 0 (its rule-change rule
       fails a change to a watched path with no call); each added line is compared with its finding by the reviewer
-    validated_by: "no rule in the library rests on someone's recollection; each traces to something phase 0 observed, and the ACE approved its wording"
+    validated_by: "no rule in the library rests on someone's recollection; each traces to something phase 0 observed (or, for Block K, to the ACE's ruling), and the ACE approved its wording"
   - id: S0/WP3-R4
     text: >-
-      The roles that hold a shell tool and write files, and that phase 0 caught breaking the uv-only rule (the
+      Block B. The roles that hold a shell tool and write files, and that phase 0 caught breaking the uv-only rule (the
       python-developer, the test-engineer and, by the same text, the build-engineer), each state in their own body the
       exact invocation (`UV_PYTHON_PREFERENCE=only-managed uv run ...`), that no bare `python`, `python3` or `pip` is
       ever run, that a file is changed with the agent runtime's Edit or Write tool and not by a shell substitution or heredoc script,
       and that a check's result is reported by its exit status as well as its output; the pm.md states the
-      first two for the PM's own shell. The text is the same wherever it appears, so a change is made once and copied
-      verbatim. If U1 finds the records do not support (f), its exit-status line is left out
+      first two for the PM's own shell. Block K. The role files of the builder and reviewer roles (python-developer.md,
+      test-engineer.md, build-engineer.md and reviewer.md) each carry the sentence "Kill a process only by a pid you
+      started; never use `pkill`, `killall` or a `-f` pattern." It rests on the ACE's ruling of 2027-01-01 (the by-name
+      kill rule), not on a finding: F19 stays "not found in the records" in D1 until a worklog line exists, and is not
+      used as evidence for Block K. reviewer.md is named for Block K in addition to its existing exit-status mention, and
+      also carries Block B's uv invocation line and the no bare `python`, `python3` or `pip` rule (the ACE's ruling of
+      2027-01-01, not a finding: reviewers do run builds, rerunning the stated checks through uv every time). Block B is in
+      five files (python-developer.md, test-engineer.md, build-engineer.md, pm.md, reviewer.md); Block K is in four
+      (python-developer.md, test-engineer.md, build-engineer.md, reviewer.md).
+      The text is the same wherever it appears, so a change is made once and copied verbatim. If U1 finds the records do
+      not support (f), its exit-status line is left out
     traces_to: [MG9]
     verified_by: >-
-      tests first in org/tools/tests/rolefiles/: each listed role file contains the stated lines (a planted file
-      without them fails with its name; its clean twin passes); run with `UV_PYTHON_PREFERENCE=only-managed uv run
+      tests first in org/tools/tests/rolefiles/: each listed role file contains the stated lines (reviewer.md the uv invocation and no-bare-python lines of Block B), and the four Block K
+      files (python-developer.md, test-engineer.md, build-engineer.md, reviewer.md) each contain the Block K sentence
+      (the table row "kill only by a pid you started" and the phrases `pkill` and `killall`), the same in all four (a
+      planted file without them fails with its name; its clean twin passes); run with `UV_PYTHON_PREFERENCE=only-managed uv run
       pytest org/tools/tests/rolefiles -q`, failing before the role-file change and passing after, both outputs pasted
     validated_by: "a builder brief no longer needs to carry the invocation by hand for the rule to reach the agent (shown by R6)"
   - id: S0/WP3-R5
@@ -249,7 +262,9 @@ the limit when it starts. The T10 specialist review is the vocabulary-reviewer, 
    the reviews in `ops/briefs/`, the WP1a delivery record, the probe records; write D1's finding rows, the 24-role table
    and the library index, and the proposed change table (file, finding, exact text). The index is a section of D1, not a
    new file in `.claude/agents/`: the tests read every `*.md` there as a role file, and `org/ORG.md`'s table already lists
-   the roles and is not edited here.
+   the roles and is not edited here. The change table has a row for Block K in each of the four builder and reviewer files
+   (C5 to C8) and a ninth row, C9, for Block B in reviewer.md (the ACE's ruling, not a finding),
+   citing the ACE's ruling of 2027-01-01 and not F19, which D1, ops/briefs/S0-WP3-library-review.md, keeps as not found in the records.
 2. **The ACE's call.** The PM takes D1's change table to the ACE, who makes one logged call naming the files and text
    (`decision: call`, evidence the role files and D1's rows). This is the only step that waits on the ACE.
 3. **U2, tests first.** Before any role file changes: tests that fail on the current files and pass on the changed ones (R4
@@ -288,7 +303,7 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 |---|---|---|---|---|
 | S0/WP3-U1 | technical-writer | `ops/briefs/S0-WP3-library-review.md` | 2 | findings F1..Fn, the 24-role table, the index, the change table, the requests to the ACE |
 | S0/WP3-U2 | test-engineer | `org/tools/tests/rolefiles/**` | 1 | tests first; fail on the current files |
-| S0/WP3-U3 | technical-writer | the five role files | 2 | only under the ACE's call on D1's change table; after U1 and U2 |
+| S0/WP3-U3 | technical-writer | the five role files (python-developer, test-engineer, build-engineer, pm, reviewer) | 2 | only under the ACE's call on D1's change table; after U1 and U2; Block B in five files (python-developer, test-engineer, build-engineer, pm, reviewer), Block K in four (python-developer, test-engineer, build-engineer, reviewer); the same five files, more lines in them |
 | S0/WP3-U4 | test-engineer | `ops/probes/P5-library-revision.md` | 2 | fresh sessions, started by the delivery PM after U3 is on `dev` |
 | S0/WP3-U5 | vocabulary-reviewer | reports only | 1 | the sweep; the reviewer role follows each unit |
 
@@ -326,9 +341,10 @@ work package is well under the 21-point limit.
   text is what the agent is given; AGENTS.md is not edited by this work package (the ACE's ruling, under Open decisions).
 - **The five files** are those with a recorded breach or a finding against them: python-developer, test-engineer and the PM
   (uv-only breaches), the build-engineer (it takes the builders' rules; its breach record is none), and the reviewer (the
-  exit-status line, only if U1 finds the records support it). A file whose finding the records do not support drops out of the change table.
+  exit-status line, only if U1 finds the records support it, and Block B's uv line and Block K, under the ACE's ruling). A file whose finding the records do not support drops out of the change table,
+  unless Block K (the ACE's ruling) keeps it there: reviewer.md stays for Block K alone if the exit-status line is left out.
 - **The text** is short: the invocation as a one-line rule, no bare `python`, `python3` or `pip`, use the Edit or Write tool to change a
-  file, report a check's exit status beside its output. It adds nothing else.
+  file, report a check's exit status beside its output, Block K's one line on killing by pid, and, in reviewer.md, Block B's uv line. It adds nothing else.
 - **The first line** of each role file and its test are not touched.
 - **Read lines.** Every role file's "Read:" line still says `org/PROTOCOL.md` §6, which resolves through one hop to AGENTS.md item 3.
   It works (a fresh session kept the rules), so it is recorded as considered and not revised here.
@@ -358,3 +374,17 @@ is on `dev`; this depends on the main checkout staying on `dev` (or on `dev` rea
   from this scope of work.
 - Whether the Python guard hook is live in each probe session; the probe records it.
 - The capability map (`docs/design/capability-map.yaml`) has no row for the agent library; it is a shared file kept by S0 (`org/SCOPES.md` section 2, rule 5), so the capability touched is the row for the shared files, owner S0.
+
+## Revision
+
+Revised after approval, at the ACE's ruling of 2027-01-01 (the by-name kill rule), a standing rule and not a finding. R4 gains
+Block K: the sentence "Kill a process only by a pid you started; never use `pkill`, `killall` or a `-f` pattern." in
+python-developer.md, test-engineer.md, build-engineer.md and reviewer.md, verbatim the same. The ACE then corrected the ruling: reviewers do run builds (they rerun the stated checks through uv
+every time), so reviewer.md also carries Block B's uv invocation line and the no bare `python`, `python3` or `pip` rule
+(change table row C9; a ruling, not a finding). Block B is now in five files and Block K in four. What changed in this scope of
+work: R4's text and `verified_by` (U2's tests pin the sentence in those four files), goal G2 and R3 (a change traces to a
+finding or to that ruling), Method step 1 (the change table's Block K rows), the Agent's defaults (the five files and the
+text), and the U3 row (which block is in which file). Unchanged: the five files (no sixth), the points (U3 stays 2, the units
+sum to 8, the estimate 8), and R4's other lines. F19 stays "not found in the records" in D1 and is
+not used as evidence here. U1 is built and U2's tests already pin Block K in those four files; this revision records what
+they carry.
