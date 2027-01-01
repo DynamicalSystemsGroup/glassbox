@@ -37,8 +37,10 @@ How to read it:
 - R-18: "`verify` needs only Lean and Lake."
 - R-42: "until the responsible agent's Confirm is recorded, every status, label and report shows the claim's meaning as
   unconfirmed, whatever Lean has proved (B4)."
+- B7: glassbox "does not build Lean-native construction, import or analysis tools: it wraps and exposes them".
 - The scope of S0/WP4a, requirement R4, and the ACE's ruling on the U3 decomposition (register line 119): who emits
   `no_result` for what cannot be parsed.
+- The ACE's call of 2027-01-01 (register line 120): the audit floor.
 
 ### Decision
 
@@ -49,23 +51,46 @@ wraps Lean's own audit. It builds no checker (B7).
 
 The audit floor, by the ACE's call of 2027-01-01 (register line 120), which rests on public Lean tracker reports that a
 reviewer checked against the primary issues: the library takes the floor items from Lean's environment API, and no status
-rests on `#print axioms` output or on the exit status of the checked file alone. Three open reports show why:
+and no audit result rests on `#print axioms` output, on `collectAxioms` (the engine `#print axioms` calls, so it reads
+the same environment and is blind to the same bugs) or on the exit status of the checked file, alone or together. Three
+open reports, not yet reviewed by the Lean maintainers, are the reason. Their reporters tested a nightly (17691), nightly
+4.39.0 (17623, which also lists 4.38.0-rc2, 4.37.1 and 4.37.0 with the same output, reported not reproduced) or v4.31.0 to
+v4.37.0-rc2 (17089). Whether the pinned v4.37.0 is affected by 17691 is not tested, and the decision does not wait for
+that.
 
 - Issue 17691 (open, unreviewed): a tactic or metaprogram that calls `Lean.throwInterruptException`, or sets a cancel
   token, makes a false theorem compile with exit 0 while `#print axioms` says "no axioms". `lean --trust=0` and
-  `lake build` also exit 0.
-- Issue 17623 (open): a proof attempt that hit `maxHeartbeats` leaves its name in the environment, and `#print axioms`
-  says "no axioms", although `lean` exits 1 and writes no `.olean`.
+  `lake build` also exit 0. The reporter says `lake check --paranoid` is not affected and lists stable 4.37.1.
+- Issue 17623 (open): a proof attempt (a `grind` run) that hit `maxHeartbeats` leaves its name in the environment, and
+  `#print axioms` says "no axioms", although `lean` exits 1 and writes no `.olean`. The reporter does not think it is a
+  soundness bug and did not run `lake check --paranoid`.
 - Issue 17089 (open): two ordinary library modules let a third module prove `False`, with `#print axioms` saying "no
-  axioms" and exit 0.
+  axioms" and exit 0. `lake check` rejects it, and the reporter claims no kernel bug.
+
+That the export route is not affected is what the reporters and the Lean reference's guide on validating proofs say.
+Glassbox has not tested it on v4.37.0; the two planted tests below are where it is first tested.
 
 The confirming step for an audit is the export route: `lake check --paranoid` or the comparator. The `leanchecker`
 `.olean` replay modes are never a confirming step. Issue 16730 reports that the replay modes accepted an axiom-free
 `False` through `Expr.proj`; it is fixed on Lean's main branch after v4.37.0, and the maintainers do not recommend those
-modes as the check route. The pinned toolchain is v4.37.0, so this decision is in force for it. The bundled independent
-checker (nanoda 0.4.31) skips recursor rules and is not counted as an independent check until a fixed build is pinned
-(that edit to the tools inventory is S0/WP5's, not made here). Glassbox wraps Lean's own tools and does not claim to fix
-these Lean bugs.
+modes as the check route. The pinned toolchain is v4.37.0, so this decision is in force for it. A commenter on 16730
+reports that the bundled nanoda 0.4.31 does not type-check recursor rules, fixed upstream in 0.4.32. The v4.37.0 source
+lists it as bundled, and the shipped linux/arm64 archive's file list contains `nanoda_bin` (read, not run): its
+behaviour is not verified here. Until a fixed build is pinned it is not counted as an independent check (the edit to
+the tools inventory is S0/WP5's, not made here). Glassbox wraps Lean's own tools and does not claim to fix these Lean
+bugs.
+
+The ACE's ruling on the basis of the audit (register line to follow, branch ace/export-check): the library runs or
+consumes the export route and emits a typed field `export_check` in the audit part of the label, with the values
+`accepted`, `rejected` or `no_result` with a cause. Rust reads no exit status and no text of the export route, and the
+library alone judges its outcome. A `no_result` for the export route follows the amended R4: the component that meets the
+failure emits it and the rest relay it unchanged. Until `export_check` is `accepted`, the audit is shown as "not
+confirmed by the export route", beside the status. On the interactive path `proved` may be emitted with `export_check`
+not yet accepted, and is then shown as not confirmed by the export route. `verify`, any stored or exported record, and
+any release claim require `export_check: accepted`.
+
+The library and the code under check share the worker process. If no in-process channel exists that the checked code
+cannot write to, the library must run as a separate process on the built artefact (open point 19).
 
 The Rust layer relays, routes and stores that typed output. It does not compare, classify, aggregate, default or parse any
 of it as text, and it applies no rule of its own to a status. A request for a level is one request to the library. Rust
@@ -78,20 +103,24 @@ The typed output has these fields, at the level of names and meanings. The exact
 - `floor_items`: every floor item beneath the declaration, each with its kind and the declaration that holds it. The
   kinds are `sorry`, a user `axiom`, `partial def`, `implemented_by`, `extern`, `opaque` and `native_decide`. They come
   from Lean's own audit and from Lean's own environment API for what `#print axioms` misses (`collectAxioms`,
-  `implementedByAttr`, `isExtern` and the like) (B13).
-- `label`: its parts are the statement, the status, the audit (pins, axioms, open roads and the floor items beneath) and
-  the validation status.
+  `implementedByAttr`, `isExtern` and the like) (B13). These reads say what to look for. By the audit floor above, no
+  audit result rests on them alone.
+- `label`: its parts are the statement, the status, the audit (pins, axioms, open roads, the floor items beneath and
+  `export_check`) and the validation status. `export_check` is `accepted`, `rejected` or `no_result` with a cause.
 - `validation_status`: computed by the library from the record slice it is given, one value for each level, never
   aggregated across levels: confirming the parts never confirms the whole (R-4, the glossary). Where the slice holds no
   Confirm, the library's own output says unconfirmed.
 - `no_result`: a variant outside the status set that carries a `cause`: timeout, crash, malformed reply or unparseable
-  input.
+  input. It names the member it concerns: `status`, `validation_status` or the whole reply.
 
 The library's typed request carries a record slice as data, not files (decomposition record, open question 9). A reader
-builds that slice from the files. It puts in the slice every Confirm and refusal file for the level and the whole of each,
-and it neither selects nor drops one. A file that parses but does not fit the slice's typed shape yields `no_result` with
-cause unparseable input from that reader. The reader's hash-and-id consistency flag (LD3) is data handed to the library.
-It is not a validation status, and the reader does not turn it into one.
+builds that slice from the files. It puts every file of `record/` in the slice, whole, and neither selects nor drops one.
+The library picks the files of a level by their own `level` and `reflection_id` fields. The reader adds no flag. The slice
+carries the Confirm's `hash` and `reflection_id` and the stored copy's `hash` and `id`, and the library compares them
+(what it emits for a mismatch is open point 3). A file that parses but does not fit the slice's typed shape yields
+`no_result` with cause unparseable input from that reader. A reader that cannot parse a record file puts the typed
+`no_result` (cause unparseable input) in the slice in that file's place. The library then emits the claim's Lean status
+and, as the validation status, that `no_result` unchanged.
 
 One request to the library gets one reply. The transport does not retry, does not keep the better of two replies, and
 discards a reply that arrives after it has emitted `no_result`. It relays that `no_result`.
@@ -105,8 +134,8 @@ The component that meets a failure emits `no_result`, and every other component 
   so at worst Rust withholds a valid status.
 - The Lean library emits `no_result` for a typed request it cannot parse.
 - S7's Rust reader and S8's Lean reader each emit `no_result`, with cause unparseable input, for a record file that they
-  cannot parse. Whichever reader fails to parse the file emits it; the transport and the verify output only relay it
-  unchanged.
+  cannot parse. Whichever reader fails to parse the file emits it; the library, the transport and the verify output only
+  relay it unchanged.
 - A Rust reader never emits a status, never unconfirmed and never confirmed for a file it cannot parse.
 - Nothing outside the library ever writes `unknown`, a member of the status set, or a validation status (confirmed,
   refused or unconfirmed). That covers the Rust layer and any code of the worker that is not the library.
@@ -125,10 +154,9 @@ A surface that shows a status or a label part shows the validation status of the
 with no recorded Confirm is shown as proved and unconfirmed (R-42).
 
 `no_result` is never rendered as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
-and the cause, and nothing else stands in for it. A claim whose `no_result` concerns its record is not shown as
-confirmed and is not shown as unconfirmed either. The Lean status does not depend on the record, so where only the record
-fails, the claim's Lean status is still shown beside "no result" and its cause for the validation status. Whether R-42
-accepts that is an open point (below).
+and the cause, and nothing else stands in for it. The Lean status does not depend on the record, so where only the record
+fails, the surface shows the claim's Lean status beside "no result" with the cause, and does not show the validation
+status as confirmed or unconfirmed. Whether R-42 accepts that is an open point (below).
 
 How the library is invoked inside the Lean worker (as a command through the REPL, or as a Lean program) is the contract's
 to choose. Whichever it is, what crosses to Rust is the library's typed output, and no message of the REPL or of the
@@ -140,8 +168,9 @@ reply that reached Rust on a channel that checked code can write to is not the l
 
 ### Guarantees
 
-- A status, a label and a validation status that leave glassbox's own output are the library's typed output, relayed
-  unchanged. The Rust layer adds, removes and alters no field of it.
+- A status, a label and a validation status that leave glassbox's own output are a schema-valid reply, relayed
+  unchanged. The Rust layer adds, removes and alters no field of it. That the library wrote it rests on the channel, and
+  is not guaranteed until the contract fixes one (Does not guarantee).
 - A reply that fails the library's own schema yields `no_result` with cause malformed reply. A reply that passes the
   schema is relayed unchanged, and no reply that passes it is withheld for a reason of content.
 - A timeout or a crash of the Lean worker yields `no_result`, emitted by the transport.
@@ -151,8 +180,11 @@ reply that reached Rust on a channel that checked code can write to is not the l
   yields a status, unconfirmed or confirmed.
 - The floor items beneath a declaration all appear in the label of every component above it. The aggregation is the
   library's and it drops none.
-- The audit's result is never taken from `#print axioms` output or from the exit status alone, and a result that only
-  those two support is not reported as clean.
+- No audit result is taken from `#print axioms` output, from `collectAxioms` or from the exit status of the checked file,
+  alone or together, and a result that only those support is not shown as confirmed by the export route.
+- The audit is shown as confirmed by the export route only where the library's `export_check` is `accepted`. `verify`,
+  any stored or exported record and any release claim require it; on the interactive path a `proved` with `export_check`
+  not yet accepted is shown as not confirmed by the export route.
 - Text from a model that claims a proof is never a status. Only a result that Lean produced reaches the `status` field.
 - The validation status of a level comes from the record slice for that level only. The library does not carry it up from
   the parts.
@@ -170,10 +202,11 @@ reply that reached Rust on a channel that checked code can write to is not the l
   statuses are produced (R-1).
 - **That a schema-valid reply was written by the library.** Until the contract fixes a channel that checked code cannot
   write to, a drafted `#eval` that prints a valid reply passes the schema. Residual check: the adapter test plants such a
-  declaration and must see `no_result`.
+  declaration and must see the library's own reply or `no_result`, never the planted content.
 - **That the audit is sounder than the export route it runs.** Glassbox's audit is only as sound as that route
-  (`lake check --paranoid` or the comparator), and issues 17691, 17623, 17089 and 16730 are open or only partly fixed on
-  the public tracker. The bundled independent checker does not count as independent until a fixed build is pinned.
+  (`lake check --paranoid` or the comparator), and issues are open (17691, 17623, 17089) or fixed only after v4.37.0
+  (16730) on the public tracker, so `export_check: accepted` is only as sound as the route. The bundled independent checker does not count as independent until a fixed build is
+  pinned.
   Residual check: the two planted negative tests below, run again at each toolchain bump, and the tracker reports.
 - **That the audit finds every kind of trusted code.** It covers the seven kinds listed above. A kind that a later Lean
   adds, or one that the list omits, is absent from the label until the list changes. Residual check: the planted
@@ -184,8 +217,8 @@ reply that reached Rust on a channel that checked code can write to is not the l
 - **That the cause names the reason.** The cause names what the emitting component met (a reply that did not come, one
   that failed the schema, a file that would not parse), not why it happened.
 - **That the record slice is complete.** The library says unconfirmed where the slice holds no Confirm. A record file
-  that was deleted after a Confirm leaves the claim unconfirmed, which is the safe direction, but the loss is silent at
-  this layer. Residual check: git history and `verify`'s re-check (LD3).
+  that was deleted after a Confirm leaves the claim unconfirmed, which is the safe direction, but the loss goes
+  unnoticed at this layer (LD3). Residual check: git history.
 - **That glassbox itself stays up.** If the orchestration layer fails, no component is left to emit `no_result`, and the
   client sees a failure of the MCP session. That is neither a status nor `no_result`. The tool surface's contract (S1)
   says what the client sees (open point).
@@ -215,7 +248,8 @@ reply that reached Rust on a channel that checked code can write to is not the l
 ### Negative tests for the contracts
 
 Each test below is written by the provider of the contract it sits in and run by its consumers, with a fake Lean emitter
-where Lean is not available. The titles are fixed.
+where Lean is not available. The titles are fixed. The two audit-floor tests and the declaration that prints a valid reply
+need the real toolchain in the image, and a fake cannot produce them.
 
 - A fake Lean emitter's verdict passes through Rust unchanged. The fake gives each member of the status set and
   `no_result`. The consumer's copy is identical to what the fake gave, field for field.
@@ -242,21 +276,25 @@ where Lean is not available. The titles are fixed.
   acceptance evidence for a status is the adapter test and the library's own tests against the real tools.
 - A timeout and a crash of the fake worker each yield `no_result`, emitted by the transport, with the right cause. A typed
   request that the library cannot parse yields `no_result` emitted by the library.
-- A planted declaration whose elaboration is interrupted (17691's interrupt case) that prints no axioms and exits 0 is not
-  reported as clean.
+- A planted declaration whose elaboration is interrupted (17691's interrupt case) that prints no axioms and exits 0 has an
+  `export_check` that is not `accepted`, and its audit is not shown as confirmed by the export route.
 - A planted pair of library modules (17089's two-module case) whose third module proves False while #print axioms prints no
-  axioms is not reported as clean.
+  axioms has an `export_check` that is not `accepted`, and its audit is not shown as confirmed by the export route.
+- If one of these two cases does not reproduce on the pinned toolchain, the test records that and stays as a plant.
 - A planted assembly of confirmed parts, with one part left unconfirmed, is not confirmed as a whole (R-4).
-- A planted record of N files gives a slice of N files, each whole (no Confirm dropped).
+- A planted record of N files gives a slice of N files, each whole (no file selected or dropped).
 - A late valid reply after a timeout is discarded, and the surface shows the `no_result`.
-- A declaration that prints a schema-valid status reply does not reach the `status` field.
+- A declaration that prints a schema-valid status reply does not reach the `status` field. The expected outcome is the
+  library's own reply or `no_result`, never the planted content.
 - A planted proved-but-unconfirmed claim reads as unconfirmed on the status, the label, the report and the `verify`
   output (R-42).
 
 ### Provisional until
 
 S0/WP4b fixes the reflection representation and the record slice's shape; the typed fields may move with it. Nothing
-measured affects the decision that Rust computes no status.
+measured affects the decision that Rust computes no status. The audit floor reopens when any of 17691, 17623 or 17089 is
+closed or reviewed, when the pinned toolchain changes, when a fixed nanoda build is pinned, or when the scope's R4 is
+amended.
 
 ## LD2 What B3 and B5 can guarantee over plain MCP
 
@@ -316,7 +354,7 @@ acceptance evidence.
 - **Issued once.** The server records only a Confirm that cites a reflection it issued for that hash and revision, and only
   once. A second Confirm of the same id is refused.
 - **Stored as issued, at write time.** The server writes the reflection as issued beside the Confirm. Once written it is a
-  file in the user's repository, and the server does not keep its own copy.
+  file in the user's repository; the written copy is the file.
 - **Six refusals.** A Confirm is refused for an unknown reflection id, a hash that no longer matches the artefact, a
   reflection of an earlier revision, a replay, an agent the designation step did not name, and a call that is a commit.
 - **Deterministic derivation.** The reflection's content and its hash are derived from the Lean artefact by a
@@ -339,7 +377,7 @@ acceptance evidence.
   receives the id and hash as tool output, so it can call `confirm`. The pin proves only that the caller held the issued
   id and hash. It says nothing about whether the claim means what was intended. Residual check: none at run time. A
   person asks the responsible agent whether it confirmed. Git history shows that glassbox committed the file, not who
-  called `confirm`. Authentication of callers is item 18 of `docs/users.md` section 8 and is not built in v1 (item 21).
+  called `confirm`. Authentication of callers is item 18 of `docs/users.md` section 8 and is not built in v1, because item 21 builds no hosting.
 - **Designation provenance.** The server can check the named agent is in the designated set, not who put it there; the
   designation is a call like any other. Residual check: the designation as it stands in the record, read by the user.
   Git history helps only against a hand-forged file, not against a designation made through the API.
@@ -384,7 +422,7 @@ Written by S0/WPn+1a with the Confirm contract (S7, consumed by S1) and the refl
 - Gap pin (not a requirement; expected to change with hosted authentication), caller identity: a Confirm from the drafting model's session that holds the issued id and hash is
   accepted. The test exists so that the record is not read as saying otherwise, and so that a later change (hosted
   authentication) shows up as a deliberate change to this test and to this record.
-- Gap pin (not a requirement; expected to change with hosted authentication), client alteration: after a reflection is altered on the client side, the Confirm that follows is
+- Gap pin (not a requirement; hosted authentication would not change it), client alteration: after a reflection is altered on the client side, the Confirm that follows is
   accepted with the intact id and hash, and the stored copy is the issued one. The server's outputs show no difference.
 - Gap pin (not a requirement; expected to change with hosted authentication), designation provenance: an agent designated by a call from the drafting model's session is accepted as
   designated.
@@ -423,7 +461,7 @@ regenerated on rebuild; a value in a file that a person could edit would be a la
 and who made it: `reflection_id` (the reflection it cites), `hash` (the hash of the Lean artefact the reflection came
 from), `reflection` (the reflection stored as issued beside the Confirm, with its own `id` and `hash` and its `content`),
 `level` and `responsible_agent`. The Confirm's `hash` and `reflection_id` must equal the `hash` and `id` of the copy stored
-beside it. Where they do not, the reader hands the library that fact as data (LD1); the flag is not a validation status.
+beside it. Where they do not, the library is given both pairs and compares them (LD1); a reader raises no flag.
 
 The restricted YAML subset is block mappings and sequences, with every value written as a quoted string, so that no plain
 value reads as another type. It has no anchors, aliases, tags or duplicate keys, no flow style (braces or brackets), no
@@ -431,7 +469,8 @@ binary fields and no implicit typing such as `no` or `1e3`. Both readers refuse 
 and S8's Lean reader. Because `verify` runs with Lean and Lake alone (R-18), the Lean reader is a second parser of these
 files. The design tests' strict loader is a reference for the refusals listed, not for the quoting rule. It accepts an
 unquoted value that reads as a string, which this subset refuses, so the same-document test also plants an unquoted plain
-string and both readers must refuse it. A file outside the subset yields `no_result` with cause unparseable input from the reader that fails to parse it, and never a status (LD1).
+string and both readers must refuse it (the contract's author adds one: no fixture holds it yet, and the design tests'
+strict loader accepts it). A file outside the subset yields `no_result` with cause unparseable input from the reader that fails to parse it, and never a status (LD1).
 
 The subset's remaining edges are not settled here: block scalars, escape sequences inside a quoted string, more than one
 YAML document in a file, key order, encoding and line endings. Until the contracts close them, each reader refuses what it does not implement, with
@@ -464,7 +503,7 @@ fixed here (open point).
 
 What the files carry as provenance: each is plain text that anyone with write access to the repository can edit, and none
 is signed. `verify` re-derives the Lean artefact's hash and compares it with the `hash` of each Confirm and of the copy
-beside it, so a Confirm whose hash does not match is flagged. `verify` cannot tell a Confirm that the responsible agent
+beside it, so that a Confirm whose hash does not match shows in the library's output. `verify` cannot tell a Confirm that the responsible agent
 made from one that someone wrote by hand with consistent fields. The residual is git history and the user's review of the
 diff.
 
@@ -474,8 +513,8 @@ diff.
   `verify`. Neither needs a database, a binary or a tool-specific format.
 - **One subset, two readers.** A file outside the subset is refused whole, with `no_result` and cause unparseable input, by
   whichever reader meets it; neither reader reads part of it or guesses at a value.
-- **A mismatched Confirm is flagged.** `verify` flags a Confirm whose hash does not match the Lean artefact, and one
-  whose hash or reflection id differs from the copy stored beside it.
+- **A mismatched Confirm shows.** `verify` shows, through the library's output, a Confirm whose hash does not match the
+  Lean artefact, and one whose hash or reflection id differs from the copy stored beside it.
 - **The copy is written as issued.** A person can compare it later with what the client showed (LD2), as long as the file
   is unedited. `verify` does not detect an edit of `content` (below).
 - **A commit never writes a Confirm.** No commit creates or changes a Confirm file by being a commit.
@@ -526,11 +565,12 @@ Written by S7 and S8 with their contracts (`repository-format` and `verify-cli`)
   `tests/design/fixtures/record/` (a duplicate key, an anchor and alias, a tag, an implicit-typed agent name (`no`), a
   binary field, flow style and an unquoted plain string), is given to both readers, and both refuse it with `no_result`. A
   reader that accepts one of them fails the test.
-- A record file that carries a status, label or `validation_status` key is refused.
-- A file that the reader cannot parse yields `no_result` from that reader, never a status. S7's contract carries this
+- A record file that carries a status, label, `validation_status` or `export_check` key is refused.
+- A file that the reader cannot parse yields `no_result` with cause unparseable input from that reader, never a status. S7's contract carries this
   test for the Rust reader, and S8's for the Lean reader, which refuses a file outside the subset with `no_result`. In
   both, the result is also not unconfirmed and not confirmed.
-- A Confirm whose hash does not match the reflection stored beside it is flagged by `verify`.
+- A Confirm whose hash does not match the reflection stored beside it shows in `verify`'s output, through the library, and
+  the reader raises no flag.
 - A forged Confirm with consistent fields is accepted by `verify`. The test pins this gap so that no document and no
   output claims that `verify` shows who confirmed.
 - A commit never writes a Confirm: after a commit with no accepted `confirm` call, no Confirm file has appeared or
@@ -545,7 +585,9 @@ this decision.
 
 ## Open points for the ACE
 
-The scope and the context documents do not settle these. None is decided above.
+The scope and the context documents do not settle these. None is decided above, except point 18, which records an ACE
+ruling. Points 4, 5, 6, 9 and 10 are owned by the S1, S7, S8 and S5 contracts and need no ACE decision; the others need
+the ACE.
 
 1. **R-42 and `no_result`.** R-42 says that until a Confirm is recorded every surface shows the claim's meaning as
    unconfirmed. LD1 has an unparseable record yield `no_result`, shown as "no result" and the cause, never as unconfirmed
@@ -555,9 +597,10 @@ The scope and the context documents do not settle these. None is decided above.
    from the record. R-4 says it is "never computed" and the glossary says "recorded ... never computed". This record reads
    "computed" as read off the record slice by a fixed rule, with no inference and no carrying up. The ACE should confirm
    the reading or correct the wording of R-4 and the glossary.
-3. **A Confirm whose hash no longer matches.** `verify` flags it (scope, LD3). The validation status that the library
-   emits for a flagged Confirm, and the typed field that carries the flag, are not in the scope. They are S2's and S8's
-   contract to fix with the ACE. Until the ACE rules, a flagged Confirm is not shown as confirmed.
+3. **A Confirm whose hash no longer matches.** The scope says `verify` flags it. Here the library is given both pairs and
+   compares them. The validation status that the library emits for a mismatch, and the typed field that carries it, are
+   not in the scope. They are S2's and S8's contract to fix with the ACE. Until the ACE rules, the library's output
+   carries that a mismatched Confirm is not shown as confirmed.
 4. **What the client sees when glassbox itself fails.** Neither a status nor `no_result` (LD1). S1's tool contract states
    it.
 5. **The designation's record.** B5 says designation is recorded in the loop record. The scope's layout for LD3 fixes a
@@ -591,4 +634,19 @@ The scope and the context documents do not settle these. None is decided above.
     residual risk or requires a mitigation.
 17. **The audit floor and the scope's R4.** The approved scope (R4) fixes the audit floor as the seven kinds. The ACE's
     call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
-    on `#print axioms` or on the exit status alone. The scope text may need a one-line amendment.
+    on `#print axioms` or on the exit status alone. The scope's R4 needs a one-line amendment, which the PM makes. Issue
+    17675 (an arm64 64 KiB-page item) is open. `docs/tools-inventory.md` (the lines on the audit at about 226-227 and 343)
+    is stale against LD1; S0/WP5 edits the inventory.
+18. **The basis of the audit and `proved` (the ACE's ruling, recorded here; its register line is to follow, branch
+    ace/export-check).** The library runs or consumes the export route and emits `export_check` (`accepted`, `rejected`
+    or `no_result` with a cause) in the audit part of the label. On the interactive path `proved` may be emitted with
+    `export_check` not yet accepted, and is shown as not confirmed by the export route. `verify`, any stored or exported
+    record and any release claim require `export_check: accepted`.
+19. **Where the library runs.** The library and the code under check share the worker process. If no in-process channel
+    exists that the checked code cannot write to, the library must run as a separate process on the built artefact. S2's
+    contract decides, and the ACE should say if that costs too much.
+20. **Several, conflicting or stale Confirms and refusals in one slice.** The rule that the library applies (which one
+    counts, whether a later refusal overrides an earlier Confirm) is not in the scope.
+21. **The quoted-string rule.** LD3 requires every value to be a quoted string. The scope's R6 says "plain strings quoted
+    where they could read as another type", which is looser. The stricter rule makes the Lean reader simpler; the ACE
+    should confirm it.
