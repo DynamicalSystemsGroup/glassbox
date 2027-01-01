@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2027-01-01T01:45:02Z'
+gate_pm_stamp: '2027-01-01T01:54:10Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -827,4 +827,6 @@ items:
   refs:
   - watchdog:heartbeat-stale
   pile: now
-  state: open
+  state: done
+  closed_at: '2027-01-01T01:54:10Z'
+  outcome: 'Cleared: the watchdog completed a run on the fixed code (ad26863); its heartbeat reads 2027-01-01T01:46:27Z and no failure is logged after 00:45:25Z. This alarm was the first live firing of the stand-up''s stale-heartbeat check from the same fix. Closed by S0''s gate PM.'
