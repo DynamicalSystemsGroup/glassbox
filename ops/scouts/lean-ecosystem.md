@@ -19,7 +19,7 @@ no Lake, Lean, elan or uv command was run on third-party code. No one was contac
 
 Sources (all read 2026-12-31):
 - Repository named in DIR-37: https://github.com/NicolasRouquette/dimensional-calculus.lean4 (master at
-  `6c8cbdc97a7063fbe0cb5624b0307e128a327e82`; files the file Arith.lean under src/lean4 of that repository, the file Main.lean under src/lean4 of that repository, `lakefile.lean`,
+  `6c8cbdc97a7063fbe0cb5624b0307e128a327e82`; the files src/lean4/Arith.lean and src/lean4/Main.lean of that repository, `lakefile.lean`,
   `lean-toolchain`, `README.md`).
 - The owner's repository list, read as a list of names, dates and licences:
   https://github.com/NicolasRouquette?tab=repositories (via `gh api users/NicolasRouquette/repos`).
@@ -34,7 +34,7 @@ Sources (all read 2026-12-31):
 
 `dimensional-calculus.lean4` states and proves nothing. `grep` for `theorem`, `lemma`, `axiom` and `sorry` over its
 two Lean files finds none (0 in `Arith.lean`, 0 in `Main.lean`). It is a program, not a development of theorems.
-What the Lean files define (namespace `DimensionalAnalysis`, file the file Arith.lean under src/lean4 of that repository, 243 lines):
+What the Lean files define (namespace `DimensionalAnalysis`, file src/lean4/Arith.lean of that repository, 243 lines):
 - `inductive DCalc` with constructors `symbol : String -> DCalc`, `mul`, `div`, `power : DCalc -> Lean.Rat -> DCalc`:
   the syntax of dimensional expressions, with a `dcalc` syntax category and the term notation `` `[DCalc| length / time ] ``.
 - `inductive DCalcExpr`, `abbrev DCalcFactors := HashMap String Lean.Rat` (a dimension as base symbols with rational
@@ -46,7 +46,7 @@ What the Lean files define (namespace `DimensionalAnalysis`, file the file Arith
   `Context.reduce`: a derived quantity reduced to base dimensions.
 - `applyDiv` and `Context.substitute` are `partial def` (the source carries `-- TODO: remove partial using
   well-founded recursion`), so even termination is not established.
-the file Main.lean under src/lean4 of that repository builds an ISQ context (`isq`) from base quantities and derivations (`area`, `velocity`,
+src/lean4/Main.lean of that repository builds an ISQ context (`isq`) from base quantities and derivations (`area`, `velocity`,
 `force`, `pressure`, `power`, with comments citing ISO 80000-3 and -4 clauses) and prints results with `#eval`. The
 expected outputs are comments (`-- force=(some [(length, 1), (mass, 1), (time, -2)])`), not theorems. Three `#eval`
 lines exercise error cases. The only checking is evaluation: no `example`, no `#guard`, no proof that the
@@ -68,7 +68,7 @@ of quantities modeled using this metrology vocabulary", pointing at https://gith
   `@[defaultTarget]`, all 2022-era interfaces. On paper against glassbox's pin (`build/pins.md`, `lean-toolchain`:
   `leanprover/lean4:v4.37.0`, with Mathlib moving with it): a gap of four and a half years of Lean; it would not build
   unchanged (these interfaces have likely moved or been removed since 2022), a reading from the code, not a build.
-- CI: no `.github` directory, no workflows, 0 workflow runs (`gh api repos/.../actions/runs` returns `total_count` 0). Its
+- CI: no `.github` directory, no workflows, 0 workflow runs (page: https://github.com/NicolasRouquette/dimensional-calculus.lean4/actions, read 2026-12-31; the API returns `total_count` 0). Its
   published CI results therefore say nothing about whether it builds. A build on the pinned toolchain would settle
   only this one question; the scout recommends none, since point (1) already settles that there is nothing to
   depend on. (A build is a separate step for the ACE's approval, not done.)
@@ -118,11 +118,11 @@ Apache-2.0. `oml.lean4`: none. The forks carry their upstream licences (Apache-2
     level" reading of a claim. It is a wrapper around Lean's own environment, not a proof engine, and its
     classification is partly heuristic ("auto mode" infers `assumes`, `proves`, `validates`), so it would be a reader's
     aid, never evidence. Its only Lean tests are smoke tests of the auxiliary-name filter (`DependencyAnalysisTests`).
-    CI: the published runs are daily scheduled "Update Documentation" runs that are cancelled or pending on a self-hosted
+    CI (https://github.com/NicolasRouquette/doc-verification-bridge/actions, read 2026-12-31; e.g. CodeQL run https://github.com/NicolasRouquette/doc-verification-bridge/actions/runs/51667151574): the published runs are daily scheduled "Update Documentation" runs that are cancelled or pending on a self-hosted
     runner, and CodeQL analysis of the workflow files (success, 2026-12-24 and 2026-12-29); no workflow builds the Lean
     code on push. So the CI pages do not show that it builds, either.
   - `wip-graph-theory` (created 2025-12-05, last push 2026-01-19, Lean `v4.26.0-rc2`, 2 open dependency-bump issues, no
-    workflow runs): Quiver-path lemmas with the results assumed as three `axiom` declarations
+    workflow runs, https://github.com/NicolasRouquette/wip-graph-theory/actions read 2026-12-31): Quiver-path lemmas with the results assumed as three `axiom` declarations
     (`quiver_simple_path_bound`, `quiver_exists_simple_subpath`, `quiver_shortest_path_bound`). It says it was written with an AI
     assistant. Relevant to glassbox only as an example of a proof resting on declared axioms, exactly what an axiom audit
     must show.
