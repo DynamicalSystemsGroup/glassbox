@@ -364,11 +364,81 @@ def test_another_lychee_version_is_named_and_not_taken_for_the_pin(gate, tmp_pat
     assert gate.logged() == ["one", "two"]
 
 
-def test_the_link_check_is_the_last_of_the_real_checks_and_pipes_the_tracked_markdown():
+def test_every_real_check_runs_in_both_passes_of_a_real_run(gate, monkeypatch):
+    """The gate's REAL list, through a stubbed runner: each name runs once in the early pass and once in the fresh
+    checkout under the lock (a check skipped in either pass turns this red)."""
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    ran = []
+
+    def fake_run_check(top, check, env=None):
+        ran.append((check["name"], Path(top).name, env is not None))
+        return 0, ""
+
+    monkeypatch.setattr(mg, "run_check", fake_run_check)
+    monkeypatch.setattr(mg, "link_check_skip", lambda env: None)
+    args = mg.build_parser().parse_args(["-m", "S0/WP24-U2: x", "unit-a"])
+    assert args.checks_file is None
+    assert mg.early_pass(args, gate.work) == 0
+    merged = git(gate.work, "rev-parse", "unit-a")
+    assert mg.verify(gate.work, args, merged, mg.CHECKS) == 0
+    names = [c["name"] for c in mg.CHECKS]
+    assert [n for n, *_ in ran] == names + names
+    assert all(scrubbed for *_, scrubbed in ran), (
+        "every check got the built environment"
+    )
+
+
+def link_check_argv():
     last = mg.CHECKS[-1]
     assert last["name"] == "link-check"
     assert last["argv"][:2] == ["sh", "-c"]
-    script = last["argv"][2]
-    assert script.startswith("git ls-files '*.md' | lychee ")
-    assert script.endswith("--files-from -")
-    assert sys.executable
+    return last["argv"]
+
+
+FAKE_LYCHEE = (
+    '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "lychee %s"; exit 0; fi\n'
+    'echo "$@" > "$0.args"\nprev=""\nfor a in "$@"; do\n'
+    '  [ "$prev" = "--files-from" ] && [ -f "$a" ] && cp "$a" "$0.listing"\n  prev="$a"\ndone\nexit 0\n'
+)
+
+
+def run_link_check(tmp_path, cwd):
+    fake = tmp_path / "lycheebin"
+    fake.mkdir(exist_ok=True)
+    exe = fake / "lychee"
+    exe.write_text(FAKE_LYCHEE % mg.LYCHEE_VERSION, encoding="utf-8")
+    exe.chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    env = mg.scrubbed_env(home, {"PATH": f"{fake}:/usr/bin:/bin"})
+    r = subprocess.run(
+        link_check_argv(),
+        cwd=str(cwd),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return r, exe
+
+
+def test_the_link_check_lists_the_tracked_markdown_into_a_file_as_ci_does(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "dev")
+    (repo / "a.md").write_text("# a\n", encoding="utf-8")
+    (repo / "b.txt").write_text("b\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    r, exe = run_link_check(tmp_path, repo)
+    assert r.returncode == 0, r.stderr
+    args = Path(str(exe) + ".args").read_text(encoding="utf-8").split()
+    assert args[: len(mg.LYCHEE_FLAGS)] == list(mg.LYCHEE_FLAGS)
+    assert Path(str(exe) + ".listing").read_text(encoding="utf-8").split() == ["a.md"]
+
+
+def test_the_link_check_is_red_when_git_cannot_list_the_files(tmp_path):
+    """A failing `git ls-files` must not become an empty list that a link checker accepts (review P3)."""
+    not_a_repository = tmp_path / "plain"
+    not_a_repository.mkdir()
+    r, _ = run_link_check(tmp_path, not_a_repository)
+    assert r.returncode != 0, "git failed and the link check still exited 0"

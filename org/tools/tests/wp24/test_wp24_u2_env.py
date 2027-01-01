@@ -96,6 +96,28 @@ def test_a_check_sees_a_built_environment_and_nothing_of_the_callers_shell(
     assert seen["UV_PYTHON_PREFERENCE"] == "only-managed"
 
 
+def test_both_passes_of_a_real_design_run_see_a_built_environment_under_a_hostile_caller(
+    gate, tmp_path
+):
+    """The early pass and the fresh-checkout pass under the lock each get the built environment (review P1): a pass run in
+    the caller's own environment sees its HOME, its PATH marker and its variables."""
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    env, home = hostile_env(tmp_path)
+    r = gate.run([gate.envdump()], "unit-a", env=env, extra=["--with-fresh-checkout"])
+    assert r.code == 0, r.err
+    early, fresh = gate.dumped()
+    assert "glassbox-gate-early-" in early["cwd"]
+    assert "glassbox-gate-fresh-" in fresh["cwd"]
+    for doc in (early, fresh):
+        seen = doc["env"]
+        assert seen["HOME"] != str(home)
+        assert doc["home_listing"] == []
+        assert doc["global_user_name"] == ""
+        assert MARKER not in seen["PATH"]
+        for leaked in ("PYTHONDONTWRITEBYTECODE", "WP24U2_LEAK", "GIT_AUTHOR_NAME"):
+            assert leaked not in seen, f"{leaked} leaked into {doc['cwd']}"
+
+
 def test_the_fresh_home_is_made_for_the_run_and_removed_after_it(gate, tmp_path):
     gate.branch("unit-a", {"a.txt": "a\n"})
     env, home = hostile_env(tmp_path)

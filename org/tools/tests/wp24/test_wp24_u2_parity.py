@@ -1,9 +1,13 @@
 """S0/WP24-R1, the parity test (unit U2): the gate's steps against `.github/workflows/ci.yml`.
 
 What a pass means: every `run:` command, every `uses:` action and every architecture of CI is either run by the gate (the
-argv of a `CHECKS` entry) or named in `CI_ONLY` with its reason, and nothing in either table is stale; a step added to CI
-turns this red until the gate runs it or lists it. The function is given the workflow as data so that the tests can plant
-a changed copy; the last tests plant a changed gate.
+argv of a `CHECKS` entry) or named in `CI_ONLY` with its reason, nothing in either table is stale, and ci.yml says nothing
+this reader does not understand: a key outside the allow-lists below (a step's working-directory, env, shell, `if`,
+continue-on-error; a job's or the workflow's `if`, env or defaults; a matrix that is not a list of `include` entries) is a
+finding, `unparsed key X at <place>`, so no setting can change what a step does without this test going red. The function
+is given the workflow as data so that the tests can plant a changed copy; the last tests plant a changed gate.
+
+An action's commit pin is not compared here: `build/ci/pin_check.py`, one of the gate's own checks, owns the pins.
 """
 
 import copy
@@ -17,6 +21,28 @@ from wp24helpers import ROOT, mg
 
 CI_YML = ROOT / ".github" / "workflows" / "ci.yml"
 LYCHEE_ACTION = "lycheeverse/lychee-action"
+
+# What the reader understands. A key outside these is a finding.
+WORKFLOW_KEYS = {
+    "name",
+    True,
+    "permissions",
+    "concurrency",
+    "jobs",
+}  # True: YAML reads `on` as a boolean
+JOB_KEYS = {"name", "runs-on", "timeout-minutes", "strategy", "env", "steps"}
+STRATEGY_KEYS = {"fail-fast", "matrix"}
+MATRIX_KEYS = {"include"}
+MATRIX_ENTRY_KEYS = {"arch", "runner"}
+STEP_KEYS = {"name", "run", "uses", "with"}
+# The `with:` of every action ci.yml names, exactly as it is today; a key or value that differs is a finding. The lychee
+# `args` are compared by the flags (see lychee_problems), not as a string.
+ACTION_WITH = {
+    "actions/checkout": {"fetch-depth": 0, "persist-credentials": False},
+    "astral-sh/setup-uv": {"version": "0.9.18", "enable-cache": False},
+    LYCHEE_ACTION: {"lycheeVersion", "args", "jobSummary"},
+}
+LYCHEE_JOB_SUMMARY = False
 
 
 def real_ci():
@@ -48,54 +74,92 @@ def without_job_env(argv, job_env):
     return argv[i:] if i > 1 else argv
 
 
+def unknown_keys(mapping, allowed, place):
+    if not isinstance(mapping, dict):
+        return [f"unparsed key (not a mapping) at {place}"]
+    return [f"unparsed key {k} at {place}" for k in mapping if k not in allowed]
+
+
 def parity_problems(ci, gate):
     """Every way `ci` and `gate` disagree; an empty list when each CI step is run by the gate or named in CI_ONLY."""
-    problems = []
+    problems = unknown_keys(ci, WORKFLOW_KEYS, "the workflow")
     seen_keys = set()
     gate_argvs = {}
-    for job_name, job in ci["jobs"].items():
+    jobs = ci.get("jobs")
+    if not isinstance(jobs, dict) or not jobs:
+        return [*problems, "the workflow has no jobs"]
+    for job_name, job in jobs.items():
+        where = f"job {job_name}"
+        problems += unknown_keys(job, JOB_KEYS, where)
+        if not isinstance(job, dict):
+            continue
         job_env = {k: str(v) for k, v in (job.get("env") or {}).items()}
         for key, value in job_env.items():
             if gate.CHECK_ENV_FIXED.get(key) != value:
                 problems.append(
-                    f"job {job_name}: env {key}={value} is not in the gate's CHECK_ENV_FIXED"
+                    f"{where}: env {key}={value} is not in the gate's CHECK_ENV_FIXED"
                 )
         for check in gate.CHECKS:
             gate_argvs[tuple(without_job_env(check["argv"], job_env))] = check["name"]
         commands = set()
-        for step in job["steps"]:
-            label = step.get("name", "?")
+        steps = job.get("steps")
+        if not isinstance(steps, list) or not steps:
+            problems.append(f"{where} has no steps")
+            steps = []
+        for i, step in enumerate(steps):
+            label = f"{where}, step {i} ({step.get('name', '?') if isinstance(step, dict) else '?'})"
+            problems += unknown_keys(step, STEP_KEYS, label)
+            if not isinstance(step, dict):
+                continue
             if "run" in step:
-                cmd = step["run"].strip()
+                cmd = step["run"]
+                if not isinstance(cmd, str) or not cmd.strip():
+                    problems.append(f"{label}: run is not a command")
+                    continue
+                cmd = cmd.strip()
                 commands.add(tuple(shlex.split(cmd)))
                 if cmd in gate.CI_ONLY:
                     seen_keys.add(cmd)
                 elif tuple(shlex.split(cmd)) not in gate_argvs:
                     problems.append(
-                        f"step {label!r} runs {cmd!r}: neither the argv of a CHECKS entry nor in CI_ONLY"
+                        f"{label} runs {cmd!r}: neither the argv of a CHECKS entry nor in CI_ONLY"
                     )
             elif "uses" in step:
-                action = step["uses"].split("@")[0]
+                action = str(step["uses"]).split("@")[0]
+                problems += action_problems(action, step.get("with"), label, gate)
                 if action == LYCHEE_ACTION:
-                    problems.extend(lychee_problems(step, gate))
+                    problems += lychee_problems(step, gate, steps)
                 elif f"uses:{action}" in gate.CI_ONLY:
                     seen_keys.add(f"uses:{action}")
                 else:
                     problems.append(
-                        f"step {label!r} uses {action}: not named in CI_ONLY as uses:{action}"
+                        f"{label} uses {action}: not named in CI_ONLY as uses:{action}"
                     )
             else:
-                problems.append(f"step {label!r} has neither run nor uses")
-        for entry in job.get("strategy", {}).get("matrix", {}).get("include", []):
-            arch = entry["arch"]
-            if arch == gate.GATE_ARCH:
-                continue
-            if f"matrix:{arch}" in gate.CI_ONLY:
-                seen_keys.add(f"matrix:{arch}")
-            else:
-                problems.append(
-                    f"the matrix runs {arch}: not named in CI_ONLY as matrix:{arch}"
-                )
+                problems.append(f"{label} has neither run nor uses")
+        strategy = job.get("strategy")
+        if strategy is not None:
+            problems += unknown_keys(strategy, STRATEGY_KEYS, f"{where}, strategy")
+            matrix = strategy.get("matrix") if isinstance(strategy, dict) else None
+            problems += unknown_keys(matrix, MATRIX_KEYS, f"{where}, strategy.matrix")
+            include = matrix.get("include") if isinstance(matrix, dict) else None
+            if not isinstance(include, list):
+                problems.append(f"{where}: the matrix is not a list of include entries")
+                include = []
+            for n, entry in enumerate(include):
+                place = f"{where}, matrix.include[{n}]"
+                problems += unknown_keys(entry, MATRIX_ENTRY_KEYS, place)
+                arch = entry.get("arch") if isinstance(entry, dict) else None
+                if not isinstance(arch, str):
+                    problems.append(f"{place} has no arch")
+                elif arch == gate.GATE_ARCH:
+                    continue
+                elif f"matrix:{arch}" in gate.CI_ONLY:
+                    seen_keys.add(f"matrix:{arch}")
+                else:
+                    problems.append(
+                        f"the matrix runs {arch}: not named in CI_ONLY as matrix:{arch}"
+                    )
         for check in gate.CHECKS:
             argv = tuple(without_job_env(check["argv"], job_env))
             if check["name"] != gate.LINK_CHECK and argv not in commands:
@@ -103,29 +167,71 @@ def parity_problems(ci, gate):
                     f"CHECKS entry {check['name']!r} ({' '.join(argv)}) is no step of ci.yml"
                 )
     for key in gate.CI_ONLY:
-        if key not in seen_keys and not key.startswith("matrix:"):
+        if key not in seen_keys:
+            what = "architecture" if key.startswith("matrix:") else "step"
             problems.append(
-                f"CI_ONLY names {key!r}, which is no step of ci.yml (stale)"
-            )
-        if key.startswith("matrix:") and key not in seen_keys:
-            problems.append(
-                f"CI_ONLY names {key!r}, which is no architecture of ci.yml (stale)"
+                f"CI_ONLY names {key!r}, which is no {what} of ci.yml (stale)"
             )
     return problems
 
 
-def lychee_problems(step, gate):
+def action_problems(action, with_, label, gate):
+    """The `with:` of an action, exactly as expected; the lychee ones are compared in lychee_problems."""
+    if action not in ACTION_WITH:
+        return []  # reported as not named in CI_ONLY by the caller
+    if with_ is None:
+        with_ = {}
+    expected = ACTION_WITH[action]
+    if not isinstance(with_, dict):
+        return [f"unparsed key (not a mapping) at {label}, with"]
+    if action == LYCHEE_ACTION:
+        return unknown_keys(with_, expected, f"{label}, with")
+    problems = unknown_keys(with_, expected, f"{label}, with")
+    for key, value in expected.items():
+        if with_.get(key) != value:
+            problems.append(
+                f"{label}: with.{key} is {with_.get(key)!r}, expected {value!r}"
+            )
+    return problems
+
+
+def lychee_problems(step, gate, steps):
     problems = []
-    with_ = step.get("with", {})
+    with_ = step.get("with") or {}
     if str(with_.get("lycheeVersion", "")).lstrip("v") != gate.LYCHEE_VERSION:
         problems.append(
             f"ci.yml pins lychee {with_.get('lycheeVersion')}, the gate expects {gate.LYCHEE_VERSION}"
         )
+    if with_.get("jobSummary") is not LYCHEE_JOB_SUMMARY:
+        problems.append(f"lychee jobSummary is {with_.get('jobSummary')!r}")
     tokens = shlex.split(str(with_.get("args", "")))
-    flags = [t for t in tokens if t.startswith("--") and t != "--files-from"]
+    flags, target = [], None
+    i = 0
+    while i < len(tokens):
+        if tokens[i] == "--files-from":
+            target = tokens[i + 1] if i + 1 < len(tokens) else None
+            i += 2
+            continue
+        if tokens[i].startswith("-"):
+            flags.append(tokens[i])
+        else:
+            problems.append(f"lychee args carry a bare word {tokens[i]!r}")
+        i += 1
     if flags != list(gate.LYCHEE_FLAGS):
         problems.append(
             f"lychee flags differ: ci.yml {flags}, the gate {list(gate.LYCHEE_FLAGS)}"
+        )
+    listing = [
+        s["run"].strip()
+        for s in steps
+        if isinstance(s, dict)
+        and isinstance(s.get("run"), str)
+        and "git ls-files" in s["run"]
+    ]
+    name = target.rsplit("/", 1)[-1] if target else None
+    if not name or not any(c.endswith(f'/{name}"') for c in listing):
+        problems.append(
+            f"lychee reads {target!r}, which no `git ls-files` step of ci.yml writes"
         )
     if gate.LINK_CHECK not in [c["name"] for c in gate.CHECKS]:
         problems.append(
@@ -142,6 +248,14 @@ def ci_with(mutate):
 
 def steps_of(ci):
     return ci["jobs"]["check"]["steps"]
+
+
+def job_of(ci):
+    return ci["jobs"]["check"]
+
+
+def step_named(ci, fragment):
+    return next(s for s in steps_of(ci) if fragment in str(s.get("uses", s.get("run"))))
 
 
 # ---------------------------------------------------------------------------------------------------- the real files
@@ -182,9 +296,7 @@ def test_a_step_added_and_listed_in_ci_only_is_accepted():
 
 def test_a_flag_added_to_an_existing_step_turns_the_test_red():
     def mutate(d):
-        for s in steps_of(d):
-            if s.get("run") == "uv run ruff check":
-                s["run"] = "uv run ruff check --select ALL"
+        step_named(d, "ruff check")["run"] = "uv run ruff check --select ALL"
 
     problems = parity_problems(ci_with(mutate), gate_of())
     assert any("--select ALL" in p for p in problems), problems
@@ -203,7 +315,7 @@ def test_an_action_added_to_ci_turns_the_test_red():
 
 def test_an_architecture_added_to_the_matrix_turns_the_test_red():
     ci = ci_with(
-        lambda d: d["jobs"]["check"]["strategy"]["matrix"]["include"].append(
+        lambda d: job_of(d)["strategy"]["matrix"]["include"].append(
             {"arch": "riscv64", "runner": "x"}
         )
     )
@@ -212,23 +324,19 @@ def test_an_architecture_added_to_the_matrix_turns_the_test_red():
 
 
 def test_a_variable_added_to_the_job_environment_turns_the_test_red():
-    ci = ci_with(lambda d: d["jobs"]["check"]["env"].update({"CI_FLAG": "1"}))
+    ci = ci_with(lambda d: job_of(d)["env"].update({"CI_FLAG": "1"}))
     problems = parity_problems(ci, gate_of())
     assert any("CI_FLAG" in p for p in problems), problems
 
 
 def test_a_changed_lychee_pin_or_flag_turns_the_test_red():
     def pin(d):
-        for s in steps_of(d):
-            if "lychee" in s.get("uses", ""):
-                s["with"]["lycheeVersion"] = "v9.9.9"
+        step_named(d, "lychee")["with"]["lycheeVersion"] = "v9.9.9"
 
     def flag(d):
-        for s in steps_of(d):
-            if "lychee" in s.get("uses", ""):
-                s["with"]["args"] = (
-                    "--no-progress --offline --include-fragments --verbose --files-from x"
-                )
+        step_named(d, "lychee")["with"]["args"] = (
+            "--no-progress --offline --include-fragments --verbose --files-from x"
+        )
 
     assert any("9.9.9" in p for p in parity_problems(ci_with(pin), gate_of()))
     assert any("--verbose" in p for p in parity_problems(ci_with(flag), gate_of()))
@@ -236,12 +344,85 @@ def test_a_changed_lychee_pin_or_flag_turns_the_test_red():
 
 def test_a_ci_only_entry_whose_step_left_ci_is_stale():
     def mutate(d):
-        d["jobs"]["check"]["steps"] = [
-            s for s in steps_of(d) if s.get("run") != "uname -m"
-        ]
+        job_of(d)["steps"] = [s for s in steps_of(d) if s.get("run") != "uname -m"]
 
     problems = parity_problems(ci_with(mutate), gate_of())
     assert any("uname -m" in p and "stale" in p for p in problems), problems
+
+
+# ------------------------------------------------------------------------- settings the reader used to ignore (review P2)
+
+
+PLANTS = {
+    "step working-directory": lambda d: step_named(d, "ruff check").update(
+        {"working-directory": "org"}
+    ),
+    "step env": lambda d: step_named(d, "ruff check").update(
+        {"env": {"RUFF_NO_CACHE": "1"}}
+    ),
+    "step shell": lambda d: step_named(d, "ruff check").update({"shell": "bash"}),
+    "step if": lambda d: step_named(d, "ruff check").update({"if": "false"}),
+    "step continue-on-error": lambda d: step_named(d, "ruff check").update(
+        {"continue-on-error": True}
+    ),
+    "job defaults": lambda d: job_of(d).update(
+        {"defaults": {"run": {"working-directory": "org"}}}
+    ),
+    "job if": lambda d: job_of(d).update({"if": "false"}),
+    "job continue-on-error": lambda d: job_of(d).update({"continue-on-error": True}),
+    "workflow env": lambda d: d.update({"env": {"X": "1"}}),
+    "workflow defaults": lambda d: d.update({"defaults": {"run": {"shell": "sh"}}}),
+    "matrix as a list": lambda d: job_of(d)["strategy"].update(
+        {"matrix": {"arch": ["arm64"]}}
+    ),
+    "matrix exclude": lambda d: job_of(d)["strategy"]["matrix"].update(
+        {"exclude": [{"arch": "amd64"}]}
+    ),
+    "matrix entry with an extra key": lambda d: job_of(d)["strategy"]["matrix"][
+        "include"
+    ][0].update({"if": "no"}),
+    "checkout fetch-depth": lambda d: step_named(d, "checkout")["with"].update(
+        {"fetch-depth": 1}
+    ),
+    "setup-uv version": lambda d: step_named(d, "setup-uv")["with"].update(
+        {"version": "0.1.0"}
+    ),
+    "setup-uv extra key": lambda d: step_named(d, "setup-uv")["with"].update(
+        {"python-version": "3"}
+    ),
+    "lychee fail": lambda d: step_named(d, "lychee")["with"].update({"fail": False}),
+    "lychee short flag": lambda d: step_named(d, "lychee")["with"].update(
+        {
+            "args": '-v --no-progress --offline --include-fragments --files-from "${{ runner.temp }}/markdown-files.txt"'
+        }
+    ),
+    "lychee files-from target": lambda d: step_named(d, "lychee")["with"].update(
+        {
+            "args": '--no-progress --offline --include-fragments --files-from "${{ runner.temp }}/other.txt"'
+        }
+    ),
+    "run is null": lambda d: step_named(d, "ruff check").update({"run": None}),
+    "a job without steps": lambda d: job_of(d).pop("steps"),
+    "a matrix entry without arch": lambda d: job_of(d)["strategy"]["matrix"][
+        "include"
+    ].append({"runner": "x"}),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(PLANTS))
+def test_a_setting_the_reader_does_not_understand_turns_the_test_red(shape):
+    problems = parity_problems(ci_with(PLANTS[shape]), gate_of())
+    assert problems, f"{shape}: parity stayed green"
+
+
+def test_an_unknown_key_is_reported_as_unparsed_with_its_place():
+    problems = parity_problems(
+        ci_with(lambda d: step_named(d, "ruff check").update({"shell": "bash"})),
+        gate_of(),
+    )
+    assert any(
+        p.startswith("unparsed key shell at job check, step") for p in problems
+    ), problems
 
 
 # --------------------------------------------------------------------------------------------------- a changed gate
