@@ -45,7 +45,7 @@ prefix in two tiers, a tier running checks the next higher one lacks, a tier tha
 exit 2. The workers argument is put on a copy of the `pytest` check's argv; CHECKS itself is never changed.
 
 The last line of stderr, printed after the lock is released, is `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait
-is the time from the start to holding the lock (to the refusal when it is never held), hold the time from holding it to
+is the time from entering the queue to holding the lock (to the refusal when it is never held; the early pass is not in it), hold the time from holding it to
 the end (0 when never held), tier is `none` for a run that ends before it classifies (exit 2, 3, 4 or a signal).
 
 `--message` (`-m`) is required and is never defaulted: it is the merge commit subject, `S<n>/WP<id>-U<k>: <summary>` for a
@@ -112,6 +112,7 @@ import re
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -165,6 +166,7 @@ LINK_CHECK = "link-check"
 # left (a SIGKILL cannot clean up) and nothing else: see `scratch_dir` and `sweep_stale`.
 GATE_MARKER = ".glassbox-gate-owner"
 GATE_SIGNATURE = "glassbox-merge-gate/1"
+MARKER_MAX = 4096  # bytes; a marker is a few dozen
 SCRATCH_PREFIXES = (
     "glassbox-gate-early-",
     "glassbox-gate-fresh-",
@@ -1056,37 +1058,60 @@ def sweep_stale(top):
     """Remove the scratch directories of gates that died (a SIGKILL cannot clean up after itself): only a directory whose
     name has one of SCRATCH_PREFIXES, that carries this gate's own marker (its signature, this host) and whose owner pid is
     dead by the lock tool's own rule (`records_lock.pid_alive`). Nothing is removed by name alone; a directory without the
-    marker, of another host or with a live owner is left. Worktree registrations left by an older gate are pruned by git's
-    own rule after a sweep. Returns the names removed."""
+    marker, of another host or with a live owner is left. The marker is read only when it is a regular file (not a symlink,
+    FIFO, socket or device) of at most MARKER_MAX bytes, and anything odd about a directory leaves that directory: the sweep
+    never raises, and says only fixed phrases, never what a marker holds. It registers and prunes no worktree (the passes are
+    clones). Returns the names removed, those that are gone after the removal."""
     swept = []
+    left = 0
     try:
         entries = sorted(Path(tempfile.gettempdir()).iterdir())
     except OSError:
         return swept
     for d in entries:
-        if not d.name.startswith(SCRATCH_PREFIXES) or d.is_symlink() or not d.is_dir():
-            continue
         try:
-            doc = json.loads((d / GATE_MARKER).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            if not d.name.startswith(SCRATCH_PREFIXES) or d.is_symlink():
+                continue
+            if not d.is_dir() or not dead_gate_marker(d):
+                continue
+            shutil.rmtree(d, ignore_errors=True)
+            if d.exists():
+                left += 1
+            else:
+                swept.append(d.name)
+        except Exception:  # noqa: BLE001, S112 - one odd directory must not stop the sweep, or the gate
             continue
-        pid = doc.get("pid") if isinstance(doc, dict) else None
-        if (
-            doc.get("signature") != GATE_SIGNATURE
-            or doc.get("host") != socket.gethostname()
-            or type(pid) is not int
-            or pid <= 1
-            or records_lock.pid_alive(pid)
-        ):
-            continue
-        shutil.rmtree(d, ignore_errors=True)
-        swept.append(d.name)
-    if swept:
-        git(top, "worktree", "prune")
+    if swept or left:
         say(
-            f"swept {len(swept)} scratch directory(ies) of dead gates: {', '.join(swept)}"
+            f"swept {len(swept)} scratch directory(ies) of dead gates: {', '.join(swept) or 'none'}"
+            + (f"; left {left} that could not be removed" if left else "")
         )
     return swept
+
+
+def dead_gate_marker(d):
+    """True when `d` carries this gate's marker, of this host, naming a pid that is dead. Reads the marker only as a regular
+    file of at most MARKER_MAX bytes, opened without following a symlink or blocking; False for anything else."""
+    marker = d / GATE_MARKER
+    st = os.lstat(marker)
+    if not stat.S_ISREG(st.st_mode) or st.st_size > MARKER_MAX:
+        return False
+    fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as f:
+        raw = f.read(MARKER_MAX + 1)
+    if len(raw) > MARKER_MAX:
+        return False
+    doc = json.loads(raw.decode("utf-8"))
+    if not isinstance(doc, dict):
+        return False
+    pid = doc.get("pid")
+    return (
+        doc.get("signature") == GATE_SIGNATURE
+        and doc.get("host") == socket.gethostname()
+        and type(pid) is int
+        and 1 < pid < 2**31
+        and not records_lock.pid_alive(pid)
+    )
 
 
 def clone_into(top, path, refspecs):
@@ -1167,7 +1192,7 @@ def verify(top, args, merged, checks):
 
 def early_pass(args, top, run=None):
     """S0/WP24-R1, before the lock: an early local signal and not a verdict. The branches as given are merged onto the local
-    view of `<remote>/<base>` (no fetch) in a scratch worktree of their own, removed after the run whatever its end, and the
+    view of `<remote>/<base>` (no fetch) in a scratch clone of their own, removed after the run whatever its end, and the
     checks of the tier run there in the built environment. A red check is EXIT_RED, named, and the gate stops before the lock
     is taken; a pass decides nothing, the fresh pass under the lock still runs every check. Anything that stops the setup (no
     such ref, a conflict) is said and skipped: the locked run reports it as it always did."""
@@ -1227,7 +1252,7 @@ def early_pass(args, top, run=None):
         if run is not None:
             run.tier = tier
         say(
-            f"the early pass, before the lock: the checks of tier {tier} on the merge in a scratch worktree"
+            f"the early pass, before the lock: the checks of tier {tier} on the merge in a scratch clone"
         )
         code = in_built_env(
             lambda env, skipped: run_checks(
@@ -1414,7 +1439,10 @@ def _main(args, run):
     taking = False
     code = EXIT_USAGE
     try:
-        sweep_stale(top)
+        try:
+            sweep_stale(top)
+        except Exception:  # noqa: BLE001 - a failed sweep warns and never stops a gate
+            say("the sweep of stale scratch directories failed; going on without it")
         if (code := early_pass(args, top, run)) != EXIT_OK:
             return code
         code = EXIT_USAGE
