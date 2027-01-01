@@ -726,3 +726,53 @@ def test_the_median_of_an_even_count_is_the_mean_of_the_two_middle_values():
         "2027-01-10T12:00:10Z",
     )
     assert payload["kinds"]["append"]["median_seconds"] == 5.5
+
+
+def _tiered_world(tmp_path):
+    """A records world whose origin carries a tier map with the records paths (as WP20-U3 will), and a records-only unit."""
+    w = records_world(tmp_path)
+    lim = w.work / "ops" / "limits.yaml"
+    doc = yaml.safe_load(lim.read_text())
+    doc["testing"]["merge_gate_tiers"]["records"]["paths"] = ["ops/logs/", "ops/inbox/"]
+    lim.write_text(yaml.safe_dump(doc, sort_keys=False))
+    w.git(w.work, "add", "-A")
+    w.git(w.work, "commit", "-q", "-m", "a tier map with records paths")
+    w.git(w.work, "push", "-q", "origin", "dev")
+    w.git(w.work, "checkout", "-q", "-b", "unit-rec", "dev")
+    (w.work / "ops" / "logs").mkdir(parents=True, exist_ok=True)
+    (w.work / "ops" / "logs" / "worklog.jsonl").write_text("{}\n")
+    w.git(w.work, "add", "-A")
+    w.git(w.work, "commit", "-q", "-m", "a records-only unit")
+    w.git(w.work, "checkout", "-q", "dev")
+    return w
+
+
+def test_a_flagged_records_merge_keeps_its_tier_prints_the_summary_line_and_folds_once(
+    tmp_path,
+):
+    w = _tiered_world(tmp_path)
+    r = gate_fold(w, "unit-rec")
+    assert r.returncode == 0, r.stderr
+    last = r.stderr.rstrip("\n").splitlines()[-1]
+    assert last.startswith("merge-gate: tier=records "), r.stderr
+    assert last.endswith(" exit=0")
+    ran = w.log.read_text().split()
+    assert ran == ["ruff-check", "ruff-format", "records-check"], (
+        "the fold's own path (the lock-waits log) does not lift the tier or add checks"
+    )
+    subjects = w.git(w.origin, "log", "--format=%s", "dev").splitlines()
+    assert sum(s.startswith("S0/records: fold the lock waits") for s in subjects) == 1
+    assert len(w.git(w.origin, "show", f"dev:{LOG}").splitlines()) == 1
+
+
+def test_an_unflagged_records_merge_makes_no_fold_commit_and_keeps_the_same_tier(
+    tmp_path,
+):
+    w = _tiered_world(tmp_path)
+    r = gate_fold(w, "unit-rec", flag=False)
+    assert r.returncode == 0, r.stderr
+    assert (
+        r.stderr.rstrip("\n").splitlines()[-1].startswith("merge-gate: tier=records ")
+    )
+    subjects = w.git(w.origin, "log", "--format=%s", "dev").splitlines()
+    assert not any(s.startswith("S0/records: fold the lock waits") for s in subjects)
