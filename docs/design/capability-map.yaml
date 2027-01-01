@@ -19,7 +19,7 @@
 #   S2's Lean, Rust and Python packages are listed apart: the Lean library alone computes status, and the Rust crates
 #   relay its typed output and never restate it (LD1, S0/WP4a-R4).
 #
-# The contracts, with provider and consumers (27 cells; the matrix of S0/WP4a-U6 counts them from here):
+# The contracts, with provider and consumers (28 cells; the matrix of S0/WP4a-U6 counts them from here):
 #   mcp-surface          S1 to S10
 #   lean-runtime         S2 to S1, S3, S4, S5 (incorporates lean-status by reference)
 #   lean-status          S2 to S7, S8
@@ -33,9 +33,12 @@
 #   repository-format    S7 to S8
 #   verify-cli           S8 to S7, S10
 #   module-contract      S9 to S1, S2, S4, S5, S6, S10
-# Rule 3 (org/SCOPES.md section 2): the only provider-consumer pair that runs both ways is S7 and S8: S7's
-# repository-format is read by S8 from phase 2, and S8's verify-cli is called by S7's rebuild script from phase 3 (the
-# matrix cell for verify-cli carries phase 3). Every other pair runs one way. See decomposition.md, Open questions.
+#   lean-namespace       S5 to S9 (the root namespace and naming rule the module loader's namespace check applies)
+# Rule 3 (org/SCOPES.md section 2): two provider-consumer pairs run both ways, each in two different phases.
+# S7 and S8: S7's repository-format is read by S8 from phase 2, and S8's verify-cli is called by S7's rebuild script from
+# phase 3 (the matrix cell for verify-cli carries phase 3). S5 and S9: the namespace rule is fixed in phase 1 and applied
+# by S9's loader from the start of phase 2 (the lean-namespace cell carries phase 1), while S5 consumes S9's
+# module-contract from phase 2. Every other pair runs one way. See decomposition.md, Open questions.
 
 # ---------------------------------------------------------------- S0, the office of the ACE
 # Mission S0 'what' (org/missions/1/mission.yaml); D-1, D-2, D-3, D-9, D-10, D-12 to D-17.
@@ -61,6 +64,14 @@
   owner: S0
 - capability: the walking skeleton (throwaway under the spike rules) and the measured decisions it informs
   owner: S0
+- capability: the as-built documents, the context documents brought to the as-built state with every section 8 item marked settled or carried forward (D-9)
+  owner: S0
+- capability: the maintenance roles after M3 and the toolchain-bump procedure (Lean, Mathlib and every Lean-side dependency together; D-14, with the ledger's what-breaks-on-a-bump column)
+  owner: S0
+- capability: release preparation for 0.1.0 (version set across the workspace, changelog, release notes, community files, signed image and bill of materials; D-16, R-38)
+  owner: S0
+- capability: the risk register
+  owner: S0
 
 # ---------------------------------------------------------------- S1, orchestration and the MCP server
 # Mission S1 'what': the MCP tool surface, sessions, message routing, enforcing interface contracts; holds no meaning
@@ -83,7 +94,7 @@
   owner: S1
   build_units:
     - {kind: rust, name: glassbox-contracts}
-- capability: limits, concurrency and queueing for one user and a swarm on one machine (sessions per worker, wall-clock and heartbeat limits, one branch per agent)
+- capability: limits, concurrency and queueing for one user and a swarm on one machine (sessions per worker, wall-clock and heartbeat limits, one branch per agent); S1 sets them, and they reach S2's pool and S7's clone as request parameters on the contracts those providers already offer, not through a contract of S1's
   owner: S1
 - capability: the container boundary on the host side (entrypoint, stdio bridge, mounts and ports)
   owner: S1
@@ -147,6 +158,10 @@
   owner: S2
   contract: lean-runtime
   consumers: [S1, S3, S4, S5]
+- capability: numeric certificates (LeanCert) supplied at projection and checked in analysis, behind one interface; a numeric reflection promoted to a theorem is a new projection (tools-inventory section 0)
+  owner: S2
+  contract: lean-runtime
+  consumers: [S1, S4]
 - capability: parity with lean-lsp-mcp at a pinned version (proof goals, diagnostics, search, verification, explanation), reached by the route the trade study chooses (R-37)
   owner: S2
 - capability: the Lean environment (pinned toolchain, Mathlib from its cache never a source build, Lake dependencies of imports and modules, the toolchain check on import)
@@ -179,8 +194,10 @@
   owner: S3
   contract: routes
   consumers: [S1, S5]
-- capability: schemas and techniques, catalogued and suggested by structure (J5)
+- capability: schemas and techniques, catalogued and suggested by structure (J5); users reach it through the tool surface, so S1 consumes it
   owner: S3
+  contract: routes
+  consumers: [S1]
 
 # ---------------------------------------------------------------- S4, the projection interface
 # Mission S4 'what': the typed tools a drafter or the user projects through, the Lean-native construction methods, the
@@ -229,8 +246,10 @@
   consumers: [S1, S7]
 - capability: round-trip checks of a reflection against Lean's own evaluation, promoted to a Lean-checked round trip where automation closes it
   owner: S5
-- capability: the root Lean namespace and naming rule for glassbox's own declarations (docs/users.md section 8 item 14, within B10)
+- capability: the root Lean namespace and naming rule for glassbox's own declarations (docs/users.md section 8 item 14, within B10); S9's module loader applies it in its namespace check at load
   owner: S5
+  contract: lean-namespace
+  consumers: [S9]
 
 # ---------------------------------------------------------------- S6, the interpretive runtime
 # Mission S6 'what': the Python sandbox: Ingest, environment alignment, experimentation, relational content.
@@ -257,7 +276,7 @@
   owner: S6
   contract: interpretive-runtime
   consumers: [S1, S7]
-- capability: process isolation with caps on network, CPU, memory and time and a process-group kill, for user code and for imported Lean (R-20)
+- capability: process isolation with caps on network, CPU, memory and time and a process-group kill, for user code and for imported Lean (R-20); S6 owns it as a Rust crate that runs inside the orchestration runtime, so docs/interpretation-loop.md section 3 (sandbox supervision in the orchestration runtime) holds (decided by the ACE)
   owner: S6
   contract: sandbox
   consumers: [S2]
@@ -279,11 +298,15 @@
   consumers: [S1]
   build_units:
     - {kind: rust, name: glassbox-persist}
-- capability: the loop record and links/ as plain YAML in the user's repository (their fields and the restricted YAML subset, with a Rust reader and writer)
+- capability: the loop record and links/ as plain YAML in the user's repository (their fields and the restricted YAML subset, with a Rust reader and writer; a file the Rust reader cannot parse yields no_result, emitted by that reader and never a status, confirmed or unconfirmed)
   owner: S7
   contract: repository-format
   consumers: [S8]
 - capability: Confirm acceptance and record (refused for an unknown id, a stale hash, an earlier revision, a replay, an undesignated agent, or a commit), the reflection stored as issued, the responsible agent designated and attributed
+  owner: S7
+  contract: persistence
+  consumers: [S1]
+- capability: exporting a self-contained Lean project that builds on its own (J8 Share)
   owner: S7
   contract: persistence
   consumers: [S1]
@@ -305,7 +328,7 @@
   consumers: [S7, S10]
   build_units:
     - {kind: lean, name: GlassboxVerify}
-- capability: the Lean-side reader of links/ and record/ (the restricted YAML subset, refusing anything outside it) and the re-check of every link against Lean (a Confirm whose hash no longer matches is flagged; validation status is read, never computed)
+- capability: the Lean-side reader of links/ and record/ (the restricted YAML subset, refusing anything outside it; a file the Lean reader cannot parse yields no_result, emitted by that reader) and the re-check of every link against Lean (a Confirm whose hash no longer matches is flagged; validation status is taken from the library's output, never computed in S8)
   owner: S8
   contract: verify-cli
   consumers: [S7, S10]
