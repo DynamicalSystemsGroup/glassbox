@@ -217,8 +217,24 @@ if [ "$STATIC" -eq 0 ]; then
       *) err uname "the image's uname -m gave '$arch'" ;;
     esac
   fi
-  grep -q 'cache fetch: no compilation' "$log" 2>/dev/null || err cache-fetch-unlogged "image/log.md has no line 'cache fetch: no compilation' (run.sh cache-get writes it)"
-  grep -q 'glassbox-skeleton-mathlib' "$log" 2>/dev/null || err volume-unlisted "image/log.md does not list the cache volume glassbox-skeleton-mathlib"
+  # The cache fetch rests on the results file `run.sh cache-get` writes, not on log text.
+  res="$ROOT/results/cache-get.txt"
+  if [ ! -f "$res" ]; then
+    err cache-results-missing "results/cache-get.txt does not exist (run.sh cache-get writes it)"
+  else
+    [ "$(sed -n 's/^MATHLIB_COMPILE_LINES=//p' "$res")" = 0 ] || err cache-compiled "results/cache-get.txt: MATHLIB_COMPILE_LINES is not 0 (Mathlib was built, or the count is missing)"
+    mf="$ROOT/lean-project/lake-manifest.json"
+    if [ -f "$mf" ]; then
+      if command -v sha256sum >/dev/null 2>&1; then now=$(sha256sum "$mf" | awk '{print $1}'); else now=$(shasum -a 256 "$mf" | awk '{print $1}'); fi
+      [ "$(sed -n 's/^MANIFEST_SHA256=//p' "$res")" = "$now" ] || err cache-manifest-stale "results/cache-get.txt holds another manifest hash than lean-project/lake-manifest.json now has (rerun run.sh cache-get)"
+    fi
+  fi
+  # The volume is asked for by its exact name.
+  if command -v docker >/dev/null 2>&1; then
+    docker volume inspect glassbox-skeleton-mathlib >/dev/null 2>&1 || err volume-missing "docker volume inspect glassbox-skeleton-mathlib failed: the cache volume does not exist"
+  else
+    err volume-missing "docker is not available to inspect the cache volume glassbox-skeleton-mathlib"
+  fi
 fi
 
 if [ "$errs" -eq 0 ]; then
