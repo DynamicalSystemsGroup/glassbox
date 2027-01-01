@@ -80,9 +80,8 @@ the maintainers do not recommend those
 modes as the check route. The pinned toolchain is v4.37.0, so this decision is in force for it. A commenter on 16730
 reports that the bundled nanoda 0.4.31 does not type-check recursor rules, fixed upstream in 0.4.32. The v4.37.0 source
 lists it as bundled, and the shipped linux/arm64 archive's file list contains `nanoda_bin` (read, not run): its
-behaviour is not verified here. Until a fixed build is pinned it is not counted as an independent check (`docs/tools-inventory.md` carries the audit floor (register line 120); its
-remaining lines on the audit (the rung 3 mark, and the lines that describe `#print axioms` as the re-check) are aligned to
-LD1 by a later unit, with the ACE's call). Glassbox wraps Lean's own tools and does not claim to fix these Lean
+behaviour is not verified here. Until a fixed build is pinned it is not counted as an independent check (`docs/tools-inventory.md` carries the audit floor (register line 120) and
+is aligned to LD1 (S0/WP4a-U8, with the ACE's call)). Glassbox wraps Lean's own tools and does not claim to fix these Lean
 bugs.
 
 The ACE's ruling of 2027-01-01 (register line 121, corrected by this text; it follows the pin call of line 120) on the
@@ -680,9 +679,8 @@ others need the ACE.
     call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
     on `#print axioms` or on the exit status alone or together; the ruling of line 121 adds `export_check`. The scope's R4 needed an
     amendment, which has been made there (settled). Issue 17675 (an arm64 64 KiB-page item) is
-    open. `docs/tools-inventory.md` carries the audit floor (register line 120); its remaining lines on the audit (the rung
-    3 mark, and the lines that describe `#print axioms` as the re-check) are aligned to LD1 by a later unit, with the ACE's
-    call.
+    open. `docs/tools-inventory.md` carries the audit floor (register line 120) and is aligned to
+    LD1 (S0/WP4a-U8, with the ACE's call).
 18. **The basis of the audit, `proved` and the meaning of `accepted` (settled: the ACE's ruling of 2027-01-01, register
     line 121, corrected by the LD1 text).** The library runs or consumes a result that Lean code produced from the export
     route and emits `export_check` (`accepted`, `rejected` or `no_result` with a cause) in the audit part of the label.

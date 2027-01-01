@@ -14,7 +14,7 @@ every toolchain bump.
 
 | Role | Building block | Level | Stance |
 |---|---|---|---|
-| Trust root, build, checking | Lean toolchain (`lean`, `lake`, `leanchecker`, `nanoda_bin`, `#print axioms`) + Mathlib | L0–L2 | depend |
+| Trust root, build, checking | Lean toolchain (`lean`, `lake`, `leanchecker`, `nanoda_bin`, `#print axioms`: an input, not a confirming step (LD1)) + Mathlib | L0–L2 | depend |
 | Raw material for directions and route graphs | InfoTrees (language server / REPL), `leanexport`, `simp?` / `aesop?` / traces / `show_term` | L0–L2 | depend |
 | Driving Lean: batch checks, saved states, InfoTrees | the REPL (L2), driven directly from Rust over stdio JSON (upstream tag per toolchain; v4.37.0 exists) | L2 | depend; driver written in Rust (spike 4) |
 | Driving Lean: interactive proof states, speculative tactic runs, goals | **Lean Beam**, bundled in the toolchain (its LSP plugin or `lean-beam-mcp`), and the language server (`lake serve`), driven directly from Rust (`async-lsp`, `rmcp` as MCP client) | L0 (beta) / L0 | **depend behind a thin adapter**, maturing alongside it (spike 4) |
@@ -222,9 +222,10 @@ it faithful:
 ## 9. Trust ladder (what "verified" can mean)
 
 1. Interactive check (language server / REPL / Beam).
-2. `lake build` + `#print axioms`: no `sorry`, only standard axioms.
+2. `lake build` + `#print axioms`: no `sorry`, only standard axioms; a cheap pre-filter, not the audit and not a confirming
+   step (LD1).
 3. `leanchecker` / `leanchecker-paranoid`: kernel replay of compiled files; not a confirming step (issue 16730).
-4. `lake check` with `nanoda_bin`: re-checked by an **independent** kernel ✅. **Degraded** (§2): `nanoda_bin` 0.4.31
+4. `lake check` with `nanoda_bin`: meant as an independent kernel re-check. **Degraded** (§2): `nanoda_bin` 0.4.31
    does not type-check recursor rules, so it does not count as an independent check until a fixed build is pinned.
 
 **Audit floor.** No status and no audit result rests on `#print axioms` output, on `collectAxioms` or on an exit status,
@@ -271,11 +272,11 @@ where the value clearly covers its maintenance cost; see `users.md` §6):
 | Driving Lean | the REPL, the language server, Lean Beam (all Lean-implemented, language-agnostic protocols) | Rust drivers in the orchestration runtime, guided by the reference implementations (§13) |
 | Route graph with scoped pins | `leanexport` + InfoTrees | parse, build, track scope, zoom |
 | Projection (Python → Lean) | the Lean runtime checks drafts and certificates; LeanCert | the projection interface: typed tools, wrapping construction and import, giving the drafter or the user the bundle and taking back candidate Lean |
-| Reflection (Lean → Python) | InfoTrees, `#print axioms`, Plausible; Lean-checked round trips | the **reflection engine** (Lean → sympy/numpy objects and typed graph content with Lean's semantics, plus what a statement attached to): a Lean metaprogram, ~130 lines for an arithmetic fragment in spike 2, growing with each operator and type (spike 2's implementation; v1's is open) |
+| Reflection (Lean → Python) | InfoTrees, `#print axioms` (an input, not a confirming step, LD1), Plausible; Lean-checked round trips | the **reflection engine** (Lean → sympy/numpy objects and typed graph content with Lean's semantics, plus what a statement attached to): a Lean metaprogram, ~130 lines for an arithmetic fragment in spike 2, growing with each operator and type (spike 2's implementation; v1's is open) |
 | Domain modules (one per domain, as needed) | Mathlib definitions; domain libraries (LeanCert, SciLean) | readers for the domain's Python objects, reflection entries, drafter context, checks (`interpretation-loop.md` §4, B8) |
 | Directions | `simp?`, `aesop?`, traces, `show_term` (the "by …" of a leg) | grouping steps into legs, in the user's notation |
 | Schemas and techniques | theorems, tactic macros, search | catalogue and suggest in the user's terms |
-| Components and labels | theorems, reducibility, module exposure; `collectAxioms`; the metaprogramming queries above | compute each component's label, aggregate labels up an assembly, check trusted code separately (`interpretation-loop.md` B13) |
+| Components and labels | theorems, reducibility, module exposure; `collectAxioms` (an input, not a confirming step, LD1); the metaprogramming queries above | compute each component's label, aggregate labels up an assembly, check trusted code separately (`interpretation-loop.md` B13) |
 | Counterexamples (analysis; reflected for Confirm) | Plausible | present them in the user's notation |
 | Overview ↔ directions, step in / out | InfoTrees, `leanexport`, import-graph | ids linking overview and directions in API content, so clients can present linked views (`users.md` G11, P9) |
 | Exploration record | REPL proof states; Lean Beam handles; Aesop trees (as trace text) | keep failed routes, replay; a structured Aesop-tree export (`users.md` P11–P13) |
