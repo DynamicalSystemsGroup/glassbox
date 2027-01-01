@@ -3,7 +3,7 @@
 import subprocess
 from datetime import timedelta
 
-from conftest import NOW, Fx, iso
+from conftest import NOW, Fx, iso, real_limits
 
 AUTHOR = "glassbox-watchdog"
 
@@ -80,11 +80,12 @@ def test_dirty_worktree_is_refused_with_commit(fx):
 
 
 def test_watchdog_commits_count_neither_as_gate_pm_activity_nor_as_movement(fx):
-    fx.moving(hours_ago=3)  # work moved, but not within moving_hours (2)
+    idle = real_limits()["gates"]["moving_hours"] + 1  # older than moving_hours
+    fx.moving(hours_ago=idle)
     fx.jsonl(
         "register",
         {
-            "ts": iso(NOW - timedelta(hours=3)),
+            "ts": iso(NOW - timedelta(hours=idle)),
             "subsystem": "S0",
             "package": None,
             "decision": "audit-exception",
@@ -95,7 +96,7 @@ def test_watchdog_commits_count_neither_as_gate_pm_activity_nor_as_movement(fx):
             "note": "n",
         },
     )
-    fx.commit("S0/records: register", hours_ago=3, author="agent")
+    fx.commit("S0/records: register", hours_ago=idle, author="agent")
     assert (
         fx.run(extra=["--commit"]) == 0
     )  # copies the exception into ACE.yaml: its own commit touches ACE.yaml
