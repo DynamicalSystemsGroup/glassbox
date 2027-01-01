@@ -268,7 +268,7 @@ def drain(top, merged):
         return merged, None
     try:
         r = subprocess.run(
-            [sys.executable, str(script), "--drain-spool", "--root", str(top)],
+            [sys.executable, "-B", str(script), "--drain-spool", "--root", str(top)],
             cwd=str(top),
             stdin=subprocess.DEVNULL,
             capture_output=True,

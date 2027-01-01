@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2027-01-01T07:20:36Z'
+gate_pm_stamp: '2027-01-01T16:54:57Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -1034,3 +1034,17 @@ items:
   - ops/logs/register.jsonl@2027-01-01T11:26:48Z
   pile: queue
   state: open
+- id: IN-ACE-64
+  ts: '2027-01-01T16:33:09Z'
+  source: S0
+  kind: alarm
+  text: 'dev-red, scope S0, raised by the delivery PM at the ACE''s direction (A-S0-3, 15:29:26Z): CI on dev red since 110ebac about 08:05Z, last green 59e57d6 about 07:29Z; the local gate stayed green, so the trigger never fired; fix S0-fix-ci in the gate. This item was filed late: the gate PM learned of the alarm at 16:32Z from the delivery PM''s message, after the one-hour target.'
+  refs:
+  - A-S0-3
+  - 110ebac
+  - 59e57d6
+  - '53156560419'
+  pile: office
+  state: done
+  closed_at: '2027-01-01T16:54:57Z'
+  outcome: 'Done: A-S0-3 closed by A-S0-4 in the same merge as the CI fix (f5c20ce on dev); CI on f5c20ce green on both arches (runs 53168145869 and 53168143191, checked with gh run list by the gate PM). The cause, a hand-raised alarm writing no inbox item, is the ACE''s follow-up item (a). Closed by S0''s gate PM.'
