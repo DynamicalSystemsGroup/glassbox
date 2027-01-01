@@ -119,6 +119,20 @@ cases:
   tree:
     ops/logs/alarms.jsonl: [*raised]
     ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, ts: "2027-01-04T12:00:00Z"}]}
+- id: inbox-item-of-the-wrong-kind
+  rule: inbox-mismatch
+  exit: 1  # an item a merge can fix, so an error at any --now (S0/WP24-R5)
+  message: "inbox-mismatch ops/logs/alarms.jsonl:1: IN-ACE-1 cites A-S3-1 but is a `other` item, not an alarm item"
+  tree:
+    ops/logs/alarms.jsonl: [*raised]
+    ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, kind: other}]}
+- id: inbox-item-citing-another-alarm
+  rule: inbox-mismatch
+  exit: 1  # an item a merge can fix, so an error at any --now (S0/WP24-R5)
+  message: "inbox-mismatch ops/logs/alarms.jsonl:1: A-S3-1 has no alarm item citing it; IN-ACE-1 is an alarm item made after it that cites no alarm of the records"
+  tree:
+    ops/logs/alarms.jsonl: [*raised]
+    ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, refs: [A-S3-10]}]}
 - id: trust-breach-filed-in-the-office-pile
   rule: inbox-pile
   exit: 1

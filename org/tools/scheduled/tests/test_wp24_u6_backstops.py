@@ -108,6 +108,64 @@ def test_a_pm_approval_with_no_audit_in_the_window_raises_the_register_backstop(
     assert len(raised(fx, "register-pm-unaudited")) == 1
 
 
+def pm_approval(fx, ts):
+    fx.jsonl(
+        "register",
+        {
+            "ts": ts,
+            "subsystem": "S3",
+            "package": "S3/WP1",
+            "decision": "approved",
+            "by": "PM",
+            "reviewers": [],
+            "evidence": [],
+            "note": "",
+        },
+    )
+
+
+def audit_entry(fx, hours_old, corrects):
+    fx.jsonl(
+        "register",
+        {
+            "ts": ago(hours_old),
+            "subsystem": "S3",
+            "package": None,
+            "decision": "audit-held",
+            "by": "auditor",
+            "reviewers": ["register-auditor"],
+            "evidence": [],
+            "corrects": corrects,
+            "note": "",
+        },
+    )
+
+
+def test_an_audit_of_another_entry_in_the_window_does_not_silence_the_backstop(fx):
+    """A pass certifies: a recent audit entry that cites a different approval does not stop `register-pm-unaudited`'s backstop firing for an uncited PM approval older than the cadence."""
+    pm_approval(fx, ago(AUDIT + 1))
+    audit_entry(fx, 1, corrects=ago(AUDIT + 5))
+    fx.moving(hours_ago=0.5)
+    assert len(raised(fx, "register-pm-unaudited")) == 1
+
+
+def test_an_audit_entry_citing_the_approval_silences_the_backstop(fx):
+    """A pass certifies: a recent audit entry whose `corrects` is the approval's `ts` leaves that approval audited, so the backstop does not fire."""
+    ts = ago(AUDIT + 1)
+    pm_approval(fx, ts)
+    audit_entry(fx, 1, corrects=ts)
+    fx.moving(hours_ago=0.5)
+    assert raised(fx, "register-pm-unaudited") == []
+
+
+def test_a_pm_approval_younger_than_the_cadence_does_not_fire_the_backstop(fx):
+    """A pass certifies: an approval inside the cadence is not yet unaudited, even beside an audit entry citing another."""
+    pm_approval(fx, ago(AUDIT - 1))
+    audit_entry(fx, 1, corrects=ago(AUDIT + 5))
+    fx.moving(hours_ago=0.5)
+    assert raised(fx, "register-pm-unaudited") == []
+
+
 # ---- inbox-late: an item present but made later than the latency target
 
 

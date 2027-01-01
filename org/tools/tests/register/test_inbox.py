@@ -89,8 +89,10 @@ def test_item_of_the_wrong_kind_does_not_count(tmp_path):
         [alarm(ts="2027-01-05T09:00:00Z")],
         items=[item(kind="other", ts="2027-01-05T09:10:00Z")],
     )
-    _, lines = check(t)
-    assert rule(lines, "inbox-missing")
+    code, lines = check(t)
+    assert code == 1  # a present but wrong item is an error, not a clock warning (S0/WP24-R5)
+    assert rule(lines, "inbox-mismatch")
+    assert not rule(lines, "inbox-missing")
 
 
 def test_ref_must_match_the_whole_id(tmp_path):
@@ -99,8 +101,31 @@ def test_ref_must_match_the_whole_id(tmp_path):
         [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
         items=[item(refs=["A-S3-10"], ts="2027-01-05T09:10:00Z")],
     )
-    _, lines = check(t)
-    assert rule(lines, "inbox-missing")
+    code, lines = check(t)
+    assert code == 1
+    assert rule(lines, "inbox-mismatch")
+    assert not rule(lines, "inbox-missing")
+
+
+def test_a_mismatched_item_is_an_error_before_the_target_too(tmp_path):
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T11:50:00Z")],  # not yet due at NOW
+        items=[item(refs=["A-S3-10"], ts="2027-01-05T11:55:00Z")],
+    )
+    assert check(t)[0] == 1
+
+
+def test_an_item_for_another_alarm_of_the_records_is_not_a_mismatch(tmp_path):
+    a2 = alarm(id="A-S3-2", ts="2027-01-05T09:00:00Z")
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z"), a2],
+        items=[item(refs=["A-S3-1"], ts="2027-01-05T09:10:00Z")],
+    )
+    code, lines = check(t)
+    assert code == 0 and not rule(lines, "inbox-mismatch")
+    assert rule(lines, "inbox-missing")  # A-S3-2 is truly missing: the warning
 
 
 def test_closed_alarm_needs_no_item(tmp_path):
