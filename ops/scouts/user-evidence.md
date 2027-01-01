@@ -32,8 +32,8 @@ a machine-written statement says. Separately, and for the Lean beat as well: the
 proofs of False against the kernel and the checker since August 2026. The four I traced to their closing reasons
 (#17660, #17202, #16780, #14875) were closed as not planned, with no fix: the maintainers say the in-process kernel
 assumes valid data and a standard prelude and is not the defence against hostile input, which is the proof-export
-route (`lake check --paranoid`, `lake comparator`). Two were closed as completed: #16730, fixed in v4.38.0-rc1 and rc2
-and not, as far as the compare API shows, in 4.37.x; and #16734, with no fix. Three reports are open and unreviewed:
+route (`lake check --paranoid`, `lake comparator`). Two were closed as completed: #16730 (the thread treats #16717 as the fix;
+#16717 is in v4.38.0-rc1 and rc2 and not, as far as the compare API shows, in 4.37.x); and #16734, with no fix. Three reports are open and unreviewed:
 #17691 (an unproved theorem compiles with exit 0 and a clean `#print axioms`; reported on 4.37.1) and #17089 (two
 ordinary modules let a third prove False, exit 0, `#print axioms` clean; `lake check` rejects it, and the reporter claims
 no kernel bug) and #17623 (`lean` exits 1, but `#print axioms` of the named theorem misleads; reported on 4.37.0 itself).
