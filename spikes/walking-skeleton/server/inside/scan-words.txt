@@ -1,1 +1,1 @@
-(proved|open|failed|unknown|accepted|rejected|status-xyz)
+(proved|open|failed|unknown|accepted|rejected|confirmed|refused|counterexample|status-xyz)
