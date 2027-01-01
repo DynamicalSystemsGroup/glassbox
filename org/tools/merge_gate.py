@@ -428,19 +428,49 @@ def fold_waits(top, token, spool_dir, now=None):
         say(f"spool: {req.name} left in place for the next drain ({why})")
         return False
 
+    def last_folded():
+        return max(
+            (x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)),
+            default=0,
+        )
+
+    # the measure file is in the per-user directory beside the spool: the same setting finds both
+    valid = records_lock.read_waits(
+        Path(spool_dir).parent
+    )  # poisoned lines are not in it
+    reset = bool(valid) and max(x["n"] for x in valid) < last_folded()
+    if reset:
+        say(
+            f"the lock-wait measure was reset (its last n is {max(x['n'] for x in valid)}, below the log's last "
+            f"folded n {last_folded()}): folding from its start"
+        )
+    lowest = min((x["n"] for x in valid), default=None)
     pending = sorted(
         (r for r in reqs if r.doc["kind"] == sp.LOCK_WAIT and r.doc["v"] == sp.VERSION),
         key=lambda r: (r.doc["ts"], r.doc["id"], r.name),
     )
+
+    def absorbable(r):
+        """A leftover request whose lines are all still in the measure file and above the folded ones: the one new
+        summary covers it, so one append call does the work of all (the request file is deleted after the push)."""
+        p = r.doc["payload"]
+        first = p.get("first_n")
+        return (
+            not reset
+            and lowest is not None
+            and isinstance(first, int)
+            and lowest <= first
+            and first > last_folded()
+        )
+
+    absorbed = []
     for r in pending:
-        if not settle(r):
+        if absorbable(r):
+            absorbed.append(r)
+        elif not settle(r):
             return changed, applied
-    last = max(
-        (x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)),
-        default=0,
-    )
-    # the measure file is in the per-user directory beside the spool: the same setting finds both
-    rows = [x for x in records_lock.read_waits(Path(spool_dir).parent) if x["n"] > last]
+    last = 0 if reset else last_folded()
+    rows = [x for x in valid if x["n"] > last]
     stamp = records_lock.fmt((now or (lambda: datetime.now(UTC)))())
     made = sp.lock_wait_request(rows, stamp)
     if made is None:
@@ -450,8 +480,8 @@ def fold_waits(top, token, spool_dir, now=None):
     req = next(
         (r for r in sp.read_all(spool_dir)[0] if r.path == path), None
     )  # what was written, read back as the drain reads it
-    if req is not None:
-        settle(req)
+    if req is not None and settle(req):
+        applied.extend(r.name for r in absorbed if r.name not in applied)
     return changed, applied
 
 
@@ -491,9 +521,9 @@ def fold(top, common, token, merged, drained):
         if (state := dirty(top)) != "":
             raise ValueError(f"the fold left a dirty tree:\n{state}")
         return head, _joined(drained, spool_dir, applied)
-    except (ValueError, OSError) as e:
+    except Exception as e:  # noqa: BLE001 - the fold never stops the merge, whatever it raises
         say(
-            f"the fold of the lock waits failed ({e}); the spool is left for the next merge"
+            f"the fold of the lock waits failed ({type(e).__name__}: {e}); the spool is left for the next merge"
         )
         restore_tree(top, merged)
         return merged, drained

@@ -412,7 +412,8 @@ def test_a_red_merge_pushes_nothing_and_leaves_the_summary_request_in_the_spool(
     ok = w.gate("unit-a")
     assert ok.returncode == 0, ok.stderr
     lines = [json.loads(x) for x in w.git(w.origin, "show", f"dev:{LOG}").splitlines()]
-    assert [x["id"] for x in lines] == ["LW-1-1", "LW-2-2"]
+    # the leftover request of the red merge is absorbed: one summary line, one append call, for both takes
+    assert [x["id"] for x in lines] == ["LW-1-2"]
     assert sum(x["kinds"]["merge-gate"]["count"] for x in lines) == 2
     assert w.spool_bytes() == {}
 

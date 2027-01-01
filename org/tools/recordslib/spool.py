@@ -114,9 +114,10 @@ def safe(text):
 def resolve_dir(option, env, heartbeat):
     """The spool directory: the option, else the environment variable, else `spool/` beside the heartbeat file."""
     if option:
-        return Path(os.path.expanduser(str(option)))
+        return Path(os.path.abspath(os.path.expanduser(str(option))))
     if env.get(ENV_DIR):
-        return Path(os.path.expanduser(env[ENV_DIR]))
+        # absolute, so that every program that reads the setting (the gate, the lock helper) means the same directory
+        return Path(os.path.abspath(os.path.expanduser(env[ENV_DIR])))
     return Path(heartbeat).parent / DIR_NAME
 
 

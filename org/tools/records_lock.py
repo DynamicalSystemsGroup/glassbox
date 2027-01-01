@@ -726,12 +726,19 @@ def _last_n(raw):
 def measure_dir(env=None):
     """The per-user directory of the wait measure: the parent of the spool directory, found by the spool's own setting.
 
-    `GLASSBOX_SPOOL_DIR` (the spool itself) when set, else `~/.glassbox/spool` (beside the watchdog's heartbeat): the
-    measure file is beside the spool. One setting for both, as recordslib/spool.py `resolve_dir` reads it."""
+    There is one function for both: recordslib/spool.py's `resolve_dir` (the environment variable `GLASSBOX_SPOOL_DIR`,
+    else `spool/` beside the watchdog's default heartbeat `~/.glassbox/watchdog-last-run`), made absolute, and this
+    takes its parent. A watchdog run with its own `--spool-dir` or `--state-file` is not followed: the lock helper
+    cannot know that option (the gate, which reads the spool directory it worked in, folds from that directory's parent)."""
+    import importlib
+
     env = os.environ if env is None else env
-    if env.get("GLASSBOX_SPOOL_DIR"):
-        return Path(os.path.expanduser(env["GLASSBOX_SPOOL_DIR"])).parent
-    return Path(os.path.expanduser("~/.glassbox"))
+    heartbeat = Path(os.path.expanduser("~/.glassbox/watchdog-last-run"))
+    return (
+        importlib.import_module("recordslib.spool")
+        .resolve_dir(None, env, heartbeat)
+        .parent
+    )
 
 
 def write_wait(directory, line):
@@ -739,11 +746,17 @@ def write_wait(directory, line):
 
     The flock is the one on the per-user `directory` itself (every clone of this user shares the file, so the guard is
     the file's own directory, not a clone's common directory). One O_APPEND write; when the file is over the bound it is
-    rewritten (a private name, then a rename) with `n` kept. A missing directory is made."""
+    rewritten (a private name, written and fsynced, then a rename) with `n` kept. A missing directory is made. A
+    temporary file left by a crash between the write and the rename is swept here once it is a day old."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / WAITS_NAME
     with guard(directory):
+        cutoff = time.time() - 86400
+        for stale in directory.glob(f"{WAITS_NAME}.tmp-*"):
+            with contextlib.suppress(OSError):
+                if stale.is_file() and stale.stat().st_mtime < cutoff:
+                    stale.unlink()
         try:
             raw = path.read_bytes()
         except FileNotFoundError:
@@ -761,7 +774,12 @@ def write_wait(directory, line):
         if len(rows) > WAITS_KEEP:
             tmp = directory / f"{WAITS_NAME}.tmp-{os.getpid()}-{secrets.token_hex(6)}"
             try:
-                tmp.write_bytes(b"".join(rows[-WAITS_KEEP:]))
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+                try:
+                    os.write(fd, b"".join(rows[-WAITS_KEEP:]))
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
                 os.replace(tmp, path)
             except BaseException:
                 with contextlib.suppress(OSError):
@@ -785,7 +803,7 @@ def record_wait(directory, name, outcome, info, started, monotonic, now):
                 "outcome": outcome,
             },
         )
-    except (OSError, ConfigError, ValueError) as e:
+    except Exception as e:  # noqa: BLE001 - a measure failure of any kind never changes the take
         print(
             f"merge-lock: could not record the wait measure ({e}); the take is not affected",
             file=sys.stderr,
@@ -808,13 +826,18 @@ def read_waits(directory=None):
             doc = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(doc, dict):
+            continue
+        n, w = doc.get("n"), doc.get("wait_seconds")
         if (
-            isinstance(doc, dict)
-            and isinstance(doc.get("n"), int)
-            and isinstance(doc.get("kind"), str)
-            and isinstance(doc.get("ts"), str)
-            and isinstance(doc.get("wait_seconds"), (int, float))
-            and not isinstance(doc.get("wait_seconds"), bool)
+            isinstance(n, int)
+            and not isinstance(n, bool)
+            and n > 0
+            and doc.get("kind") in ("merge-gate", "append", "other")
+            and parse_ts(doc.get("ts")) is not None
+            and isinstance(w, (int, float))
+            and not isinstance(w, bool)
+            and 0 <= w < float("inf")  # false for nan, a negative or an infinite wait
         ):
             out.append(doc)
     return out
@@ -826,11 +849,18 @@ def acquire(
     """`_acquire`, and one line of the wait measure for the call (S0/WP22-R5): acquired or gave up.
 
     The line is written after the ticket is removed (`_acquire` has returned or raised). An interrupt or an error of the
-    file system writes none. Returns the lock record; raises `Held` as `_acquire` does."""
+    file system writes none (a SIGTERM or an interrupt while waiting ends the call with no line: the wait did not
+    finish). A failure of the measure itself, an error or an interrupt while it is written, never changes the lock: an
+    error is a note on stderr, an interrupt releases the lock just taken and propagates. Returns the lock record;
+    raises `Held` as `_acquire` does."""
     now = now or (lambda: datetime.now(UTC))
     monotonic = monotonic or time.monotonic
     info = {}
-    directory = measure_dir()
+    try:
+        directory = measure_dir()
+    except Exception:  # noqa: BLE001 - no measure, the take goes on (record_wait says so)
+        directory = None
+    started = monotonic()
     started = monotonic()
     try:
         rec = _acquire(
@@ -848,8 +878,22 @@ def acquire(
     except Held:
         record_wait(directory, name, "gave-up", info, started, monotonic, now)
         raise
-    record_wait(directory, name, "acquired", info, started, monotonic, now)
+    try:
+        record_wait(directory, name, "acquired", info, started, monotonic, now)
+    except (
+        BaseException
+    ):  # an interrupt while the measure is written: the lock is never left held by it
+        _release_own(common, rec["token"])
+        raise
     return rec
+
+
+def _release_own(common, token):
+    """Remove the lock if it is still the one with `token`; never raises."""
+    with contextlib.suppress(Exception), guard(common):
+        seen = look(Path(common) / LOCK_NAME)
+        if seen is not None and seen.rec and seen.rec.get("token") == token:
+            remove_observed(common, seen)
 
 
 def _acquire(
