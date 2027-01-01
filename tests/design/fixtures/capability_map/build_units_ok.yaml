@@ -1,0 +1,12 @@
+- capability: status and labels
+  owner: S2
+  build_units:
+    - {kind: lean, name: GlassboxStatus}
+    - {kind: rust, name: glassbox-relay}
+    - {kind: python, name: glassbox-records}
+- capability: the runtime
+  owner: S3
+  build_units:
+    - {kind: rust, name: glassbox-runtime}
+- capability: no code yet
+  owner: S3

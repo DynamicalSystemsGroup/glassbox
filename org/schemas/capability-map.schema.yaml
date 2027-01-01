@@ -10,4 +10,14 @@ items:
     owner: {$ref: "_defs.schema.yaml#/$defs/subsystem"}
     contract: {type: string}
     consumers: {type: array, items: {$ref: "_defs.schema.yaml#/$defs/subsystem"}}
+    build_units:
+      type: array
+      description: "the Lean packages, Rust crates and Python packages that implement the capability; each appears under one owner in the whole map (S0/WP4a-R3)"
+      items:
+        type: object
+        required: [kind, name]
+        properties:
+          kind: {enum: [lean, rust, python]}
+          name: {type: string, minLength: 1}
+        additionalProperties: false
   additionalProperties: false

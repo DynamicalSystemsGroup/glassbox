@@ -1,0 +1,6 @@
+- capability: status and labels
+  owner: S2
+  build_units: [{kind: rust, name: glassbox-shared}]
+- capability: the runtime
+  owner: S3
+  build_units: [{kind: rust, name: glassbox-shared}]
