@@ -211,6 +211,12 @@ def ids(items):
 
 
 # ---- the drain in a gate run --------------------------------------------------------------------------------------------
+def test_the_drain_writes_no_bytecode_into_the_tree(world):
+    world.request("inbox-stale", "2027-01-10T12:00:00Z")
+    assert world.gate("unit-a").returncode == 0
+    assert glob.glob(str(world.work / "**" / "__pycache__"), recursive=True) == []
+
+
 def test_a_planted_request_is_in_the_pushed_commit_and_its_file_is_deleted_after_the_push(
     world,
 ):
