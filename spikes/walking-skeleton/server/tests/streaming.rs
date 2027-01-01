@@ -84,7 +84,8 @@ fn calls_on_one_key_are_served_in_order() {
     s.call(2, "import Lean", "second", None);
     let (a, _) = s.response(1, T);
     let (b, r2) = s.response(2, T);
-    assert!(a < b, "one key serves one call at a time");
+    // `<=`: the second reply is written right after the first, and the clock of the container can stamp both alike
+    assert!(a <= b, "one key serves one call at a time");
     assert!(texts(&r2)[0].contains("REPL-REPLY second"));
 }
 

@@ -44,7 +44,7 @@ fn main() {
                 worker_timeout = Duration::from_millis(val("--worker-timeout-ms").parse().unwrap_or_else(|_| usage("a number")))
             }
             "--default-header" => default_header = val("--default-header"),
-            other => usage(&format!("unknown flag {other}")),
+            other => usage(&format!("no such flag {other}")),
         }
     }
 

@@ -236,7 +236,7 @@ fn a_line_that_is_not_utf8_is_a_parse_error_and_cleanup_still_runs() {
     s.send_raw(b"{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\",\"x\":\"\xff\xfe\"}");
     let (_, r) = s.wait_response(&Json::Null, Duration::from_secs(5)).expect("a parse error answers the bad line");
     assert_eq!(r.get("error").and_then(|e| e.get("code")).map(|c| c.to_json()).as_deref(), Some("-32700"), "{}", r.to_json());
-    s.call(2, HEADER, "still-served", None);
+    s.call(2, "import Init", "still-served", None); // another key: the hung call holds HEADER's
     assert!(texts(&s.response(2, T).1)[0].contains("REPL-REPLY still-served"), "the server keeps serving after the bad line");
     s.close_stdin();
     let st = s.wait_exit(Duration::from_secs(15)).expect("the server exits when the client goes away");

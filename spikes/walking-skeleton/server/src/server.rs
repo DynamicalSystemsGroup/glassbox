@@ -163,6 +163,7 @@ impl Server {
     fn no_result(&self, id: &Json, rid: u64, stage: &str, fault: &Fault) {
         let cause = fault.cause();
         self.events.push(rid, "no_result", format!("stage {stage}, cause {cause}, detail {fault:?}"));
+        self.release(id);
         self.respond(
             id,
             &format!(
@@ -172,17 +173,23 @@ impl Server {
     }
 
     fn handle_call(self: Arc<Self>, id: Json, rid: u64, cancel: Cancel, params: Json) {
-        let key = id_key(&id);
         self.run_call(&id, rid, &cancel, &params);
-        lock(&self.inflight).remove(&key);
+    }
+
+    /// Forget a call's cancel token. Every way a call ends does this BEFORE it writes its reply: a client may reuse the id as soon
+    /// as it has the reply, and a release after the reply could remove the new call's token.
+    fn release(&self, id: &Json) {
+        lock(&self.inflight).remove(&id_key(id));
     }
 
     fn run_call(self: &Arc<Self>, id: &Json, rid: u64, cancel: &Cancel, params: &Json) {
         let args = params.get("arguments");
         if params.get("name").and_then(Json::as_str) != Some("check") {
-            return self.error(id, -32602, "unknown tool");
+            self.release(id);
+            return self.error(id, -32602, "no such tool");
         }
         let Some(claim) = args.and_then(|a| a.get("claim")).and_then(Json::as_str) else {
+            self.release(id);
             return self.error(id, -32602, "the tool `check` needs a string argument `claim`");
         };
         let header = args.and_then(|a| a.get("header")).and_then(Json::as_str).unwrap_or(&self.cfg.default_header).to_string();
@@ -230,6 +237,7 @@ impl Server {
             }
         }
         self.events.push(rid, "done", "the reply was passed through unread");
+        self.release(id);
         self.respond(id, &format!("{{\"content\":[{content}],\"isError\":false,\"_meta\":{{\"glassbox/request_id\":{rid}}}}}"));
     }
 
@@ -295,10 +303,26 @@ pub fn serve(cfg: Config, events: Events, input: impl BufRead, output: Box<dyn W
     });
     let mut handlers: Vec<JoinHandle<()>> = Vec::new();
     let mut next_rid = 1u64;
-    for line in input.lines() {
-        let line = line?;
-        if !line.trim().is_empty() {
-            srv.dispatch(&line, &mut next_rid, &mut handlers);
+    // Read BYTES: a line that is not UTF-8 is a parse error for that line, not the end of the connection. A read error ends the
+    // loop, and the cleanup below runs on every way out of it.
+    let mut input = input;
+    let mut read_error: Option<io::Error> = None;
+    loop {
+        let mut buf = Vec::new();
+        match input.read_until(b'\n', &mut buf) {
+            Ok(0) => break,
+            Ok(_) => match String::from_utf8(buf) {
+                Ok(line) => {
+                    if !line.trim().is_empty() {
+                        srv.dispatch(&line, &mut next_rid, &mut handlers);
+                    }
+                }
+                Err(_) => srv.error(&Json::Null, -32700, "parse error: the line is not valid UTF-8"),
+            },
+            Err(e) => {
+                read_error = Some(e);
+                break;
+            }
         }
     }
     for c in lock(&srv.inflight).values() {
@@ -311,7 +335,10 @@ pub fn serve(cfg: Config, events: Events, input: impl BufRead, output: Box<dyn W
     if let Some(t) = &srv.transport {
         t.shutdown();
     }
-    Ok(())
+    match read_error {
+        Some(e) => Err(e),
+        None => Ok(()),
+    }
 }
 
 #[cfg(test)]

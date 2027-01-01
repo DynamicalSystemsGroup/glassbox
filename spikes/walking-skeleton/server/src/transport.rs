@@ -127,7 +127,9 @@ impl Transport {
             return Ok(());
         }
         let mut cmd = Command::new(&self.cfg.program);
-        cmd.args(&self.cfg.args).stdin(Stdio::piped()).stdout(Stdio::piped()).process_group(0);
+        // The worker's stderr is discarded: the server's own stderr carries its `EVENT` lines, and a worker must not be able to
+        // write lines that look like them.
+        cmd.args(&self.cfg.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).process_group(0);
         let mut child = cmd.spawn().map_err(|e| Fault::Spawn(e.to_string()))?;
         let pid = child.id();
         let stdin = child.stdin.take().expect("piped stdin");
