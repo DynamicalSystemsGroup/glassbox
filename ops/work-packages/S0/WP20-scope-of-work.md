@@ -26,11 +26,11 @@ non_goals:
 deliverables:
   - {id: S0/WP20-D1, path: org/tools/merge_gate.py, serves: [S0/WP20-G1, S0/WP20-G4]}
   - {id: S0/WP20-D2, path: org/tools/tests/wp20/, serves: [S0/WP20-G1, S0/WP20-G2, S0/WP20-G3, S0/WP20-G4]}
-  - {id: S0/WP20-D3, path: "org/tools/recordslib/rules/inflight.py and org/tools/recordslib/rules/limits_order.py (new; discovered by `check`), with their planted-defect cases under org/tools/tests/corpus/", serves: [S0/WP20-G2, S0/WP20-G3]}
+  - {id: S0/WP20-D3, path: "org/tools/recordslib/worklog_flight.py (the one counting function), org/tools/recordslib/rules/inflight.py and org/tools/recordslib/rules/limits_order.py (new; discovered by `check`), with their planted-defect cases under org/tools/tests/corpus/", serves: [S0/WP20-G2, S0/WP20-G3]}
   - {id: S0/WP20-D4, path: "ops/limits.yaml (the ACE's hunks, R14) and org/schemas/limits.schema.yaml", serves: [S0/WP20-G1, S0/WP20-G2, S0/WP20-G3]}
   - {id: S0/WP20-D5, path: "org/tools/scheduled/watchdog.py and org/tools/scheduled/tests/", serves: [S0/WP20-G3, S0/WP20-G4]}
   - {id: S0/WP20-D6, path: "org/tools/scheduled/jobs/ (the `note:` lines of the jobs R13 names; no prompt, runner or cadence changes)", serves: [S0/WP20-G4]}
-  - {id: S0/WP20-D7, path: "org/PROTOCOL.md (§7 item 4 and §12, where the gate's five checks are named; §14, the two concurrency keys: one or two sentences each)", serves: [S0/WP20-G1, S0/WP20-G2]}
+  - {id: S0/WP20-D7, path: "org/PROTOCOL.md (§7 item 4 and the Tier 1 paragraph of §7, and §12, where the gate's five checks and `the full suite` are named; §14, the two concurrency keys: one or two sentences each)", serves: [S0/WP20-G1, S0/WP20-G2]}
   - {id: S0/WP20-D8, path: "pyproject.toml (the root `dev` group gains `pytest-xdist`), uv.lock (the tool's own rewrite) and org/tools/tests/toolchain/test_workspace.py (the assertion that the dev group is exactly pytest and ruff)", serves: [S0/WP20-G1]}
   - {id: S0/WP20-D9, path: ops/briefs/S0-WP20-workers-measurement.md, serves: [S0/WP20-G1]}
 requirements:
@@ -62,7 +62,7 @@ requirements:
       list; `full` runs every check, and owns every path that matches no prefix and any prefix it lists itself (a longer
       prefix of `full` wins over a shorter one of a lower tier, so one file read by the main suite can be carved out of
       a records directory). Check names are those of `CHECKS` in `org/tools/merge_gate.py`, the one place the checks'
-      commands are written; the tier map is the one place tiers and their paths are written. Before it takes the lock
+      commands are written; the tier map is the one place tiers and their paths are written. A prefix may not be listed in two tiers, and a lower tier's checks must be a subset of the next higher tier's. Before it takes the lock
       the gate validates the map in its own worktree's `ops/limits.yaml` (as `records_lock` reads the ttl there) and
       refuses a tier naming a check `CHECKS` does not have, or a `full` tier that lacks one, with exit status 2; in
       `--checks-file` mode the names are validated against the checks file instead of `CHECKS`. An absent or unreadable
@@ -73,7 +73,7 @@ requirements:
     verified_by: >-
       tests in `org/tools/tests/wp20/`, each red before the change: the real `ops/limits.yaml` validates against the
       schema; every check name in the real tier map exists in `CHECKS` and `full` equals all of `CHECKS`; a planted tier
-      naming a missing check, a planted `full` without one check, a planted empty `full`, a missing block and a
+      naming a missing check, a planted `full` without one check, a planted empty `full`, a prefix in two tiers, a `scheduled` tier with a check `full` lacks, a missing block and a
       `merge_gate_pytest_workers` of 0, 1.5, `true` and "four" each give exit 2 or the fail-safe run as stated; with the
       workers key at 1 or absent the `pytest` check's argv is byte-equal to today's, and at N above 1 it gains
       `-n N` and no other check's argv changes, and `checks_for(None) is CHECKS` still holds after a run with workers
@@ -81,15 +81,22 @@ requirements:
   - id: S0/WP20-R3
     text: >-
       After the merges and the clean-tree check, and before the first check, the gate classifies the merge. The tier
-      map it classifies with is read from the base tree, `origin/<base>` after the fetch (`git show
-      origin/<base>:ops/limits.yaml`, dev's head before the merge), never from the branch being merged, so a merge cannot
-      narrow its own checks; a base with no usable `testing` block runs every check (so the first merge of this package
-      runs full), and a diff that touches `ops/limits.yaml`, `org/schemas/limits.schema.yaml` or `org/tools/merge_gate.py`
-      is `full` whatever the map says: a change to the map itself, or to the gate, runs the full tier. The paths are
-      those of `git diff --name-only --no-renames -z origin/<base>..HEAD` (renames counted as delete and add), each by
+      map it classifies with is read from the base tree, `<remote>/<base>` after the fetch (`git show
+      <remote>/<base>:ops/limits.yaml`, dev's head before the merge; `--remote` and `--base` as the gate already takes
+      them), never from the branch being merged, so a merge cannot narrow its own checks. That one read supplies both the
+      tiers and `merge_gate_pytest_workers`. A base map is usable only if it passes R2's validation (names in `CHECKS`,
+      `full` complete, no prefix listed in two tiers, each lower tier's checks a subset of the next higher tier's, so
+      that a mixed diff never skips a check a lower tier runs); an unusable or absent base map runs every check with one
+      worker and says so on stderr (so the first merge of this package runs full). The worktree validation before the
+      lock only refuses a bad edit early. A diff that touches any of the three paths of the constant `FORCED_FULL` in
+      `merge_gate.py` (`ops/limits.yaml`, `org/schemas/limits.schema.yaml`, `org/tools/merge_gate.py`) is `full` whatever
+      the map says, a floor the ACE's map cannot lower: a change to the map itself, or to the gate, runs the full tier.
+      The paths are those of `git diff --name-only --no-renames -z <remote>/<base>..HEAD` (renames counted as delete and add), each by
       the longest tier prefix it starts with, the highest tier touched winning. A path matching no prefix is `full`; an
       empty diff, and a diff `git` cannot produce, are `full`. If the heartbeat check of R8 made its alarm commit, it
-      comes first and the merged head is re-read after it, before the classification. The gate then runs exactly the
+      comes first and the merged head is re-read after it, before the classification; the merge's diff is taken before the
+      alarm commit (an otherwise empty merge stays `full`), and the alarm commit's one path, `ops/inbox/ACE.yaml`, joins it
+      as a records path. The gate then runs exactly the
       tier's checks, in the order of `CHECKS`, each decided by its exit status alone, as today; a red check in any tier
       exits 5 and pushes nothing; the lock, the token check before the push and every other step are unchanged
     traces_to: [MG9, R-31]
@@ -121,7 +128,7 @@ requirements:
       moved, by the ACE's value, before the map is approved; none is left in a lower tier on a hope. The known escape
       is the first row: `ops/work-packages/` is in the records tier but the main suite reads
       `ops/work-packages/S0/WP2a-scope-of-work.md` (`test_workspace.py`), which `records.py check` does not catch, so that
-      one file is a `full` path in the tier map. The gate also prints, as its last line on stderr, after the lock is
+      one file is a `full` path in the tier map. A second planned escape is `org/tools/scheduled/watchdog.py`: U5 and U7 put tests in the main suite's `org/tools/tests/wp20/` that load or run it (R7's parser-agreement test, R8's gate tests), so a watchdog-only diff would skip them in the `scheduled` tier; it is a `full` path from the start, and U3's data lists it as a planned row naming those two tests, which U5 and U7 flip to existing in their own hunks of the data file (U3's test allows a planned row only if it names a file that U5 or U7 will add, and a later unit's test fails if the row still says planned once its file exists). The gate also prints, as its last line on stderr, after the lock is
       released, `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait is the time from the start to holding the lock
       (to the refusal when it is never held), hold the time from holding it to the end (0 when never held), and tier is
       `none` for a run that ends before it classifies (exit 2, 3 or a signal), so that window 2's waits and holds per
@@ -151,7 +158,7 @@ requirements:
       second replay, and by nothing read off a board or a note. A `records.py check` rule REFUSES (a finding that turns
       `check`, and so `append` and the merge gate, red; it is not a report) a package-level `started` line after which the
       subsystem would have more packages in flight than the first key, or more awaiting acceptance than the second,
-      naming the packages. It applies to lines whose `ts` is at or after the `ts` of the first `history` entry of
+      naming the packages (so a `delivered` line is never refused, and the cap on waiting acts on the next start). It applies to lines whose `ts`, parsed to UTC (not compared as text: `2026-12-31T22:15Z` sorts after `2026-12-31T22:15:30Z`), is at or after the `ts`, parsed the same way, of the first `history` entry of
       `ops/limits.yaml` whose `change` names the awaiting key, and is silent (a note, no finding) when there is no
       `ops/limits.yaml`, no such entry or no worklog
     traces_to: [R-29, MG9]
@@ -160,9 +167,10 @@ requirements:
       are in flight (the shape of S0/WP1b's start at 08:35:59Z on 2026-12-31, the one real breach by this definition) is
       refused; a package delivered and not accepted leaves in-flight and enters awaiting; a `returned` line leaves both
       sets, and its restart `started` is accepted with one other package in flight and refused with two; a
-      `started` that would be the fourth awaiting acceptance is refused; an `accepted` line and a `dropped` line each free
+      `started` while four packages are awaiting acceptance (above the cap of 3; the `delivered` that made the fourth is itself
+      never refused) is refused, and one while three are awaiting is accepted; an `accepted` line and a `dropped` line each free
       both; a package with no `delivered` line counts as in flight; unit-level `started` lines and a second subsystem's lines
-      are not counted; a line before the rule's `ts` is never refused; each planted refusal is refused by `check` and by
+      are not counted; a line before the rule's `ts` is never refused, including one with seconds against a history `ts` without, and one without a zone; each planted refusal is refused by `check` and by
       `append`; a tree with no `ops/limits.yaml`, one with no matching history entry and one with no worklog are
       silent (`core/test_check.py::test_empty_tree_is_clean` stays green); the real `ops/limits.yaml` has exactly one
       history entry naming the awaiting key (a test, so a misspelt entry cannot silently disable the rule); a corpus case
@@ -241,7 +249,7 @@ requirements:
       the same interpreter and arguments (`sys.executable`, `sys.argv`; a guard variable stops a second hop), so a fix
       reaches the watchdog on the run after it lands, not the one after that. If the inline script metadata (the
       `# /// script` block) changed in that fast-forward, the run does not re-execute, because the environment `uv` built
-      was for the old one: it carries on as today and the next launchd run, which starts `uv` afresh, takes the change. A
+      was for the old one: it carries on as today and the next launchd run, which starts `uv` afresh, takes the change. The fast-forward stays one implementation, a helper that `run()` already calls for the in-process tests; `__main__` calls the same helper first and `run()`'s call then finds nothing to do. A
       fetch or fast-forward that fails fails the run as today, with the alarm; a worktree that is not clean is still
       refused before any of it
     traces_to: [R-31, MG9]
@@ -299,15 +307,14 @@ requirements:
     verified_by: >-
       a scheduled-suite test, red first: `standup.yaml`, `clean_rebuild.yaml`, `running_skeleton.yaml`,
       `register_audit.yaml` and `sync.yaml` each have a `note:` that starts `event:` and contains `backstop`; the
-      existing tests on one job per cadence key, the fields and no restated interval stay green; a test compares each job file's `prompt`, `runner`, `cadence` and `brief` with their
-      values at the base (the parsed YAML, not the text) and finds them equal; the notes contain no interval string (no "every 2
+      existing tests on one job per cadence key, the fields and no restated interval stay green; a test compares each job file's parsed `runner`, `cadence` and `brief`, and a hash of its `prompt`, with literals pinned in the test file (taken from `dev` before the unit) and finds them equal; the notes contain no interval string (no "every 2
       hours", "hourly", "each reporting window"), so `test_no_job_restates_an_interval` stays green
     validated_by: "a reader of the job files, and S0/WP17 building `org/cadences.yaml`, finds which wait is an event and which schedule catches what no event reported"
   - id: S0/WP20-R14
     text: >-
       The ACE logs ONE call at approval, naming in `evidence` every rule-file and shared-file change this package
       makes: `ops/limits.yaml`, `org/schemas/limits.schema.yaml`, `org/PROTOCOL.md`, `pyproject.toml` and `uv.lock`, and
-      approving the new dependency `pytest-xdist` (as the call of 2026-12-31T13:05:23Z named the pair of files it
+      approving the new dependency `pytest-xdist` and the `execnet` it brings into `uv.lock` (as the call of 2026-12-31T13:05:23Z named the pair of files it
       changed). Of these, `rulechange.py` watches mechanically only `org/*.yaml` and `org/schemas/*.yaml`, so only
       `org/schemas/limits.schema.yaml` is a watched rule path, and the rule is already satisfied for it by an earlier entry
       that names the file, so it cannot show that the new call is present; `ops/limits.yaml`, `org/PROTOCOL.md`,
@@ -316,8 +323,7 @@ requirements:
       listed). Every change to `ops/limits.yaml` has a `history` entry with its `call`, one per block of the limits block
       above. `org/tools/` (the gate, the watchdog, the records rules, their tests, the job files) is records-tool and
       scheduled-job code, not rule files, and needs no call of its own. `.claude/agents/pm.md` says once that the gate
-      runs the five checks; it is not changed here and not in the call, and reads as the gate's checks until a later
-      edit of the library
+      runs the five checks; it is not changed here and not in the call; that line is known drift until a later edit of the library (the Risks say so)
     traces_to: [MG9]
     verified_by: >-
       the reviewer reads the register call and finds each of the five files and the dependency named in it (`grep -c` of each
@@ -388,20 +394,20 @@ Adoption: OD-31 (`ops/decisions.yaml`) adopts the step-back report, `ops/briefs/
 
 ## The limits the ACE writes (R14)
 
-Values are the report's; the tier map is the ACE's and is provisional until U3's data file, and its one `full` path is the known escape found in review.
+Values are the report's; the tier map is the ACE's. U2's hunk carries `merge_gate_tiers` with empty `records` and `scheduled` path lists and the `full` tier, so the gate runs every check until U3; U3's branch carries the ACE's second hunk, the `records` and `scheduled` paths and the `full` paths below, with the data file that shows them safe, both supplied under the one call of R14 (each with its `history` entry).
 
 ```yaml
 testing:
   unit_review: touched            # the unit's tests and ruff on touched paths; run by the builder, rerun by the fresh reviewer
-  merge_gate_tiers:               # by the paths a merge touches; highest tier touched wins; a path with no prefix is full; read from origin/<base> (R3)
-    records:
+  merge_gate_tiers:               # by the paths a merge touches; highest tier touched wins; a path with no prefix is full; read from <remote>/<base> (R3)
+    records:                      # the paths of `records` and `scheduled` arrive in U3's hunk, with the evidence (R4); U2's hunk has them empty, so every merge is full until then
       paths: [ops/logs/, ops/inbox/, ops/briefs/, ops/trades/, ops/records/, ops/work-packages/]
       checks: [ruff-check, ruff-format, records-check]
     scheduled:
       paths: [org/tools/scheduled/]
       checks: [ruff-check, ruff-format, records-check, scheduled-pytest]
     full:
-      paths: [ops/work-packages/S0/WP2a-scope-of-work.md]   # read by the main suite (test_workspace.py): the known escape of R4
+      paths: [ops/work-packages/S0/WP2a-scope-of-work.md, org/tools/scheduled/watchdog.py]   # the known escape (test_workspace.py) and the planned one (R7, R8 tests), R4
       checks: [ruff-check, ruff-format, pytest, scheduled-pytest, records-check]
   merge_gate_pytest_workers: 1    # the ACE sets it from U1's measurement (the report suggests trying 4)
   ci_on_dev: full, both architectures, every push   # unchanged; the backstop for the gate's narrowing
@@ -429,8 +435,8 @@ is found on the next merge; nothing is built that no one reads.
 
 ## Definition of good enough
 
-S0/WP20-R1 to R14 met, shown by: the measurement brief (R1) and the per-prefix data file (R4), both before the tier map
-merges; one real records-only merge and one real code merge through `merge_gate.py` on throwaway branches of a clean
+S0/WP20-R1 to R14 met, shown by: the measurement brief (R1) and the per-prefix data file (R4), both before the `records` and
+`scheduled` paths merge (U3's hunk; until then every merge is full); one real records-only merge and one real code merge through `merge_gate.py` on throwaway branches of a clean
 clone, each with its summary line pasted (the records-only one under a minute of checks, the code one running all
 five); each new test red before its change and green after, pasted by its unit's report; the checks by exit
 status below green on `dev` at the package's last merge; every unit reviewed by a fresh reviewer who ran the thing; the
@@ -472,15 +478,15 @@ S0/WP2b's was). That is the honest size: the ACE ruled one package rather than a
 
 | Unit | Points | Blast zone | Content | Starts after |
 |---|---|---|---|---|
-| S0/WP20-U1 | 2 | `pyproject.toml` (root dev group), `uv.lock`, `org/tools/tests/toolchain/test_workspace.py` (the dev-group assertion), `org/tools/tests/**` (isolation fixes or pins only), `ops/briefs/S0-WP20-workers-measurement.md` | R1: add `pytest-xdist` and make `uv lock --check` and `test_workspace.py` green with it; the brief's first measure is the reviewer's `-n 4` run (1513 passed, 148 s); then one, two, four and all workers, one run under load and the chosen count three times, on the gate's real command; fix or pin the tests that fail only under workers; before and after | nothing |
-| S0/WP20-U2 | 3 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**`, `org/schemas/limits.schema.yaml` (the `testing` section), `ops/limits.yaml` (the ACE's `testing` hunk) | R2, R3, and R4's summary line: the map validated before the lock from the worktree and read for classification from the base tree, classification by diff, a change to the map running full, the named checks, the workers argument, exit 2 on a bad map, the summary line; the records-tier, full-tier and self-narrowing stub tests | U1's brief is merged |
-| S0/WP20-U3 | 2 | `org/tools/tests/wp20/**` (new files, `tier_escapes.yaml` among them), `org/PROTOCOL.md` §7 item 4 and §12 | R4's data file: plant a defect per prefix of the records and scheduled tiers; run the tier's checks and the full suite; report escapes to the ACE for a carve-out to `full`; the test over the file and the real map; the §7 and §12 sentences | U2 |
+| S0/WP20-U1 | 2 | `pyproject.toml` (root dev group), `uv.lock`, `org/tools/tests/toolchain/test_workspace.py` (the dev-group assertion), `org/tools/tests/**` (isolation fixes or pins only), `ops/briefs/S0-WP20-workers-measurement.md` | R1: add `pytest-xdist` and make `uv lock --check` and `test_workspace.py` green with it; the brief's first measure is the reviewer's `-n 4` run (1513 passed, 148 s); then one, two, four and all workers, one run under load and the chosen count three times, on the gate's real command; fix or pin the tests that fail only under workers (more than ten pins: the stop rule in Risks); before and after | nothing |
+| S0/WP20-U2 | 3 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**`, `org/schemas/limits.schema.yaml` (the `testing` section), `ops/limits.yaml` (the ACE's `testing` hunk with empty `records` and `scheduled` paths) | R2, R3, and R4's summary line (and the module docstring's five-checks text): the map validated before the lock from the worktree and read for classification from the base tree, classification by diff, a change to the map running full, the named checks, the workers argument, exit 2 on a bad map, the summary line; the records-tier, full-tier and self-narrowing stub tests | U1's brief is merged |
+| S0/WP20-U3 | 2 | `org/tools/tests/wp20/**` (new files, `tier_escapes.yaml` among them), `ops/limits.yaml` (the ACE's hunk with the `records`, `scheduled` and `full` paths), `org/PROTOCOL.md` §7 item 4, §7 Tier 1 and §12 | R4's data file: plant a defect per prefix of the records and scheduled tiers; run the tier's checks and the full suite; report escapes to the ACE for a carve-out to `full`; the planned row for `watchdog.py`; the test over the file and the real map, green because the carve-outs land in this merge; the §7 and §12 sentences | U2 |
 | S0/WP20-U4 | 3 | `org/tools/recordslib/worklog_flight.py`, `org/tools/recordslib/rules/inflight.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/worklog/**`, `org/schemas/limits.schema.yaml` (the concurrency key), `ops/limits.yaml` (the ACE's hunk), `org/PROTOCOL.md` §14 | R5: the counting function, the rule, the planted sequences, the corpus case | nothing (its schema merge goes after U2's) |
-| S0/WP20-U5 | 2 | `org/tools/recordslib/rules/limits_order.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/**`, `org/tools/scheduled/watchdog.py` (the limits reading and the constant only), `org/tools/scheduled/tests/**`, `org/schemas/limits.schema.yaml` (the time box), `ops/limits.yaml` (the ACE's hunk) | R6, R7: the key, the watchdog reading it, the ordering rule, the parser-agreement test | U4's schema merge |
-| S0/WP20-U6 | 3 | `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, the five job files' `note:` lines | R9 (fast-forward first, the re-exec in `__main__`), R10 (future-dated), R11 (the failure path's total bound), R12 (the test's bound), R13 (the job notes) | U5 |
-| S0/WP20-U7 | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**` (new file), `org/tools/scheduled/watchdog.py` (`--check-heartbeat` only: the `--report-unreadable` flag and its exit 3) | R8: the heartbeat check under the lock, the alarm commit and the re-read of the merged head, the never-refuses rules | U2 and U6 |
+| S0/WP20-U5 | 2 | `org/tools/recordslib/rules/limits_order.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/**`, `org/tools/scheduled/watchdog.py` (the limits reading and the constant only), `org/tools/scheduled/tests/**`, `org/schemas/limits.schema.yaml` (the time box), `ops/limits.yaml` (the ACE's hunk) | R6, R7: the key, the watchdog reading it, the ordering rule, the parser-agreement test (and the flip of its row in `tier_escapes.yaml`) | U4's schema merge |
+| S0/WP20-U6 | 3 | `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, the five job files' `note:` lines | R9 (fast-forward first, the re-exec in `__main__`, one shared helper), R10 (future-dated), R11 (the failure path's total bound), R12 (the test's bound), R13 (the job notes) | U5 |
+| S0/WP20-U7 | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**` (new file), `org/tools/scheduled/watchdog.py` (`--check-heartbeat` only: the `--report-unreadable` flag and its exit 3) | R8 (and the flip of its row in `tier_escapes.yaml`): the heartbeat check under the lock, the alarm commit and the re-read of the merged head, the never-refuses rules | U2 and U6 |
 
-U1 and U4 run in parallel, and U3 beside U4; U2 waits for U1's brief. The merges are serial on shared files: `ops/limits.yaml` and
+U2 and U6 are the dense units (about two hours each at 3 points); if the PM re-cuts, R10 and R13 move to U7 or U5 (2 points each) and keep `watchdog.py` in the order U5, U6, U7; `org/PROTOCOL.md` is touched by U3 (§7, §12) and U4 (§14), different sections. U1 and U4 run in parallel, and U3 beside U4; U2 waits for U1's brief. The merges are serial on shared files: `ops/limits.yaml` and
 `org/schemas/limits.schema.yaml` (each unit adds a `history` entry at the same end of the list and a block of its own) go in the order U2, U4, U5,
 each rebased by its author on the one before; `watchdog.py` is touched by U5, U6 and U7 in that order; `merge_gate.py` by U2 and U7 only. The chain
 U1, U2, U4, U5, U6, U7 is serial at the merges (15 points), so the package's length is that chain, not its 20 points.
@@ -506,6 +512,7 @@ are S0's (`docs/design/capability-map.yaml`).
 - **The gate runs the merged tree's `watchdog.py`** (R8) under the lock, before that tree is checked, with the gate's own interpreter and a 60-second
   bound; it writes only `ops/inbox/ACE.yaml`. That file is written by `set`, not union-merged, so a PM branch that also edits it conflicts on its next
   merge (exit 4) and is resolved by its author.
+- **Known drift.** `.claude/agents/pm.md` line 62 still says the gate runs the five checks after this package; it is a role file changed only by the ACE's logged call, so the drift is accepted and listed for the next library edit.
 - **Re-exec (R9)** changes how the launchd job runs: the same command, at most one extra hop in `__main__`; the only way to see it live is a run on the chief
   engineer's machine after he updates the worktree, so the live proof is a request to him, not a step here.
 - **The estimate is at the cap**: one package of seven units holds one of S0's two in-flight slots
