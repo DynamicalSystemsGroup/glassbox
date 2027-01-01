@@ -1,0 +1,122 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: module-manifest.schema.yaml
+title: The glassbox domain module manifest
+description: >-
+  The declaration a domain module makes to the core (S9, the module contract). The schema guarantees the declaration
+  only: whether the module's Lean holds an axiom, sorry, implemented_by, extern or partial def is LD1's audit over the
+  module's declarations, and real shadowing of a core or Mathlib name is refused at the load step by the namespace check.
+  Every object is closed, except the map of pinned dependencies. There is no field for a trust decision, a status, a
+  label, a validation status or any effect on one, and none for skipping a Confirm. A reflection hook cannot declare a
+  network or model dependency, and an experiment check cannot declare a verdict.
+type: object
+required: [name, version, core_version, hooks]
+properties:
+  name:
+    description: The module's name, unique among the modules the core discovers.
+    type: string
+    minLength: 1
+  version:
+    description: The module's own version, three numeric parts.
+    type: string
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+  core_version:
+    description: The range of core versions the module accepts (required).
+    type: string
+    minLength: 1
+  dependencies:
+    description: >-
+      Python packages the module needs, each an exact pin that the published lock must hold (the one map of the schema
+      that takes free keys).
+    type: object
+    additionalProperties:
+      type: string
+      pattern: '^[0-9]+(\.[0-9]+)*$'
+  hooks:
+    description: At most one entry per hook kind of docs/interpretation-loop.md section 4.
+    type: object
+    properties:
+      narration_vocabulary:
+        description: Practitioner terms mapped to Lean definitions (guidance).
+        type: object
+        properties:
+          terms:
+            type: array
+            items:
+              type: object
+              required: [term, lean]
+              properties:
+                term: {type: string}
+                lean: {type: string}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      ingest_readers:
+        description: Readers for the domain's objects (deterministic).
+        type: object
+        properties:
+          readers:
+            type: array
+            items:
+              type: object
+              required: [name, python]
+              properties:
+                name: {type: string}
+                python: {type: string}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      drafter_context:
+        description: Files of worked projections and known pitfalls (guidance only).
+        type: object
+        properties:
+          files:
+            type: array
+            items: {type: string}
+        unevaluatedProperties: false
+      lean_definitions:
+        description: The module's Lean files, under one namespace the core and Mathlib do not own.
+        type: object
+        required: [lean_namespace]
+        properties:
+          lean_namespace:
+            description: Refuses the reserved prefixes Lean and Mathlib.
+            type: string
+            pattern: '^(?!(Lean|Mathlib)(\.|$))[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$'
+          files:
+            type: array
+            items:
+              type: object
+              required: [path]
+              properties:
+                path: {type: string}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      reflection_entries:
+        description: Entries that reflect a Lean object into Python (deterministic, no model, no network).
+        type: object
+        properties:
+          entries:
+            type: array
+            items:
+              type: object
+              required: [name, lean, python]
+              properties:
+                name: {type: string}
+                lean: {type: string}
+                python: {type: string}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      experiment_checks:
+        description: Checks that let the domain's inputs test a claim (they feed no status).
+        type: object
+        properties:
+          checks:
+            type: array
+            items:
+              type: object
+              required: [name, python]
+              properties:
+                name: {type: string}
+                python: {type: string}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+    unevaluatedProperties: false
+unevaluatedProperties: false
