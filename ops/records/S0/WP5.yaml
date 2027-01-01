@@ -1,0 +1,340 @@
+# The delivery record of S0/WP5 (org/PROTOCOL.md section 8), written by a records unit with no points for the ACE's
+# decision. It carries no verdict: the ACE decides acceptance. The scope read is the REVISED one at
+# ops/work-packages/S0/WP5-scope-of-work.md on origin/dev (the ACE's revision, register line 122): the second pass of each
+# beat, the event-started pass run and "two passes" in R8 and R9 moved to S0/WP5b; the package is 13 points (U1 5, U2 2,
+# U3 3, and 3 reviewer points). Those parts are n/a below, with the revision as the why.
+#
+# How evidence was gathered. In a clean worktree of origin/dev at 493c7c0 made for this record (`git fetch -q origin`
+# first), with `gh` read-only against the repository's own Actions runs. RUN by this unit, as
+# UV_PYTHON_PREFERENCE=only-managed uv run ..., exit status read directly: `org/tools/records.py check` (exit 0,
+# "checked: 0 finding(s), 82 superseded"), `ruff check` (exit 0); the greps of the beat files (the R2 name grep, the R11
+# `/Users/` and vendor greps, the `Read by` column, the byte-identical events sections, the attribution grep over the
+# WP5 commits); `git log`, `git diff-tree`, `git merge-base --is-ancestor` and `git ls-files` checks; the word count of the
+# DIR-37 paragraph. READ, not run: the beat files' rows and their sources (no row's source page was re-fetched: the
+# reviewers' spot-checks of the rows are read from ops/briefs/S0-WP5-U1-review.md and S0-WP5-U3-review.md, and U2's
+# reviewer pass is known only from its worklog line); the CI runs (read with `gh run view`, not made by this unit). The
+# full records suite was NOT rerun. This unit ran no Lean, Lake or Python of the product, fetched nothing from the
+# outside, and made no push.
+#
+# The status field takes met, unmet or n/a only (org/schemas/delivery.schema.yaml). Where an item is met with a limit,
+# the limit is in its evidence text; `missing` on a met item (verification, validation) names what only the ACE or the
+# consuming packages can judge. The open thing that turns the recommendation to return is the one unmet item
+# (worklog-closed); every S0/WP5-R item is met or n/a.
+package: S0/WP5
+reviewed_at: "2027-01-01T09:00Z"
+# The merge commits on origin/dev that delivered it. U2, the DIR-37 brief: 356c9f1 (parents f67c98a and U2's tip b25e959;
+# earlier unit commit 5ae0403). U1 and U3 (the Lean beat and the user-evidence beat, with the inventory edit by the ACE's
+# call, register line 120) went in as ONE gate run titled for both, with four merge commits: 0146820 (parents 9b90629
+# and 8945f75, the merge of U3's tip 89da813 into U1's tip ff4c721), 29bf2bb (with 4985caf: the done lines and the two
+# review briefs), 0f9f966 (with 42d931e, the ACE's export_check ruling) and 9edbe51 (with a021aa9, the R4 amendment of
+# WP4a). Confirmed with `git merge-base --is-ancestor <sha> origin/dev` (exit 0 for 356c9f1, 0146820, 29bf2bb, 0f9f966,
+# 9edbe51 and the unit tips b25e959, ff4c721, 89da813) and by the parents of each merge (`git log -1 --format=%p`). The
+# later WP5 scope revision (2732361, c08b898) is the ACE's and is not a delivery commit. Two records commits AFTER the
+# gate run carry the rest of the package: 66ab53e (parent 9edbe51; the risk register items RK-16, RK-17, RK-10, RK-13)
+# and 5f97e65 (parent 66ab53e; the weekly digest, with the WP4a-U4 done line); both are ancestors of origin/dev (exit 0).
+# This record is written by a records unit with no points, which is not one of the scope's units.
+commits: ["356c9f1", "0146820", "29bf2bb", "0f9f966", "9edbe51", "66ab53e", "5f97e65"]
+files:
+  - ops/scouts/lean-ecosystem.md
+  - ops/scouts/user-evidence.md
+  - ops/scouts/dir-37-report-paragraph.md
+  - docs/tools-inventory.md
+  - ops/risks.yaml
+  - ops/briefs/S0-WP5-U1-review.md
+  - ops/briefs/S0-WP5-U3-review.md
+  - ops/briefs/S0-WP5-weekly-digest.md
+  - ops/records/S0/WP5.yaml
+ci_run: "Green on the delivery commits: 53082647605 (push to dev, headSha 356c9f1, success, both legs) and 53089516172 (push to dev, headSha 9edbe51, success, both legs, the tip of the U1 and U3 gate run); the pull-request runs 53082650378 (356c9f1) and 53089518782 (9edbe51) for 'Phase 0 accepted: merge dev into main' are also success. NO completed CI run exists for the tip of origin/dev used here, 493c7c0: its runs 53091499009 (push) and 53091502143 (pull request) were pending and in progress when read. The records commits 66ab53e (risk register) and 5f97e65 (digest) came after 9edbe51; their own runs were not read (see verification)"
+reviewers: [reviewer]
+items:
+  - ref: S0/WP5-D1
+    status: met
+    evidence: >-
+      ops/scouts/lean-ecosystem.md, 333 lines on origin/dev. Sections (`grep -n '^#'`): Where things stand; First survey
+      (S0/WP5-R1) with a 23-row table and the client-matrix table of four rows; the DIR-37 finding with its five numbered
+      points; Coverage; Events that start a pass; What changed (with the Read by column); Trigger check, 2026-12-31;
+      Next to look at. Delivered by 5ae0403 and b25e959 (U2, merged by 356c9f1) and c788fe3, a899245 and ff4c721 (U1,
+      merged in the gate run ending 9edbe51). Its content is judged in R1, R2, R4 to R6 and R9.
+  - ref: S0/WP5-D2
+    status: met
+    evidence: >-
+      ops/scouts/user-evidence.md, 192 lines: rules the file keeps; Where things stand; Coverage (pass 1); Events that
+      start a pass; What changed (22 rows, each with Source, Card, Matters to, Trigger check, Tried? and Read by);
+      Trigger check, pass 1; Next to look at. Delivered by e16acfd, f32c971, 1a1675f, f6a67ee and 89da813 (U3) and
+      merged into U1's branch at 8945f75. Its content is judged in R3 to R6 and R9.
+  - ref: S0/WP5-D3
+    status: n/a
+    why: >-
+      No scout try was run in this package, so no `spikes/scouts/<date>-<slug>/LOG.md` was due: `ls spikes/scouts` fails on
+      origin/dev (the folder does not exist), and every coverage row says "Tried: nothing" or "not tried". The scope
+      makes D3 one folder per try; each beat file lists the tries it recommends for the ACE's approval (Loogle on v4.37.0,
+      a conformance probe, a Physlib or doc-verification-bridge trial), none made.
+  - ref: S0/WP5-R1
+    status: met
+    evidence: >-
+      The first survey table in ops/scouts/lean-ecosystem.md has one row for each of Lean, Mathlib, the REPL, Lean Beam, the
+      language server, Lake, Loogle, doc-gen4, Verso, lean-lsp-mcp and the other drivers (leanclient, LeanInteract,
+      Pantograph and PyPantograph, Kimina, LeanExplore, LeanDojo-v2, LeanCert with Paperproof), lean4-skills,
+      LeanArchitect, Astrolabe, rmcp and the MCP specification (23 rows, with verso-blueprint), each with version or date,
+      maintainer and licence, change since the inventory, what it touches, and a source link "read 2026-12-31"; what was
+      not read is named "not looked at" in cells and in the Coverage row. The client matrix has four rows: Claude, ChatGPT,
+      Codex, and OpenCode as the open harness (named in the row). RUN: `uv run org/tools/records.py check` exit 0. READ:
+      the review brief S0-WP5-U1-review.md says review 1 (head c788fe3) spot-checked twelve survey rows and the four client
+      rows against live pages by read-only requests and they held; this unit re-fetched no row. LIMITS: Astrolabe is marked
+      "to be confirmed" (the scope names it without a repository; the repository named is unmaintained and points to a
+      successor not reachable); the supported MCP revision of ChatGPT and of Codex is "cannot tell"; verso-blueprint has no
+      licence file (reported, not resolved).
+  - ref: S0/WP5-R2
+    status: met
+    evidence: >-
+      The finding is at `## DIR-37: the repository's published author's related public Lean work (read 2026-12-31)` in
+      ops/scouts/lean-ecosystem.md (`grep -n "DIR-37"` finds it at line 83), with headings (1) to (5) for the five numbered
+      points of DIR-37 (ops/decisions.yaml lines 987 to 1001: what it states and proves, how mature, licence, how it relates
+      to the claims and domain modules, dependency, reference or collaborator). Read of the text: (1) names the Lean
+      declarations of the repository (`DCalc`, `DCalcExpr`, `DCalcFactors`, the `partial` functions) and reports 0
+      occurrences of theorem, lemma, axiom and sorry; (2) age, activity, releases, tests, issues, its `lean-toolchain`
+      (`leanprover/lean4:nightly`, no manifest) against the pin on paper, and CI (no workflows, 0 runs, cited at the
+      repository's Actions page); (3) no licence, plus the licences of the related repositories; (4) relation to the
+      module contract and Physlib; (5) a proposal per repository with "what would change the answer". Sources are
+      repository URLs with commit hashes and the date read on every line; it states "nothing was built, run, imported or
+      executed" and no contact. The paragraph is ops/scouts/dir-37-report-paragraph.md. RUN here: `wc -w` gives 251 words
+      for the file with its title line (about 244 for the paragraph), under 300; the name grep
+      `grep -rniE "rouquette|nicolas" ops/scouts spikes/scouts ops/work-packages/S0/WP5-scope-of-work.md | grep -v
+      "github.com/"` prints nothing (exit 1 from grep: no match); `git ls-files | grep -iE 'rouquette|dimensional-calculus'`
+      prints nothing (no third-party source tracked); `uv run org/tools/records.py check` exit 0. The coverage row of
+      2026-12-31 lists what was read in full, at statement level, as a list, and what was not read. LIMITS: (a) U2 was
+      reviewed by a fresh reviewer (the worklog's done line says "14 claims spot-checked"), but that reviewer's report is
+      NOT committed under ops/briefs: the only record is that worklog line. (b) The scope's verified_by says the paragraph
+      is "in the chief engineer's report as the delivery PM drafted it": the paragraph is on dev and the digest
+      (ops/briefs/S0-WP5-weekly-digest.md) says it is "added as it stands", but the chief engineer's report itself is
+      written and sent by the ACE, and is NOT read or run here; the digest does not contain the paragraph's text. (c) The
+      brief's bound (a) allows shallow clones into a scratch folder; the finding says clones were made outside the
+      repository tree: taken as stated.
+  - ref: S0/WP5-R3
+    status: met
+    evidence: >-
+      ops/scouts/user-evidence.md has 22 rows in `## What changed`; every row has a "Source (read 2027-01-01)" cell with
+      URLs or a named API query and a Date cell, and a Card cell with a card id (TC-1 to TC-10) or "none yet" (rows 18 to
+      20). The rows cover competing and adjacent tools (1 to 6), scientists' and engineers' needs as they show in public
+      (7 to 17), the trust root (18 to 20), and the repository's issue forms (21, 22). Rule 1 of the file says a row never
+      states a card's result. RUN: `grep -nE 'TC-[0-9]+ (passed|failed|result|showed)' ops/scouts/user-evidence.md` finds
+      nothing; the words "no card has run" are in the file's own rules; `records.py check` exit 0. READ: S0-WP5-U3-review.md
+      (review 1 RETURNED with three blocking items, review 2 pushed back on two factual points, both closed at 89da813).
+      LIMITS: rows 19 and 20 carry the Lean tracker's soundness stream with card "none yet": they are the trust root's
+      business, not a card's input (the file says so); row 5's and others' sources are arXiv abstracts by the arXiv API,
+      not the paper bodies (the Coverage row says so); a reviewer reran the arXiv counts of row 13 and got 19 and 45
+      against 20 and 46 (the file states the drift).
+  - ref: S0/WP5-R4
+    status: met
+    evidence: >-
+      Each beat file has `## Coverage`. Lean: two dated rows (2026-12-31: the DIR-37 brief; 2026-12-31: the first survey),
+      each with "Looked at, by what means" (read, counted, tried), "Not looked at" and "Next pass starts from". User
+      evidence: one row, pass 1, date 2027-01-01, started by the first survey, with the same four parts and the
+      means (Read, Counted, Tried: nothing, Asked of an agent: nothing). The first pass's row is the one this item takes
+      (the second pass's row is S0/WP5b's). READ for the "sources were readable that day" check: the git history of the
+      file (`git log origin/dev -- ops/scouts/lean-ecosystem.md`) dates the survey commits (c788fe3 the survey) and the
+      reviews re-read pages the next day; this unit did not re-fetch any source, and the scope's "confirms from git history
+      that the sources were readable that day" is therefore what the reviewers' spot-checks show (S0-WP5-U1-review.md,
+      S0-WP5-U3-review.md), not something redone. Note: the Lean beat's rows are dated 2026-12-31 and the user-evidence
+      row 2027-01-01 (UTC dates of the reads).  - ref: S0/WP5-R5
+    status: met
+    evidence: >-
+      RUN: `grep -n 'Read by' ops/scouts/*.md`: the Lean beat's `## What changed` header row is `| Date | What | Matters
+      to | Tried? | Read by |` (line 269); the user-evidence beat's is `| # | Date | What | Source | Card | Matters to |
+      Trigger check | Tried? | Read by |` (line 128): the column is after `Tried?` in both. Every `Read by` cell in both files
+      is empty (no filled cell), and both files say so in words ("An empty `Read by` cell means no reader has recorded a
+      read in its own record yet", Lean line 283, user-evidence line 125 to 126). So there is no cited worklog or channel
+      line to grep for, and none is claimed. The scope's second check (a reviewer reads each finding that the first
+      test-card skeletons or trade-study scopes cite): `grep -rln 'ops/scouts'` over the repository outside the scouts and
+      briefs folders finds citations only in org documents, ops/decisions.yaml, ops/risks.yaml, ops/driver-log.md and
+      a consultation record; no test-card skeleton and no trade-study scope under docs/ or ops/work-packages cites a finding
+      yet (`ls docs/design/trades` fails; the only study is ops/trades/limits-2026-12-31-window-1.md). LIMIT: the
+      PURPOSE of the column (nobody rests on an unread finding) is untested: no reader has recorded a read.
+  - ref: S0/WP5-R6
+    status: met
+    evidence: >-
+      The Lean beat has `## Trigger check, 2026-12-31 (S0/WP5-R6)`: it names the studies checked (every file under
+      `ops/trades/` at the date, one: limits-2026-12-31-window-1.md; the design-trades folder, which does not exist) and a
+      row per clause of the limits study (items 1 to 8: six "cannot tell" with the stated reason, two "not touched"), and a
+      second table of the conditions recorded in docs/tools-inventory.md and build/pins.md (Pantograph, verso-blueprint,
+      lean-lsp-mcp, Lean Beam, Loogle, rung 4 twice, LeanExplore, the pin rule) each fired or not. The user-evidence beat has
+      `### Trigger check, pass 1 (2027-01-01)` with one line per limits-study proposal and the same study list; it notes
+      the inventory records no reversal wording of its own in a search for "revers" and "trigger". RUN: `ls docs/design/trades
+      ops/trades` on origin/dev at 493c7c0: the first fails (no such folder), the second lists the one study, agreeing
+      with both beat files' lists. The findings marked to the register (F1, F2, F3) each say no recorded trigger is
+      touched and go to the gate PM as changes that matter. LIMITS: (a) the scope's PLANTED case (a reviewer plants a
+      hypothetical release of a tool named by a reversal condition and the scout's row names it) was NOT run by anyone on
+      the record: neither review brief reports it. It cannot be made against the limits study, whose eight clauses are
+      about the organisation's own measures and name no tool; the real check of inventory conditions is in the Lean file
+      instead. (b) "cannot tell" on six clauses is because the evidence is internal (the worklog), and is stated. (c) the
+      architecture reviewer's reading of this check is at acceptance (see verification).
+  - ref: S0/WP5-R7
+    status: met
+    evidence: >-
+      The Lean beat marks F1, F2 and F3 "to the register". `git log origin/dev -- ops/risks.yaml` shows 66ab53e ("risk
+      register: the pin and audit-floor item (RK-16), the MCP revision item (RK-17), RK-10 widened, RK-13's window
+      defined"), a records commit (prefix S0/records) made after the gate run, with parent 9edbe51. RUN: in ops/risks.yaml on dev, RK-16
+      (F1 and F3: the degraded second checker, the audit floor, trigger: open reports 17691, 17623, 17089, a fixed nanoda
+      build, v4.38 stable, 17675) and RK-17 (F2, with the Loogle and Lean Beam lags in its trigger) exist, with owner,
+      likelihood, impact, trigger, response, addressed_by including S0/WP5, source, state, review_by; RK-10 has the
+      incumbent widened with the outside watch's trigger; RK-13's reporting window is defined; `records.py check` exit 0
+      (the file is checked against org/schemas/risks.schema.yaml). `git log --format=%an -- ops/risks.yaml` prints one
+      author identity four times (the same identity that authors every commit in this repository, scouts' included): it
+      shows no commit with a scout's name, but authorship cannot tell a scout commit from a records or PM commit here;
+      the evidence that the scouts did not write the register is that the four commits are records, ACE and consultant
+      commits by title (66ab53e, c250863, f829070, ee67d3a) and none touches ops/scouts. The scouts' own commits
+      (c788fe3, e16acfd, 5ae0403 and their fixes) touch only ops/scouts/** and docs/tools-inventory.md
+      (`git diff-tree`). LIMIT: the user-evidence hand-off also names RK-1 and RK-12 as touched (rows 3, 10, 11, 13; 16, 17)
+      and the register carries no edit to them in this package: they are named, not changed; the beat files mark findings
+      "to the register" in prose, not in a column.
+  - ref: S0/WP5-R8
+    status: met
+    evidence: >-
+      First-pass parts only: each beat's first pass has a dated coverage row (Lean 2026-12-31, user evidence 2027-01-01),
+      so the first cadence interval has a row. RUN: the worklog lines of S0/WP5 units (`grep -n '"S0/WP5-U' ops/logs/
+      worklog.jsonl`): U2 started 02:58:09 and done 03:41:07; U1 and U3 both started 04:07 and done 04:29 and 04:30 (all
+      2027-01-01T, UTC): at most 2 scout units open at once (U1 with U3), never 3; `records.py check` exit 0. Numbers: no
+      figure of `ops/limits.yaml` (scouts_in_flight, scout_hours, cadence values) is copied into either beat file: the
+      grep finds the words "watch cadence" and the phrase "the next daily interval" in the Lean coverage row (the word
+      "daily" is the value of cadence.watch in the beat file, copied once: a retune to another cadence would leave it
+      stale; no number is copied). The stand-up record: the scheduled stand-ups (ops/logs/channel.jsonl, standup 14
+      at 2027-01-01T03:02:37Z) were read for the entry only, not for each beat's last coverage date, and this unit did not
+      read the weekly report's watch line (it is the chief engineer's report). Moved to S0/WP5b and NOT judged here: the
+      second pass at a cadence interval, "one dated pass per interval since commissioning" beyond the first, a row marked
+      missed.
+  - ref: S0/WP5-R9
+    status: met
+    evidence: >-
+      RUN: the two files' `## Events that start a pass` sections are byte-identical (`diff` of the text between
+      `## Events that start a pass` and `## What changed` in both files prints nothing). Each has the route (a line to the
+      office's inbox or `ops/logs/channel.jsonl` naming the beat and the event; the delivery PM dispatches the scout at
+      once), the five events of R9 in the scope's order, two more events (6: v4.38 stable ships; 7: a fixed nanoda build is
+      pinned) named by the ACE's call on the pin (register line 120), and the order the scout takes them in (a fired
+      trigger, an asked try, a new release, the cadence), as R9 asks. Moved to S0/WP5b and NOT judged here, n/a in this
+      package by the ACE's revision (register line 122): the replay of an event (a release planted in the brief and the
+      scout's next coverage row dated before the next interval and saying it was started by the event), and any
+      event-started pass run.
+  - ref: S0/WP5-R10
+    status: met
+    evidence: >-
+      This package ran no scout try (D3 n/a), so the host rules have no try to break. RUN: `git diff-tree --name-only -r`
+      on the scout commits (5ae0403, b25e959, c788fe3, a899245, ff4c721, e16acfd, f32c971, 1a1675f, f6a67ee, 89da813) shows
+      only ops/scouts/lean-ecosystem.md, ops/scouts/user-evidence.md, ops/scouts/dir-37-report-paragraph.md, plus
+      docs/tools-inventory.md in a899245 and ff4c721 (the inventory edit by the ACE's call, register line 120, recorded in the
+      U1 commits). The U1 and U3 gate run (`git diff --name-only 0146820^1 9edbe51`) also carried records, briefs and the
+      WP4a scope line by other hands, outside the units. `git ls-files` lists no third-party source (greps above); no
+      `spikes/scouts` folder exists, so the LOG.md checks and the `python|pip|docker|lake|lean` grep over LOGs have no
+      file to read. The beat files state that the scouts ran GET requests and shallow clones outside the tree, nothing built
+      or run; the shipped-archive read in the Lean file (a ranged GET of a zip's central directory by a reviewer, no
+      download of the binary content, nothing run) is recorded with the ACE's ruling that any later fetch of binary release
+      content needs approval first. Not verifiable by this unit: the clones in a scratch folder and the containers: there
+      is nothing in the repository to show them.
+  - ref: S0/WP5-R11
+    status: met
+    evidence: >-
+      RUN: `grep -c '/Users/' ops/scouts/*.md` prints 0 for all three files; the name grep of R2 prints nothing; the
+      vendor-name grep (`Anthropic|OpenAI|Claude|ChatGPT|Codex|Gemini|Google`) over ops/scouts finds lines 70, 71 and 72
+      of the Lean file (the client-matrix rows) and line 238 (the first-survey coverage row) only; user-evidence.md and
+      the paragraph have none, and row 16 of the user-evidence file leaves out an address because it names a vendor.
+      An attribution grep (`Co-Authored|claude|generated with`, case-insensitive) over the full messages of the WP5
+      delivery commits (356c9f1, 0146820, 29bf2bb, 0f9f966, 9edbe51, and the unit commits 5ae0403, b25e959, c788fe3,
+      e16acfd, a899245, ff4c721, 8945f75) finds none. LIMIT (a deviation to read): line 238, the first survey's coverage
+      row, names "Claude Desktop and claude.ai", "Codex's and ChatGPT's supported MCP revision" as not looked at: these are
+      the R-36 clients, but the scope's verified_by says the vendor names appear only in the client-matrix table; this row
+      is outside the table. The repository's vocabulary check, where one exists, was not run by this unit (none was
+      found). The glossary's namespacing of Lean and software words was not audited word by word.
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      The scope's blast zone is ops/scouts/** and spikes/scouts/**. `git diff-tree --no-commit-id --name-only -r` on the
+      unit commits: ops/scouts/** only, except the inventory edit (docs/tools-inventory.md in a899245 and ff4c721; three
+      places, 12 lines of the ACE's call f1df5dc per `git diff --stat`, by register line 120, which the scope's non-goals
+      reserve to the ACE). The U1 and U3 gate run also brought ops/logs, ops/briefs (the two review briefs) and the
+      R4 amendment of ops/work-packages/S0/WP4a-scope-of-work.md, each by the delivery PM's or the ACE's own calls
+      (S0/records and ACE commits), not by a unit. The risk register (ops/risks.yaml) is outside the zone and by the delivery
+      PM's records commit, as the scope's non-goals say. No file of src/, docs/ (other than the inventory by the ACE's
+      call), build/ or .github/ was changed by a unit.
+  - ref: team
+    status: met
+    evidence: >-
+      The revised scope's team is scout 3 units, 10 points (U1 5, U2 2, U3 3) and reviewer 3 units, 3 points, estimate 13.
+      The worklog has planned, started and done lines for U1 (est 5), U2 (est 2) and U3 (est 3), with realized null on each
+      done line, which is how every unit's done line is written in that log (the last six done lines all have realized
+      null). Reviews: two fresh reviews each for U1 and U3 (briefs committed), and one for U2 (its worklog line says "fresh
+      reviewer pass, 14 claims spot-checked", no brief). Reviewer points are not logged as lines of their own. The role
+      files used were scout and reviewer (`.claude/agents/`); the scout's commits carry the common author identity.
+  - ref: worklog-closed
+    status: unmet
+    missing: >-
+      The package has no closing line in ops/logs/worklog.jsonl: `grep -n '"S0/WP5"' ops/logs/worklog.jsonl` shows
+      proposed, scoped, approved, staffed and started (lines 284 to 288) and no `delivered` line (the WP15 record's
+      equivalent line was appended by the delivery PM after the record). The revised scope (S0/WP5b split out, est 13)
+      has its own worklog line only in the register (register line 122), not in the worklog. The unit lines for U1, U2 and U3
+      exist (planned, started, done) and `uv run org/tools/records.py check` exits 0 with them in. This record does not write
+      ops/logs. What closes the item: the delivery PM's `delivered` line for S0/WP5 (realized by units, or null as in the
+      log's convention), after which `accepted` follows the ACE's decision.
+  - ref: verification
+    status: met
+    evidence: >-
+      Run here on a clean worktree of origin/dev at 493c7c0, UV_PYTHON_PREFERENCE=only-managed: `uv run
+      org/tools/records.py check` exit 0 ("checked: 0 finding(s), 82 superseded"); `uv run ruff check` exit 0 ("All checks
+      passed!"); the greps, diffs and git checks named in each item (name grep, `/Users/`, vendor, attribution,
+      `Read by`, the events-section diff, `ls docs/design/trades ops/trades`, `git ls-files`, `git log --format=%an --
+      ops/risks.yaml`, `git merge-base --is-ancestor`). CI: see ci_run: green on 356c9f1 and on 9edbe51, both legs. READ,
+      not re-run: each row's fact against its public source (no source was re-fetched); the reviewers' spot-checks as
+      the review briefs state them; the CI logs beyond the job conclusions. The records suite was not rerun. Files changed
+      on origin/dev after 9edbe51 that belong to this package are only ops/risks.yaml (66ab53e) and
+      ops/briefs/S0-WP5-weekly-digest.md (5f97e65), plus the ACE's scope revision
+      (`git diff --name-only 9edbe51 493c7c0 | grep -E 'ops/scouts|tools-inventory|risks|WP5'`); no beat file or the
+      inventory changed after 9edbe51 (`git log 9edbe51..origin/dev -- ops/scouts docs/tools-inventory.md` is empty).
+      Those two records commits are CI-covered only through their later pushes, whose runs were not all read.
+    missing: >-
+      The scope says the architecture reviewer, T2's specialist, reads the Lean beat's trigger check AT ACCEPTANCE and
+      checks it against the studies then recorded: that read is not made here. The reviewers that did review were the
+      reviewer role (U1 twice, U3 twice, U2 once); no architecture-reviewer read of the delivered files is recorded
+      (the one architecture read in the record is the scope review, ops/briefs/S0-WP5-scope-review.md). The planted case
+      of R6 was not run (see R6). No CI run is complete for the tip 493c7c0.
+  - ref: validation
+    status: met
+    evidence: >-
+      The delivered beat files can be read to say where each beat stands (each opens with `## Where things stand`), what
+      the first pass looked at and left unread (Coverage), which decision each change touches (the Matters to column) and
+      who read each finding (the Read by column, empty and explained). The DIR-37 finding answers the chief engineer's five
+      points and ends in a proposal for him, not a decision, with the paragraph as one self-contained block. The weekly
+      digest (ops/briefs/S0-WP5-weekly-digest.md, 32 lines) was drafted by S0's delivery PM, not the scouts, from the two
+      `## Where things stand` sections; it says neither beat has had a second pass and names the register items RK-16 and
+      RK-17.
+    missing: >-
+      What only the ACE and the consuming packages can judge: (1) whether the decision rule's users (the architecture
+      reviewer, a trade analyst) can start a trade study from the Lean file without repeating the survey (R1's validation);
+      (2) whether the chief engineer can say from the DIR-37 paragraph alone if the work is a dependency, a reference or an
+      invitation (R2's validation): the paragraph is on dev, but it reaches him only in his next report, which the ACE
+      writes; (3) whether the user-evidence PMs (S0/WP6a) name the inputs they took from the beat (R3): no reader has
+      recorded a read, every Read by cell is empty; (4) whether "no test card and no trade study rests on a finding
+      nobody read" (R5) holds once cards and studies exist; (5) whether the step-back's risk review sees the outside changes
+      beside the inside ones (R7) and whether the report's line on whether the watch was done is answerable from the files
+      (R8): the second pass, S0/WP5b, is where a missed or kept cadence shows; (6) the two findings the beats hand to the
+      ACE's inbox through the gate PM (the soundness stream, rows 18 to 20; the pin and audit floor) are the ACE's own
+      calls (register lines 120 and 121) and are not re-judged here.
+recommendation: return   # required by the schema, with no verdict. Every S0/WP5-R item and deliverable is met or n/a with its why; the one open item is worklog-closed (no `delivered` line); the ACE decides, and may accept on the PM's appending that line
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose). <clone> is the clean
+# worktree of origin/dev at 493c7c0 made for this record. export UV_PYTHON_PREFERENCE=only-managed.
+# =============================================================================================================
+# $ git merge-base --is-ancestor <sha> origin/dev    for 356c9f1 0146820 29bf2bb 0f9f966 9edbe51 b25e959 ff4c721 89da813 -> exit 0 each
+# $ git log -1 --format='%h %p' <sha>:   356c9f1 f67c98a b25e959 | 0146820 9b90629 8945f75 | 29bf2bb 0146820 4985caf
+#                                         0f9f966 29bf2bb 42d931e | 9edbe51 0f9f966 a021aa9 | 8945f75 ff4c721 89da813
+# $ uv run org/tools/records.py check                -> checked: 0 finding(s), 82 superseded     exit 0
+# $ uv run ruff check                                -> All checks passed!                        exit 0
+# $ grep -rniE "rouquette|nicolas" ops/scouts spikes/scouts ops/work-packages/S0/WP5-scope-of-work.md | grep -v github.com/   -> (nothing)
+# $ git ls-files | grep -iE 'rouquette|dimensional-calculus'                                      -> (nothing)
+# $ wc -w ops/scouts/dir-37-report-paragraph.md       -> 251 (with the title line)
+# $ grep -c '/Users/' ops/scouts/*.md                 -> 0, 0, 0
+# $ diff <events section of each beat file>           -> identical
+# $ ls docs/design/trades ops/trades                  -> no such folder; limits-2026-12-31-window-1.md
+# $ ls spikes/scouts                                  -> no such folder
+# $ git log --format=%an -- ops/risks.yaml            -> one author identity, 4 commits (66ab53e, c250863, f829070, ee67d3a)
+# gh run view <id> --json conclusion,headSha,jobs     -> 53082647605 (356c9f1) success x2; 53089516172 (9edbe51) success x2;
+#                                                        53082650378 and 53089518782 (pull_request) success;
+#                                                        53091499009 and 53091502143 (493c7c0) pending / in progress
