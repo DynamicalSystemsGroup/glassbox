@@ -72,7 +72,7 @@ fn a_malformed_worker_reply_is_no_result() {
 
 #[test]
 fn a_reply_of_the_wrong_shape_that_holds_a_valid_status_word_is_no_result() {
-    let mut s = Srv::start(with_worker());
+    let mut s = Srv::start(Opts { worker_args: vec!["--shape-word".into(), "proved".into()], ..with_worker() });
     s.call(1, HEADER, "WRONGSHAPE", None);
     let (_, r) = s.response(1, T);
     assert_eq!(no_result_cause(&r).as_deref(), Some("wrong-shape"), "{}", r.to_json());

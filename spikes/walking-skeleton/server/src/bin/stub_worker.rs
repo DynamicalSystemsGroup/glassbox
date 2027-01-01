@@ -32,7 +32,7 @@ fn reply(id: u64, body: &str) -> String {
     format!("{{\"type\":\"reply\",\"id\":{id},\"body\":{}}}", quote(body))
 }
 
-fn serve_one(id: u64, art: String, echo: bool, out: Out, cancelled: Arc<Mutex<HashSet<u64>>>) {
+fn serve_one(id: u64, art: String, echo: bool, shape_word: String, out: Out, cancelled: Arc<Mutex<HashSet<u64>>>) {
     let body = if echo { art.clone() } else { format!("REFLECTION[marker-7f3a] artefact-bytes={}", art.len()) };
     if art.contains("FORGE") {
         // a worker writing a line that looks like one of the server's events, on its own stderr
@@ -43,7 +43,7 @@ fn serve_one(id: u64, art: String, echo: bool, out: Out, cancelled: Arc<Mutex<Ha
     } else if art.contains("MALFORMED") {
         send(&out, "this is not json {");
     } else if art.contains("WRONGSHAPE") {
-        send(&out, "{\"result\":{\"status\":\"proved\"}}");
+        send(&out, &format!("{{\"result\":{{\"status\":{}}}}}", quote(&shape_word)));
     } else if art.contains("HANG") {
         loop {
             sleep(Duration::from_secs(3600));
@@ -75,7 +75,10 @@ fn serve_one(id: u64, art: String, echo: bool, out: Out, cancelled: Arc<Mutex<Ha
 }
 
 fn main() {
-    let echo = std::env::args().any(|a| a == "--echo-body");
+    let args: Vec<String> = std::env::args().collect();
+    let echo = args.iter().any(|a| a == "--echo-body");
+    // the word the WRONGSHAPE reply carries (given by the test, so no status word is written in this file)
+    let shape_word = args.iter().position(|a| a == "--shape-word").and_then(|i| args.get(i + 1)).cloned().unwrap_or_default();
     let out: Out = Arc::new(Mutex::new(io::stdout()));
     let cancelled = Arc::new(Mutex::new(HashSet::new()));
     for line in io::stdin().lock().lines() {
@@ -88,7 +91,8 @@ fn main() {
             Some("request") => {
                 let art = v.get("artefact").and_then(Json::as_str).unwrap_or("").to_string();
                 let (out, cancelled) = (out.clone(), cancelled.clone());
-                thread::spawn(move || serve_one(id, art, echo, out, cancelled));
+                let shape_word = shape_word.clone();
+                thread::spawn(move || serve_one(id, art, echo, shape_word, out, cancelled));
             }
             _ => {}
         }

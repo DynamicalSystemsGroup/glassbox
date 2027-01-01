@@ -35,15 +35,28 @@ while IFS= read -r line; do
     *) printf '%s\n' "$content" > "$root/$dest" ;;
   esac
   out=$(bash "$here/scan.sh" "$root" 2>&1); rc=$?
-  if [ "$expect" = flag ]; then
-    if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -qF "$dest"; then
-      echo "PASS $name: flagged, exit $rc"
+  if [ "${expect%%:*}" = flag ]; then
+    pat=${expect#flag:}
+    # a finding for exactly this path, from exactly the named pattern
+    if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -F "status-compared $dest:" | grep -qF ": $pat: "; then
+      echo "PASS $name: flagged by $pat, exit $rc"
     else
-      echo "FAIL $name: wanted a finding naming $dest, got exit $rc"; printf '%s\n' "$out"; fails=$((fails + 1))
+      echo "FAIL $name: wanted a finding for $dest from $pat, got exit $rc"; printf '%s\n' "$out"; fails=$((fails + 1))
     fi
   else
     if [ "$rc" -eq 0 ]; then echo "PASS $name: clean, exit 0"; else echo "FAIL $name: wanted exit 0, got $rc"; printf '%s\n' "$out"; fails=$((fails + 1)); fi
   fi
 done < "$here/../planted/cases.txt"
+echo "== every pattern has a planted case that names it (so deleting the pattern turns that case red)"
+while IFS= read -r line; do
+  case "$line" in ''|'#'*) continue ;; esac
+  lang=${line%%@@*}; lang=${lang%%:*}; rest=${line#*@@}; pname=${rest%%@@*}
+  case "$lang" in rs) ext=rs ;; py) ext=py ;; sh) ext=sh ;; *) ext=$lang ;; esac
+  if grep -E "^[^#@]*@@[^@]*\.${ext}@@flag:${pname}@@" "$here/../planted/cases.txt" > /dev/null; then
+    echo "PASS pattern $lang/$pname has a case"
+  else
+    echo "FAIL pattern $lang/$pname has no planted case that names it"; fails=$((fails + 1))
+  fi
+done < "$here/scan-patterns.txt"
 echo "== $n planted cases, $fails failure(s)"
 [ "$fails" -eq 0 ]
