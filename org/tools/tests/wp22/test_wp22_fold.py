@@ -13,6 +13,7 @@ import json
 import math
 import os
 import shutil
+import subprocess
 import sys
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
@@ -366,6 +367,33 @@ def test_records_check_is_clean_on_a_tree_with_the_log_present(tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------ in a gate run
+FLAG = "--fold-lock-waits"  # what the stand-up's records merge passes; a gate run without it folds nothing
+
+
+def gate_fold(w, *branches, red=None, flag=True):
+    """The gate, as `World.gate` runs it, with the stand-up's flag (or without it: `flag=False`)."""
+    from test_wp22_drain import MG, MSG
+
+    return subprocess.run(
+        [
+            sys.executable,
+            str(MG),
+            "--checks-file",
+            str(w.checks(red)),
+            "--message",
+            MSG,
+            *([FLAG] if flag else []),
+            *branches,
+        ],
+        cwd=str(w.work),
+        env=w.env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+
+
 def records_world(tmp_path):
     """The drain tests' throwaway origin and clone, with the records catalogue, its schemas and limits committed."""
     from test_wp22_drain import World
@@ -382,7 +410,7 @@ def test_a_gate_run_folds_its_own_take_into_the_pushed_log_in_a_commit_of_its_ow
     tmp_path,
 ):
     w = records_world(tmp_path)
-    r = w.gate("unit-a")
+    r = gate_fold(w, "unit-a")
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == w.origin_dev(), (
         "stdout is the merged head and nothing else"
@@ -395,7 +423,7 @@ def test_a_gate_run_folds_its_own_take_into_the_pushed_log_in_a_commit_of_its_ow
     assert w.spool_bytes() == {}, "the applied request is deleted after the push"
     assert not w.lock_file.exists()
     # the second merge folds exactly the take it made itself
-    assert w.gate("unit-b").returncode == 0
+    assert gate_fold(w, "unit-b").returncode == 0
     second = [json.loads(x) for x in w.git(w.origin, "show", f"dev:{LOG}").splitlines()]
     assert [x["id"] for x in second] == ["LW-1-1", "LW-2-2"]
 
@@ -405,11 +433,11 @@ def test_a_red_merge_pushes_nothing_and_leaves_the_summary_request_in_the_spool(
 ):
     w = records_world(tmp_path)
     before = w.origin_dev()
-    r = w.gate("unit-a", red="pytest")
+    r = gate_fold(w, "unit-a", red="pytest")
     assert r.returncode == 5, r.stderr
     assert w.origin_dev() == before
     assert len(list(w.spool.glob(f"*-{KIND}-*.json"))) == 1
-    ok = w.gate("unit-a")
+    ok = gate_fold(w, "unit-a")
     assert ok.returncode == 0, ok.stderr
     lines = [json.loads(x) for x in w.git(w.origin, "show", f"dev:{LOG}").splitlines()]
     # the leftover request of the red merge is absorbed: one summary line, one append call, for both takes
@@ -433,7 +461,9 @@ def test_a_fold_that_raises_never_stops_the_merge(tmp_path, monkeypatch, capsys)
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("GLASSBOX_SPOOL_DIR", raising=False)
     monkeypatch.chdir(w.work)
-    code = gate.main(["--checks-file", str(w.checks()), "--message", MSG, "unit-a"])
+    code = gate.main(
+        ["--checks-file", str(w.checks()), "--message", MSG, FLAG, "unit-a"]
+    )
     out = capsys.readouterr()
     assert code == 0, out.err
     assert out.out.strip() == w.origin_dev()
@@ -493,7 +523,7 @@ def test_a_measure_file_that_was_reset_is_folded_from_its_start_with_a_note(
 
 def test_the_fold_commit_is_made_by_the_merge_gate_identity(tmp_path):
     w = records_world(tmp_path)
-    assert w.gate("unit-a").returncode == 0
+    assert gate_fold(w, "unit-a").returncode == 0
     assert w.git(w.origin, "log", "-1", "--format=%an", "dev") == "glassbox-merge-gate"
 
 
