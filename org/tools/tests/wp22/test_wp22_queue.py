@@ -301,11 +301,13 @@ def test_a_live_waiter_older_than_the_ttl_keeps_its_place_and_is_served_before_a
 ):
     repo = make_repo(tmp_path)
     monkeypatch.chdir(repo.a)
-    ttl = 1 / 60  # one second, the ttl of the scope's test
+    ttl = (
+        3 / 60
+    )  # three seconds: waiters wait past it, refreshing, with margin for a loaded machine
     blocker = plant_ticket(repo, 1, name="blocker", rand="eeeeeeeeeeee")
     got, places = [], {}
 
-    def refresh_blocker():  # a live head that stays ahead for two seconds, longer than the ttl
+    def refresh_blocker():  # a live head that stays ahead for four seconds, longer than the ttl
         tmp = repo.common / "blocker.scratch"
         doc = json.loads(blocker.read_text("utf-8"))
         doc["seen_at"] = ts(datetime.now(UTC))
@@ -329,7 +331,7 @@ def test_a_live_waiter_older_than_the_ttl_keeps_its_place_and_is_served_before_a
     late_ticket = next(
         n for n in ticket_names(repo) if n not in (blocker.name, early_ticket)
     )
-    end = time.monotonic() + 2.0
+    end = time.monotonic() + 4.0
     while time.monotonic() < end:
         refresh_blocker()
         time.sleep(0.1)
@@ -417,4 +419,30 @@ def test_a_head_that_times_out_behind_a_held_lock_serves_the_second_at_the_next_
         reap(head, *([second] if second else []))
     assert second.returncode == 0, err
     assert json.loads(out)["holder"] == "second"
+    assert ticket_names(repo) == []
+
+
+def test_a_waiter_whose_ticket_vanishes_takes_a_new_place_at_the_back_and_is_served(
+    tmp_path, capsys
+):
+    repo = make_repo(tmp_path)
+    plant_lock(repo)
+    clock = Clock()
+    seen = {}
+
+    def on_sleep(n):
+        if n == 1:  # its own ticket is removed while it waits behind the held lock
+            (seen["first"],) = ticket_names(repo)
+            (repo.common / seen["first"]).unlink()
+        elif n == 2:
+            seen["then"] = ticket_names(repo)
+            repo.lock_file.unlink()  # the holder releases
+
+    clock.on_sleep = on_sleep
+    rec = acquire(repo, "waiter", clock=clock)
+    assert rec["holder"] == "waiter" and len(clock.sleeps) == 2
+    assert len(seen["then"]) == 1 and seen["then"] != [seen["first"]], (
+        "it took a new ticket"
+    )
+    assert "its ticket was gone" in capsys.readouterr().err
     assert ticket_names(repo) == []

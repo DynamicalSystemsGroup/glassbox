@@ -49,12 +49,10 @@ import math
 import os
 import re
 import shutil
-import signal
 import stat
 import subprocess
 import sys
 import tempfile
-import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -424,26 +422,11 @@ def _locate(lock, root):
     raise Refusal(2, f"cannot locate the merge lock: {r.stderr.strip() or why}")
 
 
-@contextlib.contextmanager
 def _terminating():
     """While the lock may be held, SIGTERM and SIGHUP end the run as SystemExit (143, 129), so `finally` releases it.
 
-    Main thread only (a handler cannot be installed elsewhere); the previous handlers are restored."""
-    if threading.current_thread() is not threading.main_thread():
-        yield
-        return
-
-    def stop(signum, _frame):
-        raise SystemExit(128 + signum)
-
-    previous = {}
-    try:
-        for sig in (signal.SIGTERM, signal.SIGHUP):
-            previous[sig] = signal.signal(sig, stop)
-        yield
-    finally:
-        for sig, handler in previous.items():
-            signal.signal(sig, handler)
+    The one implementation is records_lock's (`terminating`), which `acquire` installs around its ticket too."""
+    return records_lock.terminating()
 
 
 def _check_token(lock, common, token):

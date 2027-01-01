@@ -82,10 +82,34 @@ DRIVER = textwrap.dedent(
     def release(rec):
         append._release(records_lock, common, rec["token"])
 
+    # strict first in first out, seen from the holder: the helper's own ticket is noted as it is made, and on taking
+    # the lock no ticket with a lower sequence number may still be in the queue (someone older would be overtaken)
+    last = {}
+    if hasattr(records_lock, "_new_ticket") and kind != "cli":
+        _orig = records_lock._new_ticket
+
+        def _noting(*a, **k):
+            last["ticket"] = _orig(*a, **k)
+            return last["ticket"]
+
+        records_lock._new_ticket = _noting
+
+    def fifo():
+        if "ticket" not in last:
+            return
+        mine = int(last["ticket"].split(".q-")[1][:8])
+        older = [
+            n for n in os.listdir(common)
+            if ".q-" in n and int(n.split(".q-")[1][:8]) < mine
+        ]
+        if older:
+            note("FIFO-VIOLATION " + name + " overtook " + ",".join(sorted(older)))
+
     if mode == "loop":
         while True:
             rec = take(120)
             note("ACQ " + name)
+            fifo()
             time.sleep(hold)
             release(rec)
             if os.path.exists(stop):
@@ -94,34 +118,73 @@ DRIVER = textwrap.dedent(
         note("ARRIVE " + name)
         rec = take(late_wait if mode == "late" else 120)
         note("ACQ " + name)
+        fifo()
         time.sleep(hold)
         release(rec)
     """
 )
 
 
+def footprint(base, common, home):
+    """What in `common` and under `home` carries the path `base`: a ticket whose worktree is under it, a file naming it.
+
+    Only this test run's own mark is sought (its temporary directory), so anything else that legitimately touches the
+    real queue or `~/.glassbox` meanwhile (a real gate, the watchdog) is never a failure."""
+    found = []
+    base = str(base)
+    for p in sorted(Path(common).glob(f"{TICKET_PREFIX}*")):
+        try:
+            rec = json.loads(p.read_bytes())
+        except (OSError, ValueError):
+            continue
+        if isinstance(rec, dict) and str(rec.get("worktree", "")).startswith(base):
+            found.append(str(p))
+    home = Path(home)
+    if home.is_dir():
+        needle = base.encode()
+        for p in sorted(home.rglob("*")):
+            try:
+                if p.is_file() and needle in p.read_bytes():
+                    found.append(str(p))
+            except OSError:
+                continue  # unreadable, or gone between the listing and the read
+    return found
+
+
 @pytest.fixture(scope="module", autouse=True)
-def real_state_is_untouched():
-    """S0/WP22-R6: no test of the package reads or writes the real common directory or `~/.glassbox`."""
-
-    def listing():
-        common = Path(
-            git(ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir")
-        )
-        queue = sorted(
-            p.name for p in common.iterdir() if p.name.startswith(TICKET_PREFIX)
-        )
-        home = Path.home() / ".glassbox"
-        state = (
-            sorted(str(p.relative_to(home)) for p in home.rglob("*"))
-            if home.exists()
-            else []
-        )
-        return queue, state
-
-    before = listing()
+def real_state_keeps_no_mark_of_this_run(tmp_path_factory):
+    """S0/WP22-R6: no test of the package writes the real queue or `~/.glassbox`: none holds this run's temp path."""
     yield
-    assert listing() == before, "the real queue or ~/.glassbox was touched by a test"
+    common = Path(git(ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    left = footprint(
+        tmp_path_factory.getbasetemp().resolve(), common, Path.home() / ".glassbox"
+    )
+    assert left == [], f"a test left its mark in the real queue or ~/.glassbox: {left}"
+
+
+def test_the_footprint_check_fails_when_a_test_did_leave_its_mark(tmp_path):
+    common, home = tmp_path / "common", tmp_path / "home"
+    (common).mkdir()
+    (home / "spool").mkdir(parents=True)
+    base = tmp_path / "run-base"
+    other = tmp_path / "someone-elses-run"
+    ticket = {
+        "name": "x",
+        "worktree": f"{other}/wt",
+        "pid": 1,
+        "host": "h",
+        "seen_at": "t",
+    }
+    (common / f"{TICKET_PREFIX}00000001-aaaaaaaaaaaa").write_text(json.dumps(ticket))
+    (home / "spool" / "other.json").write_text(f"{other}")
+    (home / "binary").write_bytes(b"\xff\x00\xfe")
+    assert footprint(base, common, home) == [], "what is not this run's is ignored"
+    leak = {**ticket, "worktree": f"{base}/wt-a"}
+    (common / f"{TICKET_PREFIX}00000002-bbbbbbbbbbbb").write_text(json.dumps(leak))
+    (home / "spool" / "mine.json").write_text(f"worktree {base}/x")
+    found = footprint(base, common, home)
+    assert len(found) == 2 and any("00000002" in f for f in found)
+    assert any(f.endswith("mine.json") for f in found)
 
 
 class Crowd:
@@ -185,6 +248,38 @@ def between(lines, name):
     return [x for x in lines[i:j] if x.startswith("ACQ ")]
 
 
+def wait_for_late_ticket(crowd, late):
+    """(tickets ahead of the late taker, lines of the order file) as its ticket appears; None if it never shows.
+
+    Tickets are read first and the lines after, so an acquisition by one of those ahead is counted or was before the
+    snapshot, never missed. None also when the taker was served before it could be seen (nothing ahead to measure)."""
+    repo = crowd.repo
+
+    def mine():
+        for n in ticket_names(repo):
+            try:
+                rec = json.loads((repo.common / n).read_text("utf-8"))
+            except (OSError, ValueError):
+                continue
+            if str(rec.get("name", "")).endswith("late"):
+                return n
+        return None
+
+    box = {}
+
+    def seen():
+        box["late"] = mine()
+        if box["late"]:
+            box["names"] = ticket_names(repo)
+            box["lines"] = len(crowd.lines())
+        return bool(box["late"]) or late.poll() is not None
+
+    wait_for(seen, 30, every=0.005)
+    if not box.get("late"):
+        return None
+    return box["names"].index(box["late"]), box["lines"]
+
+
 def serve_a_late_taker(tmp_path, loopers, late_kind):
     crowd = Crowd(tmp_path)
     try:
@@ -194,6 +289,9 @@ def serve_a_late_taker(tmp_path, loopers, late_kind):
             "the loopers never got going"
         )
         late = crowd.start("late", late_kind, "late")
+        snap = wait_for_late_ticket(
+            crowd, late
+        )  # (tickets ahead at arrival, lines then)
         _out, err = late.communicate(timeout=HANG_GUARD)
         lines = crowd.lines()
         assert late.returncode == 0, f"the late taker was starved: {err.strip()}"
@@ -202,9 +300,23 @@ def serve_a_late_taker(tmp_path, loopers, late_kind):
             f"the late taker waited for {len(ahead)} acquisitions, more than the {len(loopers)} takers in the "
             f"queue ahead of it: {ahead}"
         )
+        if (
+            snap is not None
+        ):  # the scope's bound: no more than the tickets ahead of it when it arrived
+            queued, seen_lines = snap
+            after = [x for x in lines[seen_lines:] if x.startswith("ACQ ")]
+            after = after[: after.index("ACQ late")]
+            assert len(after) <= queued, (
+                f"{queued} ticket(s) were ahead of the late taker at its arrival, yet {len(after)} acquisitions "
+                f"came before its own: {after}"
+            )
         crowd.finish()
         for p in crowd.procs:
             assert p.returncode == 0, p.communicate()[1]
+        overtaken = [x for x in crowd.lines() if x.startswith("FIFO-VIOLATION")]
+        assert overtaken == [], (
+            f"a taker took the lock past an older ticket: {overtaken}"
+        )
         assert ticket_names(crowd.repo) == [], (
             "every ticket is gone when its taker has exited"
         )
