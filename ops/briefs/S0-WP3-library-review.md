@@ -147,7 +147,7 @@ Block B (the builders' and the PM's own shell), two lines:
 > Change a file with the agent runtime's Edit or Write tool, never by a shell substitution or a heredoc script.
 
 Block K (the process-kill rule), one line. It is a standing ruling of the ACE (2027-01-01), not a finding: a revision of the
-scope of work records it as R4's block K (branch S0-scope-WP3-revise, 64c2d05, not yet on `dev`). F19 stays "not found in the
+scope of work records it as R4's block K (branch S0-scope-WP3-revise, a8bf1ec, not yet on `dev`). F19 stays "not found in the
 records" and is not evidence for it:
 
 > Kill a process only by a pid you started; never use `pkill`, `killall` or a `-f` pattern.
@@ -174,8 +174,8 @@ Left out, because the records do not support it:
 - A shell-splice rule beyond block B's second line: F9 is not found; the Edit or Write line answers F8.
 
 C5 to C8 rest on the ACE's standing kill ruling, recorded by a revision of the scope of work (branch S0-scope-WP3-revise,
-64c2d05, not yet on `dev`), and not on F19, which is not found in the records. C9 rests on F5, F11 and F20 and on the
-ACE's ruling on reviewers.
+a8bf1ec, not yet on `dev`), and not on F19, which is not found in the records. C9 rests on F5, F11 and F20 and on the
+ACE's ruling on reviewers, which the same revision (a8bf1ec) also records as a reviewer.md uv row.
 
 ## 6. Requests to the ACE
 
@@ -185,7 +185,7 @@ None of these is acted on here.
   blocks B and K, with evidence the five role files and this record's rows F5, F6, F8, F10, F11, F20 (C1 to C4 and C9) and
   the kill ruling (C5 to C8).
 - **Q2. The kill rule (settled).** C5 to C8 rest on the ACE's standing ruling of 2027-01-01, recorded by a revision of the
-  scope of work (R4's block K; branch S0-scope-WP3-revise, 64c2d05, not yet on `dev`), not on F19. F19 stays "not found in the
+  scope of work (R4's block K; branch S0-scope-WP3-revise, a8bf1ec, not yet on `dev`), not on F19. F19 stays "not found in the
   records" (the delivery PM's account; its worklog line, the S0/WP20-U5 `dropped` line, is not on `dev`) and is not used as
   evidence. Asked of the ACE: the call names C5 to C8 and cites the revision once it is on `dev`.
 - **Q3. The count in the scope of work (settled: the records win).** The scope of work's starting list says four builder
