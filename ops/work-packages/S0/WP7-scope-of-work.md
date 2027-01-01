@@ -466,6 +466,27 @@ its row marked provisional.
 
 18 points by the units above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21; `plan.yaml` carries `est: 21` for this entry (changed from 13 in the first draft). The plan's 13 lacked a test for each part of the widened slice and the unit reviews. With the planted cases the trust and architecture reviews asked for, the whole of what the plan put in S0/WP7 is 36 points by units (18 here, 13 in S0/WP7c, 5 in S0/WP7b), against the plan's 13: the plan understated this work and the ACE should read the critical path accordingly.
 
+## Candidate input to settle when S0/WP7 starts (a proposal, not a requirement; no point or blast zone changes here)
+
+From the chief engineer, offered as brainstorming with no obligation and recorded by the ACE's instruction of
+2027-01-01: an automated **reflection round trip**. A Lean statement goes through the deterministic Python reflection;
+a Lean statement is rebuilt from the reflection; a Lean proof shows the rebuilt statement equivalent to the original.
+"Reflection preserved what Lean said" then becomes a Lean-checked result for a declared fragment, not sample
+agreement. Three fixtures: an ordinary identity; the Nat-subtraction trap from spike 2 (the round trip proves
+equivalent, while comparison with the user's intent shows the mismatch); and a real-analysis case with a sum or a
+derivative, its domains and casts. The hard requirement: no rebuild is written by hand for each example.
+
+One design rule of the ACE's travels with it: the rebuild is defined from the Python object's own semantics (a
+`sympy` `Integer` maps back to `Int`), never as the inverse of the reflection table; otherwise a reflection that drops
+the truncation of `Nat` subtraction would rebuild to `Nat` and pass. Defined independently, a wrong reflection fails to
+prove.
+
+Where it goes: (1) a candidate row for the real-number claim through reflection (U5, with U6's planted claims), settled
+by the PM and the ACE at the start of this package, and split out if it would push the package past
+`scope_caps.work_package_max_points`; (2) a requirement candidate for the reflection-engine contract package (S5's),
+to be noted to its scope writer when that package's turn comes. The delivery PM tells the scope writer when S0/WP7's turn
+comes.
+
 ## Open decisions
 
 None open. The ACE's rulings, recorded: S0/WP7c is approved as a split (T1, est 13, depends on S0/WP7; its scope is approved later); S0/WP12 depends on S0/WP7c as well; S0/WP7b is split out; nothing starts before S0/WP4a is accepted unless the ACE rules otherwise; the contract packages record their skeleton rows as findings, not as acceptance evidence. The plan.yaml changes that carry these (the WP7 est and purpose, S0/WP7b, S0/WP7c if approved, WPn+1a's and WPn+1b's purposes and dependencies, and S0/WP4b's purpose) are the whole set.
