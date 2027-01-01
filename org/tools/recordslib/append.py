@@ -55,7 +55,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -361,9 +360,8 @@ def _added_findings(root, rel, existing, data, now):
     return [f for f in after if f not in before]
 
 
-# The names used from records_lock (U2's, not edited here): locate, ttl_minutes, attempt, look, guard, remove_observed,
-# LOCK_NAME, ConfigError. `_take` re-implements `cmd_take`'s wait loop over `attempt`; a shared acquire function in
-# records_lock is future work.
+# The names used from records_lock: locate, ttl_minutes, acquire (the one helper that `records_lock.py take` uses too: a
+# first-in first-out queue, S0/WP22-R1), Held, look, guard, remove_observed, LOCK_NAME, ConfigError.
 @contextlib.contextmanager
 def _merge_lock(root: Path, who: Who, wait: float, token: str | None):
     """The merge gate's lock (records_lock.py, the same file) around append's read, check and write (S0/WP2b R10).
@@ -463,19 +461,13 @@ def _check_token(lock, common, token):
 def _take(lock, common, top, who, wait):
     try:
         ttl = lock.ttl_minutes(top, None)
-        deadline = time.monotonic() + wait
-        while True:
-            rec, seen = lock.attempt(common, top, f"append --as {who.name}", ttl)
-            if rec is not None:
-                return rec
-            if time.monotonic() >= deadline:
-                held = seen.describe() if seen else "someone who has just released it"
-                raise Refusal(
-                    2,
-                    f"the merge lock is held by {held}; waited {wait:g} s (a merge step can take minutes: "
-                    "try again, or raise --wait)",
-                )
-            time.sleep(min(0.2, max(0.0, deadline - time.monotonic())))
+        return lock.acquire(common, top, f"append --as {who.name}", ttl, wait)
+    except lock.Held as e:
+        raise Refusal(
+            2,
+            f"the merge lock is held by {e.holder}{e.queue_note}; waited {wait:g} s (a merge step can take minutes: "
+            "try again, or raise --wait)",
+        ) from e
     except (lock.ConfigError, OSError) as e:
         raise Refusal(2, f"cannot take the merge lock: {e}") from e
 

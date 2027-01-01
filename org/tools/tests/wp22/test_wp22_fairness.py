@@ -232,8 +232,8 @@ def test_the_night_replayed_gates_back_to_back_beside_appenders_and_a_late_gate_
         [
             ("gate", "merge-gate-1"),
             ("gate", "merge-gate-2"),
-            ("append", "appender-1"),
-            ("append", "appender-2"),
+            ("append", "auditor"),
+            ("append", "python-developer"),
         ],
         "cli",
     )

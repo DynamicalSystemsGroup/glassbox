@@ -35,15 +35,16 @@ TICKET_PREFIX = f"{LOCK_NAME}.q-"
 HANG_GUARD = (
     60  # seconds: a deadlock becomes a failure; never the claim of a test (S0/WP22-R6)
 )
-T0 = datetime(2027, 1, 1, 12, 0, 0, tzinfo=UTC)
 
 
 class Clock:
-    """A fake clock: `now`, `monotonic` and `sleep` that advances it; `on_sleep(n)` runs after the n-th sleep."""
+    """A fake clock: `now`, `monotonic` and `sleep` that advances it; `on_sleep(n)` runs after the n-th sleep.
 
-    def __init__(self, start=T0):
-        self.t = start
-        self.start = start
+    It starts at the real time of its creation, so tickets planted with the real clock are live on it."""
+
+    def __init__(self, start=None):
+        self.t = start or datetime.now(UTC)
+        self.start = self.t
         self.sleeps = []
         self.on_sleep = None
 
