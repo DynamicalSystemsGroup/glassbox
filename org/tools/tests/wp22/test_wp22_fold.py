@@ -678,6 +678,29 @@ def test_after_a_reset_the_next_fold_continues_from_the_reset_ranges_last_n(tmp_
     )
 
 
+def test_an_undetected_reset_loses_the_new_eras_first_lines_a_documented_limit(
+    tmp_path,
+):
+    """Pins a DOCUMENTED limit (the fold docstring): if the reset file regrows past the old last folded n before the next
+    fold, the reset is not seen and lines 1 to the old last_n of the new era are not folded. A generation marker would
+    be the real fix; it must make this test fail on purpose and update it."""
+    s = Setup(tmp_path)
+    s.plant(SIX)
+    s.fold()  # last folded n is 6
+    s.waits.unlink()  # the reset ...
+    good = {"kind": "other", "wait_seconds": 1.0, "ts": "2027-01-01T14:00:00Z"}
+    s.plant([good] * 8)  # ... and the new era passes n = 6 before any fold runs
+    s.fold()
+    assert [x["id"] for x in s.log()] == ["LW-1-6", "LW-7-8"], (
+        "lines 1 to 6 of the new era are lost"
+    )
+
+
+def test_the_fold_docstring_documents_the_undetected_reset():
+    doc = gate_module().fold_waits.__doc__.lower()
+    assert "undetected" in doc and "regrow" in doc and "measure, not a control" in doc
+
+
 def test_the_fold_docstring_says_a_reset_can_drop_lines_on_an_id_collision():
     gate = gate_module()
     doc = gate.fold_waits.__doc__.lower()

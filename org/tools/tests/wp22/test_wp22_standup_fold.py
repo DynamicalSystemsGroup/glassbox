@@ -7,6 +7,7 @@ origin and clone with a HOME under `tmp_path`; the real lock, spool, measure fil
 """
 
 import json
+import re
 
 import yaml
 from queuehelpers import TOOLS
@@ -77,6 +78,10 @@ def test_the_stand_ups_merge_folds_what_accumulated_once_and_a_second_run_folds_
 
 
 def test_a_flagged_run_with_nothing_new_in_the_measure_makes_no_commit(tmp_path):
+    """Pass certifies: `fold()` makes no commit and no request when the measure has nothing above the last folded line.
+
+    This is a `fold()`-level test only, not a gate run: a flagged gate run always measures its own take before it folds,
+    so it always has one new line and makes one fold commit; "nothing new" can only be shown below the gate."""
     w = records_world(tmp_path)
     gate = gate_module()
     head = w.git(w.work, "rev-parse", "HEAD")
@@ -103,8 +108,18 @@ def test_the_replay_case_through_the_stand_up_route(tmp_path):
 
 
 def test_the_stand_up_job_tells_the_records_merge_to_fold():
+    """Pass certifies: the prompt carries the whole command, in the form of the heartbeat line next to it (the uv-only
+    prefix, the script, the flag and a --message), and not the sentence that wrongly promised no commit."""
     doc = yaml.safe_load(STANDUP.read_text(encoding="utf-8"))
-    assert FLAG in doc["prompt"] and "merge_gate.py" in doc["prompt"]
+    prompt = " ".join(doc["prompt"].split())
+    assert re.search(
+        r"UV_PYTHON_PREFERENCE=only-managed uv run org/tools/merge_gate\.py "
+        rf'{re.escape(FLAG)} --message "[^"]+" \S+',
+        prompt,
+    ), prompt
+    assert "no commit made" not in prompt, (
+        "a flagged run adds its own take, so it does commit"
+    )
 
 
 def test_no_other_scheduled_job_and_not_the_gate_default_fold():
