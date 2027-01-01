@@ -18,8 +18,9 @@
 #
 # The status field takes met, unmet or n/a only (org/schemas/delivery.schema.yaml). Where an item is met with a limit,
 # the limit is in its evidence text; `missing` on a met item (verification, validation) names what only the ACE or the
-# consuming packages can judge. The open thing that turns the recommendation to return is the one unmet item
-# (worklog-closed); every S0/WP5-R item is met or n/a.
+# consuming packages can judge. The first version of this record recommended return for one unmet item
+# (worklog-closed); the delivery PM then appended the `delivered` line and the item is met, so the recommendation is
+# accept. Every S0/WP5-R item is met or n/a.
 package: S0/WP5
 reviewed_at: "2027-01-01T09:00Z"
 # The merge commits on origin/dev that delivered it. U2, the DIR-37 brief: 356c9f1 (parents f67c98a and U2's tip b25e959;
@@ -241,7 +242,9 @@ items:
       e16acfd, a899245, ff4c721, 8945f75) finds none. LIMIT (a deviation to read): line 238, the first survey's coverage
       row, names "Claude Desktop and claude.ai", "Codex's and ChatGPT's supported MCP revision" as not looked at: these are
       the R-36 clients, but the scope's verified_by says the vendor names appear only in the client-matrix table; this row
-      is outside the table. The repository's vocabulary check, where one exists, was not run by this unit (none was
+      is outside the table. Fixed after this finding by one commit on the branch `S0-WP5-U1-fix` (2b99c79, merged in the
+      same gate run as this record): the row now says "the client matrix rows" and the grep prints only lines 70 to 72.
+      The repository's vocabulary check, where one exists, was not run by this unit (none was
       found). The glossary's namespacing of Lean and software words was not audited word by word.
   - ref: blast-radius
     status: met
@@ -264,15 +267,13 @@ items:
       reviewer pass, 14 claims spot-checked", no brief). Reviewer points are not logged as lines of their own. The role
       files used were scout and reviewer (`.claude/agents/`); the scout's commits carry the common author identity.
   - ref: worklog-closed
-    status: unmet
-    missing: >-
-      The package has no closing line in ops/logs/worklog.jsonl: `grep -n '"S0/WP5"' ops/logs/worklog.jsonl` shows
-      proposed, scoped, approved, staffed and started (lines 284 to 288) and no `delivered` line (the WP15 record's
-      equivalent line was appended by the delivery PM after the record). The revised scope (S0/WP5b split out, est 13)
-      has its own worklog line only in the register (register line 122), not in the worklog. The unit lines for U1, U2 and U3
-      exist (planned, started, done) and `uv run org/tools/records.py check` exits 0 with them in. This record does not write
-      ops/logs. What closes the item: the delivery PM's `delivered` line for S0/WP5 (realized by units, or null as in the
-      log's convention), after which `accepted` follows the ACE's decision.
+    status: met
+    evidence: >-
+      The delivery PM appended the package's `delivered` line after the first version of this record was written
+      (`grep -n '"S0/WP5"' ops/logs/worklog.jsonl`: proposed, scoped, approved, staffed and started at lines 284 to 288,
+      then `delivered` at line 316, realized 13 as the units' points with no hours measured). The revised scope (S0/WP5b
+      split out, est 13) has its own line only in the register (register line 122), not in the worklog. The unit lines for
+      U1, U2 and U3 exist (planned, started, done) and `uv run org/tools/records.py check` exits 0 with them in.
   - ref: verification
     status: met
     evidence: >-
@@ -316,7 +317,7 @@ items:
       (R8): the second pass, S0/WP5b, is where a missed or kept cadence shows; (6) the two findings the beats hand to the
       ACE's inbox through the gate PM (the soundness stream, rows 18 to 20; the pin and audit floor) are the ACE's own
       calls (register lines 120 and 121) and are not re-judged here.
-recommendation: return   # required by the schema, with no verdict. Every S0/WP5-R item and deliverable is met or n/a with its why; the one open item is worklog-closed (no `delivered` line); the ACE decides, and may accept on the PM's appending that line
+recommendation: accept   # required by the schema, with no verdict. Every S0/WP5-R item and deliverable is met or n/a with its why; the one item first unmet, worklog-closed, is met now that the `delivered` line is appended (line 316); the ACE decides
 
 # =============================================================================================================
 # Transcript of the key commands (comments only; the delivery schema has no field for prose). <clone> is the clean
