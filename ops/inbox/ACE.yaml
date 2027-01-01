@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2027-01-01T01:54:10Z'
+gate_pm_stamp: '2027-01-01T02:10:57Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -422,7 +422,9 @@ items:
   - ops/briefs/S0-step-back-window-1-dir38.md
   - ops/briefs/S0-step-back-phase-0-analyst.md
   pile: queue
-  state: open
+  state: done
+  closed_at: '2027-01-01T02:10:57Z'
+  outcome: 'Done: the org-trade-analyst''s phase-0 step-back report (ops/briefs/S0-step-back-phase-0-report.md, ace/step-back-phase-0 d5a4f87) answers the pack, with DIR-38, DIR-39, the IN-ACE-39 limit question and the watchdog gap from ops/briefs/S0-step-back-phase-0-analyst.md; the ACE took gate:phase-0-accepted on ace/phase-0-gate (53f4e8a, register lines 112 and 113), deferring S0/WP17 into phase 1, due by M1. Closed by S0''s gate PM.'
 - id: IN-ACE-27
   ts: '2026-12-31T13:51:28Z'
   source: S0

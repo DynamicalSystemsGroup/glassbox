@@ -1,7 +1,9 @@
-# Phase-0 gate check (draft for the ACE)
+# Phase-0 gate check (decided: the gate is taken)
 
 Drafted by S0's gate PM at the ACE's request, against `org/gates.yaml` gate `phase-0-accepted` (held by the ACE), on
-`origin/dev` at `98395da`, 2027-01-01 about 00:35Z (first drafted at `9473165`, 22:30Z; final wording 2027-01-01 about 01:45Z). **A draft, not a decision:** the ACE holds this gate and judges it.
+`origin/dev` at `98395da`, 2027-01-01 about 00:35Z (first drafted at `9473165`, 22:30Z; final wording 2027-01-01 about 01:45Z). **Decided:** the ACE took gate:phase-0-accepted at 2027-01-01T02:10:22Z (register line 113, `53f4e8a`), reading
+condition 4a as every scheduled task whose slot has come, the OD-24 note as met, and deferring S0/WP17 into phase 1,
+due by M1 (register line 112). The rest of this page is the check as the ACE judged it.
 Each condition below is marked met or open, with the commit or record that shows it.
 
 ## Conditions (`all_of`)
