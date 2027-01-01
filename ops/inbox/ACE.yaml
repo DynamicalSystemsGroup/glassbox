@@ -803,3 +803,13 @@ items:
   - ops/logs/register.jsonl@2026-12-31T23:21:49Z
   pile: queue
   state: open
+- id: IN-ACE-52
+  ts: '2027-01-01T01:01:48Z'
+  source: watchdog
+  kind: alarm
+  text: 'watchdog heartbeat-stale: last run 4.4 h ago, limit 2 h; the watchdog''s hourly run is not completing, so its checks
+    are blind'
+  refs:
+  - watchdog:heartbeat-stale
+  pile: now
+  state: open
