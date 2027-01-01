@@ -54,7 +54,7 @@ items:
   ts: '2026-12-31T17:40:02Z'
   source: watchdog
   kind: escalation
-  text: 'watchdog inbox-stale: 1 item(s) in the ACE''s queue pile older than 4 h; oldest IN-ACE-26; age 4.8 h; count 1'
+  text: 'watchdog inbox-stale: 1 item(s) in the ACE''s queue pile older than 4 h; oldest IN-ACE-26; age 12.9 h; count 2'
   refs:
   - watchdog:inbox-stale
   state: open
