@@ -47,11 +47,11 @@ def isUser (env : Environment) (n : Name) : Bool :=
 
 /-- Origin check. The emitter imports the built `Claim` module, so the claim's own declarations have module index `Claim`; a declaration
     whose index names another module (`Init`, `Lean`, anything the claim imports) is not the claim's. A declaration with no module
-    index at all is local to the environment, and is the claim's. -/
+    index at all is refused too (the ACE's ruling: the guard is module = `Claim` exactly). -/
 def ownDecl (env : Environment) (n : Name) : Bool :=
   match env.getModuleIdxFor? n with
   | some idx => env.header.moduleNames[idx.toNat]! == `Claim
-  | none => true
+  | none => false
 
 /-- The constants a declaration mentions. An inductive type also reaches its constructors (whose types carry the fields), and a
     recursor its rules, so a `sorry` or an axiom inside a constructor type is not dropped (trust review P1). -/

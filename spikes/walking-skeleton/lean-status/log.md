@@ -116,9 +116,11 @@ Theme: the product binds what it reports to what Lean actually checked. Three sm
 | (2) origin check | `ownDecl`: a declaration whose module index names a module other than `Claim` is not this claim's: `no_result`, cause `not a claim`, whatever it is | plant row `ImportedDecl` (`mine` proved in the file, the emitter asked about `Nat.add_comm` of `Init`). A pass certifies that a theorem that comes from an imported module gets no status | `proved` | `no_result:not a claim` |
 | (3) set-up inside `toBaseIO` | `run` wraps `setupProject` and the run in one `toBaseIO`, and `setupProject` removes the directory it made if a later step fails (a missing claim path used to escape with an uncaught exception, exit 1, and leave the directory) | the step runs the emitter on a missing claim path with `TMPDIR` a fresh empty directory. A pass certifies: exit 0, a reply `no_result:crash` with the error in `detail`, and nothing left in that directory | emitter exit 1, uncaught exception; leaked `tmp.XXNkEoqG` | crash reply, directory empty |
 
-One deviation from the instruction, and why. The instruction for (2) was to guard `env.getModuleIdxFor? decl = none`. That cannot be the guard as written: the emitter imports the built `Claim` module, so the claim's own declarations have a module index (that of `Claim`), and `= none` would refuse every claim. The guard is therefore "the module of the declaration is `Claim`" (`ownDecl`); "no module index at all" is also treated as the claim's own, as the instruction meant. The plants show both sides: every proved, open and floor-item row still reads as before, and `Nat.add_comm` reads `not a claim`.
+One deviation from the instruction, and why. The instruction for (2) was to guard `env.getModuleIdxFor? decl = none`. That cannot be the guard as written: the emitter imports the built `Claim` module, so the claim's own declarations have a module index (that of `Claim`), and `= none` would refuse every claim. The guard is therefore "the module of the declaration is `Claim`" (`ownDecl`); a declaration with no module index at all is refused (`not a claim`), following the ACE's ruling (the guard is module = `Claim` exactly). The no-index arm is unreachable today: every constant in an imported environment has a module index, and the claim's own carry the `Claim` index; the trust reviewer ran all 16 planted and hole rows with the strict guard and every one matched. No plant row can reach that arm. The plants show both sides: every proved, open and floor-item row reads as before, and `Nat.add_comm` reads `not a claim`.
 
-Reversion and mutation results (one mutant of the emitter per fix, each run with that fix's own check, then the unmutated file; container, Lean 4.37.0):
+Known limit (trust reviewer's finding, a property of the current code and not an enforced check): the claim's `initialize` and attribute hooks are NOT executed when the emitter imports `Claim`, because `Emit.lean` never calls `enableInitializersExecution`. If a later change enables initializers, the no-module-index case (a hook adding a declaration named like the claim during the emitter's own import) must be re-planted, because the strict guard would then be the only thing standing in its way.
+
+Reversion and mutation results (four mutants and three checks: each mutant is run with the check of the fix it reverts, then the unmutated file with all three checks; container, Lean 4.37.0; the mutants were run against the first version of `ownDecl`, before the strict guard; mutant 3b is killed by the leak half of its check only, so that half stays):
 
 | mutant | check | result |
 |---|---|---|
@@ -126,7 +128,7 @@ Reversion and mutation results (one mutant of the emitter per fix, each run with
 | (2) `ownDecl` returning true for every declaration | `ImportedDecl` | `status` `proved`: caught |
 | (3a) `run` with the set-up outside `toBaseIO` again | missing claim path | `uncaught exception`, emitter exit 1: caught |
 | (3b) `setupProject` without its clean-up on failure | missing claim path, `TMPDIR` empty before | exit 0 and a crash reply, but `tmp.XXnzPYja` left in `TMPDIR`: caught (by the leak half of the check) |
-| none | the same three checks on the unmutated file | `a b c d`; `not a claim`; crash reply, `TMPDIR` empty |
+| none | the three checks on the unmutated file | `a b c d`; `not a claim`; crash reply, `TMPDIR` empty |
 
 Plant table, before (round 2: 14 `planted` rows and 2 `hole` rows, `HoleForge` and `LimitDecideNative`) and after (round 3: 17 `planted` rows and 4 `hole` rows). Rows added (5):
 
