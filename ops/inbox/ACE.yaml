@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2026-12-31T22:27:31Z'
+gate_pm_stamp: '2026-12-31T23:53:56Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -725,5 +725,7 @@ items:
   refs:
   - ops/logs/register.jsonl@2026-12-31T17:28:47Z
   pile: office
-  state: delegated
+  state: done
   delegated_to: S0
+  closed_at: '2026-12-31T23:53:56Z'
+  outcome: 'Done: the delivery PM''s corrections are on dev. WP15-U2 started and done lines corrected (worklog lines 278 and 279: logged after the fact; 66 planted cases with 66 clean twins, 680 lines) and WP1a''s delivered line (280), all at 81237c4. The re-review of f1b1dc9 and 1b28e01 is the T8 code review at WP15''s acceptance (2610cd2). The WP15 record states the bundled merge eba1b07 and the twine, env -u and floating host-job limits (2ec01f2). The twine rule itself is fixed by U2b (87f1513). WP15 accepted (9473165, worklog f8a31d3). Closed by S0''s gate PM.'
