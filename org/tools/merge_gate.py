@@ -246,7 +246,7 @@ CI_ONLY = {
     "uname -m": "CI echoes the runner's architecture for its log; nothing to check here",
     "uses:actions/checkout": "CI checks the tree out on its runner; the gate works in the merged worktree and then a fresh checkout of it",
     "uses:astral-sh/setup-uv": "CI installs uv on its runner; the gate uses the uv already on the machine",
-    "git ls-files '*.md' > \"$RUNNER_TEMP/markdown-files.txt\"": "CI lists the tracked markdown for its link check; the gate pipes the same listing into lychee",
+    "git ls-files '*.md' > \"$RUNNER_TEMP/markdown-files.txt\"": "CI lists the tracked markdown for its link check; the gate writes the same listing to a file in its own HOME and gives that file to lychee",
 }
 
 
@@ -501,13 +501,16 @@ class Run:
     """The clock of one run, for the summary line (S0/WP20-R4)."""
 
     def __init__(self):
-        self.started = time.monotonic()
+        self.started = None  # set where the taker enters the queue: the early pass before it is not waiting
         self.locked = None
         self.tier = "none"
 
     def line(self, code):
         end = time.monotonic()
-        wait = (self.locked if self.locked is not None else end) - self.started
+        if self.started is None:
+            wait = 0.0
+        else:
+            wait = (self.locked if self.locked is not None else end) - self.started
         hold = 0.0 if self.locked is None else end - self.locked
         return (
             f"merge-gate: tier={self.tier} wait={wait:.1f} hold={hold:.1f} exit={code}"
@@ -1226,11 +1229,17 @@ def early_pass(args, top, run=None):
         say(
             f"the early pass, before the lock: the checks of tier {tier} on the merge in a scratch worktree"
         )
-        return in_built_env(
+        code = in_built_env(
             lambda env, skipped: run_checks(
                 path, checks, merged, env, skipped, " (early pass)"
             )
         )
+        if code == EXIT_RED:
+            sha = git(top, "rev-parse", base_ref)[1]
+            say(
+                f"early pass on {remote}/{base} {sha}: a stale local view can give a false red: git fetch first"
+            )
+        return code
     finally:
         shutil.rmtree(parent, ignore_errors=True)
 
@@ -1409,6 +1418,7 @@ def _main(args, run):
         if (code := early_pass(args, top, run)) != EXIT_OK:
             return code
         code = EXIT_USAGE
+        run.started = time.monotonic()
         taking = True
         r = lock_cli(top, "take", "--as", HOLDER_NAME, "--wait", str(args.wait))
         if r.returncode != 0:
