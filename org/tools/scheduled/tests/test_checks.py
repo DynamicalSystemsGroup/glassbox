@@ -27,7 +27,9 @@ def test_written_inbox_validates_against_the_schema(fx):
     fx.ace_items([fx.ace_item(1, 5, "queue")])
     fx.commit("S0/records: ace inbox", hours_ago=47)
     assert fx.run() == 0
-    assert list(validator("inbox.schema.yaml").iter_errors(fx.ce())) == []
+    assert fx.ce()["items"] == []  # the run itself writes no tracked file
+    assert len(fx.ce_items()) >= 1  # inbox-stale, queued as a request
+    assert list(validator("inbox.schema.yaml").iter_errors(fx.drained()[0])) == []
 
 
 # inbox-stale ----------------------------------------------------------------
@@ -150,17 +152,19 @@ def test_inbox_incomplete_copies_a_missing_auditor_exception(fx):
     )
     assert fx.run() == 0
     assert len(raised(fx, "inbox-incomplete")) == 1
-    ace_items = fx.ace()["items"]
+    assert fx.ace()["items"] == []  # nothing tracked is written: the copy is a request
+    ace_items = fx.drained()[1]["items"]
     assert len(ace_items) == 1
     assert (
         ace_items[0]["kind"] == "audit-exception"
         and ace_items[0]["source"] == "watchdog"
     )
     assert ts in ace_items[0]["text"] or ts in ace_items[0].get("refs", [])
-    assert list(validator("inbox.schema.yaml").iter_errors(fx.ace())) == []
-    # and a second run does not copy it again
+    assert list(validator("inbox.schema.yaml").iter_errors(fx.drained()[1])) == []
+    # and a second run does not queue it again
     assert fx.run() == 0
-    assert len(fx.ace()["items"]) == 1
+    assert len(fx.drained()[1]["items"]) == 1
+    assert len(fx.requests("watchdog-entry")) == 2  # the entry and the copy, one each
 
 
 @pytest.mark.parametrize("case", ["young", "present"])

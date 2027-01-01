@@ -166,8 +166,42 @@ class Fx:
             (self.root / "ops" / "inbox" / "chief-engineer.yaml").read_text()
         )
 
+    @property
+    def spool(self):
+        """The spool beside the heartbeat, the default place (S0/WP22-R3)."""
+        return self.state.parent / "spool"
+
+    def requests(self, kind=None):
+        """The queued requests (parsed), oldest first by name."""
+        out = []
+        for p in sorted(self.spool.glob("*.json")) if self.spool.is_dir() else []:
+            doc = json.loads(p.read_text())
+            if kind is None or doc["kind"] == kind:
+                out.append(doc)
+        return out
+
+    def drained(self):
+        """(chief engineer's inbox, ACE's inbox) as a drain of the spool would leave them, on a copy; the spool is kept."""
+        import contextlib
+        import io
+        import shutil
+
+        d = self.tmp / "drained"
+        shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(self.root / "ops" / "inbox", d / "ops" / "inbox")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = self.wd.main(
+                ["--drain-spool", "--root", str(d), "--spool-dir", str(self.spool)]
+            )
+        assert rc == 0
+        inbox = d / "ops" / "inbox"
+        return (
+            yaml.safe_load((inbox / "chief-engineer.yaml").read_text()),
+            yaml.safe_load((inbox / "ACE.yaml").read_text()),
+        )
+
     def ce_items(self, check=None):
-        items = self.ce()["items"] or []
+        items = self.drained()[0]["items"] or []
         if check:
             items = [i for i in items if "watchdog:" + check in i.get("refs", [])]
         return items
