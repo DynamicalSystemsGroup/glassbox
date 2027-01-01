@@ -661,16 +661,17 @@ the ACE.
     artefact's hash only, because the reflection's derivation is S5's and WP4b's. The ACE should confirm, or require
     that `verify` re-derive the content.
 15. **A Confirm at another level.** The scope fixes six refusals. A Confirm whose level differs from the level the
-    reflection was issued for is not among them. The ACE should say whether it is a seventh refusal. Likewise: whether a
-    Confirm may be written while `export_check` is not `accepted` (this record says it may, and only `verify` fails it)
-    or is a seventh refusal.
+    reflection was issued for is not among them. The ACE should say whether it is a seventh refusal. Whether a Confirm may
+    be written while `export_check` is not `accepted` is settled (the ACE's ruling, register line 123): it is not
+    refused, because a Confirm judges meaning and the export route judges the kernel check, the label shows both, and
+    only `verify` fails a stored record that lacks `accepted`.
 16. **MG3 and the two halves that no test can close.** MG3 asks for a test for each boundary. For B3's presentation half
     and for B5's "no other party issues it", this record offers only gap-pinning tests. The ACE records the accepted
     residual risk or requires a mitigation.
 17. **The audit floor and the scope's R4.** The approved scope (R4) fixes the audit floor as the seven kinds. The ACE's
     call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
     on `#print axioms` or on the exit status alone or together; the ruling of line 121 adds `export_check`. The scope's R4 needs a
-    one-line amendment, which the PM makes on branch S0-scope-WP4a-export. Issue 17675 (an arm64 64 KiB-page item) is
+    amendment, made in the scope's R4 (settled). Issue 17675 (an arm64 64 KiB-page item) is
     open. `docs/tools-inventory.md`'s lines on the audit are stale against LD1; S0/WP5 edits the inventory.
 18. **The basis of the audit, `proved` and the meaning of `accepted` (settled: the ACE's ruling of 2027-01-01, register
     line 121, corrected by the LD1 text).** The library runs or consumes a result that Lean code produced from the export
@@ -687,5 +688,6 @@ the ACE.
 21. **The quoted-string rule.** LD3 requires every value to be a quoted string. The scope's R6 says "plain strings quoted
     where they could read as another type", which is looser. The stricter rule makes the Lean reader simpler; the ACE
     should confirm it.
-22. **Whether `export_check` is a required field of the label's schema.** If it is, an absent one is a malformed reply
-    and gives `no_result`; if not, the surface has no row for it. S2's contract decides.
+22. **Whether `export_check` is a required field of the label's schema (settled: the ACE's ruling, register line 123).**
+    It is required: an absent one is a malformed reply and gives `no_result`, so a surface always has a row for it.
+    Listed so it is not reopened by accident.
