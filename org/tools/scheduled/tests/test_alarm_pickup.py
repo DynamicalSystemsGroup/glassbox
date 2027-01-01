@@ -102,3 +102,6 @@ def test_an_alarm_with_an_item_a_young_one_and_a_closed_one_get_none(tree):
     )
     assert tree.run() == 0
     assert [i for i in alarm_items(tree) if i["source"] == "watchdog"] == []
+    # nor is a request queued for any of the three (the drain would absorb a spurious one)
+    refs = {r["payload"]["ref"] for r in tree.requests("watchdog-entry")}
+    assert refs.isdisjoint({"A-S1-1", "A-S1-2", "A-S1-3"}), refs

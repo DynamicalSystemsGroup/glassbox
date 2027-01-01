@@ -141,6 +141,29 @@ def test_a_number_already_on_origin_dev_is_not_reused(tree):
     assert items(tree)[-1]["id"] == "IN-ACE-10"
 
 
+def test_an_inbox_the_new_item_would_break_is_left_as_it_was(tree):
+    # an existing item with no `pile` makes the whole document invalid: nothing is written to the inbox
+    broken = HEADER + OLD_ITEM.format(n=4).replace("  pile: queue\n", "")
+    put(tree, INBOX, broken)
+    before = (tree / INBOX).read_bytes()
+    code, _, err = run(tree, ALARMS, alarm(), "S3")
+    assert code == 2
+    assert "alarm was written" in err and "item was not" in err
+    assert len((tree / ALARMS).read_text().splitlines()) == 1  # the alarm line is kept
+    assert (tree / INBOX).read_bytes() == before
+
+
+def test_a_quoted_id_is_not_seen_when_numbering(tree):
+    # the documented limit: only a plain `- id: IN-ACE-<n>` line counts
+    put(
+        tree,
+        INBOX,
+        inbox_text(last=4) + OLD_ITEM.format(n=9).replace("IN-ACE-9", "'IN-ACE-9'"),
+    )
+    assert run(tree, ALARMS, alarm(), "S3")[0] == 0
+    assert items(tree)[-1]["id"] == "IN-ACE-5"
+
+
 def test_a_closing_record_writes_no_item(tree):
     put(tree, ALARMS, json.dumps(alarm()) + "\n")
     put(tree, INBOX, inbox_text())

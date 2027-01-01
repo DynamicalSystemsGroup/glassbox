@@ -318,7 +318,10 @@ def _last_number(text: str) -> int:
 
 
 def _origin_last(root: Path) -> int:
-    """The last `IN-ACE-<n>` number of the inbox on origin/dev; 0 when there is none to read (no such ref, no git)."""
+    """The last `IN-ACE-<n>` number of the inbox on origin/dev; 0 when there is none to read (no such ref, no git).
+
+    Limits: `_ITEM_NUMBER` sees only a plain `- id: IN-ACE-<n>` line (a quoted id is invisible to it), and
+    `origin/dev:<path>` is relative to the repository's top, so a `--root` that is a subdirectory reads the wrong file."""
     try:
         r = subprocess.run(
             ["git", "-C", str(root), "show", f"origin/dev:{INBOX}"],
