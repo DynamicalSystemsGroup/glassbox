@@ -861,7 +861,6 @@ def acquire(
     except Exception:  # noqa: BLE001 - no measure, the take goes on (record_wait says so)
         directory = None
     started = monotonic()
-    started = monotonic()
     try:
         rec = _acquire(
             common,

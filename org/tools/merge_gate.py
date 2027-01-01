@@ -397,7 +397,13 @@ def fold_waits(top, token, spool_dir, now=None):
     first; then, from the measure file's lines with `n` above the last folded one (the last `last_n` in the tracked log, or
     in a request still waiting), one new request is written to the spool and applied. Returns (paths changed in the tree,
     names of the request files applied: the caller deletes them after its push). It never raises: a request the log
-    refuses for its `ts` or for the lock stays in the spool for the next drain; any other refusal moves it to `rejected/`."""
+    refuses for its `ts` or for the lock stays in the spool for the next drain; any other refusal moves it to `rejected/`.
+
+    A request whose `last_n` the log already covers is dropped (deleted after the push), never appended: a run killed
+    between its push and its deletion replays safely. Known limit: after a reset of the measure file (its `n` starts again
+    at 1) the fold starts from the file's start, and a new range whose id `LW-<first n>-<last n>` equals an already folded
+    one is taken as applied, so a reset can drop lines on such an id collision; a generation marker in the id and the
+    measure lines would be the real fix and is not built."""
     top = Path(top)
     if not (top / "org" / "records.yaml").is_file():
         return [], []  # not a records tree: nothing to fold into
@@ -429,10 +435,11 @@ def fold_waits(top, token, spool_dir, now=None):
         return False
 
     def last_folded():
-        return max(
-            (x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)),
-            default=0,
-        )
+        """The `last_n` of the log's last line (the record the next fold starts above), 0 for an empty log."""
+        kept = [
+            x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)
+        ]
+        return kept[-1] if kept else 0
 
     # the measure file is in the per-user directory beside the spool: the same setting finds both
     valid = records_lock.read_waits(
@@ -465,7 +472,12 @@ def fold_waits(top, token, spool_dir, now=None):
 
     absorbed = []
     for r in pending:
-        if absorbable(r):
+        covered = r.doc["payload"].get("last_n")
+        if not reset and isinstance(covered, int) and covered <= last_folded():
+            applied.append(
+                r.name
+            )  # the log already covers it (a killed run left the file): dropped, never appended
+        elif absorbable(r):
             absorbed.append(r)
         elif not settle(r):
             return changed, applied
@@ -474,6 +486,9 @@ def fold_waits(top, token, spool_dir, now=None):
     stamp = records_lock.fmt((now or (lambda: datetime.now(UTC)))())
     made = sp.lock_wait_request(rows, stamp)
     if made is None:
+        for r in absorbed:  # nothing valid is left to summarise: each is settled on its own, none stays stranded
+            if not settle(r):
+                break
         return changed, applied
     rid, payload = made
     path = sp.write(spool_dir, sp.LOCK_WAIT, rid, stamp, payload)
