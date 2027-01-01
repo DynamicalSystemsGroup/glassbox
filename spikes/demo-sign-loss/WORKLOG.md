@@ -322,3 +322,22 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   PM checks: Claims.lean hash 97ed5730 unchanged; no `/Users/` paths; nothing over 1 MB; `.exports`, `.hostgen` and
   `.lake` ignored; no wp23 containers running. U1 committed; realized 5 points (estimate 3, taken in 6 review rounds:
   3 returns, the ACE's stop, then the structural gate, the export fix and the closing edit).
+- U1 was reported to the ACE. U7 was started (lean-engineer, 3 pts; the trust-reviewer reviews it).
+  - Route b covers the claims, `unrestricted_false`, U3's round-trip theorems and the imported theorem: three
+    replays, membership and axioms from the export, a structural type check, and freshness.
+  - Route c: a Lake attempt recorded as could not run (no bwrap), plus a con-leche trial labelled evidence only.
+  - The brief carries the pm.md lines, the plants first, and "file tools only".
+- An automated security review of fd92d35 flagged that `lean/steps/lib.sh` mounts `lean/` read-write, so claim code
+  could rewrite top-level files such as `test_lean.sh` and `lakefile.toml`, which later runs read. Valid. It was sent
+  to the U1 builder as a small follow-up: `lean/` read-only, only `.lake` and `captures` writable, refuse symlinks, and
+  a plant that tries to overwrite `test_lean.sh` and `lakefile.toml` and create a new file. It is not a review round.
+- The U1 follow-up is done.
+  - `lean/` is read-only in every claim-code container, with only `.lake` and `captures` writable. Symlinks there are
+    refused.
+  - The top-level-write plant was red (3 failures: `test_lean.sh` and others overwritten, `newfile` created), then
+    green.
+  - test_lean: 139 pass. The PM read the diff.
+  - Slip: the builder ran its final `run.sh lean` alongside a U7 replay container, against the one-Lean-at-a-time
+    rule. Nothing failed. U7's reviewer should treat any U7 timing taken in that window as unreliable.
+
+  Committed.

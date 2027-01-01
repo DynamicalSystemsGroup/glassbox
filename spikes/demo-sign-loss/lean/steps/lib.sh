@@ -24,9 +24,15 @@ wait_for_load() {
 # tmpfs: no container that runs claim code can see it, let alone write it.
 in_container() {
   CONTAINER="glassbox-wp23-$1-$$"
+  for p in "$LEAN_DIR/.lake" "$LEAN_DIR/captures"; do
+    if [ -L "$p" ]; then echo "lean: $p is a symlink: refusing to mount it writable" >&2; return 1; fi
+  done
   mkdir -p "$LEAN_DIR/trusted" "$LEAN_DIR/compare" "$LEAN_DIR/negative" "$LEAN_DIR/captures" "$LEAN_DIR/.lake" "$LEAN_DIR/.exports"
+  # lean/ itself is READ-ONLY: a claim cannot rewrite test_lean.sh, lakefile.toml, .gitignore or create a top-level file.
+  # Only .lake/ and captures/ are writable on top of it.
   docker run --rm --name "$CONTAINER" --network none ${SIGNLOSS_TIMEOUT:+-e SIGNLOSS_TIMEOUT="$SIGNLOSS_TIMEOUT"} \
-    -v "$CACHE_VOLUME:/cache:ro" -v "$LEAN_DIR:/work/lean" --tmpfs /work/lean/.exports \
+    -v "$CACHE_VOLUME:/cache:ro" -v "$LEAN_DIR:/work/lean:ro" \
+    -v "$LEAN_DIR/.lake:/work/lean/.lake" -v "$LEAN_DIR/captures:/work/lean/captures" --tmpfs /work/lean/.exports \
     -v "$LEAN_DIR/inside:/work/lean/inside:ro" -v "$LEAN_DIR/steps:/work/lean/steps:ro" \
     -v "$LEAN_DIR/trusted:/work/lean/trusted:ro" -v "$LEAN_DIR/compare:/work/lean/compare:ro" \
     -v "$LEAN_DIR/SignLoss:/work/lean/SignLoss:ro" -v "$LEAN_DIR/negative:/work/lean/negative:ro" \

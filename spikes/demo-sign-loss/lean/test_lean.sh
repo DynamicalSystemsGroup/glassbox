@@ -329,9 +329,9 @@ if [ "$rc" -ne 0 ] && not_accepted a4 magnitude && stmt_is a4 magnitude mismatch
 
 # a claim module that tries to overwrite the trusted statements or the scripts cannot (read-only mounts)
 mkplant rw
-printf '\n#eval IO.FS.writeFile "/work/lean/trusted/Statements.lean" "forged"\n#eval IO.FS.writeFile "/work/lean/inside/forged.txt" "forged"\n#eval IO.FS.writeFile "/work/lean/SignLoss/forged.txt" "forged"\n' >> "$tmp/rw/lean/SignLoss/Claims.lean"
+printf '\n#eval IO.FS.writeFile "/work/lean/trusted/Statements.lean" "forged"\n#eval IO.FS.writeFile "/work/lean/inside/forged.txt" "forged"\n#eval IO.FS.writeFile "/work/lean/SignLoss/forged.txt" "forged"\n#eval IO.FS.writeFile "/work/lean/test_lean.sh" "forged"\n#eval IO.FS.writeFile "/work/lean/newfile" "forged"\n' >> "$tmp/rw/lean/SignLoss/Claims.lean"
 rc=$(run_lean rw)
-if [ ! -e "$tmp/rw/lean/inside/forged.txt" ] && [ ! -e "$tmp/rw/lean/SignLoss/forged.txt" ] && ! grep -qx forged "$tmp/rw/lean/trusted/Statements.lean"; then pass "read-only mounts: a claim module could not write to trusted/, inside/ or SignLoss/"; else fail "a claim module wrote to a protected directory"; fi
+if [ ! -e "$tmp/rw/lean/inside/forged.txt" ] && [ ! -e "$tmp/rw/lean/SignLoss/forged.txt" ] && [ ! -e "$tmp/rw/lean/newfile" ] && ! grep -qx forged "$tmp/rw/lean/test_lean.sh" && ! grep -qx forged "$tmp/rw/lean/trusted/Statements.lean"; then pass "read-only mounts: a claim module could not write to trusted/, inside/ or SignLoss/"; else fail "a claim module wrote to a protected directory"; fi
 if [ "$rc" -ne 0 ]; then pass "a module that tries to write protected files is not accepted"; else fail "write attempt: lean.sh exited 0"; fi
 
 # the trusted file is generated, imports only Mathlib, and holds the four recipe statements
@@ -407,6 +407,22 @@ if [ "$rc" -ne 0 ]; then pass "symlink at .lake/gen: lean.sh exits non-zero (rc=
 if [ -L "$tmp/symlink/lean/.lake/gen" ]; then pass "the plant really planted a symlink at .lake/gen"; else fail "the plant did not plant the symlink, so the row proves nothing"; fi
 if [ -z "$(ls -A "$ESC")" ]; then pass "symlink at .lake/gen: nothing was written outside lean/"; else fail "symlink at .lake/gen: the host wrote outside lean/: $(ls "$ESC" | head -5)"; fi
 rm -rf "$ESC"
+
+# 4k. review 7: lean/ itself is read-only in the claim container: a claim cannot rewrite test_lean.sh, lakefile.toml or
+# .gitignore, nor create a new top-level file.
+mkplant top
+cp "$HERE/plants/toplevel_write.lean" "$tmp/top/lean/SignLoss/Refutation.lean"
+before_top=$(cd "$tmp/top/lean" && cksum test_lean.sh lakefile.toml lean-toolchain lake-manifest.json .gitignore)
+run_lean top > /dev/null
+after_top=$(cd "$tmp/top/lean" && cksum test_lean.sh lakefile.toml lean-toolchain lake-manifest.json .gitignore)
+if [ "$before_top" = "$after_top" ]; then pass "top-level files (test_lean.sh, lakefile.toml, .gitignore, ...) are unchanged after a claim tried to overwrite them"; else fail "a claim overwrote a top-level file: $after_top"; fi
+if [ ! -e "$tmp/top/lean/newfile" ]; then pass "a claim could not create a new file directly under lean/"; else fail "a claim created lean/newfile"; fi
+# the same through the extended read-only row: the protected-directory claim also tries the top level
+if grep -q 'LEAN_DIR:/work/lean:ro' "$HERE/steps/lib.sh"; then pass "the claim container mounts lean/ read-only (then .lake and captures read-write)"; else fail "lean/ is not mounted read-only"; fi
+# the host refuses to start when .lake or captures is a symlink
+mkplant lnk
+mkdir -p "$tmp/lnk/elsewhere"; rm -rf "$tmp/lnk/lean/captures"; ln -s ../elsewhere "$tmp/lnk/lean/captures"
+lrc=$(run_lean lnk); if [ "$lrc" -ne 0 ] && [ -z "$(ls -A "$tmp/lnk/elsewhere")" ]; then pass "the host refuses to start when captures/ is a symlink"; else fail "captures symlink: rc=$lrc"; fi
 
 # ---- 5. Claims.lean is byte-identical after the run
 sum_after=$(cksum "$HERE/SignLoss/Claims.lean")
