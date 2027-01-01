@@ -105,14 +105,21 @@ requirements:
       parse any of it as text. The library extracts and formats with Lean's own metaprograms and wraps Lean's own audit;
       it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings.
       The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply),
-      that the transport produces and nothing may render as a status, as "not proved" or as "failed": the surface shows
-      "no result" and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
+      that is emitted by the component that meets the failure and only relayed by the rest: the transport emits it for a timeout
+      or crash, the Lean library for a reply or record it cannot parse. The Rust layer may check a reply against the typed
+      schema and emit `no_result` for a malformed reply (validating typed output, which is not parsing status text), and
+      nothing may render it as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
+      and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
       set. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
-      the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record that
-      cannot be parsed yields `no_result`, never unconfirmed and never confirmed. The record states the negative tests the
+      the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record
+      that cannot be parsed yields `no_result`, emitted by the Lean library (which parses the record) and only relayed by
+      the transport, never unconfirmed and never confirmed. The record states the negative tests the
       contracts must carry: a fake Lean emitter's verdict passes through Rust unchanged; no Rust crate parses status text;
-      an LLM's text claiming a proof is never reported as a status; aggregation up the levels never drops a floor item (a
-      planted `partial def`, `implemented_by` and `extern` declaration beneath a component each appear in its label, B13);
+      an LLM's text claiming a proof is never reported as a status; aggregation up the levels never drops a floor item (one
+      planted declaration of each kind of floor item in the glossary, at least `sorry`, a user `axiom`, `partial def`,
+      `implemented_by`, `extern`, `opaque` and `native_decide`, beneath a component each appears in its label, B13);
+      "no_result is never rendered as a status, as not proved or as failed"; "an unparseable record yields no_result,
+      never unconfirmed or confirmed";
       a fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean
     traces_to: [R-1, R-7, R-17, R-42, MG3]
     verified_by: >-
@@ -122,7 +129,7 @@ requirements:
       cause; the negative tests above are present by their stated titles. The same command run over the planted documents
       under tests/design/fixtures/record/ is shown red, each with its named message: an LD1 with an empty Does not
       guarantee, an LD1 missing one of the negative-test titles, an LD1 that lets Rust write `unknown` or compute
-      unconfirmed, an LD1 with no `no_result` variant. These tests prove the form; the trust reviewer's reading against B1,
+      unconfirmed, an LD1 with no `no_result` variant, an LD1 that lets `no_result` render as "failed" or as "unconfirmed", an LD1 that names the transport as the emitter for an unparseable record. These tests prove the form; the trust reviewer's reading against B1,
       B7, B11, B13 and R-42 (yes/no questions in the brief, each answered in the review) proves the content
     validated_by: >-
       S0/WPn+1a can write the status contract and its fake's contract test straight from this section, without asking
@@ -153,7 +160,7 @@ requirements:
       `uv run pytest tests/design/test_design_record.py -k LD2` exits 0: the fixed sub-headings are present and non-empty;
       the Confirm's four inputs and the six refusals are each named; the Guarantees and Does not guarantee lists share no
       item; Does not guarantee holds at least the five gaps above by their titles; each item there names its residual
-      check; the word "detects" does not appear under a client-alteration item. The same command run over the planted
+      check; no item under a client-alteration gap claims glassbox "detects" it (the record says it "cannot see" it; a test must not fail on that sentence). The same command run over the planted
       documents under tests/design/fixtures/record/ is shown red, each with its named message: a Guarantees item
       containing a client-behaviour phrase (the test keeps the phrase list: "displayed", "shown", "read by", "rendered"),
       an item in both lists, a Does not guarantee item with no residual check, a Does not guarantee list missing caller
@@ -180,7 +187,7 @@ requirements:
     traces_to: [R-11, R-13, R-4, R-18, MG4]
     verified_by: >-
       `uv run pytest tests/design/test_design_record.py -k LD3` exits 0: fixed sub-headings present; the two example
-      files parse with a strict loader kept in the tests (it refuses duplicate keys, anchors, aliases and tags) and carry
+      files parse with a strict loader kept in the tests (it refuses duplicate keys, anchors, aliases, tags and implicit typing) and carry
       the fields the record names; the record's Does not guarantee names the forged-but-consistent Confirm. The same
       command over the planted files under tests/design/fixtures/record/ is shown red, each refused with a named
       message: a duplicate key (PyYAML's safe loader alone would keep the last), an anchor and alias, a tag, an
@@ -197,7 +204,7 @@ requirements:
       the user sees). The manifest declares the module's name, version, the core version range it needs, its pinned
       dependencies, and the hooks it supplies, one entry per hook kind in `docs/interpretation-loop.md` §4 (narration
       vocabulary, Ingest readers, drafter context, Lean definitions, reflection entries, experiment checks). The schema
-      is closed at every depth (`unevaluatedProperties: false` throughout): it has no field by which a module could add an
+      is closed at every depth (`unevaluatedProperties: false` throughout, except the pinned-dependencies map, whose keys are package names; the refusal of names such as `axiom` applies to hook and field names only): it has no field by which a module could add an
       axiom, skip Confirm, or claim a status, label, validation status or any effect on one, and a reflection hook cannot
       declare a network or model dependency nor an experiment check a verdict that feeds a status (B1, B8). The record
       says plainly that the schema guarantees the declaration only and does not guarantee that the module's Lean holds
@@ -215,7 +222,7 @@ requirements:
       message: an `axiom` entry, the same entry nested three levels deep, a hook named `skip_confirm`, a field each for
       `status`, `label` and `validation_status`, a reflection hook declaring a network dependency, a reflection hook
       declaring a model dependency, an experiment-check hook declaring a verdict that feeds a status, a declared Lean file
-      path naming a core or Mathlib namespace it would shadow, an unpinned dependency, an unknown hook kind, and a missing
+      path naming a core or Mathlib namespace (this tests the declaration only; real shadowing is refused at load by S9's namespace check, a negative test titled in the manifest record), an unpinned dependency, an unknown hook kind, and a missing
       core version range; every lifecycle step in module-manifest.md has a failure mode, and the load step has the
       namespace check. These prove the declaration form; the trust reviewer's reading proves that the record does not
       claim more than the schema checks
