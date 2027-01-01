@@ -1,0 +1,12 @@
+# THROWAWAY SPIKE (S0/WP7-U2): the minimal MCP server. Its own crate, its own Cargo.lock (the spike's one lock), std only
+# apart from the pool, which it depends on by path. No workspace.
+[package]
+name = "glassbox-server"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+glassbox-pool = { path = "../pool" }
