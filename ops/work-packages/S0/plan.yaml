@@ -217,13 +217,13 @@ work_packages:
     claim with Mathlib real analysis, cold and warm, REPL and Beam together, peak memory); from phase 2 it continues
     as S10's running skeleton; a half-skeleton (the transport and the REPL pool) starts as soon as S0/WP4a lands; each
     client in the matrix checked for how it renders glassbox's structured content and tool surface; Loogle's memory measured
-    against the 8 GB bound (OD-27)
+    against the 8 GB bound (OD-27). Scoped in two: the client rendering check and Loogle's memory are proposed as S0/WP7b (not yet in this plan; the ACE decides, WP7-scope-of-work.md open decision 1), and this package keeps the rest
   phase: 1
   depends_on:
   - S0/WP4a
   state: proposed
   critical: true
-  est: 13
+  est: 21
 - id: S0/WP8
   type: T8
   purpose: >-
