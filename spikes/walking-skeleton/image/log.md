@@ -51,7 +51,7 @@ Run by the PM under the user's approval (OD-34), inside the container runtime, f
   - The image is 4.94 GB, most of it the Lean toolchain (3.55 GB); the volume is 7.79 GB. Together they are about 12.7 GB of disk for one arch, to be weighed against the 8 GB container figure of the benchmark in S0/WP7c (that limit is memory, not disk).
   - No Mathlib module was compiled (zero build lines); I did not check whether `lake update`'s own cache hook, which spike 2 saw, fetched part of the 9,211 files.
 - 2027-01-01: cache fetch: no compilation (0 Mathlib build lines in the output of the cache fetch); volume glassbox-skeleton-mathlib kept after the run; clean to first Lean result on Mathlib: 44s (input to TC-5)
-  (This is the second `cache-get` run, about 13:28Z on the rebuilt image. The first figure, 105 s, was a cold cache; 44 s is a warm one after the rebuild. Neither is a benchmark.)
+  (This is the second `cache-get` run, about 13:28Z on the rebuilt image; the time is from the PM's run, not reviewer-verified. Both runs downloaded 9,211 files, with MATHLIB_COMPILE_LINES=0 each time, a probe of 15 s and 25 s respectively. The difference between 105 s and 44 s is unexplained; network speed is a candidate and was not measured. Neither is a benchmark.)
 
 ## 2027-01-01: Limits of the checks
 
@@ -60,3 +60,9 @@ Run by the PM under the user's approval (OD-34), inside the container runtime, f
 - The results file `results/cache-get.txt` carries no run id and no time, so it is not tied to one run.
 - `docker volume inspect` shows that the cache volume exists, not what it contains.
 - elan and rustup fetch toolchains after they are installed, by their own logic, and `lake update` fetches sources: none of that is inside the pin guarantee.
+- Known phrasing gaps in the text scans, found by review and not fixed (the scans are not a security boundary):
+  - `ENV REPL_COMMIT=main` after the pinned ARG passes `clone-unpinned`, although an ENV overrides an ARG inside a RUN.
+  - `git checkout '$REPL_COMMIT'` in single quotes (a literal string) passes, because the scan strips quotes before it parses.
+  - A results file with a good first `MANIFEST_SHA256` line and a garbage second line passes: only the first line counts, and the hash that counts is still checked.
+  - `docker build --build-arg REPL_COMMIT=...` is not seen by the scan.
+- The rule as built: every `git checkout` in the Dockerfile must use a pinned commit ARG, so a later unit's Dockerfile may not add any other checkout.
