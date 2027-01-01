@@ -371,3 +371,39 @@ No change needed for trust: what S7, S8, S9 and the adapter tests will test is s
 - I did not recheck the architecture reviewer's items (matrix N, plan purpose) beyond what bears on trust.
 - Not checked: whether a pinned dependency map's key refusals (item 5) conflict with the schema's actual shape, which does not exist yet.
 
+---
+
+## Trust review 3 of the S0/WP4a scope of work (T3), narrow re-read of R4 and LD1
+
+- Scope: S0/WP4a R4 and LD1 only (status and labels from the Lean library's typed output; Rust and worker relay; `no_result`; floor items; titled negative tests; planted LD1 fixtures; any text naming a producer of `no_result` or `unconfirmed`)
+- Draft: `ops/work-packages/S0/WP4a-scope-of-work.md`, branch `S0-scope-WP4a`, head `622e13a`. Line numbers are the file's at that commit.
+- Date: 2026-12-31. Role: trust reviewer, third pass. Read-only; nothing run against Lean.
+
+### Verdict: PASS (0 blocking, 3 notes)
+
+### Notes (non-blocking)
+1. Lines 107-110 vs 115: "malformed reply" has two possible emitters as worded. Line 110 lets Rust emit `no_result` for a malformed reply; line 108 lets the Lean library emit it for "a reply or record it cannot parse". The library cannot fail to parse its own output, so "reply" there is unclear (a reply from Lean's subprocess?). Fix: say which reply each emitter meets (library: the record and Lean-side inputs; Rust: the library's reply failing the schema). Not a hole, since either producer is outside the status set.
+2. Lines 109-111 (the Rust validation line). Not a hole: `no_result` is outside the status set, and nothing may render it as a status (111). Rust can at worst withhold a valid status (availability, not a false status), so it cannot decide a status. Two things the record should add so that stays true: the schema Rust checks against is the library's own (not one Rust owns or narrows), and a negative test title "on a schema failure Rust emits only `no_result`, never a status, a partial status or `unknown`, and never for a reply that passes the schema". Line 112 (never writes `unknown` or any status) covers the first half in principle; no fixture plants the second half.
+3. Lines 131-133: the planted fixtures are form tests; how "lets `no_result` render as failed" is detected is not stated (keyword list or title check). Same class as the LD2 note of pass 2 (keyword tests can be evaded); the verified_by already says the trust reviewer's reading proves content (line 133-134), so it is honest. Suggest the test author keep the phrase list in the test, as LD2 does.
+
+### Checks
+1. Pass-2 blocking item resolved.
+   - The two titled tests exist at lines 121-122 ("no_result is never rendered as a status, as not proved or as failed"; "an unparseable record yields no_result, never unconfirmed or confirmed"). They sit in the list the contracts must carry (116-123), and the verified_by requires the negative tests "by their stated titles" (129).
+   - Producer named: transport for timeout or crash (108); Lean library for what it cannot parse (108, 115); unparseable record is the library's, only relayed by the transport (114-116); Rust may schema-validate and emit for a malformed reply, named as validating typed output, not parsing text (109-111). Consistent apart from note 1. A search found no other line naming a producer of `no_result` or `unconfirmed`; the other mentions (line 136 onwards, the summary row) only say "who says unknown or unconfirmed" as a question for the record.
+   - `unconfirmed` producer: the Lean library only; Rust reads it (113-115).
+2. Planted LD1 fixtures (line 131-133). The three that bear on this re-read are well defined and each would be red if the guarantee broke: an LD1 letting `no_result` render as "failed" or "unconfirmed"; an LD1 naming the transport as emitter for an unparseable record; an LD1 with no `no_result` variant. The others (empty Does not guarantee, missing title, Rust writes `unknown` or computes unconfirmed) are unchanged from pass 2. Gap: note 2, no fixture for Rust emitting a status on a schema failure beyond the `unknown` case.
+3. Pass-2 notes.
+   - Note 2 (floor kinds): resolved, line 119-120 lists `sorry`, user `axiom`, `partial def`, `implemented_by`, `extern`, `opaque`, `native_decide`, "each kind of floor item in the glossary".
+   - Note 3 (LD2 keyword tests): resolved, line 162-163 states the record says "cannot see" and a test must not fail on it; the form-versus-content split is kept (167-168).
+   - Note 4 (implicit typing): resolved, lines 181 and 190 (strict loader refuses implicit typing) and 194 (planted `no`).
+   - Note 5 (declaration vs behaviour; key refusal): resolved, line 207 (refusal of names such as `axiom` applies to hook and field names only), 225 (`lean_namespace` pattern field, declaration only, S9's namespace check titled), 215.
+   - Note 6: no change needed; still holds.
+4. Diff d545339 to 622e13a. Nothing widens trust. Changes: R3's `validated_by` now says "WP4a-R4" (an id fix); R8 matrix wording and a `phase` field for the mutual-consumption test (stricter, not looser); R9 manifest `lean_namespace` field (tightens a declaration check; the record still says it tests the declaration only); R10 grep is now run with a planted vendor name in a scratch copy, nothing committed (stricter); critical-path estimate and U2's test list reworded; the WP4c outline (a later package, not in this scope's requirements). The R4 text itself is unchanged in this span.
+5. Hygiene: a search of the whole file for home paths and personal names found none. No vendor name seen in the R4 and LD1 region.
+
+### Limits
+- I read the scope text only; no Lean behaviour, and the design tests do not exist yet, so I did not check that the fixtures can be detected by the test that is described.
+- Outside R4 and LD1 I read only what the diff and the pass-2 notes required (LD2, LD3 and manifest lines cited above); I did not re-review them in full.
+- I did not recheck the architecture notes beyond the diff.
+
+The three notes of this third pass were folded into the scope by its writer afterwards (R4 and LD1, wording and one titled test); the final head carries them.
