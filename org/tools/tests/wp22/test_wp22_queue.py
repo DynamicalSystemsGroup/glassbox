@@ -45,6 +45,13 @@ def acquire(repo, name="t", wait=30, ttl=TTL, clock=None, **kw):
     )
 
 
+def listing(repo):
+    """The common directory's names, without the local wait measure (S0/WP22-R5), which every call of acquire writes."""
+    return sorted(
+        p.name for p in repo.common.iterdir() if p.name != records_lock.WAITS_NAME
+    )
+
+
 def start_take(repo, name, *extra):
     return subprocess.Popen(
         [
@@ -75,15 +82,15 @@ def reap(*procs):
 # ------------------------------------------------------------------------------------------------------- R1 the queue
 def test_a_single_taker_takes_the_lock_at_once_with_no_ticket_and_no_sleep(tmp_path):
     repo = make_repo(tmp_path)
-    before = sorted(p.name for p in repo.common.iterdir())
+    before = listing(repo)
     clock = Clock()
     rec = acquire(repo, "solo", clock=clock)
     assert rec["holder"] == "solo" and {"token", "pid", "host"} <= set(rec)
     assert clock.sleeps == [], "no poll and no sleep before the first try"
     assert ticket_names(repo) == [], "its ticket lived for the one call"
-    assert sorted(p.name for p in repo.common.iterdir()) == sorted(
-        [*before, LOCK_NAME]
-    ), "the lock file is as today, nothing else"
+    assert listing(repo) == sorted([*before, LOCK_NAME]), (
+        "the lock file is as today, nothing else"
+    )
 
 
 def test_arrival_gives_the_largest_sequence_plus_one_and_the_queue_is_served_in_order(
@@ -140,11 +147,11 @@ def test_take_without_wait_against_a_held_lock_exits_3_naming_the_holder_and_lea
 ):
     repo = make_repo(tmp_path)
     plant_lock(repo, holder="busy-pm", age_minutes=0.1)
-    before = sorted(p.name for p in repo.common.iterdir())
+    before = listing(repo)
     r = take(repo.a, "other", "--ttl", TTL)
     assert r.code == 3, r.text
     assert "busy-pm" in r.err
-    assert sorted(p.name for p in repo.common.iterdir()) == before
+    assert listing(repo) == before
     assert ticket_names(repo) == []
 
 
@@ -191,10 +198,10 @@ def test_the_head_gives_up_its_ticket_is_removed_and_the_next_is_served_within_o
 ):
     repo = make_repo(tmp_path)
     plant_lock(repo)
-    before = sorted(p.name for p in repo.common.iterdir())
+    before = listing(repo)
     with pytest.raises(records_lock.Held):
         acquire(repo, "head", wait=0.5)
-    assert sorted(p.name for p in repo.common.iterdir()) == before, (
+    assert listing(repo) == before, (
         "a taker that gives up leaves no ticket and no .tmp- debris"
     )
     # the second, polling behind a head that has just left: the lock is free, so one poll serves it
