@@ -29,7 +29,7 @@ documents may not: glassbox is no more specific to one model vendor than to one 
 | [`PROTOCOL.md`](PROTOCOL.md) | how work moves, §1 to §18: lifecycle, types and scoping (pointing to `SCOPES.md`), approval, teams, every agent's duties, execution, acceptance, change control, records and reports, hygiene, git, alarms, limits, lateral information, debriefs, human tasks, consultants |
 | [`glossary.md`](glossary.md) | the organisation's vocabulary |
 | [`schemas/`](schemas/) | a JSON Schema (in YAML) for every structured record |
-| `tools/records.py` | the records tool (core in S0/WP2a and WP2b; reporting in WP8) |
+| `tools/records.py` | the records tool: `check` runs today (core in S0/WP2a, rules landing unit by unit; merge-lock and sample in WP2b; reporting in WP8) |
 | [`../.claude/agents/`](../.claude/agents/) | the agent library: one role per file (the path Claude Code requires) |
 
 ## Read this if you are
@@ -39,13 +39,12 @@ documents may not: glassbox is no more specific to one model vendor than to one 
 | **The chief engineer** | `MISSION.md` (what you approved and what stays yours), `ORG.md` (the chain), then `ops/state.md` and your weekly report; your decisions are in `ops/decisions.yaml` |
 | **The ACE** | everything here, then `ops/state.md`, `ops/driver-log.md`, `ops/decisions.yaml` |
 | **A PM** | `.claude/agents/pm.md`, `ORG.md`, `PROTOCOL.md`, `SCOPES.md`, your subsystem's entry in `mission.yaml`, then `ops/work-packages/<S>/`, `ops/limits.yaml`, `ops/teams/` |
-| **A unit agent or reviewer** | your role's file in `.claude/agents/`, `PROTOCOL.md` §6, and your brief |
+| **A unit agent or reviewer** | your role's file in `.claude/agents/`, `AGENTS.md` item 3 (`PROTOCOL.md` §6 points to it), and your brief |
 | **A consultant** | `.claude/agents/consultant.md`, `PROTOCOL.md` §18, and your brief |
 
 Who writes which record is the Records row of `PROTOCOL.md` §12.
 
 ## What exists yet
 
-Before the mission merges, this folder, `.claude/agents/` and `ops/` hold the rules, the roles and the records so
-far. Phase 0 builds the rest: the `dev` branch, `tools/records.py`, CI and the scheduled tasks, the per-subsystem
-folders in `ops/`. Until each exists, `PROTOCOL.md` §1 (before the tools exist) says how its job is done by hand.
+This folder, `.claude/agents/` and `ops/` hold the rules, the roles and the records so far; `ops/work-packages/` has
+a folder for each of S0 to S10. Phase 0 builds the rest: `tools/records.py`, CI and the scheduled tasks. Until each exists, `PROTOCOL.md` §1 (before the tools exist) says how its job is done by hand.

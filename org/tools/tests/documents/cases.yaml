@@ -1,0 +1,40 @@
+# Planted-defect cases for the prose-document rules (S0/WP2a R13, R15). Each case is a small tree (path to text, written
+# over a copy of the real catalogue and schemas), the rule it must raise, the exact finding line and the exit code.
+# `clean` is the tree that passes.
+clean:
+  tree:
+    README.md: "See `org/ORG.md`, `docs/guide.md:3`, `ops/state.md` and `org/tools/**` (a wildcard), `ops/work-packages/<S>/plan.yaml`.\n"
+    org/ORG.md: "x\n"
+    docs/guide.md: "```\n`org/never/there.md` in a fence\n```\nand `org/ORG.md#top`.\n"
+    ops/state.md: "x\n"
+    org/tools/prose-allow.yaml: "allow:\n- {path: docs/later.md, reason: a later phase writes it, phase: S1}\n"
+cases:
+- id: missing-path
+  rule: prose-missing-path
+  exit: 1
+  message: "prose-missing-path README.md:1: `docs/nowhere.md` does not exist and is not planned or allow-listed"
+  tree:
+    README.md: "Read `docs/nowhere.md`.\n"
+    org/tools/prose-allow.yaml: "allow: []\n"
+- id: allow-stale
+  rule: prose-allow-stale
+  exit: 1
+  message: "prose-allow-stale org/tools/prose-allow.yaml:2: `docs/exists.md` is allow-listed but now exists; remove the entry"
+  tree:
+    README.md: "`docs/exists.md`\n"
+    docs/exists.md: "x\n"
+    org/tools/prose-allow.yaml: "allow:\n- {path: docs/exists.md, reason: planned, phase: S1}\n"
+- id: allow-file-missing
+  rule: prose-allow-invalid
+  exit: 1
+  message: "prose-allow-invalid org/tools/prose-allow.yaml: cannot read the allow-list: the file is missing"
+  tree:
+    README.md: "`org/ORG.md`\n"
+    org/ORG.md: "x\n"
+- id: allow-entry-no-reason
+  rule: prose-allow-invalid
+  exit: 1
+  message: "prose-allow-invalid org/tools/prose-allow.yaml:2: an entry needs a `path`, a `reason` and a `phase`"
+  tree:
+    README.md: "`docs/later.md`\n"
+    org/tools/prose-allow.yaml: "allow:\n- {path: docs/later.md, phase: S1}\n"

@@ -1,0 +1,3 @@
+- capability: the runtime
+  owner: S3
+  build_units: [{kind: rust, name: glassbox-runtime, version: "1"}]

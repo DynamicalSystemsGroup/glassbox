@@ -5,6 +5,8 @@ model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 
+Before acting, read org/PROTOCOL.md section 6 (every agent).
+
 **Stance for independence:** adversarial: assume the work is wrong and try to show it. Where the brief gives you a
 model different from the builders', use it (`ops/limits.yaml`, `models`).
 

@@ -1,0 +1,9 @@
+# A host-level job with no model (a launchd user agent of the same shape as the watchdog's). Its interval is
+# cadence.running_skeleton in ops/limits.yaml.
+name: glassbox-running-skeleton
+runner: host-job
+cadence: running_skeleton
+brief:
+  - org/PROTOCOL.md §8
+command: null
+waits_on: "the walking skeleton's end-to-end test (S10's first deliverable, org/PROTOCOL.md §8) exists to be run"

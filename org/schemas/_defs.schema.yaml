@@ -8,10 +8,10 @@ $defs:
   requirement: {type: string, pattern: "^R-[1-9][0-9]*$"}
   deliverable: {type: string, pattern: "^D-[1-9][0-9]*$"}
   package: {type: string, description: "S3/WP2; S0/WP5..n allowed while proposed", pattern: "^S([0-9]|10)/WP[0-9a-z.+]+$"}
-  unit: {type: string, pattern: "^S([0-9]|10)/WP[0-9]+-U[0-9]+$"}
+  unit: {type: string, pattern: "^S([0-9]|10)/WP[0-9]+[a-z]?-U[0-9]+$"}
   agent: {type: string, description: "a team registry name, e.g. S3-rust-developer-2", pattern: "^(S([0-9]|10)|ACE)-[a-z][a-z-]*-[0-9]+$"}
   actor: {type: string, description: "an agent name, a PM (S0 to S10), ACE or office", pattern: "^((S([0-9]|10)|ACE)-[a-z][a-z-]*-[0-9]+|S([0-9]|10)|ACE|office|[a-z][a-z-]*)$"}
-  scope_id: {type: string, description: "<S>-Gn, <S>-Dn, <S>-Rn or <S>/WPn-Gn, -Dn, -Rn", pattern: "^S([0-9]|10)(/WP[0-9]+)?-[GDR][0-9]+$"}
+  scope_id: {type: string, description: "<S>-Gn, <S>-Dn, <S>-Rn or <S>/WPn-Gn, -Dn, -Rn", pattern: "^S([0-9]|10)(/WP[0-9]+[a-z]?)?-[GDR][0-9]+$"}
   trace_target: {anyOf: [{$ref: "#/$defs/scope_id"}, {$ref: "#/$defs/requirement"}, {$ref: "#/$defs/goal"}]}
   owner: {type: string, pattern: "^(S([0-9]|10)|office|ACE)$"}
   role: {type: string, description: "a file .claude/agents/<role>.md", pattern: "^[a-z][a-z-]*$"}

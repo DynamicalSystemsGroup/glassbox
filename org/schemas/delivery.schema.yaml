@@ -22,7 +22,7 @@ properties:
       properties:
         ref:
           anyOf:
-            - {type: string, pattern: "^S([0-9]|10)(/WP[0-9]+)?-[DR][0-9]+$", description: "a deliverable or requirement id from the scope"}
+            - {type: string, pattern: "^S([0-9]|10)(/WP[0-9]+[a-z]?)?-[DR][0-9]+$", description: "a deliverable or requirement id from the scope"}
             - {enum: [blast-radius, team, worklog-closed, verification, validation]}
         status: {enum: [met, unmet, n/a]}
         evidence: {type: string}

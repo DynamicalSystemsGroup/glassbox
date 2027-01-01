@@ -1,0 +1,8 @@
+# planted: an anchor and an alias
+reflection_id: "r-0001"
+hash: &h "9f2c"
+reflection:
+  id: "r-0001"
+  hash: *h
+level: "claim"
+responsible_agent: "alice"

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The watchdog's launchd user agent: a mechanical check with nothing else in its path. Copy this file by hand to
+  ~/Library/LaunchAgents/, replacing the four placeholders, then load it (the copy and the load are logged "manual:"):
+    __UV__        the absolute path of the uv executable
+    __UV_DIR__    the directory holding it, and the only entry of PATH
+    __HOME__      the user's home directory
+    __WORKTREE__  the dedicated clean worktree of dev that the watchdog fast-forwards before each run
+  StartInterval is the value of cadence.watchdog in ops/limits.yaml in seconds; a test keeps the two equal.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>glassbox-watchdog</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__UV__</string>
+    <string>run</string>
+    <string>--script</string>
+    <string>--locked</string>
+    <string>--offline</string>
+    <string>__WORKTREE__/org/tools/scheduled/watchdog.py</string>
+    <string>--root</string>
+    <string>__WORKTREE__</string>
+    <string>--sync</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>PATH</key>
+    <string>__UV_DIR__</string>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>__WORKTREE__</string>
+  <key>StartInterval</key>
+  <integer>3600</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>__HOME__/.glassbox/watchdog.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/.glassbox/watchdog.log</string>
+</dict>
+</plist>

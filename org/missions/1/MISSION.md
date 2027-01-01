@@ -338,11 +338,11 @@ Recorded in the context documents as **[owner]** statements; the main ones Missi
   - components, assembly, labels and the floor, with unrolling supported, never forced (`docs/glossary.md` §0,
     §2).
 - **Licence and repository:** Apache-2.0, a public repository (2026-12-30).
-- **Mission 1's own decisions and directions:** OD-1 to OD-27 and DIR-1 to DIR-36, recorded in `ops/decisions.yaml`.
+- **Mission 1's own decisions and directions:** OD-1 to OD-29 and DIR-1 to DIR-36, recorded in `ops/decisions.yaml`.
 
 ## Open decisions (for the chief engineer)
 
 None. Every item was resolved through the decision loop (SC-3 of the market and UX review was left unanswered, so U3
-stays as `docs/users.md` states it): 22 raised (OD-6 by OD-4; OD-7 to OD-10 by the
+stays as `docs/users.md` states it): 24 raised (OD-6 by OD-4; OD-7 to OD-10 by the
 rehearsal reviews; OD-11 by DIR-8; OD-12 to OD-18 by the consultants' reviews; OD-19 by the rehearsal review; OD-20 to OD-23 by the second consultant
-round and the market and UX review; OD-24 by the third round; OD-25 by the factoring audit; OD-26 by the fourth round; OD-27 by the fifth). 27 decided, 0 deferred. The records are in `ops/decisions.yaml`.
+round and the market and UX review; OD-24 by the third round; OD-25 by the factoring audit; OD-26 by the fourth round; OD-27 by the fifth; OD-28 and OD-29 on day one). 29 decided, 0 deferred. The records are in `ops/decisions.yaml`.

@@ -1,0 +1,300 @@
+# The delivery record of S0/WP1b (org/PROTOCOL.md section 8), written by a records unit for the gate PM's acceptance
+# review. It carries no verdict: the ACE decides (the scope names the ACE as acceptor). Evidence was gathered on the
+# tree at 392896a (branch S0-WP1b-record, a worktree holding every WP1b unit merged, and the fresh-agent repeats of P1
+# and P3 merged in from claude/s0-delivery-9c0f66); every verified_by below was re-run by this unit on that tree and its
+# output is pasted in the transcript at the end. No probe, session or message was run or sent to write it: the probes
+# are read as recorded.
+package: S0/WP1b
+reviewed_at: "2026-12-31T08:40Z"
+# The merge commits on dev that delivered each unit, in the order they landed: U1 (P1) 19e1302, U2 (P2) 12eec4b,
+# U3 (P3 and the README) 2a6fba9, then 8296f4f (the org/records.yaml row for ops/probes/<id>.md, the scope's shared-file
+# request, approved by the ACE, register entry ts 2026-12-31T04:44:27Z) and 4a40a72 (the merge of the S0-WP1b-U1-p4 branch: P4 and the README
+# update). 7a77a55 ("S0/records: WP1b-U1 to U3 lines") changes only ops/logs/worklog.jsonl and delivers no file of this
+# package, so it is not listed. The fresh-agent repeats of P1 and P3 (5ee68d9, 392896a) are now on dev (with 0634b5d, the README and R4 wording); they edit only the `repeated:` lines of P1 and P3.
+commits: ["19e1302", "12eec4b", "2a6fba9", "8296f4f", "4a40a72", "5ee68d9", "392896a", "0634b5d"]
+files:
+  - ops/probes/README.md
+  - ops/probes/P1-session-reach.md
+  - ops/probes/P2-token-counts.md
+  - ops/probes/P3-extra-usage.md
+  - ops/probes/P4-watercooler.md
+  - org/records.yaml
+  - ops/records/S0/WP1b.yaml
+ci_run: "none: there is no CI yet (S0/WP15 delivers it); the checks were run by hand on the exact tree and are listed in the items"
+reviewers: [reviewer]
+items:
+  - ref: S0/WP1b-D1
+    status: met
+    evidence: >-
+      ops/probes/README.md: the four-row table (probe, answer, fallback in force, who must act next) and the section
+      "Requests to the ACE" (six requests); delivered by 2a6fba9 and updated by 4a40a72 (P4 added as `no: not run`).
+      Known limit, see R6: two statements in it are out of date.
+  - ref: S0/WP1b-D2
+    status: met
+    evidence: >-
+      ops/probes/P1-session-reach.md, answer partial; delivered by 19e1302 (built da4ec10, review fixes d4d2746 and
+      9bffd40); its `repeated:` line later extended by 5ee68d9 and 392896a (now on dev).
+  - ref: S0/WP1b-D3
+    status: met
+    evidence: >-
+      ops/probes/P2-token-counts.md, answer partial; delivered by 12eec4b (built b0202f5, review fixes 0ec90dd).
+  - ref: S0/WP1b-D4
+    status: met
+    evidence: >-
+      ops/probes/P3-extra-usage.md, answer yes, conditional on a session holding the app's usage tool; delivered by
+      2a6fba9 (built 882fb4e, review fixes 34382b1, 6bcbdbc, ed6f4b3); its `repeated:` line later extended by 5ee68d9
+      (now on dev).
+  - ref: S0/WP1b-D5
+    status: met
+    evidence: >-
+      ops/probes/P4-watercooler.md, answer `no`, which means `no: not run` (see R4); delivered by 4a40a72 (built
+      1955d6b, review fixes ef6b7a5). The file exists and has every fixed line; it records no observation of the
+      probe's own question.
+  - ref: S0/WP1b-D6
+    status: n/a
+    why: >-
+      no throwaway code was written by any unit, so there is no spikes/wp1b-probes/ and no LOG.md (see R8); the probes
+      read what the app and command line already expose and ran no script of their own.
+  - ref: S0/WP1b-R1
+    status: met
+    evidence: >-
+      P1 answer partial; `grep -E '^answer: (yes|no|partial)$' ops/probes/P1-session-reach.md` matches once ("answer:
+      partial") and the five record lines (question, method, procedure, observation, fallback) are each present once.
+      Method, as recorded in the file: by the ACE's ruling no probe session was started, so the builder made the record
+      from the delivery PM's observation of normal use (parent to child, child to parent, siblings, all of one linked
+      family of three sessions, replies as separate cross-session messages) and from its own tool list; the file labels
+      each fact as "observed in normal use, not probed". Repeats, stated plainly. (1) Reviewer agent
+      ac465590c75a5657f (at da4ec10) had NO messaging tool; what it did is a file check of the claims against its own
+      tool list, not a repeat of the probe, and it could not send a ping. (2) The delivery PM's content-free ping to the
+      gate PM's session (siblings under a common parent): `delivered`, a one-word reply within a minute; this is the
+      delivery PM's own observation, not a fresh agent's. (3) A repeat by a FRESH general-purpose agent that holds the
+      messaging tool (2026-12-31T08:37Z): it read the tool's description of reach in its own words (teammates,
+      background agents and other sessions the app lists, and a session id the user gave; a reply goes to the sender's
+      session address, for a sub-agent its parent), sent one content-free `reply pong` to the gate PM's session, got
+      `delivered` with the target's turn started, and the reply arrived in the parent session within about a minute; the
+      same result as the delivery PM's ping and still only within one linked family. The reach description the file
+      had marked as an open item is therefore now read. Known limits: reach shown only within one linked family;
+      unrelated families, other machines and closed sessions not observed; worktree versus same worktree not isolated
+      as a variable. Validated_by: the gate PM can read "partial" and the fallback (direct asks within one linked
+      family at a PM's discretion, relay through the asker's PM otherwise) and decide, without running anything.
+  - ref: S0/WP1b-R2
+    status: met
+    evidence: >-
+      P2 answer partial; `grep` for the answer line matches once. The observation states granularity and timing as
+      words and shapes, with no figure: per-turn `usage` objects in each agent's own transcript, written live; one file
+      per sub-agent (parent and child told apart by `isSidechain` and `agentId`); one total per sub-agent in the parent's
+      completion notice, at the end of the run; no tool, command or account-level total. Repeat (`repeated:`, 04:45Z):
+      a fresh reviewer (agent ac465590c75a5657f) repeated the procedure in a fresh session at b0202f5 and matched
+      granularity, timing and attribution; it found that the records of one model message repeat `usage`, so a sum must
+      de-duplicate by message id (taken at 0ec90dd). Its repeat was NOT fully blind: a grep it ran printed a fragment of
+      the builder's hand-back before it repeated (the file says so). This procedure needs only a shell tool, so the
+      reviewer's run is a real repeat (unlike P1 and P3). Known limits: the notice total and the transcript sum were not
+      reconciled (whether the notice includes cache tokens is unknown); the attribution test was read on sub-agent files
+      already made, not on a sub-agent launched by the probing agent (it holds no such tool); not checked for a
+      top-level session other than the one probed; the app's own interactive usage views were not observable from a
+      shell-tool agent. Validated_by: the worklog `tokens` field can be filled by a tool that sums a located transcript
+      (de-duplicated by message id) and stays null elsewhere; the watercooler share is enforced by session count and
+      length, as the answer says.
+  - ref: S0/WP1b-R3
+    status: met
+    evidence: >-
+      P3 answer yes, conditional on a session holding the app's usage tool; `grep -E '^answer: (yes|no|partial)$'`
+      matches once, and `grep -E '^proxy: .+'` matches once (the file names the proxy: none needed for the account; for
+      per-package spend, session hours and count refined by P2's token sums; its quality is stated in `proxy quality:`).
+      The first observation is the delivery PM's account of the tool, because the recording agent held no usage tool
+      (the file says so): the reading is of the app's session-management usage tool, local app state, no billing page,
+      no figure recorded. Repeats, stated plainly. (1) The delivery PM called the tool twice (04:44Z and 04:47Z): the
+      same shape, the amount spent and the windows unchanged between the readings; separate evidence, not a fresh
+      agent's. (2) A repeat by a FRESH general-purpose agent that holds the usage tool (2026-12-31T08:37Z; reviewer
+      agents do not hold it): it called the tool once and reported the same shape (a `plan` block with a status, windows
+      each with a label, percent used and reset time, and an extra-usage block with enabled, amount spent, monthly
+      limit and unit; a `context` block for the session), the tool taking an optional session id; no figure recorded.
+      Reviewer agent aa1189cb159fe2a1f reviewed the record's form and reasoning only, at 882fb4e (three push-backs
+      taken: 34382b1, 6bcbdbc), which is a file check and not a repeat. Known limits (all in the file): the movement of
+      the amount spent with paid use was not observed; the reading is only through a session tool, so a scheduled shell
+      task or a unit agent cannot read it, and a missed reading is recorded as missed; what an account with no extra
+      usage configured shows, and whether the amount resets with the month or the window, were not tested; per-package
+      spend has no direct reading. Validated_by: the ACE can say "live, through a session holding the tool, with the
+      condition", and the suggested ops/state.md line is in the README (request 2). The scope asks a reviewer to confirm
+      the command list: the file lists the steps (tool call, `claude --help`, `date`, `claude --version`); the fresh
+      repeating agent called the tool and read nothing else.
+  - ref: S0/WP1b-R4
+    status: n/a
+    why: >-
+      THE ACE'S CALL (through the gate PM, 2026-12-31): P4 closes as `no` (not run); R4's run items are n/a; a re-run of P4 is a
+      fresh probe once the chief engineer allows starting sessions. The facts, as the builder of this record found them:
+      the probe was not run, so the verified_by is not met in substance: the file states no group size reached, no
+      time at which a conversation ended, no `git status --porcelain` of a run, and no repeat. What exists: the answer
+      line `answer: no` matches once and the file has every fixed line, and the answer means `no: not run`, the ACE's
+      wording, because starting sessions was not permitted (the app's auto mode refused the delivery PM's attempts, and
+      the refusal was not worked around) and P1 was shown only within one linked family. It is NOT a finding that a
+      watercooler cannot work. `repeated: none (probe not run)`: nothing exists to repeat. The probe is to be run again
+      when the chief engineer allows starting sessions. Reviewer agent a51430ecfb7fad5e0 reviewed the record at 1955d6b
+      (fixes ef6b7a5). The scope's own definition of good enough allows a probe that cannot be answered to be recorded
+      as `no` with its fallback, and org/PROTOCOL.md section 15's gate (the watercooler starts only once WP1b has shown
+      one can be convened) is applied from this answer alone: it has not been shown, so the watercooler does not start,
+      and its scheduled task stays paused.
+  - ref: S0/WP1b-R5
+    status: met
+    evidence: >-
+      the scope's loop prints nothing: every one of ops/probes/P[1-4]-*.md has the lines question, method, procedure,
+      observation, answer, fallback, repeated and date (output in the transcript). P3 adds `proxy:` and `proxy quality:`
+      lines as R3 asks. Limit: the loop tests that each key line exists, not that its content is a repeat or an
+      observation (P4's `observation:` is "Not run" and its `repeated:` is "none"). Validated_by: each limit has a
+      measured answer or a recorded "not measurable"; P4's is a recorded "not run", a state and not a measurement.
+  - ref: S0/WP1b-R6
+    status: met
+    evidence: >-
+      `grep -c '^| P[1-4] |' ops/probes/README.md` prints 4; the section "Requests to the ACE" is present with six
+      requests and the README states that this package edits none of the files it asks for. The blast zone: the
+      scope's `git diff --name-only dev...HEAD` could not be run here (no local `dev` ref in this worktree), so the
+      equivalent was run on the unit commits (da4ec10, b0202f5, 882fb4e, d4d2746, 0ec90dd, 34382b1, 6bcbdbc, ed6f4b3,
+      9bffd40, 1955d6b, ef6b7a5, 8296f4f, 7a77a55): they touch only ops/probes/*.md, org/records.yaml (the approved
+      shared-file request) and ops/logs/worklog.jsonl (the worklog lines). Shared-file effects the README asks the ACE
+      for: DONE, the org/records.yaml row `ops/probes/<id>.md` (8296f4f, approved by the ACE, register entry ts 2026-12-31T04:44:27Z; one
+      pattern row covers the four probe files and the README, and `records.py check` reports no `record-unknown`).
+      OPEN, still requests: the ops/state.md spend-alarm line (request 2: grep for "spend alarm" in ops/state.md finds
+      nothing) and the day-one-list note (request 6); the ops/limits.yaml comment on `extra_usage_windows` (request 3;
+      no comment on how a window is counted is there; `tokens_per_window_guide` is the ACE's, set from a measured
+      window, no value change implied) and the lateral note (request 4, no value changes implied); the
+      org/PROTOCOL.md section 15 defaults (request 5: direct asks within one linked family, the watercooler's first
+      session within one family, the worklog `tokens` read from transcripts). Known limit, found by this unit and not
+      changed because the README is outside this record's blast zone: the README is out of date after the repeats. It
+      says "Not one of the answers has yet been repeated by a fresh reviewer", and its "who must act next" cells for P1,
+      P2 and P3 still ask for a fresh reviewer's repeat, which has since been made (P1 and P3 by fresh agents holding
+      the tools, P2 by a fresh reviewer). The gate PM should have the README corrected in a unit of its own before the
+      ACE relies on it for gate:phase-0-accepted.
+  - ref: S0/WP1b-R7
+    status: met
+    evidence: >-
+      `! grep -rEn '/Users/|/home/|@[A-Za-z0-9-]+\.|sk-[A-Za-z0-9]|[Cc]o-[Aa]uthored|[$][0-9]' ops/probes spikes/wp1b-probes`
+      prints nothing but the tool's warning that spikes/wp1b-probes does not exist (there is no spikes/wp1b-probes: no
+      throwaway code was written), re-run after the fresh-agent repeats were merged; the unit commits' messages
+      (da4ec10, b0202f5, 882fb4e, d4d2746, 0ec90dd, 34382b1, 6bcbdbc, ed6f4b3, 9bffd40, 1955d6b, ef6b7a5, 8296f4f) and
+      5ee68d9 contain no co-author or vendor attribution line. The files name agents by id and version text from
+      `claude --version` (2.0.76), which carries no personal data; they hold no figure of the chief engineer's usage. No
+      Python was run by the units for the probes (R8). Not verified: the scope's `git log dev..HEAD --format=%B` form,
+      since this worktree has no local `dev` ref; the per-commit form stands for it. The reviewers' stranger-read is
+      the reviewers', taken as stated.
+  - ref: S0/WP1b-R8
+    status: met
+    evidence: >-
+      `ls spikes/` shows spike1, spike2, spike2-mathlib, spike3, spike4, spike5 and no `spikes/wp1b-probes`: no throwaway
+      code was written, so there is no subfolder that needs a LOG.md (the scope's loop has nothing to iterate; zsh
+      reports "no matches found" for the glob). `git status --porcelain` is empty on this tree. `docker ps -a --filter
+      name=glassbox-` lists no container. No probe session was started by any unit (the ACE ruled against it; the
+      delivery PM's attempts to start sessions were refused by auto mode and not worked around), so none was left
+      running. Not verified here: that no session is left open elsewhere (the delivery PM lists those). Host-Python and
+      process notes: none by the unit agents of this package; the delivery PM's own breaches are logged on WP2c (see
+      that record).
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      the delivered merges touch ops/probes/** (the blast zone) only, with org/records.yaml for 8296f4f (the shared-file
+      request of the scope, approved by the ACE, register entry ts 2026-12-31T04:44:27Z): 19e1302 P1-session-reach.md; 12eec4b
+      P2-token-counts.md; 2a6fba9 P3-extra-usage.md and README.md; 4a40a72 P4-watercooler.md and README.md; 8296f4f
+      org/records.yaml. No path of spikes/wp1b-probes was touched (none exists); ops/state.md, ops/limits.yaml and
+      org/PROTOCOL.md were not edited by any WP1b commit.
+  - ref: team
+    status: met
+    evidence: >-
+      the team is the scope's: a build engineer for U1 to U3 and a fresh reviewer per unit. Realized points per unit
+      against the estimates, from the worklog's unit done lines: U1 2 (est 2), U2 1 (1), U3 1 (1); the units sum to 4
+      realized against 4 planned. The scope's package est is 5 (4 to build and 1 for review; the review point is not in
+      any unit's line). The package's `delivered` line first said realized 5 (the package estimate, a sum slip); it
+      was corrected to realized 4 by a `corrects` line at 08:36:35Z, which agrees with the units. Reviewers (agent ids
+      and the commit each named): U1 P1 ac465590c75a5657f (da4ec10; fixes d4d2746, 9bffd40) and P4 a51430ecfb7fad5e0
+      (1955d6b; fixes ef6b7a5); U2 ac465590c75a5657f (b0202f5; fixes 0ec90dd); U3 aa1189cb159fe2a1f (882fb4e; fixes
+      34382b1, 6bcbdbc, ed6f4b3). Fresh-agent caveat: the same reviewer agent id (ac465590c75a5657f) reviewed P1 and P2.
+      Reviewer agents hold no messaging or usage tool, so for P1 and P3 their review is a file check; the repeats of those
+      two were made by general-purpose agents that hold the tools (see R1, R3).
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      U1, U2 and U3 each have planned, started and done lines in ops/logs/worklog.jsonl (U1 realized 2, U2 1, U3 1); the
+      package has proposed, scoped, approved (est 5, corrected 02:01Z), staffed, started and delivered lines (the
+      delivered line corrected to realized 4). Late entries, as the log says: the units' lines were written together at
+      04:47Z although the units ran from about 04:30Z, and the package's staffed, started and delivered lines were
+      written at 08:35 to 08:36Z ("recorded late"). `uv run org/tools/records.py check` exits 0 ("checked: 0
+      finding(s), 52 superseded"). Condition: the package's `accepted` line follows the ACE's decision.
+  - ref: verification
+    status: met
+    evidence: >-
+      run on the tree at 392896a with UV_PYTHON_PREFERENCE=only-managed: `uv run org/tools/records.py check` "checked: 0
+      finding(s), 52 superseded", exit 0; the R1 to R8 verified_by commands above, with their outputs in the transcript.
+      Not verified here: the probes themselves were not repeated by this unit (no session, message, usage-tool call or
+      app version command was run; it read the recorded probes and their repeats), a clean clone, and any CI (none
+      exists).
+  - ref: validation
+    status: met
+    evidence: >-
+      validated_by lines that need the ACE or time are conditions. R1: the gate PM can decide direct asks within one
+      linked family from the file alone. R2: holds as the answer says, for agents whose transcript is located. R3: the
+      ACE can call the spend alarm live with the stated condition, but its tie to paid use rests on the field's name
+      (movement not observed). R4: org/PROTOCOL.md section 15's gate can be applied (the watercooler does not start) but
+      only because the answer is "not run", and the probe has to be run before the watercooler can ever start. The
+      gate:phase-0-accepted wording ("probes recorded either way", "paid extra usage observable, or a named proxy
+      recorded") is met by the files as recorded; whether `no: not run` for P4 satisfies "recorded either way" is the
+      ACE's reading. Calls the ACE made: P1 recorded from observed use instead of a probe session (register entry ts 2026-12-31T04:42:48Z), and
+      P4 as `no: not run` (the ACE's wording).
+recommendation: accept   # the evidence supports acceptance on the scope's good-enough clause (a probe that cannot be answered is recorded as `no` with its fallback) and on the gate's "recorded either way"; the ACE decides. Points for the acceptance review: R4 is unmet in substance (not run, no repeat); P1 reach is within one linked family; P2's repeat was not fully blind; P3's tie to paid use is by the field's name; the README is stale in two places; the shared-file requests (state.md line, limits comment, section 15 defaults) are still open
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose).
+# =============================================================================================================
+# evidence tree: 392896a (branch S0-WP1b-record, a worktree), export UV_PYTHON_PREFERENCE=only-managed
+# $ git status --porcelain                                                  (empty)
+#
+# R1, R2, R3, R4 (answer lines):
+# $ grep -nE '^answer:' ops/probes/P*.md
+#   ops/probes/P1-session-reach.md:28:answer: partial
+#   ops/probes/P2-token-counts.md:28:answer: partial
+#   ops/probes/P3-extra-usage.md:31:answer: yes
+#   ops/probes/P4-watercooler.md:14:answer: no
+#   (grep -cE '^answer: (yes|no|partial)$' gives 1 for each file)
+# R1 (the five lines in P1, count of each of question, method, procedure, observation, fallback): 1 1 1 1 1
+# R3:
+# $ grep -nE '^proxy: .+' ops/probes/P3-extra-usage.md
+#   33:proxy: none needed for detecting extra usage for the account (the `extraUsage` amount spent, read by a session with t...
+#
+# R5:
+# $ for f in ops/probes/P[1-4]-*.md; do for k in question method procedure observation answer fallback repeated date; do
+#     grep -q "^$k:" "$f" || echo "$f missing $k"; done; done
+#   (prints nothing; exit 0)
+#
+# R6:
+# $ grep -c '^| P[1-4] |' ops/probes/README.md
+#   4
+# $ git diff --name-only dev...HEAD
+#   fatal: ambiguous argument 'dev...HEAD': unknown revision or path not in the working tree.   (no local dev ref here)
+# the equivalent, `git show --name-only --format=` over the 13 unit commits listed in R6, counted:
+#   4 ops/probes/P3-extra-usage.md, 3 ops/probes/README.md, 3 ops/probes/P1-session-reach.md, 2 ops/probes/P4-watercooler.md,
+#   2 ops/probes/P2-token-counts.md, 1 org/records.yaml, 1 ops/logs/worklog.jsonl      (no other path)
+# $ grep -n probes org/records.yaml
+#   46:- {path: "ops/probes/<id>.md", kind: md, writers: [S0-delivery], via: edit, note: "S0/WP1b probe records and their README"}
+# $ grep -n -i 'spend alarm' ops/state.md          (no match: the state line is still a request)
+#
+# R7 (re-run on 392896a):
+# $ ! grep -rEn '/Users/|/home/|@[A-Za-z0-9-]+\.|sk-[A-Za-z0-9]|[Cc]o-[Aa]uthored|[$][0-9]' ops/probes spikes/wp1b-probes
+#   ugrep: warning: spikes/wp1b-probes: No such file or directory          (no match in ops/probes; negation exit 0)
+# $ for c in <the unit commits and 5ee68d9>; do git log -1 --format=%B $c; done | grep -inE 'co-authored|generated with|claude|anthropic'
+#   (no output; grep exit 1)
+#
+# R8:
+# $ ls spikes/
+#   spike1  spike2  spike2-mathlib  spike3  spike4  spike5
+# $ ls -d spikes/wp1b-probes
+#   ls: spikes/wp1b-probes: No such file or directory
+# $ for d in spikes/wp1b-probes/*/; do test -f "$d/LOG.md" || echo "$d lacks LOG.md"; done
+#   (eval):9: no matches found: spikes/wp1b-probes/*/        (no directory, so nothing to check)
+# $ docker ps -a --filter name=glassbox-
+#   CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES    (none)
+#
+# worklog and checks:
+# $ uv run org/tools/records.py check
+#   checked: 0 finding(s), 52 superseded                                  (exit 0)
+# units, from ops/logs/worklog.jsonl: U1 planned est 2, done realized 2; U2 est 1, realized 1; U3 est 1, realized 1;
+#   sum realized 4, units planned 4; the package delivered line (08:36:03Z) said 5 and was corrected to 4 (08:36:35Z).
+#
+# Could not verify here: the probes themselves (not repeated by this unit); the `dev...HEAD` and `dev..HEAD` forms (no
+# local dev ref); that no session is left running elsewhere; the reviewers' stranger-read of the files.

@@ -1,0 +1,10 @@
+# THROWAWAY SPIKE (S0/WP7-U3): the keyed REPL pool. Its own crate, std only, no workspace.
+[package]
+name = "glassbox-pool"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]

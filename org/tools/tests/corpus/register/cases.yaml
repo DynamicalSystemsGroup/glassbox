@@ -1,0 +1,137 @@
+# Planted defects for the register, alarm and inbox rules (S0/WP2a R7, R8, R9, R15). Times are against the corpus clock,
+# 2027-01-05T12:00:00Z (corpus_runner.py); the gates, signals and limits are the real ones.
+defaults: {data: all}
+x-entries:
+  approved: &approved {ts: "2027-01-04T10:00:00Z", subsystem: S3, package: S3/WP1, decision: approved, by: office, reviewers: [], evidence: [], note: ""}
+  raised: &raised {ts: "2027-01-04T10:00:00Z", id: A-S3-1, raised_by: S3, trigger: dev-red, scope: S3, text: t, state: open}
+  closed: &closed {ts: "2027-01-04T11:00:00Z", id: A-ACE-1, raised_by: ACE, scope: S3, text: t, state: closed, closes: A-S3-1}
+  item: &item {id: IN-ACE-1, ts: "2027-01-04T10:20:00Z", source: S0, kind: alarm, text: t, refs: [A-S3-1], pile: office, state: open}
+  plan_t3: &plan_t3
+    subsystem: S3
+    work_packages:
+    - {id: S3/WP1, type: T3, purpose: p, state: approved, phase: 1}
+  plan_t4: &plan_t4
+    subsystem: S3
+    work_packages:
+    - {id: S3/WP1, type: T4, purpose: p, state: approved, phase: 1}
+clean:
+- id: office-approves-a-t4
+  tree:
+    ops/logs/register.jsonl: [*approved]
+- id: alarm-raised-and-closed
+  tree:
+    ops/logs/alarms.jsonl: [*raised, *closed]
+- id: alarm-with-its-item-in-time
+  tree:
+    ops/logs/alarms.jsonl: [*raised]
+    ops/inbox/ACE.yaml: {owner: ACE, items: [*item]}
+cases:
+- id: office-approves-the-offices-own-work
+  rule: register-by-gate
+  exit: 1
+  message: "register-by-gate ops/logs/register.jsonl:1: `by: office` on approved: gate work-package-approval allows by: ACE (org/gates.yaml)"
+  tree:
+    ops/logs/register.jsonl:
+    - {<<: *approved, subsystem: S0, package: S0/WP9}
+- id: pm-approves-a-t3
+  rule: register-pm-tier
+  exit: 1
+  message: "register-pm-tier ops/logs/register.jsonl:1: S3/WP1 is T3 (phase 1); a PM may approve its own ['T10', 'T4'] only"
+  tree:
+    ops/logs/register.jsonl:
+    - {<<: *approved, by: PM, ts: "2027-01-05T11:30:00Z"}
+    ops/work-packages/S3/plan.yaml: *plan_t3
+- id: pm-approval-unaudited
+  rule: register-pm-unaudited
+  exit: 1
+  limits: {cadence.register_audit: every 6 hours}  # pinned: the case's times are fixed against it
+  message: "register-pm-unaudited ops/logs/register.jsonl:1: a `by: PM` approval with no audit entry after 6 hours (decision audit-exception or audit-held, or by: auditor, `corrects` 2027-01-05T05:00:00Z)"
+  tree:
+    ops/logs/register.jsonl:
+    - {<<: *approved, by: PM, ts: "2027-01-05T05:00:00Z"}
+    ops/work-packages/S3/plan.yaml: *plan_t4
+- id: gate-on-an-approval
+  rule: register-gate-field
+  exit: 1
+  message: "register-gate-field ops/logs/register.jsonl:1: `gate` is for a returned decision; this entry is approved"
+  tree:
+    ops/logs/register.jsonl:
+    - {<<: *approved, gate: approval}
+- id: accepted-names-a-missing-record
+  rule: register-record-missing
+  exit: 1
+  message: "register-record-missing ops/logs/register.jsonl:1: ops/records/S3/WP1.yaml does not exist"
+  tree:
+    ops/logs/register.jsonl:
+    - {<<: *approved, decision: accepted, record: ops/records/S3/WP1.yaml}
+- id: spend-alarm-closed-by-s0
+  rule: alarm-closer
+  exit: 1
+  message: "alarm-closer ops/logs/alarms.jsonl:2: A-S3-1 (spend) is closed by 'S0'; org/signals.yaml allows ACE"
+  tree:
+    ops/logs/alarms.jsonl:
+    - {<<: *raised, trigger: spend, scope: all}
+    - {<<: *closed, raised_by: S0}
+- id: close-of-a-missing-alarm
+  rule: alarm-close-missing
+  exit: 1
+  message: "alarm-close-missing ops/logs/alarms.jsonl:1: A-S3-9 is not an alarm raised earlier in this log"
+  tree:
+    ops/logs/alarms.jsonl:
+    - {<<: *closed, closes: A-S3-9}
+- id: alarm-closed-twice
+  rule: alarm-close-twice
+  exit: 1
+  message: "alarm-close-twice ops/logs/alarms.jsonl:3: A-S3-1 is already closed"
+  tree:
+    ops/logs/alarms.jsonl:
+    - *raised
+    - *closed
+    - {<<: *closed, id: A-ACE-2, ts: "2027-01-04T12:00:00Z"}
+- id: unknown-trigger
+  rule: alarm-trigger
+  exit: 1
+  message: "alarm-trigger ops/logs/alarms.jsonl:1: trigger 'heartburn' is not an alarm of org/signals.yaml (trust-breach, spend, dev-red, restarts, guard-refusal, thrash-repeat)"
+  tree:
+    ops/logs/alarms.jsonl:
+    - {<<: *raised, trigger: heartburn}
+    - *closed
+- id: duplicate-alarm-id
+  rule: alarm-id-duplicate
+  exit: 1
+  message: "alarm-id-duplicate ops/logs/alarms.jsonl:2: A-S3-1 is already raised"
+  tree:
+    ops/logs/alarms.jsonl:
+    - *raised
+    - {<<: *raised, ts: "2027-01-04T10:30:00Z"}
+    - *closed
+- id: alarm-with-no-inbox-item
+  rule: inbox-missing
+  exit: 1
+  message: "inbox-missing ops/logs/alarms.jsonl:1: A-S3-1 has no alarm item citing it in ops/inbox/ACE.yaml within 1:00:00 of the record"
+  tree:
+    ops/logs/alarms.jsonl:
+    - {<<: *raised, ts: "2027-01-05T09:00:00Z"}
+- id: inbox-item-after-the-target
+  rule: inbox-late
+  exit: 1
+  message: "inbox-late ops/logs/alarms.jsonl:1: the item for A-S3-1 was created 2:00:00 after the record; the target is 1:00:00"
+  tree:
+    ops/logs/alarms.jsonl: [*raised]
+    ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, ts: "2027-01-04T12:00:00Z"}]}
+- id: trust-breach-filed-in-the-office-pile
+  rule: inbox-pile
+  exit: 1
+  message: "inbox-pile ops/logs/alarms.jsonl:1: A-S3-1 is triaged now (org/signals.yaml) but its item is in the office pile"
+  tree:
+    ops/logs/alarms.jsonl:
+    - {<<: *raised, trigger: trust-breach}
+    ops/inbox/ACE.yaml: {owner: ACE, items: [*item]}
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: auditor-decides-a-drop
+  rule: register-by-gate
+  exit: 1
+  message: "register-by-gate ops/logs/register.jsonl:1: `by: auditor` on dropped: an auditor writes only audit-exception and audit-held, and decides nothing else"
+  tree:
+    ops/logs/register.jsonl:
+    - {ts: "2027-01-04T10:00:00Z", subsystem: S0, package: null, decision: dropped, by: auditor, reviewers: [], evidence: [], note: n}

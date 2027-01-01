@@ -3,11 +3,17 @@
 Kept current by the ACE (`org/PROTOCOL.md` §10), so that a restart or compaction resumes cleanly. Read with
 `ops/driver-log.md` and `ops/decisions.yaml`.
 
-- **Now:** Mission 1 on the branch `mission/1` (snapshot `eef822c`, then the layout change into product, `org/`
-  and `ops/`), decided through OD-27 and DIR-36; awaiting the chief engineer's walkthrough and merge (OD-1).
+- **Now:** phase 0 accepted (gate:phase-0-accepted, 2027-01-01). All six phase-0 packages accepted (S0/WP1a, WP1b, WP2a, WP2b, WP2c, WP15). Next: the step-back with the org-trade-analyst (IN-ACE-26, DIR-38, DIR-39), then the phase-0 report to the chief engineer; phase 1 starts on his nod. S0/WP17 deferred into phase 1, due by M1.
+- **Cadences:** scheduled, not by hand. The bootstrap's by-hand dispatch has ended: the last stand-up by hand was 08:29Z on 2026-12-31, and the scheduled tasks have run every cadence since (in auto permission mode from about 13:40Z). The scheduled register-audit task dispatches every register audit (run 1 at 13:20Z, run 2 at 17:12Z), and auditors write their own register entries (IN-ACE-34).
+- **Settings:** `.claude/settings.json` (the OD-30 hook, the read-only allowlist) is on `dev` only. Desktop worktree sessions read the main checkout's settings, so neither is active until `main` carries it.
 - **Open calls:** none.
 - **Watching:** the consultants' findings are adopted or answered (OD-12, OD-20 to OD-24, OD-26, OD-27); nothing pending.
 - **Alarms held:** none.
+- **Spend alarm:** live, through the app's usage tool in a session (the `extraUsage` amount spent, account level). It is
+  read by a session that holds the tool, not by a scheduled shell task; a missed reading is recorded as missed;
+  per-package spend is by session hours and per-turn token sums only (probe P3, S0/WP1b accepted).
+- **Watercooler:** off until probe P4 is run and answers yes; P4 is `no: not run`, since starting sessions is not
+  permitted (S0/WP1b). P1 and P2 are `partial` and P3 is `yes`; none blocks the spend alarm.
 - **Risks held:** RK-4, RK-6, RK-11, RK-12, RK-13, RK-14, RK-15 (`ops/risks.yaml`).
 - **Day one, after the merge** (`org/PROTOCOL.md` §1, bootstrap; every tool step manual and logged `note: manual`
   until S0/WP2a lands):

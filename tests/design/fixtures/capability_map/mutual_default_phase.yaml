@@ -1,0 +1,2 @@
+- {provider: S2, consumer: S3, contract: S2-status}
+- {provider: S3, consumer: S2, contract: S3-run, phase: 2}

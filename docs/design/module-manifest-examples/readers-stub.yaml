@@ -1,0 +1,11 @@
+# A second stub with a different hook set: it reads objects in and adds vocabulary, and holds no Lean of its own.
+name: readers-stub
+version: "0.1.0"
+core_version: ">=0.1,<0.2"
+hooks:
+  narration_vocabulary:
+    terms:
+      - {term: state matrix, lean: "Matrix"}
+  ingest_readers:
+    readers:
+      - {name: frame-units, python: "readers_stub.frame_units"}

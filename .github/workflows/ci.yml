@@ -1,0 +1,91 @@
+# CI on both architectures (S0/WP15). Every input is pinned: actions by commit SHA, runners by explicit label,
+# uv by version, Python by .python-version through uv. No secret is read and nothing is published.
+name: ci
+
+on:
+  push:
+    branches:
+      - dev
+      - "ci-trial/**"
+  pull_request:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+
+# A superseded run on a branch is cancelled; a run on dev never is.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
+
+jobs:
+  check:
+    name: check (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - name: Architecture
+        run: uname -m
+
+      - name: Check out, with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # setup-uv: version is the required-version of the root pyproject.toml
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.18"
+          enable-cache: false
+
+      - name: Lock is current
+        run: uv lock --check
+
+      - name: Ruff check
+        run: uv run ruff check
+
+      - name: Ruff format check
+        run: uv run ruff format --check
+
+      - name: Pin check
+        run: uv run build/ci/pin_check.py
+
+      - name: Pin checker tests
+        run: uv run pytest build/ci/tests -q
+
+      - name: Records check
+        run: uv run org/tools/records.py check
+
+      - name: Records suite
+        run: uv run pytest org/tools/tests -q
+
+      - name: Design record tests
+        run: uv run pytest tests/design -q
+
+      - name: Host-job tests
+        run: env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema python -m pytest org/tools/scheduled/tests -q
+
+      - name: List tracked markdown
+        run: git ls-files '*.md' > "$RUNNER_TEMP/markdown-files.txt"
+
+      # lychee-action: the lychee binary is fixed by lycheeVersion
+      - name: Link check
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --no-progress --offline --include-fragments --files-from "${{ runner.temp }}/markdown-files.txt"
+          jobSummary: false

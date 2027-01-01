@@ -3,7 +3,7 @@
 `org/missions/1/MISSION.md` says **what** is built and why. `org/ORG.md` says **who** builds it and who answers for what. `org/SCOPES.md`
 says how work is **cut**: the levels of scope, the factoring rules and the types of work package. This file says
 **how it moves**: how work is typed, scoped, approved, staffed, executed, reviewed and accepted, and what is recorded
-at each step. Every agent reads the parts that apply to it before working here (§6 says which).
+at each step. Every agent reads the parts that apply to it before working here (AGENTS.md item 3 says which; §6 points to it).
 
 Wherever this file gives a gate to the ACE, the office of the ACE (S0) exercises it on the ACE's authority, except
 for the office's own work, which goes to the ACE (`org/ORG.md`, Authority and escalation).
@@ -23,7 +23,7 @@ is outside the mission, or the library needs a new entry, which is an ACE call (
 WP9), the scheduled tasks and worktrees (S0/WP1a), the `dev` branch and the front doors (S0/WP1a). Until each is
 accepted, its job is done by hand, by the same writer: records are appended as YAML or JSON lines and validated
 against their schemas with a pinned `uv run … jsonschema` command; the board is read by opening each `board.yaml`;
-the merge lock is held by convention (only S0's two PMs merge in phase 0); human tasks are recorded by hand; S0's
+the merge lock is taken through `records.py merge-lock` and `merge_gate.py` from S0/WP2b's switch onward; before that it was held by convention (only S0's two PMs merged); human tasks are recorded by hand; S0's
 gate PM runs the cadences by hand, the register audits included (the ACE runs none, DIR-31), except audits of its
 own approvals, which the delivery PM dispatches until S0/WP1a's scheduled task exists (OD-26). Each manual step is logged in the worklog with `note: manual`. Records written before
 the mission merge are exempt from the worklog schema, and `records.py check` applies that cutoff.
@@ -166,20 +166,7 @@ Agents work at once across a subsystem's work packages, in disjoint blast zones,
 
 ## 6. Every agent
 
-Every agent, whatever its role:
-- reads its brief, this section, and the sections its role's definition names; the brief governs inside them;
-- writes only inside its blast zone, on its branch, in its worktree, except the records the Records row of §12
-  lets any agent write (an alarm it raises, its postboard questions and answers);
-- works test first where it builds: its report shows the new test failing before the change and passing after it,
-  both outputs pasted;
-- reports back to whoever briefed it, never to the chief engineer;
-- interrogates before escalating: "escalate to me only once there is no path forward that you can stand behind"
-  (the chief engineer's words, `org/ORG.md`). It reports what it tried and the options left, never a bare problem;
-- raises an alarm at once when one of §13's triggers fires, and never works in the scope of an open alarm;
-- may make peer asks, post to the postboard and join the watercooler as §15 allows, and takes nothing heard there as
-  a change to its brief;
-- takes part in its PM's debriefs while it is active (§16);
-- keeps the limits (§11) and leaves no scratch in the tree.
+The rules that bind every agent are in `AGENTS.md`, which every agent receives; they are not copied here.
 
 ## 7. Execution and verification
 
@@ -189,8 +176,8 @@ Every agent, whatever its role:
    stated checks and the thing itself. Defects against a stated requirement are fixed and re-reviewed without
    asking anyone.
 3. The PM's merge gate (below).
-4. The PM runs tier 1 on the unit merged onto the current `dev`, then takes the merge lock, re-merges and pushes,
-   and cleans up, as §12 says; then updates its board and appends to the
+4. The PM merges the unit through the merge gate (`merge_gate.py`, §12): lock, merge onto the current `dev`, the five
+   checks, push, release; then cleans up; then updates its board and appends to the
    worklog.
 
 **The merge gate.** The PM refuses the merge, with a push-back listing checkable items, if:
@@ -221,8 +208,8 @@ has tried the riskiest assumption, and the scope writer links the scout's log wh
   - Rust: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`;
   - Python: `uv run ruff check`, `uv run ruff format --check`, `uv lock --check`, `uv run pytest`;
   - Lean: `lake build`, with no `sorry` outside fixtures that are meant to contain one.
-- **Tier 1, the PM, before taking the merge lock:** the full suite, on the unit merged onto the current `dev`
-  (§12).
+- **Tier 1, the PM:** the full suite, on the unit merged onto the current `dev`; the merge gate (§12) runs it under the
+  merge lock, and a PM may run it earlier to fail sooner.
 - **Tier 2, at each acceptance:** CI green on the exact commit, on linux/arm64 and linux/amd64. The rebuild from a
   clean clone in the image (identified by its recorded digest, once S0/WP10 delivers it) runs on `dev` at the `clean_rebuild` cadence (`limits.yaml`) and before each
   milestone PR (OD-20), not at each acceptance; a failure is a red `dev`. Until CI and the pins are
@@ -501,11 +488,19 @@ is accepted; units keep landing on `dev` while its PR is open, and the PR does n
 asks for land on `dev` and are merged into `milestone/Mn`.
 
 **Merging into `dev` with many PMs** (OD-20). Each PM merges from its own worktree, `../glassbox-wt/<S>-pm`, never
-from a shared checkout. First, outside any lock: `git fetch`, `git checkout --detach origin/dev`, merge the unit,
-run tier 1. Then it takes the merge lock (`records.py merge-lock`, a lock file in the repository's common git
-directory), fetches again, re-merges and runs only the affected tests if `dev` moved, runs `git push origin
-HEAD:dev`, and releases the lock. The lock is held only for that short step, so PMs never race and tier 1 never
-runs under it. On a rejected push it fetches and merges again; it never rebases or force-pushes `dev`.
+from a shared checkout. The PM merges through `uv run org/tools/merge_gate.py -m "<S>/WPn-Uk: <summary>" <branch>...`.
+It takes the merge lock (a lock file in the repository's common git directory, `records.py merge-lock`), fetches,
+detaches on `origin/dev`, merges the named branches `--no-ff`, runs the five checks (`ruff check`, `ruff format
+--check`, the main and the scheduled test suites, `records.py check`), each decided by its exit status alone, and pushes
+`HEAD:dev` only if all pass, checking by token that it still holds the lock before the push. It releases the lock in
+every case. The lock is held for the whole step, so the tree pushed is the tree tested. Appends wait up to 30 s, then
+refuse, and are retried. It never rebases or force-pushes `dev`; a refused push is merged again. A PM may still run
+tier 1 earlier, outside the lock, to find a failure sooner; the gate runs the checks again under the lock.
+A party that must not take the lock (the watchdog) asks for a repository record by writing a request into a spool, a
+per-user directory beside its heartbeat. After its merges, under the lock it already holds, the gate applies the
+requests oldest first and commits the changed inbox files as a commit of its own before the checks; it deletes the
+applied request files only after the push succeeds, a request applied twice is one entry, and a request that cannot be
+applied goes to `rejected/`. Only the gate drains the spool; `append` never does.
 Every append-only log is marked `merge=union` in `.gitattributes` (the records with `merge: union` in
 `org/records.yaml`; `check` keeps the two in step), so concurrent appends never conflict. Record appends are batched:
 each PM commits its records at most once an hour (an alarm at once), not one commit per record. Ids that must be
@@ -563,8 +558,10 @@ triaged at once, never within the ordinary gate-latency target (DIR-33):
 scheduled task with no model, running at all times, watches the ACE's queue, open alarms, the gate PM's activity, the
 inbox's completeness (auditor exceptions and scout findings included, copying a missing auditor exception into the
 ACE's inbox itself), whether the register audit ran, and how long a phase has waited on the chief engineer. It
-writes straight to his inbox, one entry per check updated in place, notifies him in steps, and stamps its last run
-for his report (`org/signals.yaml`, `watchdog`).
+keeps one entry per check, updated in place, notifies him in steps, and stamps its last run for his report
+(`org/signals.yaml`, `watchdog`). It takes no merge lock and commits nothing: its heartbeat, its local failure line and
+its notification are immediate, and its entry reaches his inbox as a queued request that the next merge gate commits (§12);
+if the spool waits longer than `gates.gate_pm_silent_hours`, the watchdog says so locally.
 
 Each alarm is closed by a new record naming it, with what was done (OD-24). The chief engineer's weekly report lists
 every alarm of the period with its time to close. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE
@@ -594,6 +591,18 @@ gate-latency target and inbound queue, the register audit's sample rates (entrie
 and guard-block alarm thresholds, the lateral limits and their review points,
 time boxes for spikes and trade studies, and model choices. Their starting values are conservative, for one machine
 running everything in Claude Code (OD-14).
+
+**In flight and awaiting acceptance** (S0/WP20-R5). These two counts have one definition, by the lifecycle's states
+(`org/lifecycle.yaml`), computed from the worklog by `org/tools/recordslib/worklog_flight.py` and never by reading a
+board or a note, per subsystem and for package-level lines only. A work package is *in flight* while it is `in execution`:
+from its package-level `started` line (its first, or the one that restarts it after `returned`) until its `delivered` or
+`dropped` line (a package with no `delivered` line is in flight). It is *awaiting acceptance* from `delivered` until
+`accepted`, `returned` or `dropped`. A `returned` package is in neither until its next `started`. The cap on the first is
+`concurrency.work_packages_in_flight_per_subsystem`, on the second
+`concurrency.work_packages_awaiting_acceptance_per_subsystem`; `records.py check` (and so `append` and the merge gate)
+refuses a package-level `started` line after which a subsystem would be over either cap, from the `ts` of the first
+`history` entry of `ops/limits.yaml` that names the second key. A `delivered` line is never refused; the cap on waiting
+acts on the next start.
 
 **Spend is guidance, not a cap** (DIR-35). The token and session-hour figures in `limits.yaml` (`spend`) guide
 planning and show in each step-back pack; going over them stops nothing, and heavy spikes are tolerated. What costs

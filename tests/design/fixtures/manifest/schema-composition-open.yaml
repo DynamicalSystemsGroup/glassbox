@@ -1,0 +1,16 @@
+# planted: three object nodes carrying allOf, anyOf and oneOf and no closure (a walk that skips such nodes misses them)
+type: object
+properties:
+  via_allof:
+    type: object
+    allOf:
+      - properties: {a: {type: string}}
+  via_anyof:
+    type: object
+    anyOf:
+      - properties: {b: {type: string}}
+  via_oneof:
+    type: object
+    oneOf:
+      - properties: {c: {type: string}}
+unevaluatedProperties: false

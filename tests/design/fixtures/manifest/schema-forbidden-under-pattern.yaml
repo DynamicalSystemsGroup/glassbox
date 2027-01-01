@@ -1,0 +1,8 @@
+# planted: no property is named `axiom` or `skip_confirm`, but a patternProperties key matches both
+type: object
+properties:
+  name: {type: string}
+patternProperties:
+  "^(axiom|skip_confirm)$": {type: string}
+  "^x-": {type: string}
+unevaluatedProperties: false

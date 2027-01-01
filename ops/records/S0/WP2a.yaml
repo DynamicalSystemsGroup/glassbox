@@ -1,0 +1,561 @@
+# The delivery record of S0/WP2a (org/PROTOCOL.md section 8), written by the delivery PM's build engineer for the ACE's
+# decision. It carries no verdict: the ACE decides. Evidence was gathered on origin/dev at b47989c (the merge of U9
+# and its done line), in a clean clone of that commit and in a checkout of it; every verified_by below was run by this
+# unit unless an item says it was not.
+package: S0/WP2a
+reviewed_at: "2026-12-31T04:14Z"
+# The merge commits on dev that delivered each unit, in the order they landed: U1 39a91f6, U2 8d1ef96, U4 4660f25,
+# U3 64eff36, U6 9fb9bda, U5 17fc00d, U8 0a9457c, U7 593b143, U9 34d7887. The "merge origin/dev" commits on dev
+# (06f55b3, 66f0c11, 9e3dd2b, 81aafb3, a3d850c) only brought dev into a unit's branch and delivered nothing. U10 and U11
+# were planned and dropped (moved to S0/WP2c); no commit of theirs is on dev under this package. This record is
+# written by a records unit with no points, which is not one of the scope's nine units.
+commits: [39a91f6, 8d1ef96, 4660f25, 64eff36, 9fb9bda, 17fc00d, 0a9457c, 593b143, 34d7887]
+files:
+  - org/tools/records.py
+  - org/tools/recordslib/
+  - org/tools/pyproject.toml
+  - uv.lock
+  - pyproject.toml
+  - org/tools/tests/core/
+  - org/tools/tests/toolchain/
+  - org/tools/tests/worklog/
+  - org/tools/tests/register/
+  - org/tools/tests/catalogue/
+  - org/tools/tests/documents/
+  - org/tools/tests/history/
+  - org/tools/tests/append/
+  - org/tools/tests/corpus/
+  - org/tools/prose-allow.yaml
+  - org/records.yaml
+  - org/schemas/records.schema.yaml
+  - org/gates.yaml
+  - org/schemas/gates.schema.yaml
+  - ops/records/S0/WP2a.yaml
+ci_run: "none: there is no CI yet (S0/WP15 delivers it); the checks were run by hand on the exact commit and are listed in the items"
+reviewers: [reviewer]
+items:
+  - ref: S0/WP2a-R1
+    status: met
+    evidence: >-
+      `uv run org/tools/records.py check` from the repository root exits 0 ("checked: 0 finding(s), 16 superseded"), in
+      the checkout and in a clean clone of b47989c (git clone, checkout, nothing installed); `uv run --project <clone>
+      <clone>/org/tools/records.py check` from another directory exits 0 with the same line. `check` on a tree with a
+      planted defect exits 1 with one named finding (register-pm-tier, shown in the transcript); `check --root` on a
+      directory that does not exist exits 2 ("cannot run: --root ... is not a directory"). The corpus cases
+      core/schema-record and core/schema-line-in-a-log (rule `schema`, exit 1) pass: each names the file, the line for a
+      log, and the JSON path; core/valid-worklog-line passes. The 520 tests of org/tools/tests pass (see verification).
+      Merged as 8d1ef96.
+  - ref: S0/WP2a-R2
+    status: met
+    evidence: >-
+      core/test_cutoff.py (26 tests collected) pass: a legacy-form worklog line before the cutoff passes
+      (test_legacy_line_before_cutoff_passes), the same form after it is refused with `schema`
+      (test_same_form_after_cutoff_is_refused), a line at the cutoff second is not exempt and one second before is,
+      an unreadable `ts` is refused with `ts-unreadable` (test_unreadable_ts_is_refused_whatever_else, and the corpus
+      case core/ts-unreadable), the exemption applies to the logs' lines only (test_exemption_applies_to_logs_lines_only),
+      and the cutoff is read from org/records.yaml `exempt_before` (utc 2026-12-31T01:32:03Z, commit d973863), not from
+      code (test_cutoff_is_read_from_the_data_not_the_code). The real ops/logs/worklog.jsonl has 31 lines whose `ts` is
+      before the cutoff (counted by script) and `check` on the merged tree passes them (test_real_worklog_legacy_lines_pass).
+      Merged as 8d1ef96.
+  - ref: S0/WP2a-R3
+    status: met
+    evidence: >-
+      MOVED to S0/WP2c R9 by the ACE (not unmet): the second half of the verified_by, "a test greps the library source
+      and fails if a state name, event name or alarm trigger from the data appears as a literal list", does not exist in
+      org/tools/tests; it is built in S0/WP2c-U5 before WP2c's acceptance. Shown by hand meanwhile: no library line holds
+      the property false. Done by hand, once, and not kept as a test: a scan of every line of org/tools/recordslib for two or
+      more state, event or trigger names of org/lifecycle.yaml and org/signals.yaml as string literals on one line
+      finds none (the library has single literals such as `"approved"` and `"done"` where a rule has a meaning of its
+      own, and no list of them). The first half holds, shown by hand on copies of the tree, each change flipping the verdict:
+      removing `any-PM` from the worklog's writers in org/records.yaml turns an `append --as S3` from exit 0 into exit 3
+      ("S3 is not a writer of ops/logs/worklog.jsonl (writers: ACE)"); removing S0-gate from dev-red's closers in
+      org/signals.yaml turns `check` from 0 findings into `alarm-closer ... A-S0-1 (dev-red) is closed by 'S0'; org/signals.yaml allows ACE`;
+      removing `approved` from the `next` list of `scoped` in org/lifecycle.yaml gives `worklog-illegal-move` on the bootstrap
+      lines (10 findings); renaming a threshold key in org/signals.yaml gives `catalogue-threshold-unresolved`; adding
+      T3 to `self_approval.types` in org/gates.yaml turns a PM's approval of a T3 package from `register-pm-tier` (exit 1)
+      into exit 0. In the suite: test_closer_is_read_from_the_signals_data, test_cutoff_is_read_from_the_data_not_the_code,
+      test_phase_addition_is_not_for_other_subsystems and test_s0_delivery_may_approve_t1_in_phase_1_only pass.
+  - ref: S0/WP2a-R3
+    status: n/a
+    why: >-
+      the second half of R3's verified_by (the library-source grep test for literal lists of state, event and trigger names)
+      is MOVED to S0/WP2c R9 (unit S0/WP2c-U5) by the ACE (register 2026-12-31T04:14:37Z, calls 2026-12-31T04:22:21Z); the first half is the `met` item above
+  - ref: S0/WP2a-R4
+    status: met
+    evidence: >-
+      the six corpus cases pass: catalogue/union-path-not-marked, catalogue/mark-the-catalogue-does-not-list,
+      catalogue/catalogue-schema-file-missing, catalogue/state-missing-from-the-enum, catalogue/trigger-missing-from-the-enum,
+      catalogue/threshold-names-no-limit (rules catalogue-union-unmarked, catalogue-union-stray, catalogue-schema-missing,
+      catalogue-enum-state, catalogue-enum-trigger, catalogue-threshold-unresolved); the event enum has its case too
+      (catalogue/event-missing-from-the-enum). catalogue/test_catalogue_rules.py has 22 tests and all pass; the merged
+      tree is clean (`check` exit 0) and the real-catalogue case passes. Merged as 17fc00d.
+  - ref: S0/WP2a-R5
+    status: met
+    evidence: >-
+      core/test_ids.py (28 tests collected) and the corpus's ids area (22 cases) pass: S0/WP1a, S0/WP1a-U1, S0/WP1a-G1
+      and ops/records/S0/WP1a.yaml are accepted, and S0/WP1A, S0/WP-1a, S0/WP1a-U, S0/WP1a-X1, S11/WP1a and
+      ops/records/S0/WP1A.yaml are refused, through the worklog, register, plan, board, delivery and scope schemas
+      and the path rule; WP1a, WP1b, WP2a, WP2b and WP4a all record without a schema change (the scope, plan and this
+      record validate). Run by hand on copies of this package's scope: `S0/WP2a-X1` as a requirement id is refused
+      with `schema` (does not match the pattern).
+      MOVED to S0/WP2c R7, not unmet (the ACE's call under IN-ACE-9, in the worklog line that plans S0/WP2c-U3 at 04:15Z
+      and the register entry of S0/WP2c's scope revision at 03:34:49Z, 67aad07; WP2a's delivery record lists it as moved
+      to WP2c, not as unmet): malformed goal and deliverable ids are not refused by the scope schema, which has no id pattern on
+      `goals[].id` and `deliverables[].id`. Shown by hand: a deliverable id `S0/WP-2a-DX` in the scope passes `check`
+      (exit 0); a goal id `S0/WP2A-G1` is found only indirectly, because the deliverables' `serves` no longer resolve
+      (`xref-trace-unresolved`), and would pass if nothing served it. WP2c R7 puts the patterns on both.
+  - ref: S0/WP2a-R5
+    status: n/a
+    why: >-
+      R5's malformed goal and deliverable ids are not refused by the scope schema (no id pattern); this is MOVED to
+      S0/WP2c R7 (unit S0/WP2c-U3) by the ACE (register 2026-12-31T03:34:49Z, calls 2026-12-31T04:22:21Z), as the ACE worded it, "moved, not unmet"; the id cases
+      R5 names are the `met` item above
+  - ref: S0/WP2a-R6
+    status: met
+    evidence: >-
+      worklog/test_worklog_rules.py (35 tests collected, 26 of them fixtures) pass: the fixtures skipped-state, out-of-terminal,
+      unit-unplanned, delivered-open-unit, approved-no-est, planned-est-4, corrects-dangling each give their named finding
+      (the corpus has the same as worklog/skipped-state, move-out-of-a-terminal-state, unit-started-unplanned,
+      delivered-with-an-open-unit, approved-without-est, planned-with-est-4, corrects-with-no-target), plus corrects-before-target,
+      unknown-event and lifecycle-corrupt; test_cadence_step_is_skipped_and_the_unprefixed_one_refused passes (a
+      `manual:` `done` line with an empty unit is skipped, the same line without the prefix is refused); clean,
+      clean-units-and-cadence and clean-return-loop pass. The real worklog replays with no finding
+      (test_real_tree_has_no_worklog_findings). Merged as 64eff36; its review found a fail-open on an unreadable
+      lifecycle.yaml, fixed before the merge (`worklog-lifecycle-unreadable`).
+  - ref: S0/WP2a-R7
+    status: met
+    evidence: >-
+      register/test_register.py (23 tests) pass: an office-approved T4 passes; a PM approving T3, a PM approving another
+      subsystem's package and a PM approving a package of unknown type give `register-pm-tier`; `by: auditor` on an
+      approval and `call` by office give `register-by-gate`; the S0-delivery phase addition is honoured in its phase only;
+      an unaudited `by: PM` approval older than the audit cadence is reported and a younger one is not
+      (`register-pm-unaudited`). Corpus: register/office-approves-a-t4, pm-approves-a-t3, pm-approval-unaudited,
+      gate-on-an-approval, accepted-names-a-missing-record, office-approves-the-offices-own-work. The merged register
+      (40 lines, no `by: PM` entry) passes. Merged as 4660f25, with the `decisions` lists of org/gates.yaml and
+      org/schemas/gates.schema.yaml, the ACE's logged call of 2026-12-31T02:38Z.
+  - ref: S0/WP2a-R8
+    status: met
+    evidence: >-
+      register/test_alarms.py (11 tests) pass and the corpus cases register/alarm-raised-and-closed (passes),
+      spend-alarm-closed-by-s0, close-of-a-missing-alarm, alarm-closed-twice, unknown-trigger and duplicate-alarm-id give
+      `alarm-closer`, `alarm-close-missing`, `alarm-close-twice`, `alarm-trigger` and `alarm-id-duplicate`. The real
+      ops/logs/alarms.jsonl (A-S0-1 raised, A-S0-2 closing it by S0, a listed closer of dev-red) passes. Merged as
+      4660f25.
+  - ref: S0/WP2a-R9
+    status: met
+    evidence: >-
+      register/test_inbox.py (17 tests) pass: an alarm with its item in time passes; an alarm with no item after the
+      target is `inbox-missing`; an item created after the target is `inbox-late`; a `now` alarm filed in the office
+      pile and an office alarm filed in the queue pile are `inbox-pile`; an escalation (a channel post to the ACE on topic
+      `blocker`) with no item is `inbox-missing`; the clock is injected by `--now` (test_the_clock_is_injectable);
+      the corpus cases register/alarm-with-its-item-in-time, alarm-with-no-inbox-item, inbox-item-after-the-target and
+      trust-breach-filed-in-the-office-pile pass. The merged tree passes (channel.jsonl has no `blocker` post; the one
+      closed alarm needs no item).
+  - ref: S0/WP2a-R10
+    status: met
+    evidence: >-
+      history/test_evalcards.py (15 tests) pass, with git repositories built in temporary directories: card first and run
+      second passes; a run committed before its card is `run-before-card`; a run and card in one commit is not earlier;
+      a card with no triggers row is `card-no-trigger`; a run naming no card file is `run-no-card`. Corpus:
+      history/card-committed-before-its-run (passes), run-committed-before-its-card, run-names-no-card,
+      card-has-no-triggers-row. The merged tree has no run in evaluation/runs/, so the rule has nothing to check there
+      (`check -v`: "evalcards: no run in evaluation/runs/"). Merged as 593b143.
+  - ref: S0/WP2a-R11
+    status: met
+    evidence: >-
+      history/test_rulechange.py (28 tests collected) pass: a change with no register entry naming the file is
+      `rule-change-unlogged`; a change logged by a `call` or `scope-revised` entry passes; an entry naming a backup of the file
+      does not log it; a schema change that orphans a record is `rule-change-orphans` unless logged as a call; a changed file that does
+      not parse or validate is `rule-change-invalid`; the default base is the cutoff commit. Corpus: history/rule-change-logged-in-the-register
+      (passes), rule-file-changed-and-not-logged, changed-rule-file-does-not-parse, schema-change-orphans-a-record. On the merged
+      tree, in a full clone, `check` runs the rule (no `history-unavailable` message) and passes. The tree HAS changed
+      org/*.yaml and org/schemas/*.yaml since the cutoff (the scope's verified_by says "no change"), and every one is logged in
+      the register (the U7 review found 8 unlogged changes, which the gate PM then recorded). Merged as 593b143.
+  - ref: S0/WP2a-R12
+    status: met
+    evidence: >-
+      catalogue/test_xref_rules.py (28 tests) pass; corpus cases catalogue/trace-to-a-missing-requirement,
+      depends-on-a-missing-package, blast-zone-outside-the-subsystem-files, capability-with-two-owners and
+      scope-plan-and-capability-map (passes), plus test_dependency_on_a_dropped_package_is_refused and
+      test_dependency_on_an_unknown_gate_is_refused. On the merged tree `check -v` lists the rules that did not run:
+      "blast zones of S0 not checked: S0 has no scope.md yet" and "capability owners not checked:
+      docs/design/capability-map.yaml does not exist yet". Merged as 17fc00d.
+  - ref: S0/WP2a-R13
+    status: met
+    evidence: >-
+      documents/test_prose.py (19 tests collected) pass; corpus documents/missing-path (`prose-missing-path`), allow-stale
+      (`prose-allow-stale`), allow-file-missing and allow-entry-no-reason (`prose-allow-invalid`) and clean pass. The merged
+      tree passes with org/tools/prose-allow.yaml holding 2 entries (docs/design/contracts/, spikes/scouts/), each
+      with a reason and a phase. The scope's own count of 6 distinct missing tokens was not recounted by this unit; the
+      tree passes. ops/consultations/ and spikes/ are skipped as R13 now says (the ACE's amendment, IN-ACE-15). The
+      rule's hard-coded top-level directory list is deferred to S0/WP17 (the ACE's call, IN-ACE-16). Merged as 9fb9bda.
+  - ref: S0/WP2a-R14
+    status: met
+    evidence: >-
+      append/test_append.py (49 tests collected) pass: a valid worklog line by a PM is appended and the earlier bytes are unchanged
+      (test_valid_worklog_line_by_pm_is_appended_and_earlier_bytes_unchanged); `ts` is written from the UTC clock to
+      seconds when absent and kept when given; a non-writer is exit 3 with the file unchanged; a schema violation is exit
+      1 naming the failing path; a closing alarm by a non-closer is exit 3 and one naming no open alarm exit 1; an unknown
+      record, a record whose `via` is not append or post, a path outside the root, bad JSON and bad writer names are exit 2;
+      a PM writes only its own register entries. By hand on a copy of the tree: `append ops/logs/worklog.jsonl '<line>'
+      --as S3` appended one line (exit 0) and, with `any-PM` removed from the worklog's writers, was refused (exit 3);
+      the copy was discarded. Merged as 0a9457c after three reviews (symlink escape, backdated `ts`, a swap between check
+      and write, a FIFO as the record), each fixed with its test first.
+      KNOWN LIMITS, as stated in append.py's docstring and not softened: (a) `check` is the second gate behind `append`
+      (append validates one line; whole-log rules such as duplicate alarm ids, the register tier and unplanned units run
+      in `check`), and `--as` is self-declared: a guard against slips by an honest writer, not authentication; (b) hard
+      links are not detected, and the directory components of the path are checked early and are not race-free (the final
+      component is opened with O_NOFOLLOW and checked to be a regular file).
+  - ref: S0/WP2a-R15
+    status: met
+    evidence: >-
+      `uv run pytest org/tools/tests/corpus` passes (158 tests: 5 coverage tests, 94 cases each raising its exact finding
+      and exit code, 52 per-rule tests, 7 tests of the coverage test itself, among them a case that passes clean fails and
+      a wrong exit code fails). The tool has 52 rule ids (discovered) and every one has a case; the clean tree is the real
+      one (clean/merged-tree). With any one rule disabled the cases of that rule fail: test_with_the_rule_disabled_its_cases_fail
+      passes for all 52 ids; it switches a rule off by dropping its findings in the harness, which is weaker than editing the rule.
+      At source level: the reviewer of U9 (ad832d1f23ae4183e) mutated 25 rule ids in the source (the worklog and its
+      report said 28; its table has 25 rows, and this record corrects the number), each caught by its case; its table is pasted
+      below as comments. A second fresh reviewer (a9aab50aa09a63cf5, at origin/dev edac6b4) mutated the other 27 ids, every one
+      caught by its own case(s) and none over-caught, and each second site of the three named ids separately; its tables are
+      pasted below. So all 52 rule ids are mutated at source level and caught; the per-site result is a KNOWN LIMIT (c) below. This unit repeated two source mutants in a scratch copy: `alarm-closer` (the closer test made
+      always false) and the `planned` site of `worklog-est`; the cases register/spend-alarm-closed-by-s0 and
+      worklog/planned-with-est-4 then failed ("the finding is not raised") and the other two cases selected passed.       KNOWN LIMITS: (c) per-site coverage: every id has a case that catches at least one site, but 21 finding sites across 12 rule ids (first counted as 22 across 14, a miscount the ACE corrected: register entry e544cda, branch ace/r11-count, confirmed by S0/WP2c-U6's sweep of all 75 `Finding(` sites) have no case that catches them alone
+      (worklog.py 218, 226, 236, 255 of worklog-illegal-move; evalcards.py 122 of run-no-card, 145 of run-before-card, 100 of card-no-trigger;
+      validate.py 132 of schema-missing and 51 of yaml-unreadable; catalogue.py 121, 135, 218, 251 of catalogue-data-unreadable, 198 of
+      catalogue-schema-missing, 275 of catalogue-enum-state; prose.py 158, 166, 176 of prose-allow-invalid; rulechange.py 193, 209 of
+      rule-change-invalid; register.py 165 of register-by-gate), so a mutation of such a site alone is not caught (tables below); MOVED to S0/WP2c R11 (unit S0/WP2c-U6) by the ACE (register line 43), WP2a's R15 being met as written;
+      (e) the corpus' error-message cases embed PyYAML and jsonschema wording (for example the `schema` cases quote
+      "does not match" and "is not one of ..."), so a bump of either library in uv.lock can break them without any defect in
+      the tool. Merged as 34d7887.
+  - ref: S0/WP2a-R16
+    status: met
+    evidence: >-
+      Judged on org/tools, by the ACE's call: (1) is WP15's to settle (it owns the root command; the likely answer is to
+      exclude spikes/ in the root ruff configuration); (2) the closure and wheels toolchain test is MOVED to S0/WP2c R10
+      (S0/WP2c-U5, before WP2c's acceptance), with the by-hand evidence below; (3) is deferred to WP15's CI by the scope.
+      The original wording of the gaps and what was shown: (1) `uv run ruff check` at the repository root, as R16's verified_by and the Definition of good enough word it, is not
+      green: 35 errors in 13 files, all under spikes/ (spike1, spike2, spike2-mathlib, spike3), product code outside this
+      package's blast zone, which has no ruff configuration to exclude it; `uv run ruff check org/tools` and
+      `uv run ruff format --check org/tools` (57 files) are clean, and `uv run ruff format --check` at the root would
+      reformat 13 files, also in spikes/. Whether the root command is to be scoped, spikes/ excluded (a root pyproject.toml
+      change, the root stub being WP2a-D8, then WP15's) or fixed is for the ACE to decide. (2) the toolchain test the
+      verified_by names, that the locked runtime set of the member equals {pyyaml, jsonschema and their dependencies}
+      and that every locked distribution has wheels for linux/arm64 and linux/amd64 or is pure Python, does not exist: toolchain/test_workspace.py
+      (7 tests) checks the member's two direct dependencies and the lock's record of them, not the closure or the wheels.
+      Done by hand instead (a script over uv.lock, not kept): the runtime closure is attrs, jsonschema, jsonschema-specifications,
+      pyyaml, referencing, rpds-py, typing-extensions (7 distributions, no other); attrs, jsonschema, jsonschema-specifications,
+      referencing and typing-extensions are pure-Python wheels; pyyaml 6.0.5 and rpds-py 2026.12.2 have linux aarch64 and x86_64
+      wheels. (3) the run on the other architecture, deferred to S0/WP15's CI by the scope itself; every command here
+      ran on one architecture (macOS arm64 host); nothing was run on linux.
+      Met: in a clean clone of b47989c with nothing installed, `uv run org/tools/records.py check` and `uv run pytest
+      org/tools/tests` exit 0 from the root (520 passed), the `--project` forms exit 0 from another directory (520
+      passed), `uv lock --check` passes at the root (17 packages resolved), the member is glassbox-records at org/tools
+      with pyyaml and jsonschema as its only dependencies, the root project holds the dev group (pytest, ruff), there is
+      one lock (the root uv.lock), and the scope states the two commands word for word
+      (test_scope_documents_the_two_commands_word_for_word). Merged as 39a91f6.
+  - ref: S0/WP2a-R16
+    status: n/a
+    why: >-
+      the locked-closure and wheels toolchain test is MOVED to S0/WP2c R10 (unit S0/WP2c-U5) by the ACE (register 2026-12-31T04:14:37Z);
+      the root `uv run ruff check` under spikes/ is WAIVED for WP2a by the ACE (register 2026-12-31T04:22:21Z; tier 0 is judged on org/tools, clean; a
+      green root is S0/WP15's); the run on the other architecture is deferred to WP15's CI by the scope; the `met` item above is
+      the rest of R16
+  - ref: S0/WP2a-R17
+    status: met
+    evidence: >-
+      core/test_check.py (20 tests) and core/test_cli.py (18 tests collected) pass: every finding has the form
+      `<rule-id> <path>[:<line>]: <message>` in the order of the files; exit 0 on a clean tree, 1 on a defective tree, 2 on an
+      unreadable catalogue, a missing schemas directory and a bad root; `-h` lists `check` and `append` and the options
+      --root, --now, --base, --strict-history and -v; each command not built (query, set, board, trace, burnup,
+      forecast, team, post, watercooler, learnings, human, merge-lock, sample) exits 2 naming its package. By hand:
+      `records.py -h` exit 0, `records.py query` exit 2 "not built yet: S0/WP8", `records.py merge-lock` exit 2 "S0/WP2b".
+      The corpus runner compares each case's message with the finding text exactly (test_every_case_has_the_stated_form and the
+      94 case tests).
+  - ref: S0/WP2a-R18
+    status: met
+    evidence: >-
+      history/test_evalcards.py and test_history.py and test_rulechange.py pass (test_shallow_clone_warns_and_exits_zero,
+      test_shallow_clone_under_strict_history_is_a_finding, test_full_clone_runs_the_rule_with_no_warning,
+      test_shallow_clone_gives_history_unavailable_and_runs_nothing_else). By hand: a `--depth 1` clone of the clean
+      clone: `check` exits 0 and prints "warning: history-unavailable org: rule-change checks not run: the repository is a
+      shallow clone (clone or fetch with full depth)"; `check --strict-history` exits 1; the full clone with
+      `--strict-history` exits 0 with no such message. On the merged tree the only history rule with input is the
+      rule-change rule (no evaluation runs yet), so that is the one message. Merged as 593b143.
+  - ref: S0/WP2a-R19
+    status: met
+    evidence: >-
+      the worklog fixtures bootstrap-real and bootstrap-real-late-proposed (copied from the real lines, with and without
+      the `manual:` prefix, and the later-timestamped `proposed` and `scoped` lines) pass inside the window, as does
+      window-out-of-order (package events out of order, with a manual cadence `done` skipped); window-accepted-without-approved
+      and window-cadence-unprefixed are refused with `worklog-illegal-move`, window-units-in-file-order (an out-of-order
+      unit event) with `worklog-unit-unplanned`, and window-closed shows the same out-of-order lines refused with
+      `worklog-illegal-move` after WP2a's `accepted` line (test_window_end_is_the_wp2a_accepted_line and
+      test_window_has_no_end_without_wp2a_accepted pass). The real worklog, whose
+      package events are out of file order, passes inside the window (the window is open: WP2a has no `accepted` line
+      yet). The corpus worklog area (10 cases) passes. Known limit as the worklog note of U9 states for
+      worklog-illegal-move: the unit-level site has no corpus case. Merged as 64eff36.
+  - ref: S0/WP2a-D1
+    status: met
+    evidence: "org/tools/records.py exists on dev (8 lines, a launcher for recordslib.cli); delivered by 8d1ef96, and 0a9457c for append."
+  - ref: S0/WP2a-D2
+    status: met
+    evidence: "org/tools/recordslib/ exists on dev: 12 modules (cli, check, loader, validate, schemas, cutoff, findings, discovery, yamlio, errors, append) and rules/ with alarms, catalogue, evalcards, history, inbox, prose, register, rulechange, worklog, xref; 3316 lines in 23 files with records.py; the longest rule module is catalogue.py at 357 lines."
+  - ref: S0/WP2a-D3
+    status: met
+    evidence: "org/tools/pyproject.toml exists on dev: project glassbox-records, dependencies pyyaml and jsonschema only; merged as 39a91f6."
+  - ref: S0/WP2a-D4
+    status: met
+    evidence: "uv.lock exists on dev at the root, current (`uv lock --check`: 17 packages resolved, exit 0); merged as 39a91f6."
+  - ref: S0/WP2a-D5
+    status: met
+    evidence: "org/tools/tests/{core,toolchain,worklog,register,catalogue,documents,history,append,corpus}/ all nine directories exist on dev with tests; 520 tests in org/tools/tests pass (append 49, catalogue 50, core 99, corpus 158, documents 19, history 52, register 51, toolchain 7, worklog 35, as collected, parameters included)."
+  - ref: S0/WP2a-D6
+    status: met
+    evidence: "org/tools/tests/corpus/ exists on dev: the runner (corpus_runner.py), the coverage test (test_corpus.py), and the cases of the areas catalogue, clean, core, history, ids, register, worklog; the documents area's cases are in org/tools/tests/documents/cases.yaml, which the runner also loads; 94 cases in all; merged as 34d7887 and the units' own."
+  - ref: S0/WP2a-D7
+    status: met
+    evidence: "org/tools/prose-allow.yaml exists on dev with 2 entries, each with a reason and a phase; merged as 9fb9bda."
+  - ref: S0/WP2a-D8
+    status: met
+    evidence: "pyproject.toml exists on dev at the root: the workspace stub (members org/tools, project glassbox depending on glassbox-records, dev group pytest and ruff, no pins); merged as 39a91f6."
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      git diff --name-only M^1 M for each of the nine merge commits lists only paths in the scope's blast zone: U1 pyproject.toml,
+      uv.lock, org/tools/pyproject.toml, org/tools/tests/toolchain/**; U2 org/records.yaml, org/schemas/records.schema.yaml,
+      org/tools/records.py, org/tools/recordslib/*.py (core), org/tools/tests/core/**; U4 org/gates.yaml,
+      org/schemas/gates.schema.yaml, rules/alarms.py, inbox.py, register.py, tests/register/**; U3 rules/worklog.py,
+      tests/worklog/**, tests/core/** (conftest.py, test_check.py, test_cutoff.py); U6 org/tools/prose-allow.yaml,
+      rules/prose.py, tests/documents/**; U5 rules/catalogue.py, xref.py, tests/catalogue/**; U8 recordslib/append.py,
+      recordslib/cli.py, tests/append/**, tests/core/test_cli.py; U7 rules/evalcards.py, history.py, rulechange.py,
+      tests/history/**; U9 tests/corpus/**. No file is outside the package's blast zone, none is under org/tools/scheduled/**
+      or is S0/WP2b's. Two units touched files outside their own unit's zone but inside the package's: U3 edited three
+      files of tests/core/** (the core test trees now carry lifecycle.yaml), and U8 edited recordslib/cli.py and
+      tests/core/test_cli.py (the append placeholder and its help text), both U2's files; the scope's units table
+      gives U2 the cli module and the core tests.
+  - ref: team
+    status: met
+    evidence: >-
+      the team is the scope's: build-engineer U1 (1 unit, 2 points), python-developer U2 to U8 (7 units), test-engineer U9
+      (2 points), and a reviewer for every unit; the additions were approved by the ACE (register, team-addition, 2026-12-31T01:52Z).
+      Each unit's reviewers' pass, from the worklog: U1 reviewed pass; U2 two reviews (push-back on the supersede scope, taken,
+      then pass at d23f086); U3 two reviews (a lifecycle fail-open found, fixed, then pass at d574ae8); U4 pass at
+      34e2e60; U5 pass at 8a69da2; U6 pass at 9d569b1 (the review also had R13 amended, accepted by the ACE as editorial,
+      IN-ACE-15); U7 two reviews (fixture lifecycle and evidence match, both taken; it found the 8 unlogged rule changes);
+      U8 three reviews (symlink escape, backdated `ts`, TOCTOU and FIFO, all taken); U9 pass at 4860e22 (its reviewer also tried
+      to defeat the coverage test, all caught). Findings taken from the reviews before the last one: U2 and U3 once each,
+      U7 (two reviews in all) and U8 (three reviews, so two rounds); U1, U4, U5, U6 and U9 passed at their first review as
+      the worklog states them. All nine units were reviewed before they merged. Only U9's worklog
+      line says the reviewer was fresh ("fresh reviewer"); for U1 to U8 no record this unit could read names the reviewer or
+      says it was fresh, so freshness for those eight is as the PM states it, not confirmed here. The delivery PM states the gap
+      plainly: each of U1 to U8 was reviewed by a fresh reviewer agent started for that review (the subagent transcripts of this
+      session are the only record, and they carry the reviewers' reports), but the worklog lines do not name the reviewer's
+      agent or the commit it reviewed. From 2026-12-31 each review's line names the reviewer's agent id and the commit reviewed.
+      Variance, logged as such: 25 realized points against 21 planned.
+      Reviewer agents, recovered from this session's subagent transcripts (the worklog does not carry them; the commit is the
+      head the reviewer's report names, or the builder's report names for a re-review): U1 a618da9e91550f404 (commit not
+      recorded); U2 ae9ff8bc6764593a3 (first review, push-back; pass at d23f086); U3 a15da7bd292bf631c (fail-open found; pass at
+      d574ae8); U4 a1f058c3c12390134 (pass at 34e2e60); U5 a1fc7498a956383d5 (pass at 8a69da2); U6 a40748c5e790d6b63 (pass at
+      9d569b1); U7 aac2af0f2cbe1d589 (push-backs at 00e131e, fixed at 3191f38 and read by the delivery PM against the merged
+      suite); U8 aaa6df3df0216e7eb (06f55b3), a8c07fbc35429dc8c (9e3dd2b), ab3ab83958060cbe8 (23427ee; the later FIFO and
+      wording delta at 81aafb3 was read by the delivery PM and accepted by the ACE as minor); U9 ad832d1f23ae4183e (4860e22).
+      The re-reviews of U2, U3 and U7 after their fixes were run by agents whose ids this unit did not recover; the commits
+      are as stated.
+      Rule breaches logged as pushbacks against the host-Python rule (Python only through uv, AGENTS.md), three, all
+      logged for acceptance: (1) the U5 builder ran one text substitution with the host python3, no effect in the diff, no
+      rework (worklog pushback on S0/WP2a-U5); (2) the delivery PM's own session ran small text edits and worklog appends
+      with the host python3 many times, no file content affected, self-reported (worklog pushback on S0/WP2a, 03:25Z); (3) the
+      builder of S0/WP2c-U2, the unit that fixed WP2a's live-records test, ran one bare `python -` heredoc that hung and
+      was killed by PID, executing no code (worklog pushback on S0/WP2c, 04:16Z; it touches this package through that test).
+      Realized points are 25 against 21 planned (U3 3 for 2, U8 4 for 2, U9 3 for 2).
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      the 36 estimated timestamps were corrected by one commit after 05:57Z, 0589aff (on dev): each by `records.py append`, with
+      `corrects` naming the old `ts` and the note naming the real minute (the commit time of the line); a correction is dated
+      when it was written because the tool refuses one dated before its target (worklog-corrects-order). At 05:58Z no line
+      of ops/logs/worklog.jsonl had a `ts` later than the clock; the gate PM re-checked this on 0589aff. The package's
+      `delivered` line is in the log and its `accepted` line follows the ACE's acceptance (register entry aabc6e9).
+      Done: every one of the nine units has planned, started and done lines in ops/logs/worklog.jsonl with realized points
+      (U1 2, U2 3, U3 3, U4 3, U5 2, U6 2, U7 3, U8 4, U9 3); U10 (planned, dropped: moved to S0/WP2c, the ACE's call) and U11
+      (planned, started, dropped: moved to S0/WP2c as R6 and U2, the ACE's correction that kept WP2a at 21 points) are
+      closed by `dropped`; the package has proposed, scoped, approved (est 21), staffed and started lines; the log passes
+      `check` (exit 0).
+  - ref: verification
+    status: met
+    evidence: >-
+      run on b47989c in a clean clone and the checkout, UV_PYTHON_PREFERENCE=only-managed: `uv run pytest org/tools/tests`
+      520 passed, exit 0 (clean clone 209 s, `--project` from another directory 220 s, checkout 210 s); `uv run ruff check
+      org/tools` "All checks passed!"; `uv run ruff format --check org/tools` "57 files already formatted"; `uv run
+      org/tools/records.py check` exit 0, "0 finding(s), 16 superseded"; `uv lock --check` exit 0. The scheduled suite,
+      a separate run with UV_PYTHON_PREFERENCE unset: `uv run --no-project --managed-python --with pytest --with pyyaml
+      --with jsonschema python -m pytest org/tools/scheduled/tests -q` 60 passed, exit 0. The root-level `uv run ruff
+      check` is not green; that is R16's unmet item.
+      The dev-red episode of 2026-12-31 (f): alarm A-S0-1 (trigger dev-red) was raised at 03:03:06Z and closed by A-S0-2 at
+      03:20:16Z in ops/logs/alarms.jsonl: dev was red from 9e014f9 to dfa0ddc (3 min 51 s, under alarms.dev_red_hours)
+      because the delivery PM merged c12c827 (a condition in org/gates.yaml reworded with a colon, so it became a mapping) and
+      pushed without reading the pytest result; test_gates_schema_takes_decisions_and_refuses_unknown_ones, a WP2a-U4 test,
+      failed. It was the second merge-check slip of the day (after ruff, S0/WP1a-U3). The merge procedure now refuses a
+      push on a failing test. The live-records test: a WP2a test that read the live records with a moved clock was found
+      and fixed in S0/WP2c-U2 (done 03:44:56Z, reviewed pass at 8166a77, merged as 08b4b8a; first planned as WP2a-U11 and moved
+      by the ACE), so the suite no longer depends on the date it is run.
+  - ref: validation
+    status: met
+    evidence: >-
+      the validated_by lines that need another package belong to three packages, not to this one (the gate list of org/gates.yaml
+      as edited in 4eececd and the register call of 2026-12-31T02:38Z, and plan.yaml):
+      S0/WP2c accepted (the three supersede gaps, the live-records test, the id patterns of R7, `ts` later than the clock
+      of R8, R9, R10, R11); S0/WP15 accepted (R1's, that CI runs the same command); S0/WP8, which is in plan.yaml and not a phase-0 gate condition (R6's, that burnup and
+      forecast can be drawn from the log, which waited on the timestamp correction, now on dev at 0589aff). WP2a's acceptance does not wait on them.
+      Met: the Definition of good as far as it can be shown today. `check` from a clean clone gives one pass of named messages
+      (52 rule ids, each with a case: R1, R15); `append` refuses a non-writer (exit 3) and a schema violation (exit 1) and
+      cannot rewrite an earlier line (R14); a rule changed in the data is obeyed at once (the five by-hand changes under R3);
+      every rule has a planted defect (R15) and the corpus, the reviewers' source-level mutation of all 52 rule ids and this unit's two
+      show a rule can fail; the library is 3316 lines in 23 files (records.py included), the longest rule module 357 lines (a reviewer can read one in
+      a few minutes), wraps pyyaml and jsonschema only and is pinned by the root uv.lock. The R2 cutoff, R8 closers and
+      R19's bootstrap window do what their validated_by lines say. Not yet pinned: the Python version, the
+      Lean and image pins (S0/WP15).
+recommendation: accept   # the ACE accepted S0/WP2a: register entry aabc6e9 (decision accepted, 2026-12-31T06:04:50Z)
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose). Scratch paths are <scratch>.
+# =============================================================================================================
+# # evidence commit: b47989c (origin/dev), clean clone at <scratch>/glassbox-clone, checkout of it on branch S0-WP2a-record
+# $ export UV_PYTHON_PREFERENCE=only-managed
+# $ git clone <repo> <scratch>/glassbox-clone && git -C <scratch>/glassbox-clone checkout b47989c
+# $ cd <scratch>/glassbox-clone && uv run org/tools/records.py check
+# checked: 0 finding(s), 16 superseded                                  (exit 0)
+# $ uv run pytest org/tools/tests -q
+# 520 passed in 209.47s (0:03:29)
+# $ cd /tmp && uv run --project <scratch>/glassbox-clone <scratch>/glassbox-clone/org/tools/records.py check
+# checked: 0 finding(s), 16 superseded                                  (exit 0)
+# $ uv run --project <scratch>/glassbox-clone pytest <scratch>/glassbox-clone/org/tools/tests -q
+# 520 passed in 220.77s (0:03:40)
+# $ uv lock --check            -> Resolved 17 packages, exit 0
+# $ uv run ruff check          -> Found 35 errors (all under spikes/), exit 1        [R16 unmet (1)]
+# $ uv run ruff check org/tools          -> All checks passed!                        (exit 0)
+# $ uv run ruff format --check org/tools -> 57 files already formatted                (exit 0)
+# $ env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema \
+#       python -m pytest org/tools/scheduled/tests -q
+# 60 passed in 23.45s                                                   (exit 0)
+# $ git clone --depth 1 file://<scratch>/glassbox-clone <scratch>/shallow
+# $ uv run --project <scratch>/glassbox-clone org/tools/records.py check            (in the shallow clone)
+# warning: history-unavailable org: rule-change checks not run: the repository is a shallow clone (clone or fetch with full depth)
+# checked: 0 finding(s), 16 superseded                                  (exit 0)
+# $ ... check --strict-history           -> 1 finding(s), history-unavailable ...  (exit 1); the full clone: exit 0
+# $ uv run org/tools/records.py -h       -> lists check and append, the built-elsewhere commands (exit 0)
+# $ uv run org/tools/records.py query    -> "`query` is not built yet: S0/WP8"   (exit 2)
+# $ uv run org/tools/records.py check --root /nonexistent -> "cannot run: --root /nonexistent is not a directory" (exit 2)
+# R3 by hand, on copies of the tree (a script run as `uv run python -I`, discarded):
+#   1 writers: with any-PM, append --as S3 exit 0; any-PM removed, exit 3 "S3 is not a writer of ops/logs/worklog.jsonl (writers: ACE)"
+#   2 closer:  dev-red closers [S0-gate, ACE] -> [ACE]: check exit 1, alarm-closer ops/logs/alarms.jsonl:2
+#   3 move:    scoped next [approved, dropped] -> [dropped]: check exit 1, 10 findings, worklog-illegal-move
+#   4 limit:   alarms.dev_red_hours -> alarms.no_such_limit: check exit 1, catalogue-threshold-unresolved
+#   5 tier:    a PM approving a T3 package: types [T4, T10] exit 1 register-pm-tier; types [T3, T4, T10] exit 0
+#   6 source:  no line of org/tools/recordslib holds two or more state, event or trigger names as literals
+# R5 by hand, on copies of this scope: requirement id S0/WP2a-X1 -> schema finding (exit 1); deliverable id S0/WP-2a-DX -> exit 0
+#   (not refused: S0/WP2c R7); goal id S0/WP2A-G1 -> exit 1 only through xref-trace-unresolved on the deliverables' `serves`.
+# R15 source mutants, in a scratch copy (git archive of b47989c):
+#   alarms.py: `if False and listed is not None and ...`  -> FAILED corpus register/spend-alarm-closed-by-s0
+#   worklog.py: `if False and event == "planned" ...`      -> FAILED corpus worklog/planned-with-est-4
+#   (2 failed, 2 passed of the 4 cases selected: the two unmutated ones passed)
+# R16 by hand: runtime closure of glassbox-records in uv.lock = attrs, jsonschema, jsonschema-specifications, pyyaml,
+#   referencing, rpds-py, typing-extensions; pyyaml and rpds-py have linux aarch64 and x86_64 wheels, the rest are none-any wheels.
+# worklog: `ts` later than the clock at 04:09Z: 9 lines of 126, 6 of them S0/WP2a (see worklog-closed).
+
+# R15: the builder harness's per-rule output, all 52 rule ids, re-run on origin/dev at the time of writing:
+#   uv run pytest org/tools/tests/corpus -v -k test_with_the_rule_disabled_its_cases_fail
+# (the harness drops one rule's findings in the check run and requires that rule's cases to fail; it does not edit the rule)
+#   [alarm-close-missing] PASSED [  1%]
+#   [alarm-close-twice] PASSED [  3%]
+#   [alarm-closer] PASSED [  5%]
+#   [alarm-id-duplicate] PASSED [  7%]
+#   [alarm-trigger] PASSED [  9%]
+#   [card-no-trigger] PASSED [ 11%]
+#   [catalogue-data-unreadable] PASSED [ 13%]
+#   [catalogue-enum-event] PASSED [ 15%]
+#   [catalogue-enum-state] PASSED [ 17%]
+#   [catalogue-enum-trigger] PASSED [ 19%]
+#   [catalogue-schema-missing] PASSED [ 21%]
+#   [catalogue-threshold-unresolved] PASSED [ 23%]
+#   [catalogue-union-stray] PASSED [ 25%]
+#   [catalogue-union-unmarked] PASSED [ 26%]
+#   [frontmatter-missing] PASSED [ 28%]
+#   [history-unavailable] PASSED [ 30%]
+#   [inbox-late] PASSED [ 32%]
+#   [inbox-missing] PASSED [ 34%]
+#   [inbox-pile] PASSED [ 36%]
+#   [jsonl-malformed] PASSED [ 38%]
+#   [prose-allow-invalid] PASSED [ 40%]
+#   [prose-allow-stale] PASSED [ 42%]
+#   [prose-missing-path] PASSED [ 44%]
+#   [record-unknown] PASSED [ 46%]
+#   [register-by-gate] PASSED [ 48%]
+#   [register-gate-field] PASSED [ 50%]
+#   [register-pm-tier] PASSED [ 51%]
+#   [register-pm-unaudited] PASSED [ 53%]
+#   [register-record-missing] PASSED [ 55%]
+#   [rule-change-invalid] PASSED [ 57%]
+#   [rule-change-orphans] PASSED [ 59%]
+#   [rule-change-unlogged] PASSED [ 61%]
+#   [run-before-card] PASSED [ 63%]
+#   [run-no-card] PASSED [ 65%]
+#   [schema] PASSED [ 67%]
+#   [schema-invalid] PASSED [ 69%]
+#   [schema-missing] PASSED [ 71%]
+#   [ts-unreadable] PASSED [ 73%]
+#   [worklog-corrects-dangling] PASSED [ 75%]
+#   [worklog-corrects-order] PASSED [ 76%]
+#   [worklog-est] PASSED [ 78%]
+#   [worklog-illegal-move] PASSED [ 80%]
+#   [worklog-lifecycle-unreadable] PASSED [ 82%]
+#   [worklog-open-unit] PASSED [ 84%]
+#   [worklog-unit-unplanned] PASSED [ 86%]
+#   [worklog-unknown-event] PASSED [ 88%]
+#   [xref-blast-outside] PASSED [ 90%]
+#   [xref-capability-owner] PASSED [ 92%]
+#   [xref-data-unreadable] PASSED [ 94%]
+#   [xref-depends-unresolved] PASSED [ 96%]
+#   [xref-trace-unresolved] PASSED [ 98%]
+#   [yaml-unreadable] PASSED [100%]
+#   ===================== 52 passed, 106 deselected in 28.79s ======================
+
+# R15, source-level mutation, first reviewer (ad832d1f23ae4183e, head 4860e22): 25 ids, each caught by its case(s) and no other case failed.
+#   method: the id of the rule's Finding( sites replaced by "mutated" on a git-archive copy; pytest org/tools/tests/corpus -k test_case_raises_its_finding
+#   alarms: alarm-trigger (register/unknown-trigger), alarm-close-twice (register/alarm-closed-twice)
+#   catalogue: catalogue-union-unmarked (catalogue/union-path-not-marked), catalogue-enum-trigger (catalogue/trigger-missing-from-the-enum)
+#   evalcards: run-no-card (history/run-names-no-card)
+#   history: history-unavailable (history/shallow-clone-under-strict-history)
+#   inbox: inbox-late (register/inbox-item-after-the-target), inbox-pile (register/trust-breach-filed-in-the-office-pile)
+#   prose: prose-allow-stale (documents/allow-stale), prose-missing-path (documents/missing-path)
+#   register: register-pm-tier (register/pm-approves-a-t3), register-gate-field (register/gate-on-an-approval)
+#   rulechange: rule-change-orphans (history/schema-change-orphans-a-record), rule-change-unlogged (history/rule-file-changed-and-not-logged)
+#   worklog: worklog-corrects-order (worklog/corrects-before-its-target), worklog-illegal-move (worklog/skipped-state, worklog/move-out-of-a-terminal-state),
+#            worklog-est (worklog/approved-without-est, worklog/planned-with-est-4)
+#   xref: xref-blast-outside (catalogue/blast-zone-outside-the-subsystem-files), xref-capability-owner (catalogue/capability-with-two-owners),
+#         xref-trace-unresolved (catalogue/trace-to-a-missing-requirement)
+#   core: schema-missing (core/schema-missing), jsonl-malformed (core/jsonl-malformed), ts-unreadable (core/ts-unreadable), schema (core/schema-line-in-a-log, core/schema-record),
+#         record-unknown (core/record-unknown and the four ids/path-* cases)
+# R15, second reviewer (a9aab50aa09a63cf5, origin/dev edac6b4): the other 27 ids, all sites of an id mutated together. Command per mutation:
+#   UV_PYTHON_PREFERENCE=only-managed uv run pytest org/tools/tests/corpus -q -p no:cacheprovider -k test_case_raises_its_finding
+#   alarm-closer 84 -> register/spend-alarm-closed-by-s0; alarm-close-missing 71 -> register/close-of-a-missing-alarm; alarm-id-duplicate 63 -> register/duplicate-alarm-id
+#   catalogue-data-unreadable (79,121,135,218,251) -> catalogue/lifecycle-unreadable-with-a-worklog; catalogue-enum-event 291 -> catalogue/event-missing-from-the-enum
+#   catalogue-enum-state (265,275) -> catalogue/state-missing-from-the-enum; catalogue-enum-trigger 326 (redone: the first run mutated 0 sites) -> catalogue/trigger-missing-from-the-enum
+#   catalogue-schema-missing (176,198) -> catalogue/catalogue-schema-file-missing; catalogue-threshold-unresolved 343 -> catalogue/threshold-names-no-limit
+#   catalogue-union-stray 156 -> catalogue/mark-the-catalogue-does-not-list; card-no-trigger (100,104) -> history/card-has-no-triggers-row
+#   run-before-card (145,152; 116 is a label) -> history/run-committed-before-its-card; inbox-missing 117 -> register/alarm-with-no-inbox-item
+#   prose-allow-invalid (149,158,166,176,196) -> documents/allow-file-missing, documents/allow-entry-no-reason; register-by-gate (165,180) -> register/office-approves-the-offices-own-work
+#   register-pm-unaudited 203 -> register/pm-approval-unaudited; register-record-missing 194 -> register/accepted-names-a-missing-record
+#   rule-change-invalid (183,193,209) -> history/changed-rule-file-does-not-parse; worklog-corrects-dangling 140 -> worklog/corrects-with-no-target
+#   worklog-lifecycle-unreadable 353 -> worklog/lifecycle-corrupt; worklog-open-unit 319 -> worklog/delivered-with-an-open-unit
+#   worklog-unit-unplanned 246 -> worklog/unit-started-unplanned; worklog-unknown-event 180 -> worklog/event-not-in-the-lifecycle
+#   xref-data-unreadable 69 -> catalogue/mission-unreadable-with-a-scope; xref-depends-unresolved 213 -> catalogue/depends-on-a-missing-package
+#   frontmatter-missing 60 -> core/frontmatter-missing; schema-invalid 42 -> core/schema-invalid; yaml-unreadable (51,72) -> core/yaml-unreadable
+# R15, per-site runs of the ids with a second site: caught / NOT caught
+#   run-no-card: evalcards.py:133 caught (history/run-names-no-card); :122 (directory name is not <date>-<card>) NOT caught
+#   worklog-illegal-move: worklog.py:309 caught (worklog/skipped-state, worklog/move-out-of-a-terminal-state); :218, :226, :236, :255 NOT caught
+#   schema-missing: validate.py:36 caught (core/schema-missing); :132 NOT caught
+#   other multi-site ids, caught sites / uncaught sites: catalogue-data-unreadable 79 / 121,135,218,251; prose-allow-invalid 149,196 / 158,166,176;
+#     rule-change-invalid 183 / 193,209; run-before-card 152 / 145; catalogue-schema-missing 176 / 198; register-by-gate 180 / 165;
+#     yaml-unreadable 72 / 51; card-no-trigger 104 / 100; catalogue-enum-state 265 / 275

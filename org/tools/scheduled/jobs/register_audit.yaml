@@ -1,0 +1,16 @@
+name: glassbox-register-audit
+runner: claude-task
+cadence: register_audit
+brief:
+  - .claude/agents/register-auditor.md
+  - org/PROTOCOL.md §8
+prompt: |
+  Draw the register entries to audit, by the sample rules of ops/limits.yaml (audit.register_sample_rate; trust entries
+  and PM self-approvals always), through records.py sample once it exists and by hand until then, and include audits of
+  S0's own approvals (the ACE's approval of S0/WP1a is the one certain to exist in phase 0). For each drawn entry dispatch
+  a fresh register-auditor session (.claude/agents/register-auditor.md) that audits the entry against its evidence and
+  writes its audit as a register entry with by: auditor; an exception goes to the ACE's inbox through the gate PM. The
+  gate PM never dispatches these (org/PROTOCOL.md §8, OD-26).
+  Bootstrap (org/PROTOCOL.md §1): this task's first dispatch ends the delivery PM's bootstrap dispatch of audits of the
+  ACE's approvals. On the first run, say so in the worklog (event done, unit empty, package S0/WP1a, note "manual: first
+  register-audit run; the delivery PM's bootstrap dispatch ends") so that the ACE can record it in ops/state.md.

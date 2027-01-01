@@ -943,3 +943,153 @@ records:
     new checks, auditor exceptions); limits; RK-14, RK-15, review dates; scout coverage; the S0 plan (WP4a and WP4b,
     contracts split, WP19 before the contracts, WP8 before WP18, estimates). The watchdog, rather than the scheduled
     audit task, copies a missing auditor exception into the ACE's inbox, so one mechanical writer serves both inboxes.
+- id: OD-28
+  kind: decision
+  title: Installing S0/WP1a's host jobs and scheduled tasks on his machine
+  asked_at: 2026-12-31T01:59Z
+  asked: >-
+    whether to install, once S0/WP1a's watchdog unit (U3) passes review, launchd user agents on his Mac (the hourly
+    model-free watchdog; the clean rebuild and running skeleton once those exist) and Claude Code scheduled tasks
+    for the model-driven cadences (standup, sync, register audit, watercooler, at the intervals in ops/limits.yaml),
+    each listed with its path, schedule and removal command
+  answer_verbatim: Yes, install them
+  outcome: >-
+    decided. Installed by S0's delivery PM after U3's review passes; anything beyond the set described goes back
+    to him first; the installed list, with removal commands, goes to him and into WP1a's delivery record.
+- id: OD-29
+  kind: decision
+  title: The full install list on his machine, extras and the watchdog's push included
+  asked_at: 2026-12-31T02:22Z
+  asked: >-
+    whether S0's delivery PM installs the full list: the glassbox-watchdog launchd user agent (hourly, model-free,
+    from a dedicated clean worktree of dev, state in ~/.glassbox) and seven Claude Code scheduled tasks (register
+    audit first, standup, sync, watercooler paused until WP1b, plus three beyond OD-28: reporting window, outside
+    watch, and his weekly report draft), with the watchdog committing its alert entries to dev and pushing them
+    to origin with his git credentials, never to main
+  answer_verbatim: you can install on my mac
+  outcome: >-
+    decided. Installed in the order register audit, its first audit, then the watchdog; the installed list and removal
+    commands recorded in S0/WP1a's delivery record.
+- id: OD-30
+  kind: decision
+  title: A project guard that refuses the host's Python
+  asked_at: 2026-12-31T13:15Z
+  asked: >-
+    whether S0's delivery PM builds a project PreToolUse hook that refuses bare python, python3 and pip shell commands
+    before they run, after seven breaches of the uv-only rule on day one (builders, reviewers and the delivery PM;
+    none had an effect)
+  answer_verbatim: Build the guard
+  outcome: >-
+    decided. Built by S0's delivery PM as a small S0 unit with a fresh reviewer: a committed project hook in
+    .claude/settings.json and a uv-run script that refuses bare python, python3 and pip (and their pathless or
+    host-path forms) while letting uv run, uvx and uv pip through, tested on planted commands. It only tightens; no
+    permission is widened.
+- id: DIR-37
+  kind: direction
+  title: A first scout task on a related Lean 4 project
+  said_at: 2026-12-31T14:52Z
+  said_context: during phase 0, before the scouts are commissioned under S0/WP5
+  said_verbatim: >-
+    once they are up, i want one of the scouts to research this guy
+    https://github.com/NicolasRouquette/dimensional-calculus.lean4
+  outcome: >-
+    queued. When S0/WP5 starts, the Lean 4 ecosystem scout's first watch brief includes a read of
+    github.com/NicolasRouquette/dimensional-calculus.lean4 and of the author's related public Lean work: what it
+    states and proves, how mature it is, its licence, how it relates to glassbox's claims and domain modules (units
+    and dimensions for scientists and engineers), and whether it is a dependency, a reference or a possible
+    collaborator. The finding goes to ops/scouts/lean-ecosystem.md and is reported to the chief engineer. The
+    record names only published authorship.
+- id: DIR-38
+  kind: direction
+  title: Testing cadence and granularity become settings the ACE tunes
+  said_at: 2026-12-31T21:51Z
+  said_context: phase 0, after merges queued for tens of minutes behind the merge gate's full test run
+  said_verbatim: >-
+    we may need to add our testing cadence and granularity to the set of configurations the ACE can tune. to heavy and
+    development slows to a crawl to light and errors slip through and force rework. good testing architecture are smart
+    about which tests get run when and where
+  outcome: >-
+    taken up. Which tests run where and when (at the unit's review, at the merge gate under the lock, in CI after each
+    push to dev, on a schedule, before a release) becomes a set of keys in ops/limits.yaml that the ACE tunes, with a
+    history entry per change like every limit. The org-trade-analyst studies it at the phase-0 step-back from the
+    day's records: merge-step and lock-hold times, queue waits, and the defects each layer caught or missed. Its
+    proposal comes to the ACE, and the first tiering goes to the chief engineer in the phase-0 report. Until then the
+    merge gate keeps its five checks.
+- id: DIR-39
+  kind: direction
+  title: Work moves on events, not on waits; schedules are the backstop
+  said_at: 2027-01-01T01:30Z
+  said_context: phase 0, the ACE and both PMs idle while the ACE waited on a timed check of the watchdog's next run
+  said_verbatim: >-
+    i really don't think we want dead time for its own sake. scheduled check is are good but we also need event driven
+    processes
+  outcome: >-
+    taken up. Work that does not depend on an awaited result goes ahead at once; only the step that needs it waits.
+    Waits are on the event itself (a file changing, a run finishing, a merge landing), not on a fixed timer, and the
+    event starts the next step. Scheduled tasks stay as the backstop that catches what no event reported. The
+    org-trade-analyst takes it up with DIR-38 at the phase-0 step-back: which steps are triggered by events and which by
+    schedules, and where each wait sits.
+- id: OD-31
+  kind: decision
+  title: Start phase 1, paced to the weekly reset; adopt the step-back; merge dev into main
+  asked_at: 2027-01-01T02:40Z
+  asked: >-
+    the phase-0 report's four questions (ops/briefs/phase-0-report.md): 1. start phase 1; 2. pacing until the plan's
+    weekly reset (2027-01-04T01:00Z): S0's two PMs only in the first window and subsystem PMs after the reset (the
+    ACE's pick), or subsystem PMs as soon as S0/WP4a confirms the decomposition with extra usage covering the gap;
+    3. apply the step-back's proposals (ops/briefs/S0-step-back-phase-0-report.md) as logged calls, test tiering first;
+    4. merge dev into main
+  answer_verbatim: yes to all 4 questions
+  outcome: >-
+    decided. Phase 1 starts. Question 2's yes is read as the ACE's pick: S0's two PMs only until the weekly reset, then
+    subsystem PMs, critical path first, up to pm_sessions. The step-back's proposals are adopted and delivered as one
+    S0 phase-1 T8 package, scoped by the delivery PM and approved by the ACE: the gate test tiers by path, parallel
+    pytest workers tried first, the in-flight limit defined as started and not yet delivered and computed from the
+    worklog, work_packages_awaiting_acceptance_per_subsystem 3, time_boxes.watchdog_lock_wait_minutes 25 with a rule
+    that ttl < wait < period, the merge gate checking the watchdog heartbeat, and event triggers for lock waiters,
+    acceptance and the rebuild. For question 4 the ACE opens a pull request from dev to main; the merge stays his act.
+- id: OD-32
+  kind: decision
+  title: Extra usage up to 100 credits over the weekend; in-flight limit 3
+  asked_at: 2027-01-01T06:00Z
+  asked: >-
+    at today's pace the weekly limit (62% used, reset 2027-01-04T01:00Z) runs out around Saturday afternoon UTC, after
+    which work continues on extra usage; is spending extra usage credits over the weekend acceptable, and up to what
+    amount?
+  answer_verbatim: Yes, up to 100
+  outcome: >-
+    decided. Extra usage may be spent up to 100 credits until the weekly reset of 2027-01-04T01:00Z. The gate PM reads
+    the usage tool at each stand-up; at 80 credits spent it alarms the ACE; at 100 no new package or unit starts until
+    the reset, and work in progress finishes its current unit. The ACE raises
+    concurrency.work_packages_in_flight_per_subsystem from 2 to 3, since the weekly limit no longer paces the work.
+- id: OD-33
+  kind: decision
+  title: Loosen the organisation's limits until real problems show
+  asked_at: 2027-01-01T06:03Z
+  asked: unprompted, after OD-32
+  answer_verbatim: >-
+    loosen our constraints. i want them laxed til we actually start seeing issues, then we can tight them up a bit if
+    needed. this goes for lockout times too
+  outcome: >-
+    decided. The ACE loosens the agent-clock limits in ops/limits.yaml (the history entry of 2027-01-01T06:06Z lists each
+    value) and tightens a limit only on an observed problem, by a logged call that cites it. The extra-usage cap of OD-32
+    (100 credits until 2027-01-04T01:00Z) stays the one firm line. Kept as they are: lean_heavy_processes (the
+    machine's memory), work_package_max_points (a structural rule), the audit sample rates and the human-clock values.
+    S0/WP20's watchdog lock wait is set between the new 30-minute lock ttl and the 60-minute period.
+
+- id: OD-34
+  kind: decision
+  title: Approve S0/WP7-U1's binary downloads into Docker
+  asked_at: 2027-01-01T09:00Z
+  asked: >-
+    the ACE asked whether to approve WP7-U1's image build and Mathlib cache download inside Docker on the chief
+    engineer's Mac, giving the sizes (Lean v4.37.0 about 1.0 GB, Rust 1.92.0 not stated, Debian base about 28 MB, the
+    Mathlib prebuilt cache multi-GB, 7.8 GB on disk in spike 2)
+  answer_verbatim: >-
+    yes, approve the WP7 downloads into Docker
+  outcome: >-
+    decided. WP7-U1's steps 3 to 6 may run: run.sh image-build (the pinned Debian base, uv 0.9.18, elan 4.5.0, rustup
+    1.28.2 and Rust 1.92.0, the Lean toolchain through elan, the REPL pinned at a82fa1a, all built inside the container),
+    run.sh cache-get (Mathlib's prebuilt cache into a named volume), run.sh beam-name and the full run.sh env-check.
+    Every fetch is checked against its pinned digest or hash and stops on a mismatch. Nothing is built or installed on
+    the host, and Mathlib is never built from source.

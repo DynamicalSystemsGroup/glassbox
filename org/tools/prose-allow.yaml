@@ -1,0 +1,6 @@
+# File names the prose documents give before the file exists (S0/WP2a R13). Each entry has a reason and the phase
+# that writes it. `records.py check` fails on an entry whose path now exists (prose-allow-stale): delete it then.
+# A path the data already names as planned (a catalogue record, a scope or plan deliverable, a shared file) is not listed.
+allow:
+- {path: docs/design/contracts/, reason: "the directory of interface contracts; created with the first contract a subsystem pair agrees", phase: "phase 1"}
+- {path: spikes/scouts/, reason: "scouts' throwaway tries; created by the first scout commission", phase: "phase 1"}

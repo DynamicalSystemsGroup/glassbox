@@ -150,3 +150,4 @@ principle. DIR-14: product and org trade analysts with tradespace (from PyPI, ne
 2026-12-31T01:04Z: fourth consultant round commissioned at his request (VSM, PMP, market, and first software-architecture and systems-engineering reviews); reports filed verbatim; response written (12 mission items for him, the rest within delegation).
 - 2026-12-31T01:14Z OD-26 and DIR-36 applied: the fourth consultant round (M1 to M12 and the delegated set) and his availability as bursty cadence; ripple review's 22 findings fixed; validate, plant and links clean.
 - 2026-12-31T01:27Z OD-27 applied: the fifth consultant round (N1 to N5 and the delegated set); ripple review's 15 findings fixed; validate, plant and links clean.
+- 2026-12-31T01:56Z Day one: mission merged (d973863); dev created; S0's two PMs started; the five phase-0 scopes approved; S0/WP1a executing.

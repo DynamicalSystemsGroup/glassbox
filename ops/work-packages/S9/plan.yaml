@@ -1,0 +1,5 @@
+# S9: plan. Schema: org/schemas/plan.schema.yaml. Written only by S9's PM.
+subsystem: S9
+name: 'Domain modules'
+scope: 'org/missions/1/mission.yaml, subsystem S9; the PM scopes it in phase 1 (org/PROTOCOL.md §1).'
+work_packages: []

@@ -1,0 +1,89 @@
+# Planted defects for the core's own rule ids: the catalogue-driven loader and per-record validation (S0/WP2a R1, R15).
+# The tree is the real catalogue, schemas and data files with the case's changes (see corpus_runner.py for the keys).
+defaults: {data: all}
+clean:
+- id: empty-tree
+  tree: {}
+- id: valid-worklog-line
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "2027-01-04T15:12:00Z", subsystem: S3, package: S3/WP2, unit: S3/WP2-U4, type: T4, event: planned, est: 3, realized: null, actor: rust-developer, note: ""}
+cases:
+- id: record-unknown
+  rule: record-unknown
+  exit: 1
+  message: "record-unknown ops/stray/notes.txt: no record in org/records.yaml has this path"
+  tree:
+    ops/stray/notes.txt: "x\n"
+- id: schema-missing
+  rule: schema-missing
+  exit: 1
+  message: "schema-missing ops/limits.yaml: org/schemas/nope.schema.yaml does not exist"
+  edits:
+  - {path: org/records.yaml, old: "schema: limits.schema.yaml", new: "schema: nope.schema.yaml"}
+  tree:
+    ops/limits.yaml: "a: 1\n"
+- id: schema-invalid
+  rule: schema-invalid
+  exit: 1
+  message: "schema-invalid ops/limits.yaml: org/schemas/limits.schema.yaml is not a valid schema: 5 is not valid under any of the given schemas"
+  tree:
+    org/schemas/limits.schema.yaml: "type: 5\n"
+    ops/limits.yaml: "a: 1\n"
+- id: yaml-unreadable
+  rule: yaml-unreadable
+  exit: 1
+  message: "yaml-unreadable ops/limits.yaml: while parsing a flow sequence in \"<unicode string>\", line 1, column 4: a: [unclosed ^ expected ',' or ']', but got '<stream end>' in \"<unicode string>\", line 2, column 1: ^"
+  tree:
+    ops/limits.yaml: "a: [unclosed\n"
+- id: frontmatter-missing
+  rule: frontmatter-missing
+  exit: 1
+  message: "frontmatter-missing ops/work-packages/S0/WP1a-scope-of-work.md: the file does not start with YAML front matter"
+  tree:
+    ops/work-packages/S0/WP1a-scope-of-work.md: "no front matter here\n"
+- id: jsonl-malformed
+  rule: jsonl-malformed
+  exit: 1
+  message: "jsonl-malformed ops/logs/worklog.jsonl:1: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+  tree:
+    ops/logs/worklog.jsonl: "{not json\n"
+- id: ts-unreadable
+  rule: ts-unreadable
+  exit: 1
+  message: "ts-unreadable ops/logs/worklog.jsonl:1: `ts` is not a time: 'yesterday'"
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "yesterday", subsystem: S3, package: S3/WP2, unit: S3/WP2-U4, type: T4, event: planned, est: 3, realized: null, actor: rust-developer, note: ""}
+- id: schema-line-in-a-log
+  rule: schema
+  exit: 1
+  message: "schema ops/logs/worklog.jsonl:1: /subsystem: 'S11' does not match '^S([0-9]|10)$'"
+  tree:
+    ops/logs/worklog.jsonl:
+    - {ts: "2027-01-04T15:12:00Z", subsystem: S11, package: S3/WP2, unit: S3/WP2-U4, type: T4, event: planned, est: 3, realized: null, actor: rust-developer, note: ""}
+- id: schema-record
+  rule: schema
+  exit: 1
+  message: "schema ops/work-packages/S1/plan.yaml: /: 'subsystem' is a required property"
+  tree:
+    ops/work-packages/S1/plan.yaml: "nonsense: 1\n"
+- id: correction-dated-before
+  rule: correction-dated-before
+  exit: 1
+  message: "correction-dated-before ops/logs/register.jsonl:2: a correction is dated 2027-01-04T14:00:00Z, earlier than the line it corrects (line 1, 2027-01-04T15:12:00Z)"
+  tree:
+    ops/logs/register.jsonl:
+    - {ts: "2027-01-04T15:12:00Z", subsystem: S0, package: null, decision: call, by: ACE, reviewers: [], evidence: [], note: n, not_escalated_because: x}
+    - {ts: "2027-01-04T14:00:00Z", subsystem: S0, package: null, decision: audit-exception, by: office, reviewers: [], evidence: [], note: n, corrects: "2027-01-04T15:12:00Z"}
+# S0/WP2c R11: a case for each finding site the per-id cases left unreached (each is caught by a mutation of its site alone).
+- id: catalogue-names-a-missing-schema
+  rule: schema-missing
+  exit: 1
+  message: "schema-missing org/records.yaml: org/schemas/records.schema.yaml does not exist"
+  remove: [org/schemas/records.schema.yaml]
+- id: record-file-is-not-text
+  rule: yaml-unreadable
+  exit: 1
+  message: "yaml-unreadable ops/limits.yaml: cannot read the file: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+  copy: {ops/limits.yaml: org/tools/tests/corpus/core/fixtures/invalid-utf8.bin}
