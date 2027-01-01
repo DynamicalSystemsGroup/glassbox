@@ -87,7 +87,7 @@ requirements:
       emitter and none reports plain proved, and the `partial def` claim fails the step when the emitter is swapped for one that runs only `#print axioms`. `run.sh no-status-parse` exits 0 over the Rust source, the Python worker and any
       glue script: no comparison, match or parse of a status value; a planted source file in each of the three languages that
       compares a status makes it exit non-zero. `run.sh passthrough` (behavioural, independent of the grep): a fake emitter
-      sends a status value no component has seen (`status-xyz`) and a floor item likewise, and both arrive unchanged at the client
+      sends a status value no component has seen (`status-xyz`) and a floor item likewise, and a reflection text carrying a planted marker, and all three arrive unchanged at the client (B3's unaltered half, for the server side only)
     validated_by: >-
       the reviewer reads the transcript and can say, for the smoke claim and each planted claim, which component produced each
       field and that only Lean's emitter produced the status; the findings name what the emitter had to carry that LD1's typed
@@ -145,9 +145,9 @@ requirements:
       step and the log entry and cites the command, the date and the exit status), `contradicted` (with the evidence, naming the
       decision to reopen) or `not exercised` (with the reason); and the version (0.x) the contract it feeds should start at.
       In `walking-skeleton.rows.yaml` this package claims only LD1 and the reflection half of LD2's view; the rows for LD2's Confirm half, LD3 and the module manifest read `not exercised (moved to S0/WP7c)`, and S0/WP7c writes their real rows in its own file. Rows about presentation unaltered (B3), who called (B5), a module's runtime (B8) and floor items beyond those planted
-      (B13) read `holds` only for planted cases; LD2's view-integrity row cannot read `holds` unless `docs/design/client-matrix-findings.md` (S0/WP7b's accepted findings) exists: default deny. **The rows are findings that inform the design and are never evidence that a trust property holds in the product; a
+      (B13) read `holds` only for planted cases; LD2's view-integrity row cannot read `holds` unless `docs/design/client-matrix-findings.md` exists and its header line reads `accepted by S0/WP7b` (default deny; the check reads that line, and the reviewers' reading covers whether the acceptance is real). **The rows are findings that inform the design and are never evidence that a trust property holds in the product; a
       throwaway skeleton result is never acceptance evidence under the spike rules.** Ownership of every row: each package
-      keeps its own rows file in that folder, one file per package (`rows/<package>.rows.yaml`). S0/WP7 holds the rows it can check;
+      keeps its own rows file in that folder, one file per package (`rows/<slug>.rows.yaml`, the slug being `walking-skeleton` for S0/WP7, `walking-skeleton-c` for S0/WP7c, `wp4b`, `wpn-1a` and `wpn-1b` for the others). S0/WP7 holds the rows it can check;
       S0/WP7c holds those of the Confirm, the module hook, sessions and the benchmark; S0/WPn+1a and S0/WPn+1b each record
       rows for the skeleton findings that bear on their contracts, and have at least one for each contract before it is sent
       for acceptance; S0/WP4b adds a row for each of its decisions that lands after this package is accepted, and so does each
@@ -155,12 +155,12 @@ requirements:
       on its own contract tests, fakes and adapter tests, and `contradicted` and `not exercised` stay allowed findings
     traces_to: [R-26, R-22, R-1, R-4, MG2, MG3]
     verified_by: >-
-      `UV_PYTHON_PREFERENCE=only-managed uv run docs/design/skeleton-checks/check_rows.py docs/design/skeleton-checks/rows/*.rows.yaml` (rows files are exactly those named `<package>.rows.yaml` in the `rows/` folder; the schema and `landed.yaml` are not rows files, and `landed.yaml` has its own section in the schema, checked by `check_rows.py --landed-form docs/design/skeleton-checks/landed.yaml`)
+      `UV_PYTHON_PREFERENCE=only-managed uv run docs/design/skeleton-checks/check_rows.py docs/design/skeleton-checks/rows/*.rows.yaml` (rows files are exactly those named `<slug>.rows.yaml` in the `rows/` folder; the schema and `landed.yaml` are not rows files, and `landed.yaml` has its own section in the schema, checked by `check_rows.py --landed-form docs/design/skeleton-checks/landed.yaml`)
       exits 0: each rows file validates against the schema (scope field, verdict from the list, version `0.x`; a `holds` row has
       step, log entry, command, date and exit status, and its log entry exists in `LOG.md` with the same command and exit status 0; a `not exercised` row has a reason; a `contradicted` row cites a log entry
       that exists in `spikes/walking-skeleton/LOG.md`); in `walking-skeleton.rows.yaml` every LD and every decision in `landed.yaml`
       has a row. Planted files each fail with a named message: a missing LD, a verdict outside the list, a `1.0` version, a row
-      without the scope field, a `holds` row with no command, a `holds` row for LD2's view-integrity half while `client-matrix-findings.md` does not exist, a `holds` row whose log entry has a different command or a non-zero exit, a `holds` LD3 row in this package's file, a malformed `landed.yaml`, and a B13 row reading `holds` for an unplanted case; contract packages run `check_rows.py --landed docs/design/skeleton-checks/landed.yaml <their rows file>` and it fails if a listed S0/WP4b decision has no row there. The checker and schema are kept documents of `docs/design/`, not
+      without the scope field, a `holds` row with no command, a `holds` row for LD2's view-integrity half while `client-matrix-findings.md` does not exist or lacks the `accepted by S0/WP7b` header, a `holds` row whose log entry has a different command or a non-zero exit, a `holds` LD3 row in this package's file, a malformed `landed.yaml`, and a B13 row reading `holds` for an unplanted case; contract packages run `check_rows.py --landed docs/design/skeleton-checks/landed.yaml <their rows file>` and it fails if a listed S0/WP4b decision has no row there. The checker and schema are kept documents of `docs/design/`, not
       spike code, so the contract packages run them from there
     validated_by: >-
       S0/WPn+1a's author takes the rows for LD1 and LD2 and writes the contract's negative tests from the findings, and the
@@ -316,13 +316,13 @@ server's `Cargo.lock` is the spike's one lock.
 
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
-| U1 | lean-engineer | 2 | `spikes/walking-skeleton/run.sh`, `spikes/walking-skeleton/image/**`, `spikes/walking-skeleton/lean-project/**` | R1: the dispatcher, the image pinned by digest, the Lean and Mathlib pins, pinned installers, the cache in a named volume, `steps/env-check.sh` with its four planted failures, the first log lines | S0/WP4a |
+| U1 | lean-engineer | 2 | `spikes/walking-skeleton/run.sh`, `spikes/walking-skeleton/image/**`, `spikes/walking-skeleton/lean-project/**` | R1: the dispatcher, the image pinned by digest, the Lean and Mathlib pins, pinned installers, the cache in a named volume, `steps/env-check.sh` (in `image/steps/`) with its four planted failures, the first log lines | S0/WP4a |
 | U2 | rust-developer | 3 | `spikes/walking-skeleton/server/**` | R2, R3: the MCP server, the supervised transport, request ids, `no_result`, late-reply drop, streaming and cancellation; steps `faults`, `passthrough`, `no-status-parse` with its planted files | U1, S0/WP4a |
 | U3 | rust-developer | 2 | `spikes/walking-skeleton/pool/**` | R3: the keyed REPL pool (its own crate, in Rust), timeout kill and respawn, recycling; step `pool` | U1, S0/WP4a |
 | U4 | lean-engineer | 3 | `spikes/walking-skeleton/lean-status/**` | R2: the Lean-side typed emitter over Lean's output and audit, with the extra check for `partial def`, `implemented_by` and `extern`, the smoke claim, the four planted claims; steps `smoke`, `planted-claims` | U1, S0/WP4a |
 | U5 | python-developer | 3 | `spikes/walking-skeleton/worker/**` (with its own `pyproject.toml` and `uv.lock`) | R4: the worker, the throwaway reflection from the artefact, the separation of projection input and reflection (B9); steps `real-claim`, `no-model`, `unconfirmed-walk`, `b9-separation` | U2, U3, U4, U6 |
 | U6 | lean-engineer | 2 | `spikes/walking-skeleton/lean-real/**` | R4: the real-number claim, the planted claims (two casts one implicit, swapped quantifiers, a real power, `x / 0`) and the explicit-cast twin of an implicit coercion | U4 |
-| U7 | researcher | 3 | `spikes/walking-skeleton/LOG.md`, `spikes/walking-skeleton/hygiene/**`, `docs/design/skeleton-findings.md`, `docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml`, `docs/design/skeleton-checks/landed.yaml`, `docs/design/skeleton-checks/skeleton-checks.schema.yaml`, `docs/design/skeleton-checks/check_rows.py` | R5, R6, R7: the log assembled, the findings, the rows, the schema and `check_rows.py` with their planted files, `landed.yaml`; steps `hygiene`, `findings-cite` and `all` | U2 to U6 (the log is kept from U1) |
+| U7 | researcher | 3 | `spikes/walking-skeleton/LOG.md`, `spikes/walking-skeleton/hygiene/**`, `docs/design/skeleton-findings.md`, `docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml`, `docs/design/skeleton-checks/landed.yaml`, `docs/design/skeleton-checks/skeleton-checks.schema.yaml`, `docs/design/skeleton-checks/check_rows.py` | R5, R6, R7: the log assembled, the findings, the rows, the schema and `check_rows.py` with their planted files, `landed.yaml`; steps `hygiene`, `findings-cite` and `all` (in `hygiene/steps/`) | U2 to U6 (the log is kept from U1) |
 
 The other rows files in `docs/design/skeleton-checks/rows/` belong to the packages that write them, not to this package's units.
 
