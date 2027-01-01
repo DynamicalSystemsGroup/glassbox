@@ -111,6 +111,7 @@ DRIVER = textwrap.dedent(
             note("ACQ " + name)
             fifo()
             time.sleep(hold)
+            note("REL " + name)
             release(rec)
             if os.path.exists(stop):
                 break
@@ -120,6 +121,7 @@ DRIVER = textwrap.dedent(
         note("ACQ " + name)
         fifo()
         time.sleep(hold)
+        note("REL " + name)
         release(rec)
     """
 )
@@ -305,16 +307,22 @@ def acquisitions_after_the_snapshot(lines, snap):
     The taker that held the lock when the late ticket appeared is in nobody's queue, and a loaded machine can delay
     its `ACQ` note past the snapshot of the order file. It is that one, and no other, that is not counted: the first
     acquisition noted after the snapshot, by a taker with no ticket in the queue then, that the lock file showed as the
-    holder. An acquisition by any other taker without a ticket (one that overtook the late one) stays counted."""
+    holder, and whose every take noted before the snapshot has its `REL` note (the driver notes `REL` before it
+    releases): so the take it holds is one whose `ACQ` the snapshot could not have seen. A holder with a noted `ACQ` it
+    has not released already had its note in the file: a second `ACQ` by it, past the queue, is a barge and is counted,
+    as is any other taker without a ticket."""
     _ahead, seen_lines, owners, holder = snap
+    before = lines[:seen_lines]
     after = [x for x in lines[seen_lines:] if x.startswith("ACQ ")]
     after = after[: after.index("ACQ late")]
     if after:
         who = after[0].split(" ", 1)[1]
+        in_flight = before.count(f"ACQ {who}") == before.count(f"REL {who}")
         if (
             who != "late"
             and holder.endswith(who)
             and not any(o.endswith(who) for o in owners)
+            and in_flight
         ):
             after = after[1:]
     return after
@@ -430,3 +438,67 @@ def test_six_waiting_takers_are_served_in_exactly_the_order_of_their_arrival(tmp
         assert ticket_names(repo) == []
     finally:
         crowd.cleanup()
+
+
+# ------------------------------------------------------------- the count of acquisitions after the snapshot, itself
+OWNERS = [
+    "looper-2",
+    "looper-3",
+    "late",
+]  # the tickets at the snapshot; looper-1 holds the lock, with none
+
+
+def test_a_holders_note_in_flight_at_the_snapshot_is_not_counted():
+    lines = ["ARRIVE late", "ACQ looper-1", "ACQ looper-2", "ACQ looper-3", "ACQ late"]
+    snap = (
+        2,
+        1,
+        OWNERS,
+        "looper-1",
+    )  # the snapshot saw the order file before looper-1 noted its take
+    assert acquisitions_after_the_snapshot(lines, snap) == [
+        "ACQ looper-2",
+        "ACQ looper-3",
+    ]
+
+
+def test_a_second_take_in_flight_after_a_noted_release_is_not_counted():
+    lines = [
+        "ACQ looper-1",
+        "REL looper-1",
+        "ARRIVE late",
+        "ACQ looper-1",
+        "ACQ looper-2",
+        "ACQ looper-3",
+        "ACQ late",
+    ]
+    snap = (
+        2,
+        3,
+        OWNERS,
+        "looper-1",
+    )  # released, and taken again before the late ticket: the note not yet written
+    assert len(acquisitions_after_the_snapshot(lines, snap)) == 2
+
+
+def test_a_holder_that_released_and_took_the_lock_again_past_the_queue_is_counted():
+    """The holder's note was already in the file at the snapshot, and it has no ticket: a second take is a barge."""
+    lines = [
+        "ARRIVE late",
+        "ACQ looper-1",
+        "ACQ looper-1",
+        "ACQ looper-2",
+        "ACQ looper-3",
+        "ACQ late",
+    ]
+    snap = (2, 2, OWNERS, "looper-1")
+    after = acquisitions_after_the_snapshot(lines, snap)
+    assert after == ["ACQ looper-1", "ACQ looper-2", "ACQ looper-3"]
+    assert len(after) > snap[0], (
+        "three acquisitions came before the late one, two were ahead of it"
+    )
+
+
+def test_a_taker_without_a_ticket_that_is_not_the_holder_is_counted():
+    lines = ["ARRIVE late", "ACQ looper-1", "ACQ looper-4", "ACQ late"]
+    assert len(acquisitions_after_the_snapshot(lines, (2, 2, OWNERS, "looper-1"))) == 1
