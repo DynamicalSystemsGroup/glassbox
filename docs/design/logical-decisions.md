@@ -47,6 +47,26 @@ label and the aggregation of both up the levels, and emits them as typed output.
 a status, a label or a validation status is computed. The library extracts and formats with Lean's own metaprograms and
 wraps Lean's own audit. It builds no checker (B7).
 
+The audit floor, by the ACE's call of 2027-01-01 (register line 120), which rests on public Lean tracker reports that a
+reviewer checked against the primary issues: the library takes the floor items from Lean's environment API, and no status
+rests on `#print axioms` output or on the exit status of the checked file alone. Three open reports show why:
+
+- Issue 17691 (open, unreviewed): a tactic or metaprogram that calls `Lean.throwInterruptException`, or sets a cancel
+  token, makes a false theorem compile with exit 0 while `#print axioms` says "no axioms". `lean --trust=0` and
+  `lake build` also exit 0.
+- Issue 17623 (open): a proof attempt that hit `maxHeartbeats` leaves its name in the environment, and `#print axioms`
+  says "no axioms", although `lean` exits 1 and writes no `.olean`.
+- Issue 17089 (open): two ordinary library modules let a third module prove `False`, with `#print axioms` saying "no
+  axioms" and exit 0.
+
+The confirming step for an audit is the export route: `lake check --paranoid` or the comparator. The `leanchecker`
+`.olean` replay modes are never a confirming step. Issue 16730 reports that the replay modes accepted an axiom-free
+`False` through `Expr.proj`; it is fixed on Lean's main branch after v4.37.0, and the maintainers do not recommend those
+modes as the check route. The pinned toolchain is v4.37.0, so this decision is in force for it. The bundled independent
+checker (nanoda 0.4.31) skips recursor rules and is not counted as an independent check until a fixed build is pinned
+(that edit to the tools inventory is S0/WP5's, not made here). Glassbox wraps Lean's own tools and does not claim to fix
+these Lean bugs.
+
 The Rust layer relays, routes and stores that typed output. It does not compare, classify, aggregate, default or parse any
 of it as text, and it applies no rule of its own to a status. A request for a level is one request to the library. Rust
 does not split it into requests for the members and combine the replies, because that would be aggregation in Rust.
@@ -131,6 +151,8 @@ reply that reached Rust on a channel that checked code can write to is not the l
   yields a status, unconfirmed or confirmed.
 - The floor items beneath a declaration all appear in the label of every component above it. The aggregation is the
   library's and it drops none.
+- The audit's result is never taken from `#print axioms` output or from the exit status alone, and a result that only
+  those two support is not reported as clean.
 - Text from a model that claims a proof is never a status. Only a result that Lean produced reaches the `status` field.
 - The validation status of a level comes from the record slice for that level only. The library does not carry it up from
   the parts.
@@ -149,6 +171,10 @@ reply that reached Rust on a channel that checked code can write to is not the l
 - **That a schema-valid reply was written by the library.** Until the contract fixes a channel that checked code cannot
   write to, a drafted `#eval` that prints a valid reply passes the schema. Residual check: the adapter test plants such a
   declaration and must see `no_result`.
+- **That the audit is sounder than the export route it runs.** Glassbox's audit is only as sound as that route
+  (`lake check --paranoid` or the comparator), and issues 17691, 17623, 17089 and 16730 are open or only partly fixed on
+  the public tracker. The bundled independent checker does not count as independent until a fixed build is pinned.
+  Residual check: the two planted negative tests below, run again at each toolchain bump, and the tracker reports.
 - **That the audit finds every kind of trusted code.** It covers the seven kinds listed above. A kind that a later Lean
   adds, or one that the list omits, is absent from the label until the list changes. Residual check: the planted
   declarations of each kind in the adapter tests, and the toolchain-bump review.
@@ -216,6 +242,10 @@ where Lean is not available. The titles are fixed.
   acceptance evidence for a status is the adapter test and the library's own tests against the real tools.
 - A timeout and a crash of the fake worker each yield `no_result`, emitted by the transport, with the right cause. A typed
   request that the library cannot parse yields `no_result` emitted by the library.
+- A planted declaration whose elaboration is interrupted (17691's interrupt case) that prints no axioms and exits 0 is not
+  reported as clean.
+- A planted pair of library modules (17089's two-module case) whose third module proves False while #print axioms prints no
+  axioms is not reported as clean.
 - A planted assembly of confirmed parts, with one part left unconfirmed, is not confirmed as a whole (R-4).
 - A planted record of N files gives a slice of N files, each whole (no Confirm dropped).
 - A late valid reply after a timeout is discarded, and the surface shows the `no_result`.
@@ -559,3 +589,6 @@ The scope and the context documents do not settle these. None is decided above.
 16. **MG3 and the two halves that no test can close.** MG3 asks for a test for each boundary. For B3's presentation half
     and for B5's "no other party issues it", this record offers only gap-pinning tests. The ACE records the accepted
     residual risk or requires a mitigation.
+17. **The audit floor and the scope's R4.** The approved scope (R4) fixes the audit floor as the seven kinds. The ACE's
+    call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
+    on `#print axioms` or on the exit status alone. The scope text may need a one-line amendment.
