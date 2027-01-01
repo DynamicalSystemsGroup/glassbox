@@ -134,13 +134,14 @@ work_packages:
     MCP, a Confirm pinned to the reflection id and artefact hash; the domain module manifest's schema and loading lifecycle;
     `links/` and `record/` as plain YAML; an N² matrix of contract pairs, sizing S10; a contract with an adapter test
     for each external interface (MCP, the REPL, Beam, the language server, Loogle, git, the container boundary, the client
-    matrix); WebAssembly deferred
+    matrix); WebAssembly deferred. Scoped in two: the walks of R-39 and R-40 are proposed as S0/WP4c (not yet in this plan;
+    the ACE decides, WP4a-scope-of-work.md open decision 1), and this package keeps the rest
   phase: 1
   depends_on:
   - gate:phase-0-accepted
   state: proposed
   critical: true
-  est: 8
+  est: 21
 - id: S0/WP4b
   type: T3
   purpose: >-
