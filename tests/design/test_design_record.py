@@ -47,6 +47,14 @@ emit, write, set, assign, compute, derive, decide, classify, aggregate, default 
 `unconfirmed`, `validation status` or `status`. Relaying verbs (return, report, produce, relay, pass, store, route)
 are not refused. LD2 refuses "detects" only with glassbox, the server or the service as subject; a later human
 comparison may detect an altered reflection.
+
+Known limit (a prose check cannot be complete): the LD1 deciding-verb check (verbs emits, writes, sets, assigns,
+computes, derives, decides, classifies, aggregates, defaults, with an object directly after the verb or after
+as/to/into) does not cover these deciding phrasings, so a sentence in which a Rust actor (rust, transport, worker,
+orchestration, relay) chooses unknown, unconfirmed or a status with them passes: labels, maps to, turns into,
+concludes, marks, falls back to, and "reports" (ambiguous with relaying). The trust reviewer's reading of LD1's
+Decision, Guarantees and Negative-tests sentences by eye is what proves content, and these phrasings are on the trust
+reviewer's acceptance checklist. The probes that found these gaps covered the Guarantees section only.
 """
 
 from __future__ import annotations
