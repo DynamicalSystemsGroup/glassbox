@@ -1,0 +1,81 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: reference-module-manifest.schema.yaml
+title: A reference schema for the planted manifests (a self-check of the fixtures, never the design's schema)
+type: object
+required: [name, version, core_version, hooks]
+properties:
+  name: {type: string, minLength: 1}
+  version: {type: string, pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'}
+  core_version: {type: string, minLength: 1}
+  dependencies:
+    type: object
+    additionalProperties: {type: string, pattern: '^[0-9]+(\.[0-9]+)*$'}
+  hooks:
+    type: object
+    properties:
+      narration_vocabulary:
+        type: object
+        properties:
+          terms:
+            type: array
+            items:
+              type: object
+              required: [term, lean]
+              properties: {term: {type: string}, lean: {type: string}}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      ingest_readers:
+        type: object
+        properties:
+          readers:
+            type: array
+            items:
+              type: object
+              required: [name, python]
+              properties: {name: {type: string}, python: {type: string}}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      drafter_context:
+        type: object
+        properties:
+          files: {type: array, items: {type: string}}
+        unevaluatedProperties: false
+      lean_definitions:
+        type: object
+        required: [lean_namespace]
+        properties:
+          lean_namespace:
+            type: string
+            pattern: '^(?!(Lean|Mathlib)(\.|$))[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$'
+          files:
+            type: array
+            items:
+              type: object
+              required: [path]
+              properties: {path: {type: string}}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      reflection_entries:
+        type: object
+        properties:
+          entries:
+            type: array
+            items:
+              type: object
+              required: [name, lean, python]
+              properties: {name: {type: string}, lean: {type: string}, python: {type: string}}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+      experiment_checks:
+        type: object
+        properties:
+          checks:
+            type: array
+            items:
+              type: object
+              required: [name, python]
+              properties: {name: {type: string}, python: {type: string}}
+              unevaluatedProperties: false
+        unevaluatedProperties: false
+    unevaluatedProperties: false
+unevaluatedProperties: false
