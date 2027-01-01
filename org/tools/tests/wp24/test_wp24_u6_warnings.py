@@ -20,9 +20,9 @@ for p in (TOOLS, TOOLS / "tests" / "corpus"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from corpus_runner import NOW, execute, load_cases  # noqa: E402
-from recordslib.cutoff import parse_ts  # noqa: E402
-from recordslib.discovery import discover_rules  # noqa: E402
+from corpus_runner import NOW, execute, load_cases
+from recordslib.cutoff import parse_ts
+from recordslib.discovery import discover_rules
 
 CLOCK_RULES = ("inbox-missing", "inbox-late", "register-pm-unaudited")
 MOVES = [timedelta(hours=1), timedelta(days=1), timedelta(days=30)]

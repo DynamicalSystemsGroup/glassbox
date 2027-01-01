@@ -17,6 +17,10 @@ RULES = {
     "inbox-pile": "an alarm's inbox item in a pile its triage (org/signals.yaml) does not give",
 }
 
+# Clock rules (S0/WP24-R5): their verdict changes with `--now` alone, so `check` prints them as warnings and does not fail on
+# them. The backstop is the watchdog check (org/signals.yaml) that alerts when the same condition has lasted too long.
+CLOCK_RULES = {"inbox-missing": "inbox-incomplete", "inbox-late": "alarm-stale"}
+
 ALARMS, CHANNEL, INBOX = (
     "ops/logs/alarms.jsonl",
     "ops/logs/channel.jsonl",
