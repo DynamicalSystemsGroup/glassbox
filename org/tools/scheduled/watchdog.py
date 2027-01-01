@@ -295,8 +295,9 @@ class Finding:
     detail: str
     age_h: float
     n: int = 1
-    file: str = CE  # the inbox the entry is queued for
-    extra: dict | None = None  # item fields beyond the escalation's (the ci-red alarm's kind and pile)
+    # the inbox the entry is queued for, and the item fields beyond the escalation's (the ci-red alarm's kind and pile)
+    file: str = CE
+    extra: dict | None = None
 
 
 def mentions(item, key):
@@ -344,7 +345,7 @@ def read_ci(root):
     try:
         runs = json.loads(r.stdout)
         if not isinstance(runs, list):
-            raise ValueError("not a list")
+            raise TypeError("not a list")
         for run in runs:
             for k in ("databaseId", "headSha", "status", "conclusion", "updatedAt"):
                 run[k]
@@ -596,7 +597,8 @@ def check_ci_red(r):
     streak = red_streak(runs)
     if not streak:
         return None
-    age = hours(r.now - parse_ts(streak[-1]["updatedAt"]))  # the first failing run's completion
+    # the red began when the first failing run of the streak completed
+    age = hours(r.now - parse_ts(streak[-1]["updatedAt"]))
     if age <= r.a["dev_red_hours"]:
         return None
     newest = streak[0]
@@ -748,9 +750,7 @@ def entry_request(ref, count, text, file=CE, extra=None):
     return {"file": file, "ref": ref, "count": count, "item": item}
 
 
-def queue_entry(
-    sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra=None
-):
+def queue_entry(sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra=None):
     """Queue the check's entry, or its next notification step, as a request. Returns the notification text or None.
 
     An entry already open in the inbox (as this worktree has it) or already queued is not raised again: it is escalated,

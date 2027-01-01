@@ -116,7 +116,8 @@ def test_red_across_34_runs_is_one_entry_counted_from_the_first_failing_run(
     assert len(fx.requests("watchdog-entry")) == 1
     assert len(fx.notified()) == 1
     (item,) = ace_reds(fx)
-    assert "1.0 h" in item["text"]  # 61 minutes: from the oldest failing run, not the newest
+    # 61 minutes: from the oldest failing run, not the newest
+    assert "1.0 h" in item["text"]
 
 
 def test_red_with_a_green_run_in_the_middle_counts_the_newer_streak(
@@ -248,13 +249,8 @@ def test_an_unreadable_ci_is_never_green_even_with_nothing_else_wrong(
     fx, fake_gh_on_path, wd, monkeypatch
 ):
     set_ci(fake_gh_on_path, [], raw="")
-    findings = [
-        f
-        for f in (
-            c(wd.Records(fx.root, real_limits(), NOW)) for c in wd.CHECKS
-        )
-        if f
-    ]
+    rec = wd.Records(fx.root, real_limits(), NOW)
+    findings = [f for f in (c(rec) for c in wd.CHECKS) if f]
     assert [f.check for f in findings] == ["ci-unreadable"]
 
 
@@ -283,6 +279,7 @@ def test_gh_is_given_git_on_its_path(fx, fake_gh_on_path, monkeypatch):
         f'cat "{fake_gh_on_path}/gh.out"\n'
     )
     script.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{fake_gh_on_path}:/bin")  # the stub's own dir and sh, no git
+    # the stub's own dir and sh, no git
+    monkeypatch.setenv("PATH", f"{fake_gh_on_path}:/bin")
     assert fx.run() == 0
     assert len(ace_reds(fx)) == 1 and ce_unreadable(fx) == []
