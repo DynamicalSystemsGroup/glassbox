@@ -106,8 +106,8 @@ Everything here is maintained by the Lean FRO and released with Lean (Apache-2.0
 | `trace.*` options (e.g. `trace.Meta.Tactic.simp.rewrite`) | step-by-step logs of automation | turn-by-turn for autopilot |
 | `omega`, `decide`, `simp`, `grind` | automation (black boxes unless traced) | `omega` produced opaque auxiliary lemmas in spike 1 (`spikes/spike1/`) |
 | `leanexport` (lean4export 3.1.0) | NDJSON export of full kernel terms | input for route graphs; merged into core in v4.35 (the separate repo is archived) |
-| `leanchecker`, `leanchecker-paranoid` | replay compiled environments through the kernel | trust ladder rung 3; formerly `lean4checker` (repo archived) |
-| `nanoda_bin` 0.4.31 | an independent type checker written in Rust | trust ladder rung 4; upstream `ammkrn/nanoda_lib` |
+| `leanchecker`, `leanchecker-paranoid` | replay compiled environments through the kernel | trust ladder rung 3; formerly `lean4checker` (repo archived). Its `.olean` replay modes are never a confirming step (Lean issue 16730); `leanchecker-paranoid` crashes on 64 KiB-page arm64 hosts (Lean issue 17675, open), so paranoid checks run on 4 KiB-page hosts until it is fixed |
+| `nanoda_bin` 0.4.31 | an independent type checker written in Rust | trust ladder rung 4; upstream `ammkrn/nanoda_lib`. **Degraded:** 0.4.31 does not type-check recursor rules (fixed upstream in `nanoda_lib` 0.4.32, 2026-11-07; primary source: the comment of Lean issue 16730), so it is not counted as an independent check until a fixed build is pinned. Lean PR 16903 (merged 2026-11-30, in v4.38.0-rc1 and rc2) temporarily disables the bundled `lean4lean` and `nanoda` checkers |
 | `lake check`, `lake comparator` | check a project or a solution against external checkers | formerly `leanprover/comparator` (repo archived) |
 | `lean4lean` | the Lean kernel re-implemented in Lean | ❓ failed on some toolchain `.olean` files in a quick probe |
 | `leantar` | Mathlib cache unpacker | ✅ unpacked the arm64 cache in spike 2 (§10) |
@@ -224,7 +224,13 @@ it faithful:
 1. Interactive check (language server / REPL / Beam).
 2. `lake build` + `#print axioms`: no `sorry`, only standard axioms.
 3. `leanchecker` / `leanchecker-paranoid`: kernel replay of compiled files ✅.
-4. `lake check` with `nanoda_bin`: re-checked by an **independent** kernel ✅.
+4. `lake check` with `nanoda_bin`: re-checked by an **independent** kernel ✅. **Degraded** (§2): `nanoda_bin` 0.4.31
+   does not type-check recursor rules, so it does not count as an independent check until a fixed build is pinned.
+
+**Audit floor.** No status rests on `#print axioms` or on an exit status alone (Lean issues 17691, 17623, 17089). The
+confirming step is the export route (`lake check --paranoid` or the comparator). `leanchecker`'s `.olean` replay modes
+are never a confirming step (issue 16730). Paranoid checks run on 4 KiB-page hosts until issue 17675 (arm64 with 64 KiB
+pages) is fixed.
 
 All four rungs are L0. A hosted service can re-check every agent's output on rungs 3
 and 4 without trusting its author or drafter.
