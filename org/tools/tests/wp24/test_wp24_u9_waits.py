@@ -32,14 +32,18 @@ ALLOWED = HERE / "fixed_waits_allowed.json"
 FIXED = re.compile(r"\bsleep\(\s*(?:[0-9][0-9._]*|\.[0-9][0-9_]*)\s*\)")
 
 
-def find_fixed_waits(roots, base):
-    """Every (file relative to `base`, line number, call as written) in the roots; a root with no .py file is an error."""
+def find_fixed_waits(roots, base, walked=None):
+    """Every (file relative to `base`, line number, call as written) in the roots; a root with no .py file is an error.
+
+    If `walked` is a dict, it is filled with the number of Python files read under each root."""
     found = []
     for root in roots:
         files = sorted(root.rglob("*.py"))
         assert files, (
             f"the scan found no Python file under {root}: the root moved or is empty"
         )
+        if walked is not None:
+            walked[root] = len(files)
         for path in files:
             rel = path.relative_to(base).as_posix()
             for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -50,13 +54,13 @@ def find_fixed_waits(roots, base):
     return found
 
 
-def load_allowed():
-    entries = json.loads(ALLOWED.read_text(encoding="utf-8"))
+def load_allowed(path=ALLOWED):
+    entries = json.loads(path.read_text(encoding="utf-8"))
     allowed = {}
     for e in entries:
         assert e.get("reason", "").strip(), f"an allowed wait has no reason: {e}"
-        assert isinstance(e.get("count"), int) and e["count"] >= 1, (
-            f"an allowed wait has no count: {e}"
+        assert type(e.get("count")) is int and e["count"] >= 1, (
+            f"an allowed wait has no count (a whole number of at least 1): {e}"
         )
         key = (e["file"], e["call"])
         assert key not in allowed, f"an allowed wait is listed twice: {key}"
@@ -155,13 +159,40 @@ def test_a_root_with_no_python_file_fails_the_scan(tmp_path):
     """A pass certifies: a root that is empty or missing turns the scan red instead of passing for nothing."""
     empty = tmp_path / "empty"
     empty.mkdir()
-    with pytest.raises(AssertionError, match="found no Python file"):
-        find_fixed_waits([TESTS, empty], TOOLS)
-    with pytest.raises(AssertionError, match="found no Python file"):
-        find_fixed_waits([TESTS, tmp_path / "missing"], TOOLS)
+    for bad_root in (empty, tmp_path / "missing"):
+        for roots in (
+            [bad_root, TESTS],
+            [TESTS, bad_root],
+            [SCHEDULED_TESTS, bad_root],
+        ):
+            with pytest.raises(AssertionError, match="found no Python file"):
+                find_fixed_waits(roots, TOOLS)
 
 
-def test_the_real_roots_each_hold_python_files():
-    """A pass certifies: both real roots exist and hold Python files, so the real scan reads both."""
-    for root in ROOTS:
-        assert any(root.rglob("*.py")), root
+def test_the_real_scan_walks_files_of_both_real_roots():
+    """A pass certifies: the real scan read at least one Python file under each of its two roots."""
+    walked = {}
+    find_fixed_waits(ROOTS, TOOLS, walked)
+    assert set(walked) == set(ROOTS) and all(n >= 1 for n in walked.values()), walked
+
+
+@pytest.mark.parametrize(
+    "count", ["missing", 0, -1, "3", 1.0, True, None], ids=lambda c: f"count-{c!r}"
+)
+def test_an_allowed_wait_without_a_whole_positive_count_is_refused(count, tmp_path):
+    """A pass certifies: an allow-list entry whose count is missing, zero, negative or not a whole number is refused."""
+    entry = {"file": "tests/x.py", "call": "sle" + "ep(1)", "reason": "a reason"}
+    if count != "missing":
+        entry["count"] = count
+    path = tmp_path / "allowed.json"
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+    with pytest.raises(AssertionError, match="no count"):
+        load_allowed(path)
+
+
+def test_an_allowed_wait_with_a_count_is_read(tmp_path):
+    """A pass certifies: a well-formed entry is read with its count as written."""
+    entry = {"file": "tests/x.py", "call": "sle" + "ep(1)", "reason": "r", "count": 2}
+    path = tmp_path / "allowed.json"
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+    assert load_allowed(path) == {("tests/x.py", "sle" + "ep(1)"): 2}
