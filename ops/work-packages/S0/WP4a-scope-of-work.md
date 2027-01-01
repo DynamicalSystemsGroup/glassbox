@@ -106,9 +106,10 @@ requirements:
       it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings.
       The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply),
       that is emitted by the component that meets the failure and only relayed by the rest: the transport emits it for a timeout
-      or crash, the Lean library for a reply or record it cannot parse. The Rust layer may check a reply against the typed
-      schema and emit `no_result` for a malformed reply (validating typed output, which is not parsing status text), and
-      nothing may render it as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
+      or crash, the Lean library for a record or request it cannot parse. The Rust layer may check the library's reply
+      against the typed schema and emit `no_result` for a reply that fails it (validating typed output, which is not
+      parsing status text). That schema is the library's own, which Rust neither owns nor narrows, so Rust cannot decide
+      a status: `no_result` is outside the status set and at worst Rust withholds a valid one. Nothing may render it as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
       and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
       set. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
       the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record
@@ -119,7 +120,8 @@ requirements:
       planted declaration of each kind of floor item in the glossary, at least `sorry`, a user `axiom`, `partial def`,
       `implemented_by`, `extern`, `opaque` and `native_decide`, beneath a component each appears in its label, B13);
       "no_result is never rendered as a status, as not proved or as failed"; "an unparseable record yields no_result,
-      never unconfirmed or confirmed";
+      never unconfirmed or confirmed"; "on a schema failure Rust emits only no_result, never a status, a partial status or
+      unknown, and never for a reply that passes the schema";
       a fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean
     traces_to: [R-1, R-7, R-17, R-42, MG3]
     verified_by: >-
@@ -129,7 +131,7 @@ requirements:
       cause; the negative tests above are present by their stated titles. The same command run over the planted documents
       under tests/design/fixtures/record/ is shown red, each with its named message: an LD1 with an empty Does not
       guarantee, an LD1 missing one of the negative-test titles, an LD1 that lets Rust write `unknown` or compute
-      unconfirmed, an LD1 with no `no_result` variant, an LD1 that lets `no_result` render as "failed" or as "unconfirmed", an LD1 that names the transport as the emitter for an unparseable record. These tests prove the form; the trust reviewer's reading against B1,
+      unconfirmed, an LD1 with no `no_result` variant, an LD1 that lets `no_result` render as "failed" or as "unconfirmed", an LD1 that names the transport as the emitter for an unparseable record, an LD1 that lets Rust emit a status or `unknown` on a schema failure. Each planted fixture carries the rendering table or rule text that the form test reads for the forbidden mapping (a `no_result` row mapped to "failed", "not proved" or "unconfirmed" fails it; the test keeps the phrase list, as for LD2). These tests prove the form; the trust reviewer's reading against B1,
       B7, B11, B13 and R-42 (yes/no questions in the brief, each answered in the review) proves the content
     validated_by: >-
       S0/WPn+1a can write the status contract and its fake's contract test straight from this section, without asking
