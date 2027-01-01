@@ -96,7 +96,7 @@ requirements:
       record valid)
     validated_by: >-
       a PM cutting units can name, from the map alone, the package a unit writes into and the one owner who holds it,
-      and S2's Lean, Rust and Python packages are listed apart (Rust never restates Lean's status, R4)
+      and S2's Lean, Rust and Python packages are listed apart (Rust never restates Lean's status, WP4a-R4)
   - id: S0/WP4a-R4
     text: >-
       Logical decision 1 is recorded: exactly one Lean library, owned by S2 and run by `verify` with Lean and Lake alone
@@ -221,8 +221,8 @@ requirements:
       jsonschema; the planted invalid manifests under tests/design/fixtures/manifest/ are each refused with a named
       message: an `axiom` entry, the same entry nested three levels deep, a hook named `skip_confirm`, a field each for
       `status`, `label` and `validation_status`, a reflection hook declaring a network dependency, a reflection hook
-      declaring a model dependency, an experiment-check hook declaring a verdict that feeds a status, a declared Lean file
-      path naming a core or Mathlib namespace (this tests the declaration only; real shadowing is refused at load by S9's namespace check, a negative test titled in the manifest record), an unpinned dependency, an unknown hook kind, and a missing
+      declaring a model dependency, an experiment-check hook declaring a verdict that feeds a status, a Lean-definitions hook
+      whose `lean_namespace` field (a schema field with a pattern that refuses the reserved prefixes of Lean, Mathlib and the core) names one (this tests the declaration only; real shadowing is refused at load by S9's namespace check, a negative test titled in the manifest record), an unpinned dependency, an unknown hook kind, and a missing
       core version range; every lifecycle step in module-manifest.md has a failure mode, and the load step has the
       namespace check. These prove the declaration form; the trust reviewer's reading proves that the record does not
       claim more than the schema checks
@@ -231,17 +231,22 @@ requirements:
       manifests without a change to the schema
   - id: S0/WP4a-R8
     text: >-
-      `docs/design/contract-matrix.yaml` is the N-squared matrix: for each ordered pair of the N subsystems that remain after the merges decomposition.md records (provider, consumer), N(N-1) pairs (90 when no subsystem is merged, N = 10),
-      either the contract that the capability map names for it, or `none` with the reason. Each contract in it
+      `docs/design/contract-matrix.yaml` is the N-squared matrix: for each ordered pair (provider, consumer) of the N
+      subsystems that remain after the merges decomposition.md records, N(N-1) pairs (90 when no subsystem is merged,
+      N = 10), either the contract that the capability map names for it, or `none` with the reason. Each contract in it
       appears in the capability map's `contract` fields and the reverse. It counts the pairs with a contract, and sizes
       S10's suite as one integration test per contract pair (R-26) plus the end-to-end runs named in the mission
     traces_to: [R-26, R-27, MG2]
     verified_by: >-
-      `uv run pytest tests/design/test_contract_matrix.py` exits 0: N is read from decomposition.md's verdict column (a merged subsystem drops out, a split one adds its parts) and the N(N-1) ordered pairs of those subsystems are present once, none for a merged-away one (90 only when nothing is merged); the contract names come from the capability map, not from mission.yaml; the
+      `uv run pytest tests/design/test_contract_matrix.py` exits 0: N is read from decomposition.md's verdict column (a
+      merged subsystem drops out, a split one adds its parts) and the N(N-1) ordered pairs of those subsystems are present
+      once, none for a merged-away one (90 only when nothing is merged); the contract names come from the capability map,
+      not from mission.yaml; the
       matrix and the map agree on every contract name, in both directions; the counted total equals the number of cells
       holding a contract; a planted matrix with a missing cell, an undocumented contract and a `none` without a reason
       is refused, each with a named message; no two subsystems consume each other's contract within a phase (rule 3 of
-      org/SCOPES.md §2), flagged if they do
+      org/SCOPES.md §2): each cell carries a `phase` (the phase its contract is first needed, default 2), and a planted
+      matrix with a mutual pair in one phase is flagged, a mutual pair in two different phases is not
     validated_by: >-
       S10's PM can read the size of the integration suite from one number with its derivation, and a reviewer can trace
       any cell to the capability that needs it
@@ -277,8 +282,9 @@ requirements:
     traces_to: [R-16, R-36, MG5]
     verified_by: >-
       the vocabulary reviewer's reading of the prose documents against the glossary, recorded in the delivery record,
-      and a grep of this package's files (design documents and tests) for the vendor names in the reviewer's brief finds
-      none. No list of vendor names is committed: the design documents and the tests say only "the client matrix", so
+      and a grep, run by the reviewer, of this package's files (design documents and tests) for the vendor names in the
+      reviewer's brief finds none; the reviewer also runs it over a scratch copy of a design document with one of those
+      names planted in it and shows it red (nothing planted is committed). No list of vendor names is committed: the design documents and the tests say only "the client matrix", so
       the search cannot match itself
     validated_by: >-
       the design record can be shown to a user tester or a client without a rewrite
@@ -353,9 +359,9 @@ scope carries the part that gates others, 19 points, and the ACE has split the w
 
 Phase 1 is adopted by OD-31 (ops/decisions.yaml). It begins with S0's two PMs only, until the reset; no subsystem PM exists, because none has a scope (they are
 approved at M1). Everything here is S0 work by S0's own agents, so **all six units can run in that window**: the
-constraint is agent capacity and gate latency, not a missing PM. The critical path is U1 and U2 (each about 1 agent
-hour at the guess of 0.5 hours per point), then U3 (1.5), then U4, U5 and U6 in parallel (1.5 each, within
-`agents_per_subsystem` of 4), each with a fresh review, about 8 to 9 hours end to end. The in-flight limit is 2 work packages per subsystem (`ops/limits.yaml`): with S0/WP5 recurring, WP4a holds one slot, and S0/WP4b and S0/WP7 then share the other. *Not checked:* whether the
+constraint is agent capacity and gate latency, not a missing PM. The critical path is U1 (about 1 agent hour at the guess of 0.5 hours per point) and U2 (1.5) in parallel, then U3
+(1.5), then U4 (2.5), U5 and U6 (1.5 each) in parallel within `agents_per_subsystem` of 4, each with a fresh review,
+about 9 to 10 hours end to end with review hand-offs. The in-flight limit is 2 work packages per subsystem (`ops/limits.yaml`): with S0/WP5 recurring, WP4a holds one slot, and S0/WP4b and S0/WP7 then share the other. *Not checked:* whether the
 window's remaining token budget covers 19 points plus six reviews beside S0/WP3 and S0/WP5; the gate PM reads the
 first measured window (`spend.tokens_per_window_guide`, null until S0/WP1b's first window).
 
@@ -377,7 +383,7 @@ map; U4 the logical decisions; U5 the manifest files; U6 the matrix and the exte
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
 | U1 | test-engineer | 2 | org/schemas/capability-map.schema.yaml, tests/design/test_capability_map.py, tests/design/fixtures/capability_map/**, tests/README.md | the `build_units` property; the map's tests (one owner per capability, one owner per build unit, owners in S0 to S10) with planted bad maps, red against the empty map | none |
-| U2 | test-engineer | 3 | tests/design/test_design_record.py, tests/design/test_contract_matrix.py, tests/design/test_module_manifest.py, tests/design/fixtures/{record,matrix,manifest}/** | the structure tests of R1, R4 to R10 against the fixed layouts below, with planted bad documents, manifests and YAML files for every trust-relevant requirement (R4 to R7), each shown red, and red against the missing documents | none |
+| U2 | test-engineer | 3 | tests/design/test_design_record.py, tests/design/test_contract_matrix.py, tests/design/test_module_manifest.py, tests/design/fixtures/{record,matrix,manifest}/** | the structure tests of R1 and R4 to R9 (R2 and R3 are U1's; R10 is a reviewer's grep) against the fixed layouts below, with planted bad documents, manifests and YAML files for every trust-relevant requirement (R4 to R7), each shown red, and red against the missing documents | none |
 | U3 | systems-architect | 3 | docs/design/decomposition.md, docs/design/capability-map.yaml | R1, R2, R3: the verdicts, the map with its build units, the merge proposal; turns U1's tests green | U1, U2 |
 | U4 | systems-architect | 5 | docs/design/logical-decisions.md | R4, R5, R6: LD1, LD2, LD3; reviewed by the trust reviewer | U2, U3 |
 | U5 | python-developer | 3 | docs/design/module-manifest.md, docs/design/module-manifest.schema.yaml, docs/design/module-manifest-examples/** | R7: the schema, the lifecycle and two valid examples; turns U2's manifest tests green | U2, U3 |
@@ -427,7 +433,7 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 ## Split: S0/WP4c
 
-The ACE has decided to split the R-39 walk (U1 to U4 through the capability map and the contracts) and the R-40 paper fits (one representative claim per DSG client domain through the module contract) out of this package into S0/WP4c (T3, est 8; depends on S0/WP4a, S0/WPn+1a and S0/WPn+1b; S0/WPn+2 depends on it). Why: with them this package is 27 points, over the cap of 21, and the walk through the contracts cannot finish before the contracts exist. S0/WP4c gets its own scope later; nothing of it is in this package's requirements, units or blast zone.
+The ACE has decided to split the R-39 walk (U1 to U4 through the capability map and the contracts) and the R-40 paper fits (one representative claim per DSG client domain through the module contract) out of this package into S0/WP4c (T3, est 8; depends on S0/WP4a, S0/WPn+1a and S0/WPn+1b; S0/WPn+2 depends on it). Why: with them this package is 27 points, over the cap of 21, and the walk through the contracts cannot finish before the contracts exist. S0/WP4c gets its own scope later; nothing of it is in this package's requirements, units or blast zone. Outline, to be copied into its scope: (1) the R-39 walk: for each of U1 to U4, the capabilities and contracts the journeys it leads (J1 to J8) use, shown to be the same set with only priorities differing, with a row per contract re-walked once that contract exists, and an empty "differs by more than priority" list; (2) the R-40 paper fits: one representative claim for each of control theory, game theory, market design and machine-learning systems with human behaviour in the loop, each with its Lean statement (not proved, written so it can be elaborated later), its Python reader, its reflection target and a manifest that validates against this package's schema, for the builder-user review at M1; plus a test unit.
 
 ## Risks and how this scope meets them
 
