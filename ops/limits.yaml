@@ -202,10 +202,10 @@ history:
     that breaches either cap, from this ts
   reason: IN-ACE-39, the limit on work packages in flight was read off notes and breached (S0/WP1b's start of 2026-12-31); S0/WP20-R5 computes both counts from the worklog
   call: register entry 2027-01-01T03:23:43Z
-- ts: "2027-01-01T12:00Z"
+- ts: "2027-01-01T15:25Z"
   change: >-
     testing block added (S0/WP20-R2): merge_gate_tiers with the tiers records, scheduled and full, the first two with empty
     path lists so that every merge is full until S0/WP20-U3's hunk; merge_gate_pytest_workers 4; unit_review, ci_on_dev,
     full_suite_schedule and pre_release carried as current practice
   reason: the merge gate holds the lock about 7.7 minutes on every merge, a records-only one included (the step-back report, section 1); workers 4 from S0/WP20-U1's measurement (470 s with one process, about 140 s with four, every run 1513 passed)
-  call: S0/WP20-R14 (the ACE's one logged call at approval; the ACE fills in its register entry)
+  call: register line 163 (ACE, S0/WP20-U2 limits hunk)
