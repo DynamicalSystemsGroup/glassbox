@@ -38,7 +38,10 @@ plant_mathlib_build() { echo 'in_container sh -c "cd /cache/project && lake buil
 plant_host_cargo_build() { echo 'cargo build --release' >> "$1/steps/sample.sh"; }
 plant_bad_name() { echo 'docker run --rm --name skeleton-sample -v glassbox-skeleton-mathlib:/cache "$IMAGE" true' >> "$1/steps/sample.sh"; }
 
+plant_unpinned_clone() { echo 'RUN git clone https://example.invalid/repl /opt/repl && cd /opt/repl && lake build' >> "$1/image/Dockerfile"; }
+
 expect_pass
+expect_fail "git clone with no commit pin" "clone-unpinned" plant_unpinned_clone
 expect_fail "tag-only FROM" "tag-only-from" plant_tag_only_from
 expect_fail "installer with no hash" "installer-no-hash" plant_installer_no_hash
 expect_fail "lake build Mathlib line" "mathlib-build" plant_mathlib_build

@@ -24,3 +24,9 @@ Reads allowed by the ACE: one registry manifest read and the upstream checksum t
 - REPL: the tag v4.37.0 of leanprover-community/repl is commit a82fa1a9e4bbfb669e9d2c36dab876dd0aa68b68 (tags API). The Dockerfile clones it and builds it inside the image (written, not run); `env-check` refuses a clone not pinned by a 40-digit commit.
 - Sizes from text (approximate): base image layer 28,154,115 bytes compressed (arm64 manifest); Lean v4.37.0 linux_aarch64 archive 1,017,495,917 bytes (release asset size; elan downloads it); Rust 1.92.0 minimal, not stated; the REPL build, not stated; Mathlib cache, not stated as a download size (spike 2 measured about 7.8 GB on disk for the Mathlib checkout with its cache unpacked).
 - Spike 2 found `lake update` itself fetches the cache (its post-update hook), so `cache-get` may fetch during the update step; the step counts Mathlib build lines over both.
+
+## 2027-01-01: elan moved to v4.5.0 (ACE ruling)
+
+- Change: elan 4.1.2 to 4.5.0 in `spikes/walking-skeleton/image/installers.txt` (and the fixture tree). Reason: v4.1.2 publishes no checksum file. v4.5.0 is pinned by the sha256 digests the GitHub release API reports for its two assets (aarch64 bcbd317af7c5b6a14c55cbaa601045f4bd2513ec36ae38cc0764bd894e270695, x86_64 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4). GitHub computes the digest over the asset; `spikes/walking-skeleton/image/install-pinned.sh` still checks it at fetch time. uv stays at 0.9.18 (spike 1). The REPL pin stays a82fa1a9e4bbfb669e9d2c36dab876dd0aa68b68.
+- Added a planted case for the `clone-unpinned` finding to `run.sh env-check-planted`. The check already existed, so the case passed at once; no failing run of it was made.
+- Still no pull, download or build.
