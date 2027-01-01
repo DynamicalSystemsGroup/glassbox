@@ -31,8 +31,10 @@ not a time or is more than a minute ahead of the sweeper's clock is stale too. A
 whose content is not the record, is never removed unless it is a regular file of the tool's name older than an hour.
 
 The wait measure (S0/WP22-R5). Every call of `acquire` (one that waited, one that gave up, one that took the lock at once)
-appends one JSON line to `glassbox-merge.lock.waits.jsonl` in the common directory, a local file beside the lock that is
-never tracked: `n` (one more than the last line's, given under the `flock`), `ts` (UTC, at the end of the call), `taker`
+appends one JSON line to `lock-waits.jsonl` in the per-user directory beside the watchdog's heartbeat and spool
+(`~/.glassbox`, or the parent of `GLASSBOX_SPOOL_DIR`: the spool's own setting, read by `measure_dir`), never a tracked
+file and never the common directory, so one user's measure is one file across clones and worktrees: `n` (one more than
+the last line's, given under a `flock` on that directory), `ts` (UTC, at the end of the call), `taker`
 (the `--as` name), `kind` (`merge-gate`, `append` or `other`, from the name), `wait_seconds` (arrival to the end of the call, on
 the monotonic clock), `position` (tickets ahead at arrival), `holder` (who held the lock at arrival, or null) and `outcome`
 (`acquired` or `gave-up`). It is written after the ticket is removed; a failure to write it is a note on stderr and never
@@ -114,7 +116,7 @@ FUTURE_SLACK = timedelta(
     minutes=1
 )  # a ticket dated later than this past the sweeper's clock is stale (R2c)
 DEBRIS_SECONDS = 3600  # a regular file of the tool's name that is not a record goes only when older than this (R2d)
-WAITS_NAME = f"{LOCK_NAME}.waits.jsonl"  # the local measure of every call of `acquire` (S0/WP22-R5)
+WAITS_NAME = "lock-waits.jsonl"  # in the per-user directory beside the spool, never the common directory; the local measure of every call of `acquire` (S0/WP22-R5)
 WAITS_KEEP = 10000  # lines kept in it
 
 EXIT_OK, EXIT_USAGE, EXIT_HELD, EXIT_NOT_HOLDER = 0, 2, 3, 4
@@ -721,12 +723,27 @@ def _last_n(raw):
     return 0
 
 
-def write_wait(common, line):
-    """Append one measure line (S0/WP22-R5) with the next `n`, under the short flock; keep the last WAITS_KEEP lines.
+def measure_dir(env=None):
+    """The per-user directory of the wait measure: the parent of the spool directory, found by the spool's own setting.
 
-    One O_APPEND write; when the file is over the bound it is rewritten (a private name, then a rename) with `n` kept."""
-    path = Path(common) / WAITS_NAME
-    with guard(common):
+    `GLASSBOX_SPOOL_DIR` (the spool itself) when set, else `~/.glassbox/spool` (beside the watchdog's heartbeat): the
+    measure file is beside the spool. One setting for both, as recordslib/spool.py `resolve_dir` reads it."""
+    env = os.environ if env is None else env
+    if env.get("GLASSBOX_SPOOL_DIR"):
+        return Path(os.path.expanduser(env["GLASSBOX_SPOOL_DIR"])).parent
+    return Path(os.path.expanduser("~/.glassbox"))
+
+
+def write_wait(directory, line):
+    """Append one measure line (S0/WP22-R5) with the next `n`, under a short flock; keep the last WAITS_KEEP lines.
+
+    The flock is the one on the per-user `directory` itself (every clone of this user shares the file, so the guard is
+    the file's own directory, not a clone's common directory). One O_APPEND write; when the file is over the bound it is
+    rewritten (a private name, then a rename) with `n` kept. A missing directory is made."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / WAITS_NAME
+    with guard(directory):
         try:
             raw = path.read_bytes()
         except FileNotFoundError:
@@ -742,10 +759,9 @@ def write_wait(common, line):
             os.close(fd)
         rows = (raw + data).splitlines(keepends=True)
         if len(rows) > WAITS_KEEP:
-            tmp = write_private(
-                common, b"".join(rows[-WAITS_KEEP:]).decode("utf-8", "replace")
-            )
+            tmp = directory / f"{WAITS_NAME}.tmp-{os.getpid()}-{secrets.token_hex(6)}"
             try:
+                tmp.write_bytes(b"".join(rows[-WAITS_KEEP:]))
                 os.replace(tmp, path)
             except BaseException:
                 with contextlib.suppress(OSError):
@@ -753,12 +769,12 @@ def write_wait(common, line):
                 raise
 
 
-def record_wait(common, name, outcome, info, started, monotonic, now):
+def record_wait(directory, name, outcome, info, started, monotonic, now):
     """Write the measure line of one call of `acquire`; a failure is a note on stderr and never changes the outcome."""
     try:
         holder = info.get("holder")
         write_wait(
-            common,
+            directory,
             {
                 "ts": fmt(now()),
                 "taker": str(name),
@@ -776,10 +792,14 @@ def record_wait(common, name, outcome, info, started, monotonic, now):
         )
 
 
-def read_waits(common):
-    """The readable lines of the measure file, in file order (a missing file is none; a malformed line is skipped)."""
+def read_waits(directory=None):
+    """The readable lines of the measure file of the per-user `directory` (default `measure_dir()`), in file order (a
+    missing file is none; a malformed line is skipped)."""
+    directory = measure_dir() if directory is None else directory
     try:
-        text = (Path(common) / WAITS_NAME).read_text(encoding="utf-8", errors="replace")
+        text = (Path(directory) / WAITS_NAME).read_text(
+            encoding="utf-8", errors="replace"
+        )
     except OSError:
         return []
     out = []
@@ -810,6 +830,7 @@ def acquire(
     now = now or (lambda: datetime.now(UTC))
     monotonic = monotonic or time.monotonic
     info = {}
+    directory = measure_dir()
     started = monotonic()
     try:
         rec = _acquire(
@@ -825,9 +846,9 @@ def acquire(
             info=info,
         )
     except Held:
-        record_wait(common, name, "gave-up", info, started, monotonic, now)
+        record_wait(directory, name, "gave-up", info, started, monotonic, now)
         raise
-    record_wait(common, name, "acquired", info, started, monotonic, now)
+    record_wait(directory, name, "acquired", info, started, monotonic, now)
     return rec
 
 
@@ -977,15 +998,14 @@ def _p95(xs):
 
 def cmd_waits(args):
     """Per kind: the count, the median, the 95th percentile, the largest wait and the gave-up count. Read-only."""
-    _top, common = locate(Path.cwd())
-    since = None
+    since = None  # the measure is per user: no repository is needed to read it
     if args.since is not None:
         since = parse_ts(args.since)
         if since is None:
             raise ConfigError(
                 f"--since {args.since!r} is not a UTC time (YYYY-MM-DDTHH:MM:SSZ)"
             )
-    rows = read_waits(common)
+    rows = read_waits()
     if since is not None:
         rows = [r for r in rows if (parse_ts(r.get("ts")) or since) >= since]
     if not rows:

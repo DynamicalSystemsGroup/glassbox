@@ -24,7 +24,7 @@ watchdog queued in its per-user spool, oldest first; the gate commits the inbox 
 push succeeded: a red, lost or refused merge leaves every request in the spool. A request that cannot be applied is moved
 to `rejected/` and reported; a drain that fails or is too slow is reported and the merge goes on with the spool untouched.
 The lock waits (S0/WP22-R5). Right after that drain, `fold_waits` writes one summary line of the local wait measure (the
-lock helper's `glassbox-merge.lock.waits.jsonl`) into `ops/logs/lock-waits.jsonl`: a `lock-wait-summary` request is made
+lock helper's `lock-waits.jsonl` in the per-user directory beside the spool) into `ops/logs/lock-waits.jsonl`: a `lock-wait-summary` request is made
 from the lines above the last folded `n` (the log's last line records it), queued in the spool and applied in process
 through the append tool's library path (`recordslib/append.py`) with this gate's lock token, and the gate commits the log as a commit of its
 own. Requests left by an earlier merge are applied first; the files are deleted after the push like the drain's. A line
@@ -390,7 +390,7 @@ def _append_summary(top, token, doc):
     return "left", why
 
 
-def fold_waits(top, common, token, spool_dir, now=None):
+def fold_waits(top, token, spool_dir, now=None):
     """S0/WP22-R5: fold the local lock-wait measure into `ops/logs/lock-waits.jsonl`, through the spool, under the lock held.
 
     First the `lock-wait-summary` requests already in the spool (left by a merge that did not push) are applied, oldest
@@ -439,7 +439,8 @@ def fold_waits(top, common, token, spool_dir, now=None):
         (x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)),
         default=0,
     )
-    rows = [x for x in records_lock.read_waits(common) if x["n"] > last]
+    # the measure file is in the per-user directory beside the spool: the same setting finds both
+    rows = [x for x in records_lock.read_waits(Path(spool_dir).parent) if x["n"] > last]
     stamp = records_lock.fmt((now or (lambda: datetime.now(UTC)))())
     made = sp.lock_wait_request(rows, stamp)
     if made is None:
@@ -467,7 +468,7 @@ def fold(top, common, token, merged, drained):
         )
     )
     try:
-        changed, applied = fold_waits(top, common, token, spool_dir)
+        changed, applied = fold_waits(top, token, spool_dir)
         if not changed:
             return merged, _joined(drained, spool_dir, applied)
         msg = "S0/records: fold the lock waits into ops/logs/lock-waits.jsonl\n\nthe summary of the local wait measure, queued in the spool and written through the append tool under the merge lock"

@@ -447,8 +447,12 @@ def test_a_tree_without_the_watchdog_merges_as_before(world):
 
 
 def test_no_gate_run_no_drain_the_spool_is_only_read_by_the_gate_and_the_watchdog():
+    # S0/WP22-U3: the lock helper now finds its per-user directory by the spool's own setting (it names the spool and never
+    # reads or applies a request), so the test says what it meant: neither tool drains
     for rel in ("recordslib/append.py", "records_lock.py"):
-        assert "spool" not in (TOOLS / rel).read_text().lower(), rel
+        text = (TOOLS / rel).read_text().lower()
+        assert "drain" not in text, rel
+        assert "spool.read_all" not in text and "spool.drain" not in text, rel
 
 
 # ---- the whole flow ------------------------------------------------------------------------------------------------------

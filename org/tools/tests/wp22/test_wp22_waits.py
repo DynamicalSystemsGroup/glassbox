@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from queuehelpers import (
+    LOCK_NAME,
     LOCK_PY,
     TOOLS,
     Clock,
