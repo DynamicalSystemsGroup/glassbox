@@ -122,7 +122,7 @@ work_packages:
   - S0/WP2a
   - S0/WP2b
   state: proposed
-  est: 5
+  est: 8
 - id: S0/WP4a
   type: T3
   purpose: >-
