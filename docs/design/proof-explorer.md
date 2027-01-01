@@ -8,7 +8,7 @@ canonical Lean artefact.
 
 Status: a proposal from the office of the ACE, drawn from the chief engineer's direction on 2027-01-01 and from the
 sign-loss demonstrator (S0/WP23). It sets requirements and acceptance tests. It does not design an implementation.
-The ids are PX-1 to PX-32. Each traces to `users.md` goals (G), practice requirements (P) and trust boundaries
+The ids are PX-1 to PX-37. Each traces to `users.md` goals (G), practice requirements (P) and trust boundaries
 (`interpretation-loop.md` B).
 
 ## 1. Why
@@ -157,6 +157,21 @@ or an edge.** When a generated element asserts mathematics, one of three things 
 |---|---|---|---|
 | PX-31 | Opening the viewer from the navigator keeps the navigator's place (level, selection, trail). Closing the viewer returns to exactly that place | G11 | Open the viewer on a destination, change samples, close it: the navigator shows the same level and selection, and the trail has one "world opened" entry |
 | PX-32 | When the viewer shows a node reference (the claim that closes a leg, a refutation route, a floor item beneath the node), the user can **refocus the navigator there**. This is the only way the viewer changes the navigator's focus, and it is recorded in the trail | G11, P9 | In the formal world of `|x| = x ↔ 0 ≤ x`, choosing `abs_eq_self` refocuses the navigator on that neighbour, and the trail records it |
+
+### H. Vantage: the environment the worlds are seen from
+
+The proof layer is shared. The interpretive layer is not, and can't be made universal: an environment of active modules
+is a vantage point. The same Lean node can be seen differently from different environments. Several vantages can
+work, and none is simply right, though many are useless for a given purpose (direction, 2027-01-01). The formal world
+is the same from every vantage. The conceptual and symbolic worlds depend on the vantage.
+
+| Id | Requirement | Traces | Acceptance test |
+|---|---|---|---|
+| PX-33 | The three-worlds viewer names its vantage: the active modules and their versions (the environment's lock). The conceptual and symbolic worlds are computed in that vantage, and the formal world is independent of it | B3, B8, B10 | The same node, opened in two environments, shows identical formal worlds, and each viewer names its own lock |
+| PX-34 | Within one environment, each Lean anchor (a constant, or a pattern a module declares it interprets) has at most one interpretation. Two active modules competing for the same anchor is a conflict at activation, even when they use different words. It is resolved by choosing the vantage, never by the core merging the two meanings | B8, B10; module contract | Activating two modules that both declare a reflection for `Real.sqrt` is refused, and the refusal names the anchor and both modules |
+| PX-35 | The user can open the same node from a second vantage, side by side. The viewer states that the two are interpretations, and does not rank them | G9 | Opening one node in two environments shows both, with no "correct" marker on either |
+| PX-36 | Confirm and refuse are recorded against the vantage as well as the node. A confirmation given from one environment does not count as confirmation from another | B4, B5 | A node confirmed in environment A shows "not confirmed" when it is opened in environment B |
+| PX-37 | When a vantage can't interpret a node (no active module declares its anchor), the viewer says so and names the modules that would, if any are known. It doesn't fall back to another vantage silently | B3, PX-19 | A node with no interpreting module shows "no interpretation in this environment", and lists any module whose manifest declares the anchor |
 
 ## 6. Acceptance scenarios
 
