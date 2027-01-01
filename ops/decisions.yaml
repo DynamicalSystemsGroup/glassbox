@@ -1077,3 +1077,19 @@ records:
     machine's memory), work_package_max_points (a structural rule), the audit sample rates and the human-clock values.
     S0/WP20's watchdog lock wait is set between the new 30-minute lock ttl and the 60-minute period.
 
+- id: OD-34
+  kind: decision
+  title: Approve S0/WP7-U1's binary downloads into Docker
+  asked_at: 2027-01-01T09:00Z
+  asked: >-
+    the ACE asked whether to approve WP7-U1's image build and Mathlib cache download inside Docker on the chief
+    engineer's Mac, giving the sizes (Lean v4.37.0 about 1.0 GB, Rust 1.92.0 not stated, Debian base about 28 MB, the
+    Mathlib prebuilt cache multi-GB, 7.8 GB on disk in spike 2)
+  answer_verbatim: >-
+    yes, approve the WP7 downloads into Docker
+  outcome: >-
+    decided. WP7-U1's steps 3 to 6 may run: run.sh image-build (the pinned Debian base, uv 0.9.18, elan 4.5.0, rustup
+    1.28.2 and Rust 1.92.0, the Lean toolchain through elan, the REPL pinned at a82fa1a, all built inside the container),
+    run.sh cache-get (Mathlib's prebuilt cache into a named volume), run.sh beam-name and the full run.sh env-check.
+    Every fetch is checked against its pinned digest or hash and stops on a mismatch. Nothing is built or installed on
+    the host, and Mathlib is never built from source.

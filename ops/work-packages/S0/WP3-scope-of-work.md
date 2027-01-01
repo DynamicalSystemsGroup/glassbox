@@ -106,7 +106,7 @@ requirements:
       test-engineer.md, build-engineer.md and reviewer.md) each carry the sentence "Kill a process only by a pid you
       started; never use `pkill`, `killall` or a `-f` pattern." It rests on the ACE's ruling of 2027-01-01 (the by-name
       kill rule), not on a finding: F19 stays "not found in the records" in D1 until a worklog line exists, and is not
-      used as evidence for Block K. reviewer.md is named for Block K in addition to its existing exit-status mention, and
+      used as evidence for Block K. reviewer.md is named for Block K, and
       also carries Block B's uv invocation line and the no bare `python`, `python3` or `pip` rule (the ACE's ruling of
       2027-01-01, not a finding: reviewers do run builds, rerunning the stated checks through uv every time). Block B is in
       five files (python-developer.md, test-engineer.md, build-engineer.md, pm.md, reviewer.md); Block K is in four
@@ -387,4 +387,4 @@ finding or to that ruling), Method step 1 (the change table's Block K rows), the
 text), and the U3 row (which block is in which file). Unchanged: the five files (no sixth), the points (U3 stays 2, the units
 sum to 8, the estimate 8), and R4's other lines. F19 stays "not found in the records" in D1 and is
 not used as evidence here. U1 is built and U2's tests already pin Block K in those four files; this revision records what
-they carry.
+they carry. U1 found (f) not supported (F12): R4's exit-status line is left out, as R4's last sentence provides.

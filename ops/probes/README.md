@@ -1,6 +1,6 @@
 # Phase 0 probes: summary
 
-Four probes of what Claude Code exposes (S0/WP1b). Each probe file has the fixed lines `question:`, `method:`,
+Four probes of what Claude Code exposes (S0/WP1b), and a fifth, P5, of the revised agent library (S0/WP3). Each probe file has the fixed lines `question:`, `method:`,
 `procedure:`, `observation:`, `answer:`, `fallback:`, `repeated:` and `date:`, and shows shapes and booleans only. A
 `partial` says in its file which part holds. P1 and P3 were repeated by fresh agents that hold the tools needed (a reviewer without the tool has not repeated a probe); P2 by a fresh reviewer (not fully blind); P4 was not run, so there is nothing to repeat.
 
@@ -10,8 +10,9 @@ Four probes of what Claude Code exposes (S0/WP1b). Each probe file has the fixed
 | P2 | partial (per-turn counts in each agent's own transcript, live; one total per sub-agent in the parent's completion notice; no tool, no command, no account total) | worklog `tokens` filled by summing a transcript where it is located, else null; watercooler limit enforced by session count and length | the ACE decides whether a worklog tool reads transcripts |
 | P3 | yes, conditional on a session holding the tool (account-level paid extra usage is readable, only through the app's usage tool in a session; per-package spend has no direct reading) | the spend alarm reads the `extraUsage` amount spent at each window; per-package spend by session hours and P2's token sums; `tokens_per_window_guide` stays null | the ACE writes the state line below |
 | P4 | no: not run (starting sessions was not permitted; P1 was shown only within one linked family) | the watercooler does not start (org/PROTOCOL.md section 15) | the chief engineer, by allowing starting sessions; then P4 is run again |
+| P5 | partial (2 of 4 roles: build-engineer and reviewer probed; python-developer and test-engineer not probed, auto mode denied starting them) | builders' briefs keep carrying the invocation and the Edit or Write rule by hand until a rerun | the ACE, for the rerun once the main checkout carries the role text |
 
-Answer files: `P1-session-reach.md`, `P2-token-counts.md`, `P3-extra-usage.md`, `P4-watercooler.md` (P4 is `no: not run`).
+Answer files: `P1-session-reach.md`, `P2-token-counts.md`, `P3-extra-usage.md`, `P4-watercooler.md` (P4 is `no: not run`), `P5-library-revision.md`.
 
 ## Requests to the ACE
 

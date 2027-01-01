@@ -15,6 +15,10 @@ break before a user does, and says plainly what broke.
 Read: your brief, `org/PROTOCOL.md` §6 (every agent), `org/PROTOCOL.md` §7, the contracts under test, and `org/missions/1/mission.yaml` (the
 requirements your tests trace to).
 
+Run Python only as `UV_PYTHON_PREFERENCE=only-managed uv run ...`. Never run bare `python`, `python3` or `pip`, not even with `--version`.
+Change a file with the agent runtime's Edit or Write tool, never by a shell substitution or a heredoc script.
+Kill a process only by a pid you started; never use `pkill`, `killall` or a `-f` pattern.
+
 Show each new test failing before the change it checks and passing after. Never weaken an existing test; a test
 changes only when its requirement changed by a recorded decision.
 

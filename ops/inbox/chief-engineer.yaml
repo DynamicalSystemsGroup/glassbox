@@ -100,8 +100,8 @@ items:
   ts: '2027-01-01T04:53:15Z'
   source: watchdog
   kind: escalation
-  text: 'watchdog gate-pm-silent: work is moving and no commit has touched ops/inbox/ACE.yaml for 2.7 h (limit 2 h; last 2027-01-01T02:11:00Z);
-    age 2.7 h; count 1'
+  text: 'watchdog gate-pm-silent: work is moving and no commit has touched ops/inbox/ACE.yaml for 5.0 h (limit 4 h; last 2027-01-01T07:20:40Z);
+    age 5.0 h; count 2'
   refs:
   - watchdog:gate-pm-silent
   state: open
@@ -110,8 +110,8 @@ items:
   source: watchdog
   kind: escalation
   text: 'watchdog inbox-incomplete: 4 event(s) addressed to the ACE not in its inbox after 1 h: register audit exception of
-    2027-01-01T05:17:22Z; register audit exception of 2027-01-01T05:18:36Z; register audit exception of 2027-01-01T05:20:16Z;
-    register audit exception of 2027-01-01T05:41:31Z; age 2.0 h; count 1'
+    2027-01-01T11:14:48Z; register audit exception of 2027-01-01T11:16:13Z; register audit exception of 2027-01-01T11:16:34Z;
+    register audit exception of 2027-01-01T11:17:00Z; age 1.1 h; count 2'
   refs:
   - watchdog:inbox-incomplete
   state: open
