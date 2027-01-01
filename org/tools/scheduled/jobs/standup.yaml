@@ -12,3 +12,6 @@ prompt: |
   what it waits on, what blocks it. Raise any postboard question older than lateral.postboard_stale_hours (ops/limits.yaml).
   Until records.py exists the post is an appended JSON line validated against org/schemas/channel.schema.yaml, and the
   round is logged in the worklog as event done, unit empty, note "manual: standup".
+  Check the watchdog's heartbeat: UV_PYTHON_PREFERENCE=only-managed uv run org/tools/scheduled/watchdog.py --check-heartbeat
+  prints whether it is stale and, if so, appends an alarm to ops/inbox/ACE.yaml; commit and merge that file with the
+  rest of the round.
