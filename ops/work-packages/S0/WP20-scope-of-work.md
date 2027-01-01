@@ -18,7 +18,7 @@ non_goals:
   - "any permission or settings change: `.claude/settings.json`, the OD-30 hook and the allowlist are not touched; no session is started; no scheduled task is registered, changed or re-registered; the launchd plist is not edited and the watchdog's worktree is not updated by an agent (the chief engineer's acts)"
   - "a retune of `audit.merged_unit_sample_rate`, `alarms.dev_red_hours` or any limit other than the three blocks named below; the report says the tier map is tuned together with them, at window 2, by the ACE"
   - "CI (`.github/workflows/**`, S0/WP15's): CI on `dev` stays full, on both architectures, single-process, on every push; it is the backstop for the gate's narrowing and is not changed"
-  - "the 6-hourly full run on `dev`'s head: its command is the `clean_rebuild` job's, which waits on S0/WP10; this package records the key (R2) and names it, and open decision 1 asks whether CI on every push is the backstop until then"
+  - "the 6-hourly full run on `dev`'s head: its command is the `clean_rebuild` job's, which waits on S0/WP10; this package records the key (R2) and names it. The ACE's ruling: CI on every push to `dev` (full, both architectures) is the backstop for the gate's narrowing until S0/WP10 gives `clean_rebuild` a command; the reversal trigger is S0/WP10 landing, when the 6-hourly full run is built there"
   - "event triggers that need a session started or a task registered (a model-driven cadence started by an event): named in R13, built by their owners or by the ACE and the chief engineer, not here"
   - "moving tier names, check commands or cadences into `org/checks.yaml` and `org/cadences.yaml` (S0/WP17, deferred into phase 1); this package writes them where the gate and the jobs read them today, and WP17 takes them in"
   - "`records.py`'s own command list and the `board`, `query` and `burnup` commands (S0/WP8): the counting function of R6 is a library function WP8 will call, and no command is added here"
@@ -121,7 +121,7 @@ requirements:
       `concurrency.work_packages_awaiting_acceptance_per_subsystem` is 3, an estimate from the day's peak and not a fit.
       Both counts are computed from the worklog, per the `subsystem` of each line, by one library function in
       `org/tools/recordslib/` in the order the lifecycle replay already uses, and by nothing read off a board or a note.
-      A `records.py check` rule refuses a `started` worklog line after which the subsystem would have more packages in
+      A `records.py check` rule REFUSES (a finding that turns `check`, and so `append` and the merge gate, red; it is not a report) a `started` worklog line after which the subsystem would have more packages in
       flight than the first key, or more awaiting acceptance than the second, naming the packages; it applies to lines
       whose `ts` is at or after the `ts` of the `history` entry of `ops/limits.yaml` that adds the second key, and
       is silent when there is no such entry
@@ -131,7 +131,7 @@ requirements:
       and WP2a counted) is refused from the third start; a package delivered and not accepted leaves in-flight and
       enters awaiting; a `returned` line moves it back to in flight; an `accepted` line and a `dropped` line each free
       both; a package with no `delivered` line counts as in flight; a second subsystem's lines are not counted; a line
-      before the rule's `ts` is never refused; an out-of-order `ts` does not change the count (file order); a corpus
+      before the rule's `ts` is never refused; the planted case of a `started` line that would be the third in flight, and one that would be the fourth awaiting acceptance, are each refused by `check` and by `append`; an out-of-order `ts` does not change the count (file order); a corpus
       case under `org/tools/tests/corpus/worklog/` catches the rule alone; `records.py check` is green on the real
       repository
     validated_by: >-
@@ -254,7 +254,7 @@ requirements:
     validated_by: "a reader of the job files, and S0/WP17 building `org/cadences.yaml`, finds which wait is an event and which schedule catches what no event reported"
   - id: S0/WP20-R14
     text: >-
-      Every rule-file and limit change this package makes is logged as the ACE's call naming the file in `evidence`, and
+      Every rule-file and limit change this package makes is logged as the ACE's call naming the file in `evidence`: ONE call, at approval, naming `ops/limits.yaml`, `org/schemas/limits.schema.yaml` and `org/PROTOCOL.md`, and
       every change to `ops/limits.yaml` has a `history` entry with its `call`: the three blocks of the limits block above, the
       schema change, and `org/PROTOCOL.md` §12 and §14. `org/tools/` (the gate, the watchdog, the records rules, their
       tests, the job files) are records-tool and scheduled-job code, not rule files, and need no call of their own
@@ -321,9 +321,7 @@ because the main suite is 90 percent of the hold (report, section 1); waits of u
 behind those holds. The limit of IN-ACE-39 moved in meaning three times while its value stayed 2 (a shadow retune);
 and the watchdog's 25-minute wait was a constant that had to stay above a limit in another file.
 
-Reading of "adopted": the ACE's call that adopts the report (OD-31 as the brief calls it) is cited by the PM at
-approval; I could not read it from `dev` (see the report to the ACE). What is built is what the report's sections 1, 3 and 4
-say, and from section 2 only the rows R13 lists.
+Adoption: OD-31 (`ops/decisions.yaml`) adopts the step-back report, `ops/briefs/S0-step-back-phase-0-report.md` sections 1, 3 and 4, with DIR-38 and DIR-39, and the window: S0's two PMs only until 2027-01-04T01:00Z. What is built is what those sections say, and from section 2 only the rows R13 lists (the ACE ruled that naming the other triggers is their adoption; none is built now).
 
 ## The limits the ACE writes (R14)
 
@@ -404,7 +402,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
   decides what to run, not a status); I did not add the systems architect: no contract is provided or consumed.
 
 Units total 17 build points and 3 of review, 20 in all; the plan's scale is 1, 2, 3, 5, 8, 13, 21, so the estimate is 21, the cap (as
-S0/WP2b's was). That is the honest size: see open decision 3 for a split.
+S0/WP2b's was). That is the honest size: the ACE ruled one package rather than a split (the gate side and the limits and watchdog side share `merge_gate.py` through U7, and one package uses one of S0's two in-flight slots).
 
 ### Indicative units *(default; the PM cuts them, each at most 8 points and about 2 hours; titles for the gate are `S0/WP20-U<k>: <summary>`)*
 
@@ -441,7 +439,7 @@ are S0's (`docs/design/capability-map.yaml`).
 - **Re-exec (R9)** changes how the launchd job runs: the same command, one extra hop; the only way to see it live is a run on the chief
   engineer's machine after he updates the worktree, so the live proof is a request to him, not a step here.
 - **The estimate is at the cap**: one package of seven units holds one of S0's two in-flight slots
-  (`work_packages_in_flight_per_subsystem`), which is the reason not to split (open decision 3).
+  (`work_packages_in_flight_per_subsystem`), which is the reason not to split.
 
 ## Checks by exit status (each run from the repository root of a clean clone; each must exit 0)
 
@@ -477,15 +475,4 @@ are S0's (`docs/design/capability-map.yaml`).
 
 ## Open decisions
 
-1. **The backstop for the gate's narrowing until S0/WP10.** The report keeps CI on every push to `dev` (full, both architectures, about
-   5 minutes) and adds a 6-hourly full run on `dev`'s head, folded into `cadence.clean_rebuild`, whose command waits on S0/WP10. This package
-   records the key and names it. Is CI on every push enough until WP10 delivers the command, or must this package give the
-   `clean_rebuild` job a full-suite command now (a host job the chief engineer would have to load)? Default: CI is enough.
-2. **Refuse or report the caps.** R5 has `check` refuse a `started` line that breaches either cap, so a PM cannot append it. If the ACE would rather see the
-   breach than have it refused (an exception by reading, as IN-ACE-39 was), the rule becomes a finding that does not turn the gate red. Default: refuse; the exception is a limit edit with a history entry.
-3. **One package or two.** At 20 points in units the package is at the cap. The natural seam is the gate side (U1 to U3 and U7, 9 build points) and
-   the limits and watchdog side (U4 to U6, 8 build points), which share `merge_gate.py` through U7 only. I recommend one package: two packages would
-   use both of S0's in-flight slots, and U7 would still wait on both. If the ACE splits, U7 goes with the second.
-4. **How much of DIR-39 is built now.** R13 builds only the gate's heartbeat check and names the rest; every other event trigger needs a
-   session or a task started by someone with the permission (the ACE or the chief engineer), or a command whose owner has not landed it
-   (S0/WP10, S10's skeleton, S0/WP17's `org/cadences.yaml`). Does the ACE want any of them pulled into this package, or is naming them the adoption?
+None. The ACE has ruled on the four questions the first draft asked: (1) CI on every push to `dev` is the backstop until S0/WP10 (non-goal above; reversal trigger: S0/WP10 landing); (2) `check` refuses a breaching `started` line (R5); (3) one package of seven units, est 21 at the cap; (4) naming the other DIR-39 triggers is the adoption, and only the gate's heartbeat check is built (R13).
