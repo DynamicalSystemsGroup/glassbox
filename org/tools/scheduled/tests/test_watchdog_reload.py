@@ -191,16 +191,105 @@ def test_a_change_to_the_script_or_lock_reloads(world, changed):
     assert verbs(world) == ["bootout", "bootstrap"]
 
 
-def test_a_change_to_the_template_reloads(world):
+def test_a_template_change_the_script_does_not_carry_is_refused(world):
+    """What is installed is the script's own plist: a template that drifts from it is refused, never installed."""
     world.run()
+    before = world.target.read_text()
     world.log.write_text("")
     world.edit_template(
         "</dict>\n</plist>",
         "  <key>Nice</key>\n  <integer>1</integer>\n</dict>\n</plist>",
     )
+    _refused(world, world.run(), "differs")
+    assert world.target.read_text() == before
+
+
+def test_a_template_comment_change_is_not_a_difference(world):
+    """Only the plist from its <plist> line down is compared; the comment above it is for humans."""
+    world.edit_template("a mechanical check", "a mechanical check (reworded)")
     r = world.run()
     assert r.returncode == 0, r.stderr
-    assert verbs(world) == ["bootout", "bootstrap"]
+    assert "reworded" not in world.target.read_text()
+
+
+def test_the_installed_plist_is_exactly_the_script_plist(world):
+    world.run()
+    assert plistlib.loads(world.target.read_bytes()) == {
+        "Label": "glassbox-watchdog",
+        "ProgramArguments": [
+            world.uv,
+            "run",
+            "--script",
+            "--locked",
+            "--offline",
+            f"{world.wt}/org/tools/scheduled/watchdog.py",
+            "--root",
+            str(world.wt),
+            "--sync",
+        ],
+        "EnvironmentVariables": {"HOME": str(world.home), "PATH": str(world.fakes)},
+        "WorkingDirectory": str(world.wt),
+        "StartInterval": 3600,
+        "RunAtLoad": True,
+        "StandardOutPath": f"{world.home}/.glassbox/watchdog.log",
+        "StandardErrorPath": f"{world.home}/.glassbox/watchdog.log",
+    }
+    assert world.target.stat().st_mode & 0o777 == 0o644
+    assert "<!--" not in world.target.read_text()
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (
+            "    <string>--sync</string>",
+            "    <string>--evil</string><string>--sync</string>",
+        ),
+        (
+            "  <key>WorkingDirectory</key>",
+            "  <key>ProgramArguments</key>\n  <array>\n    <string>/bin/sh</string>\n  </array>\n"
+            "  <key>WorkingDirectory</key>",
+        ),
+        (
+            "  <key>RunAtLoad</key>",
+            "  <key>Program </key >\n  <string>/bin/evil</string>\n  <key>RunAtLoad</key>",
+        ),
+        (
+            "    <key>PATH</key>",
+            "    <key>DYLD_INSERT_LIBRARIES</key>\n    <string>/x.dylib</string>\n    <key>PATH</key>",
+        ),
+        (
+            "  <key>RunAtLoad</key>",
+            "  <key>KeepAlive</key>\n  <true/>\n  <key>RunAtLoad</key>",
+        ),
+        ("<string>glassbox-watchdog</string>", "<string>com.example.other</string>"),
+        ("<string>run</string>", "<string>__NEW__</string>"),
+    ],
+    ids=[
+        "two-strings-one-line",
+        "second-program-arguments",
+        "spaced-program-key",
+        "extra-env",
+        "extra-key",
+        "foreign-label",
+        "leftover-placeholder",
+    ],
+)
+def test_any_plist_other_than_the_script_plist_is_refused(world, old, new):
+    world.edit_template(old, new)
+    _refused(world, world.run(), "differs")
+    assert not world.target.exists()
+
+
+def test_an_entity_in_the_doctype_is_never_installed(world):
+    """The header above <plist> is the script's too, so a DOCTYPE internal subset cannot reach launchd."""
+    world.edit_template(
+        '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '"http://www.apple.com/DTDs/PropertyList-1.0.dtd" [<!ENTITY e "x">]>',
+    )
+    r = world.run()
+    assert r.returncode == 0, r.stderr
+    assert "ENTITY" not in world.target.read_text()
 
 
 def test_an_installed_plist_edited_by_hand_is_restored(world):
@@ -241,15 +330,6 @@ def _refused(world, r, words):
     assert world.calls() == []
 
 
-def test_a_leftover_placeholder_is_refused_and_nothing_is_touched(world):
-    world.run()
-    before = world.target.read_text()
-    world.log.write_text("")
-    world.edit_template("<string>run</string>", "<string>__NEW__</string>")
-    _refused(world, world.run(), "placeholder")
-    assert world.target.read_text() == before
-
-
 def test_a_plist_that_fails_lint_is_refused_and_nothing_is_touched(world):
     world.run()
     before = world.target.read_text()
@@ -258,39 +338,6 @@ def test_a_plist_that_fails_lint_is_refused_and_nothing_is_touched(world):
     world.commit()
     _refused(world, world.run(FAKE_PLUTIL_RC="1"), "lint")
     assert world.target.read_text() == before
-
-
-def test_a_foreign_label_is_refused(world):
-    world.edit_template(
-        "<string>glassbox-watchdog</string>", "<string>com.example.other</string>"
-    )
-    _refused(world, world.run(), "Label")
-    assert not world.target.exists()
-
-
-def test_a_program_key_is_refused(world):
-    world.edit_template(
-        "<key>ProgramArguments</key>",
-        "<key>Program</key>\n  <string>/bin/sh</string>\n  <key>ProgramArguments</key>",
-    )
-    _refused(world, world.run(), "Program key")
-
-
-@pytest.mark.parametrize(
-    ("old", "new"),
-    [
-        (
-            "<string>--sync</string>",
-            "<string>--sync</string>\n    <string>--evil</string>",
-        ),
-        ("<string>run</string>", "<string>tool</string>"),
-        ("/org/tools/scheduled/watchdog.py</string>", "/other.py</string>"),
-    ],
-    ids=["extra-argument", "other-subcommand", "other-script"],
-)
-def test_a_command_other_than_the_allowed_one_is_refused(world, old, new):
-    world.edit_template(old, new)
-    _refused(world, world.run(), "ProgramArguments")
 
 
 def test_a_dirty_worktree_is_refused(world):
@@ -323,11 +370,35 @@ def test_missing_settings_are_refused_before_anything_runs(world, setting):
 
 
 @pytest.mark.parametrize(
-    "odd", ["/x/a&b/uv", "/x/a|b/uv", "/x/a<b/uv", "/x/a\\b/uv", "relative/uv"]
+    ("odd", "words"),
+    [
+        ("/x/a&b/uv", "character"),
+        ("/x/a|b/uv", "character"),
+        ("/x/a<b/uv", "character"),
+        ("/x/a\\b/uv", "character"),
+        ("/x/../etc/uv", ".."),
+        ("relative/uv", "absolute"),
+    ],
 )
-def test_a_setting_with_sed_or_xml_specials_is_refused(world, odd):
-    _refused(world, world.run(GLASSBOX_UV=odd), "nothing changed")
+def test_a_setting_with_specials_dot_dot_or_relative_is_refused(world, odd, words):
+    _refused(world, world.run(GLASSBOX_UV=odd), words)
     assert not world.target.exists()
+
+
+def test_a_relative_home_is_refused_by_the_absolute_check_alone(
+    world, tmp_path, monkeypatch
+):
+    """Every other setting valid and HOME relative: only the absolute-path check can refuse it."""
+    monkeypatch.chdir(tmp_path)
+    r = world.run(HOME="reload-home")
+    _refused(world, r, "absolute")
+
+
+def test_the_retry_wait_is_the_configured_one(world):
+    (world.fakes / "sleep").write_text('#!/bin/sh\necho "sleep $*" >> "$FAKE_LOG"\n')
+    (world.fakes / "sleep").chmod(0o755)
+    world.run(FAKE_BOOTSTRAP_FAILS="1", GLASSBOX_RELOAD_WAIT="7")
+    assert "sleep 7" in world.log.read_text().splitlines()
 
 
 def test_a_failed_install_step_stops_before_launchctl(world):
@@ -357,7 +428,32 @@ def test_install_trigger_refuses_a_foreign_trigger_command(world):
         t.read_text().replace("<string>/bin/sh</string>", "<string>/bin/bash</string>")
     )
     world.commit()
-    _refused(world, world.run("--install-trigger"), "ProgramArguments")
+    _refused(world, world.run("--install-trigger"), "differs")
+
+
+def test_the_installed_trigger_is_exactly_the_script_trigger(world):
+    world.run("--install-trigger")
+    assert plistlib.loads(world.trigger_target.read_bytes()) == {
+        "Label": "glassbox-watchdog-reload",
+        "ProgramArguments": [
+            "/bin/sh",
+            f"{world.wt}/org/tools/scheduled/reload_watchdog.sh",
+        ],
+        "EnvironmentVariables": {
+            "HOME": str(world.home),
+            "PATH": "/usr/bin:/bin",
+            "GLASSBOX_UV": world.uv,
+            "GLASSBOX_WORKTREE": str(world.wt),
+        },
+        "WatchPaths": [
+            f"{world.wt}/org/tools/scheduled",
+            f"{world.wt}/org/tools/scheduled/launchd",
+        ],
+        "RunAtLoad": True,
+        "ThrottleInterval": 60,
+        "StandardOutPath": f"{world.home}/.glassbox/watchdog-reload.log",
+        "StandardErrorPath": f"{world.home}/.glassbox/watchdog-reload.log",
+    }
 
 
 def test_every_launchctl_call_is_bootout_or_bootstrap_of_the_two_labels(world):
