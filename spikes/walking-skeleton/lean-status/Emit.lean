@@ -45,6 +45,14 @@ def isUser (env : Environment) (n : Name) : Bool :=
   | some idx => !(coreRoots.contains env.header.moduleNames[idx.toNat]!.getRoot)
   | none => true
 
+/-- Origin check. The emitter imports the built `Claim` module, so the claim's own declarations have module index `Claim`; a declaration
+    whose index names another module (`Init`, `Lean`, anything the claim imports) is not the claim's. A declaration with no module
+    index at all is local to the environment, and is the claim's. -/
+def ownDecl (env : Environment) (n : Name) : Bool :=
+  match env.getModuleIdxFor? n with
+  | some idx => env.header.moduleNames[idx.toNat]! == `Claim
+  | none => true
+
 /-- The constants a declaration mentions. An inductive type also reaches its constructors (whose types carry the fields), and a
     recursor its rules, so a `sorry` or an axiom inside a constructor type is not dropped (trust review P1). -/
 def usedConsts (ci : ConstantInfo) : List Name :=
@@ -125,16 +133,18 @@ partial def exportedDecls (path : String) : IO (Array Name) := do
           | _, _ => go names decls
         | _, _ => go names decls
       | .error _ => go names decls
-    -- a declaration record is any line that is not a name, level or expression table entry or the meta line (the record keys are
-    -- `thm`, `def`, `axiom`, `opaque`, and others; an earlier list with `defn` missed every definition, trust review P4)
+    -- a declaration record is a line whose FIRST key is one of `thm`, `def`, `axiom`, `opaque` and whose value carries a `name`
+    -- (an earlier version took every line that is not a name, level, expression or meta entry, so a record of any other kind that
+    -- also carried a `name` would have counted as a present declaration; an earlier list with `defn` missed every definition, P4)
     else if ["{\"il\":", "{\"ie\":", "{\"meta\":"].all (fun p => !line.startsWith p) && line.startsWith "{\"" then
       match Json.parse line with
       | .ok j =>
         match j.getObj? with
         | .ok o =>
           match o.toList.head? with
-          | some (_, inner) =>
-            match inner.getObjValAs? Nat "name" with
+          | some (key, inner) =>
+            if !["thm", "def", "axiom", "opaque"].contains key then go names decls
+            else match inner.getObjValAs? Nat "name" with
             | .ok n => go names (decls.push n)
             | _ => go names decls
           | none => go names decls
@@ -179,13 +189,18 @@ def runExportRoute (tmp : System.FilePath) (decl : Name) : IO Json := do
 /-- A scratch Lake project holding the claim as module `Claim`; returns its directory. -/
 def setupProject (claim : String) : IO System.FilePath := do
   let tmp ← IO.FS.createTempDir
-  IO.FS.createDirAll (tmp / ".lake" / "build" / "lib" / "lean")
-  IO.FS.writeFile (tmp / "Claim.lean") (← IO.FS.readFile claim)
-  IO.FS.writeFile (tmp / "lean-toolchain") "leanprover/lean4:v4.37.0\n"
-  IO.FS.writeFile (tmp / "lakefile.toml") "name = \"claim\"\ndefaultTargets = [\"Claim\"]\n[[lean_lib]]\nname = \"Claim\"\n"
-  IO.FS.writeFile (tmp / "lake-manifest.json")
-    "{\"version\": \"1.3.0\", \"packagesDir\": \".lake/packages\", \"packages\": [], \"name\": \"claim\", \"lakeDir\": \".lake\", \"fixedToolchain\": false}\n"
-  pure tmp
+  try
+    IO.FS.createDirAll (tmp / ".lake" / "build" / "lib" / "lean")
+    IO.FS.writeFile (tmp / "Claim.lean") (← IO.FS.readFile claim)
+    IO.FS.writeFile (tmp / "lean-toolchain") "leanprover/lean4:v4.37.0\n"
+    IO.FS.writeFile (tmp / "lakefile.toml") "name = \"claim\"\ndefaultTargets = [\"Claim\"]\n[[lean_lib]]\nname = \"Claim\"\n"
+    IO.FS.writeFile (tmp / "lake-manifest.json")
+      "{\"version\": \"1.3.0\", \"packagesDir\": \".lake/packages\", \"packages\": [], \"name\": \"claim\", \"lakeDir\": \".lake\", \"fixedToolchain\": false}\n"
+    pure tmp
+  catch e =>
+    -- a failure part way (a missing claim path) must not leak the directory it made
+    IO.FS.removeDirAll tmp
+    throw e
 
 /-- Lean elaborates the claim in a process of its own, with a timeout of its own (exit 124 when it is hit). -/
 def elaborate (tmp : System.FilePath) (timeoutSecs : Nat) : IO IO.Process.Output :=
@@ -227,12 +242,15 @@ def runIn (tmp : System.FilePath) (opts : Opts) (declStr : String) : IO Json := 
       -- 2. read the built artefact with Lean's own environment API (the claim is not elaborated here)
       initSearchPath (← findSysroot) [oleanDir.toString]
       let env ← importModules #[{ module := `Claim }] {} 0
-      match env.find? decl with
-      | none => pure (mk (noResult "unparseable input" "status") #[] #[] "" (noResult "not run" "export_check"))
+      match env.find? decl, ownDecl env decl with
+      | none, _ => pure (mk (noResult "unparseable input" "status") #[] #[] "" (noResult "not run" "export_check"))
+      -- origin check: a declaration that comes from an imported module (`Init`, `Lean`, or any module the claim imports) is not this
+      -- claim's, whatever it is, so the emitter gives it no status
+      | some _, false => pure (mk (noResult "not a claim" "status") #[] #[] "" noRoute)
       -- a definition, an instance or a structure is not a claim: there is nothing to prove, so no status (decision for P5)
-      | some (.defnInfo _) | some (.opaqueInfo _) | some (.axiomInfo _) | some (.inductInfo _) | some (.ctorInfo _)
-      | some (.recInfo _) | some (.quotInfo _) => pure (mk (noResult "not a claim" "status") #[] #[] "" noRoute)
-      | some ci =>
+      | some (.defnInfo _), _ | some (.opaqueInfo _), _ | some (.axiomInfo _), _ | some (.inductInfo _), _ | some (.ctorInfo _), _
+      | some (.recInfo _), _ | some (.quotInfo _), _ => pure (mk (noResult "not a claim" "status") #[] #[] "" noRoute)
+      | some ci, _ =>
         let names := (closure env [decl] {}).toList
         let (axs, _) ← (collectAxioms decl : CoreM (Array Name)).toIO { fileName := "<emit>", fileMap := default } { env }
         let floors := reconcile decl (floorItems env names) axs
@@ -249,9 +267,10 @@ def crashReply (declStr why : String) : Json :=
     ("export_check", noResult "not run" "export_check"), ("lean_messages", Json.arr #[]), ("detail", Json.str why)]
 
 def run (opts : Opts) (claim declStr : String) : IO Json := do
-  let tmp ← setupProject claim
-  let r ← (runIn tmp opts declStr).toBaseIO
-  IO.FS.removeDirAll tmp
+  -- the set-up is inside `toBaseIO` too: a missing claim path is a crash reply, and no directory is left behind
+  let r ← (do
+    let tmp ← setupProject claim
+    try runIn tmp opts declStr finally IO.FS.removeDirAll tmp).toBaseIO
   match r with
   | .ok j => pure j
   | .error e => pure (crashReply declStr (toString e))
