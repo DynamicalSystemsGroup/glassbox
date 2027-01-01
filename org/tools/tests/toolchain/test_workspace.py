@@ -55,6 +55,7 @@ def test_root_pyproject_is_the_workspace_stub():
     assert data["tool"]["uv"]["sources"]["glassbox-records"] == {"workspace": True}
     assert sorted(_name(d) for d in data["dependency-groups"]["dev"]) == [
         "pytest",
+        "pytest-xdist",
         "ruff",
     ]
 
