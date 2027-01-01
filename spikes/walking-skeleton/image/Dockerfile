@@ -8,7 +8,7 @@ ARG RUST_TOOLCHAIN=1.92.0
 ENV ELAN_HOME=/opt/elan RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/elan/bin:/opt/cargo/bin:$PATH
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git build-essential procps && rm -rf /var/lib/apt/lists/*
 COPY installers.txt install-pinned.sh /opt/pins/
-RUN sh /opt/pins/install-pinned.sh uv && sh /opt/pins/install-pinned.sh elan && sh /opt/pins/install-pinned.sh rustup-init
+RUN bash /opt/pins/install-pinned.sh uv && bash /opt/pins/install-pinned.sh elan && bash /opt/pins/install-pinned.sh rustup-init
 # The Lean toolchain of the repository's lean-toolchain, through elan. Mathlib is NOT in the image: its prebuilt cache is
 # fetched into the named volume glassbox-skeleton-mathlib by `run.sh cache-get`.
 RUN elan toolchain install "$LEAN_TOOLCHAIN" && elan default "$LEAN_TOOLCHAIN"

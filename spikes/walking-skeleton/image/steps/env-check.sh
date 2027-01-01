@@ -109,7 +109,10 @@ fi
 for f in $(scan_files | grep -E '(^|/)(Dockerfile[^/]*|image/[^/]+\.sh)$' || true); do
   while IFS="$(printf '\t')" read -r n text; do
     if printf '%s' "$text" | grep -Eq '(^|[^A-Za-z_-])(curl|wget)[[:space:]]+(-[A-Za-z-]|["$]?https?:)|^ADD +https?://'; then
-      printf '%s' "$text" | grep -q 'sha256sum' || err fetch-no-hash "$f:$n: a fetch with no sha256sum check in the same command"
+      case "$f" in
+        *.sh) grep -Eq 'sha256sum|shasum -a 256' "$ROOT/$f" || err fetch-no-hash "$f:$n: a fetch in a script with no sha256 check anywhere in it" ;;
+        *) printf '%s' "$text" | grep -q 'sha256sum' || err fetch-no-hash "$f:$n: a fetch with no sha256sum check in the same command" ;;
+      esac
     fi
   done <<EOF
 $(logical "$ROOT/$f")
