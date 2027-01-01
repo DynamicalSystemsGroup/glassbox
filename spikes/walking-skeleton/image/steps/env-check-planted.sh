@@ -39,9 +39,25 @@ plant_host_cargo_build() { echo 'cargo build --release' >> "$1/steps/sample.sh";
 plant_bad_name() { echo 'docker run --rm --name skeleton-sample -v glassbox-skeleton-mathlib:/cache "$IMAGE" true' >> "$1/steps/sample.sh"; }
 
 plant_unpinned_clone() { echo 'RUN git clone https://example.invalid/repl /opt/repl && cd /opt/repl && lake build' >> "$1/image/Dockerfile"; }
+# A commit ARG that the clone's checkout does not use: an unrelated ARG, and a checkout of a branch.
+plant_clone_wrong_checkout() {
+  sed 's|git checkout "\$REPL_COMMIT"|git checkout main|' "$1/image/Dockerfile" > "$1/x" && mv "$1/x" "$1/image/Dockerfile"
+  echo 'ARG FOO_COMMIT=89abcdef0123456789abcdef0123456789abcdef' >> "$1/image/Dockerfile"
+}
+# A bare `lake build` (no target, so the default targets) outside the REPL's checkout directory.
+plant_bare_lake_build_dockerfile() { echo 'RUN cd /cache/project && lake build' >> "$1/image/Dockerfile"; }
+plant_bare_lake_build_inside() { mkdir -p "$1/image/inside" && printf '#!/bin/sh\ncd /cache/project && lake build\n' > "$1/image/inside/x.sh"; }
+plant_bare_lake_build_step() { echo "in_container sh -c 'cd /cache/project && lake build'" >> "$1/steps/sample.sh"; }
+# A fetch script that checks no hash anywhere.
+plant_fetch_script_no_hash() { printf '#!/bin/bash\nset -e\ncurl -fsSL -o /tmp/x https://example.invalid/x\n' > "$1/image/fetch-x.sh"; }
 
 expect_pass
 expect_fail "git clone with no commit pin" "clone-unpinned" plant_unpinned_clone
+expect_fail "clone checks out main while an unrelated 40-digit ARG exists" "clone-unpinned" plant_clone_wrong_checkout
+expect_fail "bare lake build in the Dockerfile" "mathlib-build" plant_bare_lake_build_dockerfile
+expect_fail "bare lake build in an inside script" "mathlib-build" plant_bare_lake_build_inside
+expect_fail "bare lake build in a step" "mathlib-build" plant_bare_lake_build_step
+expect_fail "a fetch script with no hash check" "fetch-no-hash" plant_fetch_script_no_hash
 expect_fail "tag-only FROM" "tag-only-from" plant_tag_only_from
 expect_fail "installer with no hash" "installer-no-hash" plant_installer_no_hash
 expect_fail "lake build Mathlib line" "mathlib-build" plant_mathlib_build
