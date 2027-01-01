@@ -99,7 +99,7 @@ def test_a_check_red_in_the_early_pass_only_is_refused_before_the_lock(gate):
     r = gate.run([gate.script("early-only", src)], "unit-a", extra=[FRESH])
     assert r.code == 5, r.text
     assert "early-only (early pass)" in r.err and "was red" in r.err, r.err
-    assert "fresh checkout" not in r.err, "the fresh pass never started"
+    assert "(fresh checkout)" not in r.err, "the fresh pass never started"
 
 
 def test_dev_moving_after_the_early_pass_still_runs_every_check_in_the_fresh_pass(

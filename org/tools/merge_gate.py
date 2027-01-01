@@ -5,14 +5,21 @@
 Run it from the PM's own worktree. In order: refuse a bad command line (before any lock), take the merge lock
 (`records_lock.py take`, waiting at most `--wait` seconds), `git fetch <remote>`, detach on `<remote>/<base>`, require a
 clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
-checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green, and green again in a fresh checkout of the merged commit, push the merged
+checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green (in a fresh checkout of the merged commit, for a real run), push the merged
 commit to `<base>`.
+
+Two passes (S0/WP24-R1). Before the lock is taken, and before the taker enters the queue, an early pass merges the branches
+as given onto the local view of `<remote>/<base>` (no fetch) in a scratch worktree of its own, removed after a green, red or
+killed run, and runs the tier's checks there: an early signal, not a verdict. A red check stops the gate there (exit 5, the
+check named, the lock never taken); a pass decides nothing. Under the lock only the fresh-checkout pass runs, on the merged
+commit that is pushed, and it is the verdict: it runs every check of the tier. Every real run makes both; only a test run
+(`--checks-file`) can leave them out (`fresh_pass_required`).
 
 The checks are CI's (S0/WP24-R1). Each runs in an environment the gate builds, not the caller's (`scrubbed_env`: a fixed PATH,
 a fresh empty HOME made for the run and removed after it, no global git configuration, `PYTHONDONTWRITEBYTECODE` unset, and
 only uv's cache and Python directories and LANG passed through), so a defect the developer's shell hides is red here as it is
-in CI. The gate's own git calls keep the caller's environment. After the checks pass, they run again in a fresh checkout of the
-merged commit (`git worktree add --detach`, removed after the run), with the same clean-tree and unchanged-HEAD rules, so a
+in CI. The gate's own git calls keep the caller's environment. Under the lock the checks run in a fresh checkout of the
+merged commit (`git worktree add --detach`, removed after the run), with the clean-tree and unchanged-HEAD rules, so a
 file that is ignored or untracked in the merging worktree cannot make a check pass. What the gate does not run of CI, it
 names on stderr at every run (CI_ONLY, with why): the amd64 runner, the architecture echo, the checkout and uv setup, the
 markdown listing. The link check runs the pinned `lychee` when it is on PATH; else the gate says `link-check: not run (lychee
@@ -1024,10 +1031,15 @@ def fresh_checkout_run(top, checks, merged, env, skipped):
         git(top, "worktree", "prune")
 
 
-def verify(top, args, merged, checks):
-    """S0/WP24-R1: run `checks` in the merging worktree and then, as a real run always does (a test-mode run only when
-    `--with-fresh-checkout` is given), again in a fresh checkout of `merged`; each in a built environment with a HOME made
-    for the run and removed after it. Names on stderr what CI runs that this does not, and the link check when it cannot run."""
+def fresh_pass_required(args):
+    """True for every real run, whatever its flags: only `--checks-file` (tests) can make the two-pass design optional, and
+    then `--with-fresh-checkout` asks for it again."""
+    return args.checks_file is None or args.with_fresh_checkout
+
+
+def in_built_env(fn):
+    """Call `fn(env, skipped)` with the checks' built environment and a HOME made for the call and removed after it. Names
+    on stderr what CI runs that the gate does not, and the link check when it cannot run."""
     for key, why in CI_ONLY.items():
         say(f"CI only, not run here: {key} ({why})")
     home = tempfile.mkdtemp(prefix="glassbox-gate-home-")
@@ -1037,12 +1049,68 @@ def verify(top, args, merged, checks):
         if why := link_check_skip(env):
             skipped[LINK_CHECK] = why
             say(f"{LINK_CHECK}: not run ({why})")
-        code = run_checks(top, checks, merged, env, skipped)
-        if code == EXIT_OK and (args.checks_file is None or args.with_fresh_checkout):
-            code = fresh_checkout_run(top, checks, merged, env, skipped)
-        return code
+        return fn(env, skipped)
     finally:
         shutil.rmtree(home, ignore_errors=True)
+
+
+def verify(top, args, merged, checks):
+    """S0/WP24-R1, under the lock: the verdict. A real run (`fresh_pass_required`) runs the checks only in a fresh checkout of
+    `merged`; a test-mode run without `--with-fresh-checkout` runs them in the merging worktree, as it always did."""
+    if fresh_pass_required(args):
+        return in_built_env(
+            lambda env, skipped: fresh_checkout_run(top, checks, merged, env, skipped)
+        )
+    return in_built_env(
+        lambda env, skipped: run_checks(top, checks, merged, env, skipped)
+    )
+
+
+def early_pass(args, top, run=None):
+    """S0/WP24-R1, before the lock: an early local signal and not a verdict. The branches as given are merged onto the local
+    view of `<remote>/<base>` (no fetch) in a scratch worktree of their own, removed after the run whatever its end, and the
+    checks of the tier run there in the built environment. A red check is EXIT_RED, named, and the gate stops before the lock
+    is taken; a pass decides nothing, the fresh pass under the lock still runs every check. Anything that stops the setup (no
+    such ref, a conflict) is said and skipped: the locked run reports it as it always did."""
+    if not fresh_pass_required(args):
+        return EXIT_OK
+    remote, base = args.remote, args.base
+    parent = Path(tempfile.mkdtemp(prefix="glassbox-gate-early-"))
+    path = parent / "tree"
+    try:
+        rc, out = git(top, "worktree", "add", "--detach", str(path), f"{remote}/{base}")
+        if rc:
+            say(f"no early pass: git worktree add failed:\n{out}")
+            return EXIT_OK
+        for branch in args.branches:
+            ref = f"refs/heads/{branch}"
+            if git(path, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]:
+                say(f"no early pass: no such local branch {branch}")
+                return EXIT_OK
+            rc, out = git(path, "merge", "--no-ff", "-m", args.message, ref)
+            if rc:
+                git(path, "merge", "--abort")
+                say(f"no early pass: the merge of {branch} does not go through here")
+                return EXIT_OK
+        merged = git(path, "rev-parse", "HEAD")[1]
+        paths = diff_paths(path, remote, base, merged)
+        tier, checks = choose_checks(
+            path, remote, base, checks_for(args.checks_file), paths
+        )
+        if run is not None:
+            run.tier = tier
+        say(
+            f"the early pass, before the lock: the checks of tier {tier} on the merge in a scratch worktree"
+        )
+        return in_built_env(
+            lambda env, skipped: run_checks(
+                path, checks, merged, env, skipped, " (early pass)"
+            )
+        )
+    finally:
+        git(top, "worktree", "remove", "--force", str(path))
+        shutil.rmtree(parent, ignore_errors=True)
+        git(top, "worktree", "prune")
 
 
 def gate(args, top, common, token, run=None):
@@ -1215,6 +1283,9 @@ def _main(args, run):
     taking = False
     code = EXIT_USAGE
     try:
+        if (code := early_pass(args, top, run)) != EXIT_OK:
+            return code
+        code = EXIT_USAGE
         taking = True
         r = lock_cli(top, "take", "--as", HOLDER_NAME, "--wait", str(args.wait))
         if r.returncode != 0:
