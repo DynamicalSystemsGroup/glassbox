@@ -402,6 +402,60 @@ def test_an_unknown_conclusion_is_ignored_and_named_once_by_a_fixed_phrase(
     assert len(ce_unreadable(fx)) == 1
 
 
+def test_an_unknown_conclusion_does_not_extend_a_red(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [red(3, 30), crun(2, UNKNOWN, 100), green(1, 200)])
+    assert fx.run() == 0
+    # only 30 minutes are red: the unknown run neither extends the streak nor raises a ci-red alarm
+    assert [
+        r for r in fx.requests() if r["payload"]["ref"] == "watchdog:ci-red"
+    ] == []
+    assert ace_reds(fx) == []
+    (note,) = ce_unreadable(fx)
+    assert note["text"].count("unrecognised CI conclusion") == 1
+    assert UNKNOWN not in note["text"]
+
+
+@pytest.mark.parametrize("value", [["failure"], {"a": 1}, 7, None])
+def test_a_conclusion_that_is_not_a_string_is_unknown_not_a_crash(
+    fx, fake_gh_on_path, value
+):
+    set_ci(fake_gh_on_path, [crun(3, value, 10), red(2, 90), green(1, 200)])
+    assert fx.run() == 0  # the run completes and stamps: no crash
+    assert fx.state.read_text().strip() == iso(NOW)
+    (item,) = ace_reds(fx)  # ignored for the streak
+    assert "1.5 h" in item["text"]
+    (note,) = ce_unreadable(fx)
+    assert "unrecognised CI conclusion" in note["text"]
+
+
+def test_updated_before_created_is_accepted_and_order_follows_created_at(
+    fx, fake_gh_on_path
+):
+    newest = red(2, 100)  # created 108 minutes ago, completed 110 minutes ago: odd, but read
+    newest["createdAt"], newest["updatedAt"] = iso(at(100)), iso(at(110))
+    older = green(1, 140)
+    older["createdAt"], older["updatedAt"] = iso(at(150)), iso(at(140))
+    set_ci(fake_gh_on_path, [older, newest])
+    assert fx.run() == 0
+    assert ce_unreadable(fx) == []
+    (item,) = ace_reds(fx)
+    assert "1.8 h" in item["text"]  # the red began at the first failing run's updatedAt
+
+
+@pytest.mark.parametrize(
+    "created", ["2027-01-10T10:00:00+02:00", "2027-01-10T10:00:00.123Z"]
+)
+def test_a_created_at_in_an_unparsed_form_fails_closed_as_unreadable(
+    fx, fake_gh_on_path, created
+):
+    bad = red(2, 90)
+    bad["createdAt"] = created
+    set_ci(fake_gh_on_path, [bad, green(1, 200)])
+    assert fx.run() == 0
+    assert len(ce_unreadable(fx)) == 1
+    assert ace_reds(fx) == []
+
+
 def test_an_unknown_conclusion_never_clears_a_red(fx, fake_gh_on_path):
     set_ci(fake_gh_on_path, [crun(2, UNKNOWN, 10), green(1, 200)])
     assert fx.run() == 0  # nothing red: unknown is not red either
