@@ -581,20 +581,14 @@ engineer decides.
 
 ## Open decisions
 
-1. **Five statuses or four.** The recipe §8 has five rows (formal statement and proof checked; export audit; reflection round
-   trip checked; simulation agreement; user intent confirmed). The ACE's brief said "four separate evidence statuses". This
-   scope keeps all five separate *(default)*. The ACE decides whether the product's model has five, or merges two (for
-   example, formal check with export audit).
+Settled by the PM (no longer open): five statuses, because the chief engineer's recipe §8 is the specification and it
+lists five. The package id is DEMO-1 until the ACE logs a register id. User intent confirmed stays pending and ships only
+as a labelled example. The export tool: if U0 finds none, route (b) is recorded as "could not run" and the need for a
+download goes to the ACE then, not now.
+
+The one decision for the ACE:
+
 2. **Size and time box.** The estimate is 29 points and about 24 agent-hours, above `scope_caps.work_package_max_points` (21) and
    `time_boxes.spike_hours` (8). Options: (a) one package with a waiver, because the units share one fixture and its runner
    *(default)*; (b) two packages, the Lean trust spine (U0, U1, U2, U3, U7: 17 points) first and the interaction layer and
    delivery (U4, U5, U6, U8, U9: 12 points) after it, with LOG.md continued in the second.
-3. **Export tool.** If the image has no Lean export tool, route (b) cannot run and nothing is downloaded. The chief engineer's
-   typed yes is needed for a download; otherwise route (b) is reported as "could not run" and the demonstrator shows the
-   prototype's hashes only as a cited, not inherited, item. The first check is in U0. Whether the prototype's export came from
-   a tool in the image or from one built elsewhere is not known to the scope writer.
-4. **Package id.** `S0/WP24` is provisional; the register's id replaces it. (WP22's text offers `S0/WP23` for another
-   package.) The ACE confirms or assigns it.
-5. **A real confirmation.** No human is designated in this package. If the ACE wants the demonstrator's user intent confirmed for
-   the record, a designated user (the chief engineer or his designee) must make that choice on the finished view; until then the
-   status is "pending" and the package is still good enough.

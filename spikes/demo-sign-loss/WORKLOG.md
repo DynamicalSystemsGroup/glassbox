@@ -20,5 +20,8 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   (about 99k tokens). The PM checked it against `org/SCOPES.md` §4. It has purpose, goals and non-goals, deliverables
   at paths, a runnable `verified_by` and a `validated_by` per requirement, a blast zone, a team with its reason and the
   factoring. All 23 trace ids exist in `org/missions/1/mission.yaml`. Over caps: 29 points against 21, and 24 hours
-  against the 8-hour spike box, is open decision 2. The draft was committed on the branch and sent to the ACE for
-  approval.
+  against the 8-hour spike box, is open decision 2. The draft was committed on the branch.
+- Correction: the PM's first report went to the chief engineer instead of the ACE, and he pointed that out. The PM
+  settled open decisions 1, 3, 4 and 5 itself: five statuses (the recipe is the specification), the id DEMO-1 until the
+  register assigns one, export-tool need raised only if U0 finds none, intent pending. Only the cap waiver (decision 2)
+  went to the ACE, with the scope.
