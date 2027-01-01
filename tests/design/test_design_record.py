@@ -836,6 +836,159 @@ def test_LD1_no_sentence_naming_a_reader_as_the_emitter_for_an_unparseable_file_
     assert "LD1-unparseable-emitter" in check_ld1(text)
 
 
+# ------------------------------------------------ R4: LD1's `export_check` and its caption (the follow-up tests)
+#
+# Each check below reads sentences of the whole document (LD1's Decision and the open points) with the same
+# sentence-level regexes as check_ld1. Known limits, stated once for all of them: they prove FORM (the sentence is
+# there and says it, or a sentence says the forbidden thing); they cannot prove that a contract or a crate obeys it
+# (S1's and S2's contract tests do, with a fake that emits `export_check` and the caption); a forbidden phrasing
+# outside the verb list below passes; and a sentence is judged alone, so a prohibition in one sentence and its
+# exception in the next are not joined. The trust reviewer's reading of the text is the content check.
+
+
+def check_ld1_export(
+    text: str,
+) -> dict[str, str]:  # stub: the checks arrive in the next commit
+    return {}
+
+
+LD1X_PLANTED = [
+    (
+        "ld1x-rust-compares-export-check.md",
+        "LD1X-rust-handles-export-check",
+    ),
+]
+
+
+def test_LD1_export_check_document_passes_form():
+    found = check_ld1_export(require(DESIGN / "logical-decisions.md"))
+    assert found == {}, found
+
+
+def test_LD1_export_check_good_fixture_passes_both_checks():
+    assert check_ld1_export(fixture_text("ld1x-good.md")) == {}
+    assert check_ld1(fixture_text("ld1x-good.md")) == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "code"), LD1X_PLANTED, ids=[p[0] for p in LD1X_PLANTED]
+)
+def test_LD1_export_check_planted_fixture_is_refused_with_its_named_message(name, code):
+    found = check_ld1_export(fixture_text(name))
+    assert set(found) == {code}, found
+    assert found[code]
+
+
+LD1X_MUTATIONS = [
+    (
+        "export_check is not part of the label's audit",
+        "the audit (pins, axioms, open roads, the floor items beneath and `export_check`)",
+        "the audit (pins, axioms, open roads and the floor items beneath)",
+        "LD1X-not-in-audit-part",
+    ),
+    (
+        "export_check is optional",
+        "is a required field of the label's schema",
+        "is an optional field of the label's schema",
+        "LD1X-not-required",
+    ),
+    (
+        "an absent export_check is no longer a malformed reply",
+        "an absent one is a malformed reply and gives `no_result`",
+        "an absent one is read as accepted",
+        "LD1X-not-required",
+    ),
+    (
+        "the caption is emitted only for a rejection",
+        "for any value but `accepted`",
+        "for `rejected` only",
+        "LD1X-caption-not-library-emitted",
+    ),
+    (
+        "the caption is no longer the library's",
+        "that the library emits for any value but `accepted`",
+        "that the surface adds for any value but `accepted`",
+        "LD1X-caption-not-library-emitted",
+    ),
+    (
+        "the surface may fill in an absent export_check",
+        "a surface never fills in an absent `export_check`",
+        "a surface fills in an absent `export_check` as `no_result`",
+        "LD1X-surface-fills-in",
+    ),
+    (
+        "Rust derives the caption from export_check",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The worker derives the caption from `export_check`.",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "the surface defaults export_check to accepted",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The surface defaults `export_check` to `accepted`.",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "the reader parses export_check from the route's text",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The Rust reader parses `export_check` from the route's text.",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "the interactive path before the route has run is not no_result",
+        'Before the route has run, `export_check` is `no_result` with cause "not run".',
+        "Before the route has run, `export_check` is `accepted`.",
+        "LD1X-not-run",
+    ),
+    (
+        "the not-run cause is missing",
+        '`no_result` with cause "not run"',
+        '`no_result` with cause "timeout"',
+        "LD1X-not-run",
+    ),
+    (
+        "the cause list lacks untrusted channel",
+        "unparseable input, untrusted channel or, for `export_check` only, not run",
+        "unparseable input or, for `export_check` only, not run",
+        "LD1X-cause-list",
+    ),
+    (
+        "the cause list lacks timeout",
+        "`cause`: timeout, crash, malformed reply, unparseable input, untrusted",
+        "`cause`: crash, malformed reply, unparseable input, untrusted",
+        "LD1X-cause-list",
+    ),
+    (
+        "not run is a cause of every member, not of export_check only",
+        "or, for `export_check` only, not run",
+        "or not run",
+        "LD1X-cause-list",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("why", "old", "new", "code"), LD1X_MUTATIONS, ids=[m[0] for m in LD1X_MUTATIONS]
+)
+def test_LD1_export_check_run_time_mutations_of_the_good_fixture_are_refused(
+    why, old, new, code
+):
+    found = check_ld1_export(mutated(fixture_text("ld1x-good.md"), old, new))
+    assert code in found, found
+
+
+def test_LD1_export_check_run_time_mutation_of_the_real_document_is_refused():
+    """The same check on the real text, so a later edit of the document that drops the caption rule is caught."""
+    text = require(DESIGN / "logical-decisions.md")
+    assert "LD1X-caption-not-library-emitted" in check_ld1_export(
+        mutated(
+            text,
+            "that the library emits for any value but",
+            "that the surface adds for any value but",
+        )
+    )
+
+
 # --------------------------------------------------------------------- R5: LD2
 
 CONFIRM_INPUTS = {
