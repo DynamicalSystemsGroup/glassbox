@@ -11,7 +11,7 @@ goals:
     text: >-
       what phase 0 showed about the agent library is written down once, from the records, with each finding cited to a
       file or a register line a reader can open, and with every one of the 24 roles accounted for: used (by which
-      packages), or not used and why that is acceptable
+      work packages), or not used and why that is acceptable
   - id: S0/WP3-G2
     text: >-
       the library is revised from those findings and only from them: each change to a role file traces to a finding, and
@@ -27,11 +27,11 @@ goals:
       been tried and which have not, and where a rule must live to reach an agent
 non_goals:
   - "a new role, or the removal of one, without a finding that calls for it; a finding that does call for one is a request to the ACE (org/PROTOCOL.md §9), not a change made here"
-  - "any change to .claude/settings.json, the permission allowlist or the Python guard hook (OD-30), or to any permission or setting; this package records whether the guard was live when it probed, and changes nothing"
+  - "any change to .claude/settings.json, the permission allowlist or the Python guard hook (OD-30), or to any permission or setting; this work package records whether the guard was live when it probed, and changes nothing"
   - "any change to org/PROTOCOL.md, org/ORG.md, org/work-package-types.yaml, org/SCOPES.md or AGENTS.md; where a finding calls for one (the unit-brief template in PROTOCOL §5, a team template, AGENTS.md item 3) it is a request to the ACE, listed in the findings record"
-  - "roles for phase 1 and later work that nothing in phase 0 exercised (Lean, Rust, domain modelling, user testing, trust audit): they are kept as they are and their disposition is stated; trying them is the work of the packages that first use them"
+  - "roles for phase 1 and later work that nothing in phase 0 exercised (Lean, Rust, domain modelling, user testing, trust audit): they are kept as they are and their disposition is stated; trying them is the work of the work packages that first use them"
   - "the first-line rule of every role file and the test that pins it (WP1a R4, c3ac0dc): kept as it is"
-  - "enforcing a rule mechanically (hooks, guards, the records tool's checks): a role file states a rule, it does not enforce one; enforcement is other packages' work"
+  - "enforcing a rule mechanically (hooks, guards, the records tool's checks): a role file states a rule, it does not enforce one; enforcement is other work packages' work"
   - "starting sessions other than the fresh probe sessions named below, or any change to the product (docs/, src/, tests/)"
 deliverables:
   - {id: S0/WP3-D1, path: ops/briefs/S0-WP3-library-review.md, serves: [S0/WP3-G1, S0/WP3-G4]}   # the findings, the per-role table, the library index, the requests to the ACE
@@ -52,7 +52,9 @@ requirements:
       (d) editing by shell splice instead of the Edit tool; (e) builders' briefs carried the uv invocation by hand, and
       a brief that carried it did not prevent the breach (worklog pushback for S0/WP2c-U2); no role file carries it;
       (f) a reviewer's reading of a brief that did not name its checks by exit status; (g) the Python guard and the
-      allowlist are not live until `dev` reaches `main` (ops/briefs/phase-0-report.md §2). A finding the records do not
+      allowlist were not live in phase 0 (ops/briefs/phase-0-report.md §2, written before the main checkout was switched
+      to `dev`); a session reads them from the main checkout, so they are live now while that checkout is on `dev`, and
+      the row says which depends on what. A finding the records do not
       support is stated as not found, and nothing is revised for it
     traces_to: [MG9]
     verified_by: >-
@@ -65,8 +67,8 @@ requirements:
     text: >-
       The record holds one table of all 24 roles in `.claude/agents/`, each with: its model and tools (from the file's
       front matter), the work package types whose team template names it (from org/work-package-types.yaml), where the
-      records show it in use in phase 0 (package and unit, or the record that names it) or that they do not, and a
-      disposition: kept as it is, revised (by which finding), or kept untried until a named later package uses it. It
+      records show it in use in phase 0 (work package and unit, or the record that names it) or that they do not, and a
+      disposition: kept as it is, revised (by which finding), or kept untried until a named later work package uses it. It
       also lists, from the findings, any role the work called for that the library lacks, as a request to the ACE and
       not as a change
     traces_to: [MG9]
@@ -75,8 +77,8 @@ requirements:
       front matter (`grep -E '^(model|tools):' .claude/agents/<role>.md`); each "used" row cites a record that names the
       role (worklog `actor` or `to`, a review's header, a register line), which the reviewer opens; each "not used" row
       is confirmed by `grep -lw <role> ops/logs/*.jsonl ops/records/S0/*.yaml $(ls ops/briefs/*.md | grep -v S0-WP3-library-review)`
-      returning no record of use (this scope, D1 and `ops/consultations/`, which propose uses and record none, are outside it)
-    validated_by: "a PM forming a team for a phase-1 package can tell from one page which roles have been tried on real work and which have not"
+      returning no record of use (this scope of work, D1 and `ops/consultations/`, which propose uses and record none, are outside it)
+    validated_by: "a PM forming a team for a phase-1 work package can tell from one page which roles have been tried on real work and which have not"
   - id: S0/WP3-R3
     text: >-
       Every change to a file in `.claude/agents/` is in the findings record's change table, with the finding it answers,
@@ -96,7 +98,7 @@ requirements:
       The roles that hold a shell tool and write files, and that phase 0 caught breaking the uv-only rule (the
       python-developer, the test-engineer and, by the same text, the build-engineer), each state in their own body the
       exact invocation (`UV_PYTHON_PREFERENCE=only-managed uv run ...`), that no bare `python`, `python3` or `pip` is
-      ever run, that a file is changed with the Edit or Write tool and not by a shell substitution or heredoc script,
+      ever run, that a file is changed with the agent runtime's Edit or Write tool and not by a shell substitution or heredoc script,
       and that a check's result is reported by its exit status as well as its output; the pm.md states the
       first two for the PM's own shell. The text is the same wherever it appears, so a change is made once and copied
       verbatim. If U1 finds the records do not support (f), its exit-status line is left out
@@ -143,7 +145,7 @@ requirements:
     validated_by: "the builders' briefs can drop the hand-carried invocation, or the record says plainly that they cannot yet and what the fallback is"
   - id: S0/WP3-R7
     text: >-
-      The documents this package writes or changes read truly to their audience (PMs and every agent provisioned from the
+      The documents this work package writes or changes read truly to their audience (PMs and every agent provisioned from the
       library) and keep the glossary's words: a vocabulary sweep finds no word outside its namespace, no model vendor
       name in any product document, no private path and no personal name; every reference resolves
     traces_to: [MG9]
@@ -155,7 +157,7 @@ blast_zone:
   - ops/briefs/S0-WP3-library-review.md
   - ops/probes/P5-library-revision.md
   - org/tools/tests/rolefiles/**
-  # The watched rule path .claude/agents/** is a shared file of S0 (org/records.yaml). This package may change ONLY these
+  # The watched rule path .claude/agents/** is a shared file of S0 (org/records.yaml). This work package may change ONLY these
   # five files, each only under the ACE's logged call naming the file in its evidence (the call comes after D1's change
   # table exists and before the unit merges). Any other role file needs a scope revision first.
   - .claude/agents/python-developer.md
@@ -166,11 +168,11 @@ blast_zone:
 factoring:
   boundaries: []
   capabilities_touched:
-    - {capability: "the agent library and its tests (the office's own work; the capability map does not exist yet, S0/WP4a)", owner: S0}
+    - {capability: "scope approval, acceptance gates, the shared files and the records (docs/design/capability-map.yaml, owner S0); the agent library is a shared file kept by S0 (org/SCOPES.md section 2 rule 5) and has no row of its own", owner: S0}
   contracts_consumed: []
   contracts_provided: []
   shared_file_requests:
-    - ".claude/agents/** (shared file, org/records.yaml `shared_files`): the five role files above, each under a logged ACE call; the request is this scope's approval plus that call, not the scope alone"
+    - ".claude/agents/** (shared file, org/records.yaml `shared_files`): the five role files above, each under a logged ACE call; the request is this scope of work's approval plus that call, not the scope of work alone"
     - "none to org/PROTOCOL.md, org/ORG.md, org/work-package-types.yaml or AGENTS.md; any such change a finding calls for is listed in D1 for the ACE to take as its own call"
 team:
   - {role: technical-writer, units: 2, points: 4}   # U1 findings, table and index; U3 the role-file changes, once the ACE has called them
@@ -186,14 +188,14 @@ depends_on: [S0/WP1a, S0/WP1b, S0/WP2a, S0/WP2b]
 
 The mission's first deliverable, D-1, includes "the agent library (`.claude/agents/`, tried on phase 0's own work
 packages and revised)", due by M1 (OD-26). Phase 0 built and accepted S0/WP1a, WP1b, WP2a, WP2b (and WP2c and WP15) with
-agents drawn from the library, so it is the trial. This package reads what that trial showed, in the records, and
+agents drawn from the library, so it is the trial. This work package reads what that trial showed, in the records, and
 revises the library from it: the rules that did not reach agents, the roles that were never used, and the parts the
 library does not yet say. Audience: the PMs who provision teams from the library (`org/PROTOCOL.md` §5) and every agent
 provisioned from it.
 
 ## What phase 0 already shows (to be confirmed row by row, not assumed)
 
-Read from the repository when this scope was drafted; U1 re-checks each and records the verdict.
+Read from the repository when this scope of work was drafted; U1 re-checks each and records the verdict.
 
 - **Session start caches definitions.** S0/WP1a's delivery record (R4) says a diagnostic showed agent definitions are
   cached at session start. A role-file change reaches a session started afterwards, and no other. The PM and the ACE
@@ -208,34 +210,38 @@ Read from the repository when this scope was drafted; U1 re-checks each and reco
   builder breaches (S0/WP2a-U5, S0/WP2c-U2, S0/WP2b-U1, S0/WP2b-U8) and five by the delivery PM; the WP2c-U2 line says its
   brief carried the exact uv invocation and the no-bare-python line and the breach happened anyway. `grep` finds no
   `UV_PYTHON_PREFERENCE` in any role file: the invocation was carried by hand in briefs. The Python guard (OD-30) that
-  would stop it was not live in phase 0, until `dev` reaches `main` (`ops/briefs/phase-0-report.md` §2).
+  would stop it was not live in phase 0 (`ops/briefs/phase-0-report.md` §2, written before the main checkout was switched
+  to `dev`).
 - **Roles used.** The worklog's `actor` values are `build-engineer`, `python-developer` and `test-engineer` for units,
   and the reviews and audits name `reviewer`, `code-reviewer`, `acceptance-reviewer`, `register-auditor` and
   `org-trade-analyst`. A word search finds no record of work by `domain-modeller`, `lean-engineer`, `researcher`,
-  `rust-developer`, `scope-writer`, `systems-architect`, `technical-writer`, `user-tester` or `vocabulary-reviewer`. The
-  other seven of the 24 files listed by `ls .claude/agents` (`pm`, `consultant`, `scout`, `trade-analyst`,
+  `rust-developer`, `scope-writer`, `technical-writer`, `user-tester` or `vocabulary-reviewer`. `systems-architect` is
+  used: the worklog has it as `actor` for S0/WP4a-U3 and later units (S0/WP4a-U3, the worklog). U1 re-runs the search on
+  `dev` at its start. The other seven of the 24 files listed by `ls .claude/agents` (`pm`, `consultant`, `scout`, `trade-analyst`,
   `architecture-reviewer`, `trust-auditor`, `trust-reviewer`) turn up in records of various kinds, some as work and some
   as a name only; U1 classifies each of the 24 from the records, and this list is a starting point, not the answer. Phase 0
   was records, a Python tool, CI and probes, so most of the unused roles had nothing to do yet.
 
-## Two claims put to this scope
+## Two claims put to this scope of work
 
-Two claims were put to this scope: that builders edited by shell splice instead of the Edit tool, and that a reviewer's read
+Two claims were put to this scope of work: that builders edited by shell splice instead of the Edit tool, and that a reviewer's read
 of a brief showed gaps where the brief did not name checks by exit status. What the records show differs between them.
 - **Edit tool.** The worklog holds script-made text edits, against the uv-only rule: the S0/WP2a-U5 `pushback` (ts
   2026-12-31T05:10Z, corrected line 05:59:16Z: "one text substitution with the host python3") and the delivery PM's
   `pushback` (ts 2026-12-31T03:25Z, corrected line 05:59:19Z: "small text edits and worklog appends with the host python3
   (heredocs) many times"). So the Edit-tool finding stands, and U1 cites those lines; R4's Edit-tool line stays.
-- **Exit status in a brief.** The records do not show it: the phase-0 reviews all state "exit codes read", which is the
-  practice, not a gap. U1 re-examines it and revises nothing for it unless a record supports it; R4's exit-status line and
+- **Exit status in a brief.** The records do not show it: the four phase-0 reviews of S0/WP1a and S0/WP15 (code and
+  acceptance) state "exit codes read", which is the practice, not a gap; U1 reads the others for the same. U1 re-examines
+  it and revises nothing for it unless a record supports it; R4's exit-status line and
   any change to reviewer.md for it are then left out.
 
 ## Queue and pacing
 
-Under OD-31 (`ops/decisions.yaml` on branch `ace/od-31`) phase 1 starts with S0's two PMs only until 2027-01-04T01:00Z. This
-package is queued after S0/WP7 and the proposed step-back adoption package (in scope review, no id yet on `dev`) under
-the in-flight limit of 2. The T10 specialist review is the
-vocabulary-reviewer, commissioned by the delivery PM.
+Under OD-31 (`ops/decisions.yaml`) phase 1 starts with S0's two PMs only until 2027-01-04T01:00Z. This work package is
+queued after S0/WP7 and S0/WP20 (the step-back adoption) under the in-flight limit in `ops/limits.yaml`
+(`concurrency.work_packages_in_flight_per_subsystem`), where in flight means started and not yet delivered, computed from
+the worklog (S0/WP20). OD-33 loosened the limit, so the ordering may no longer bind: the PM rechecks the ordering against
+the limit when it starts. The T10 specialist review is the vocabulary-reviewer, commissioned by the delivery PM.
 
 ## Method (default)
 
@@ -293,8 +299,8 @@ The units sum to 8 (2+1+2+2+1); the fresh reviewer of each unit is not pointed, 
 **8 points**, against the plan's 5 (`ops/work-packages/S0/plan.yaml`, S0/WP3). The plan's figure fits the findings and the
 edits (U1 and U3 here, 4 points); it did not count the tests that pin the edits (1) or the fresh-session probe, which is its
 own piece of work because a revision is visible only to fresh sessions and someone has to start them and record what they
-did (2), or the sweep the type requires (1). The plan entry is changed to 8 with this scope; the scale allows 8 and the
-package is well under the 21-point limit.
+did (2), or the sweep the type requires (1). The plan entry is changed to 8 with this scope of work; the scale allows 8 and the
+work package is well under the 21-point limit.
 
 ## Risks
 
@@ -303,8 +309,10 @@ package is well under the 21-point limit.
   sessions that are running keep the old `pm.md` until replaced (PM replacement is at each phase boundary,
   `org/ORG.md`), so the PM's own part of R4 reaches the next PM session, not this one.
 - **Text is not enforcement.** The rules were already in AGENTS.md and in briefs and were broken. The probe is a small
-  sample and can show that the rule reached an agent, not that it always will. The record says so, and the guard hook
-  (read from `dev`'s settings by new sessions, the ACE says) is the mechanical answer and is not this package's.
+  sample and can show that the rule reached an agent, not that it always will. The record says so, and the Python guard hook
+  is the mechanical answer where it is live (a session reads it from the main checkout, which is on `dev` now; this depends
+  on that checkout staying on `dev` or on `dev` reaching `main`; P5 records whether it was live) and is not this work
+  package's.
 - **A watched path.** `.claude/agents/**` is a shared file. An unlogged change fails `records.py check`; a change to a role file
   outside the five needs a scope revision first.
 - **Small evidence.** Several findings rest on one or a few records (probe 4's result is an account; the register has no
@@ -315,7 +323,7 @@ package is well under the 21-point limit.
 ## Agent's defaults
 
 - **Where a rule lives.** A rule every builder needs is stated in each builder's own role-file body, verbatim, because that
-  text is what the agent is given; AGENTS.md is not edited by this package (the ACE's ruling, under Open decisions).
+  text is what the agent is given; AGENTS.md is not edited by this work package (the ACE's ruling, under Open decisions).
 - **The five files** are those with a recorded breach or a finding against them: python-developer, test-engineer and the PM
   (uv-only breaches), the build-engineer (it takes the builders' rules; its breach record is none), and the reviewer (the
   exit-status line, only if U1 finds the records support it). A file whose finding the records do not support drops out of the change table.
@@ -328,7 +336,7 @@ package is well under the 21-point limit.
   window; the record lists each command run. Model as the role file says.
 - **Index.** D1's index has one row per role: what it does (from `org/ORG.md`), model and tools, the types that name it, phase-0
   status, disposition. It duplicates `org/ORG.md`'s one-line purpose only by reference to it, not in words.
-- **Records.** No worklog, register or delivery line is written by this package's agents; the PM appends them as for any package.
+- **Records.** No worklog, register or delivery line is written by this work package's agents; the PM appends them as for any work package.
 - **Trace.** S0 has no subsystem requirement ids, so each requirement traces to mission ids. No mission requirement
   is about the library itself (R-29 is the worklog), so the requirements serve deliverable D-1 directly (its text names "the
   agent library, tried on phase 0's own work packages and revised") and trace to MG9, because a library that carries its
@@ -339,13 +347,14 @@ package is well under the 21-point limit.
 None. The ACE ruled on the one the first draft raised: the uv-only and Edit-tool rules go in the builders' and the PM's own
 role files, the exact `UV_PYTHON_PREFERENCE=only-managed uv run ...` invocation and the Edit-tool line verbatim the same, and
 AGENTS.md stays unchanged. AGENTS.md item 3 already states the principle; what was missing was the exact command. The Python
-guard hook is the enforcement, now that new sessions read `dev`'s settings.
+guard hook is the enforcement, live now because a session reads hooks and settings from the main checkout and that checkout
+is on `dev`; this depends on the main checkout staying on `dev` (or on `dev` reaching `main`); P5 records whether it was live.
 
 ## Could not be determined from the repository
 
 - What the delivery PM's own notes say (they are not in the repository); anything only they hold reaches U1 as a cited record or as
   a stated account.
 - Whether a fresh-session probe of the builder roles shows the rule followed: that is what U4 measures. Sessions cannot be started
-  from this scope.
+  from this scope of work.
 - Whether the Python guard hook is live in each probe session; the probe records it.
-- `docs/design/capability-map.yaml` does not exist yet, so the capability touched is stated as the office's own work with owner S0.
+- The capability map (`docs/design/capability-map.yaml`) has no row for the agent library; it is a shared file kept by S0 (`org/SCOPES.md` section 2, rule 5), so the capability touched is the row for the shared files, owner S0.
