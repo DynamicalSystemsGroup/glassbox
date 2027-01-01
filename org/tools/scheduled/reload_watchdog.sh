@@ -2,27 +2,32 @@
 # Reload the watchdog's launchd agent when what it runs has changed: an event, not a person, does the reload.
 #
 # Run by the launchd agent glassbox-watchdog-reload (launchd/glassbox-watchdog-reload.plist), whose WatchPaths fire
-# when the watchdog's worktree changes org/tools/scheduled, and once at load. It renders the committed template
-# launchd/glassbox-watchdog.plist with this machine's values, and when the rendering, watchdog.py or watchdog.py.lock
-# differs from the last successful reload (or the installed plist was edited), it installs the rendering in
+# when the watchdog's worktree changes org/tools/scheduled, and once at load. When watchdog.py, watchdog.py.lock or the
+# plist below differs from the last successful reload (or the installed plist was edited), it installs the plist in
 # ~/Library/LaunchAgents and reloads the agent: bootout, then bootstrap, retried. The watchdog plist sets RunAtLoad, so
 # a pass starts at once, and any new approval it needs (keychain access for gh, say) is asked for then.
 #
-# What it may load is fixed here, not by the repository: the rendered plist must carry exactly the expected Label, no
-# Program key, and ProgramArguments equal to the allow-listed shape (uv running the worktree's watchdog.py, or /bin/sh
-# running this script). So a change merged to dev can change when the agent runs, never what it runs: watchdog.py
-# already runs hourly from this worktree. Before loading, it also requires a clean worktree whose HEAD is on origin/dev,
-# and a successful import check of watchdog.py (`--help`).
+# What is installed is this script's own plist (watchdog_plist, trigger_plist below), never the committed template. The
+# template must render to exactly that plist, byte for byte from its <plist> line down, or the script refuses: the
+# template is checked for drift, not trusted. The script is repository code run with the chief engineer's privileges,
+# as watchdog.py is already, hourly, from the same worktree; it adds no privilege. It adds timing (a reload seconds after
+# a change, at most once a minute), and it runs itself before any of its checks, so its own text is not checked. Before
+# a reload it requires a clean worktree whose HEAD is on origin/dev, and a successful `watchdog.py --help`.
 #
 # Settings, from the environment: HOME, GLASSBOX_UV (the absolute path of uv), GLASSBOX_WORKTREE (the watchdog's
-# dedicated worktree of dev). It touches only its two labels, their two plist files, and ~/.glassbox/watchdog-reload.*
-# (a failed reload is also appended to ~/.glassbox/watchdog-failures.log). It refuses, loading nothing, on a missing
-# setting, a setting that is not an absolute path of plain characters, a leftover placeholder, a lint failure, a foreign Label or command, a dirty or off-dev worktree, or a failed
-# import check.
+# dedicated worktree of dev), each an absolute path of letters, digits, space and / . _ - with no .. component. It
+# touches only its two labels, their two plist files, and ~/.glassbox/watchdog-reload.* (a failed reload is also
+# appended to ~/.glassbox/watchdog-failures.log, the watchdog's own failures log). It refuses, loading nothing, on a
+# missing or malformed setting, a template that differs from its plist, a lint failure, a dirty or off-dev worktree, or
+# a failed import check.
+#
+# Limits: after a bootstrap that fails all its attempts the agent stays unloaded until the next change under
+# org/tools/scheduled (the trigger has no timer); the failure is logged and the exit is non-zero, and the stand-up's
+# heartbeat check is the backstop. A reload during a watchdog pass ends that pass (it commits nothing; RunAtLoad starts
+# another). A change to the trigger's own plist is installed only by running --install-trigger again.
 #
 # One-time install, by the chief engineer: run this script with --install-trigger (same settings). It installs and
-# loads glassbox-watchdog-reload itself, whose RunAtLoad then runs this script once, reloading the watchdog. A change
-# to the trigger's own plist is installed only by running --install-trigger again.
+# loads glassbox-watchdog-reload itself, whose RunAtLoad then runs this script once, reloading the watchdog.
 set -eu
 
 die() {
@@ -41,6 +46,9 @@ for value in "$HOME" "$GLASSBOX_UV" "$GLASSBOX_WORKTREE"; do
 	case "$value" in
 	*[!A-Za-z0-9/._\ -]*) die "a setting holds a character other than letters, digits, space and / . _ -; nothing changed" ;;
 	esac
+	case "/$value/" in
+	*/../*) die "a setting has a .. component; nothing changed" ;;
+	esac
 done
 
 SCHED="$GLASSBOX_WORKTREE/org/tools/scheduled"
@@ -56,46 +64,115 @@ WAIT="${GLASSBOX_RELOAD_WAIT:-2}"
 
 mkdir -p "$STATE_DIR" "$AGENTS"
 TMP=$(mktemp "$STATE_DIR/watchdog-reload.XXXXXX")
-trap 'rm -f "$TMP"' EXIT
+BODY=$(mktemp "$STATE_DIR/watchdog-reload.XXXXXX")
+trap 'rm -f "$TMP" "$BODY"' EXIT
 
 log() {
 	printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG"
 }
 
-# render TEMPLATE: write the template with this machine's values into $TMP, refusing a leftover placeholder or a
-# plist that fails lint.
-render() {
+header() {
+	cat <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+EOF
+}
+
+# The plists this script installs, from their <plist> line down. The settings were checked above, so they substitute
+# literally; a test keeps each equal to its committed template's rendering.
+watchdog_plist() {
+	cat <<EOF
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>glassbox-watchdog</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$GLASSBOX_UV</string>
+    <string>run</string>
+    <string>--script</string>
+    <string>--locked</string>
+    <string>--offline</string>
+    <string>$SCHED/watchdog.py</string>
+    <string>--root</string>
+    <string>$GLASSBOX_WORKTREE</string>
+    <string>--sync</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>$HOME</string>
+    <key>PATH</key>
+    <string>$UV_DIR</string>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>$GLASSBOX_WORKTREE</string>
+  <key>StartInterval</key>
+  <integer>3600</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>$HOME/.glassbox/watchdog.log</string>
+  <key>StandardErrorPath</key>
+  <string>$HOME/.glassbox/watchdog.log</string>
+</dict>
+</plist>
+EOF
+}
+
+trigger_plist() {
+	cat <<EOF
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>glassbox-watchdog-reload</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>$SCHED/reload_watchdog.sh</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>$HOME</string>
+    <key>PATH</key>
+    <string>/usr/bin:/bin</string>
+    <key>GLASSBOX_UV</key>
+    <string>$GLASSBOX_UV</string>
+    <key>GLASSBOX_WORKTREE</key>
+    <string>$GLASSBOX_WORKTREE</string>
+  </dict>
+  <key>WatchPaths</key>
+  <array>
+    <string>$SCHED</string>
+    <string>$SCHED/launchd</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>StandardOutPath</key>
+  <string>$HOME/.glassbox/watchdog-reload.log</string>
+  <key>StandardErrorPath</key>
+  <string>$HOME/.glassbox/watchdog-reload.log</string>
+</dict>
+</plist>
+EOF
+}
+
+# prepare TEMPLATE PLIST_FUNCTION: refuse unless TEMPLATE renders, from its <plist> line down, to exactly the script's
+# plist; then write the script's header and plist into $TMP and lint it.
+prepare() {
 	[ -f "$1" ] || die "no template at $1; nothing changed"
-	# The settings were checked above to hold no sed or XML special character, so they substitute literally.
 	sed -e "s|__UV_DIR__|$UV_DIR|g" -e "s|__UV__|$GLASSBOX_UV|g" \
-		-e "s|__HOME__|$HOME|g" -e "s|__WORKTREE__|$GLASSBOX_WORKTREE|g" "$1" >"$TMP"
-	if grep -q '__[A-Z][A-Z_]*__' "$TMP"; then
-		die "a placeholder is left after rendering $1; nothing changed"
-	fi
-	plutil -lint "$TMP" >/dev/null 2>&1 || die "plutil lint failed for the rendering of $1; nothing changed"
-}
-
-# strings_after KEY: the <string> values that follow <key>KEY</key> in $TMP, up to the next <key> at that depth, one
-# per line (the plists here have one string per line).
-strings_after() {
-	awk -v key="<key>$1</key>" '
-		index($0, key) { on = 1; next }
-		on && /<key>/ { exit }
-		on && /<string>/ { s = $0; sub(/.*<string>/, "", s); sub(/<\/string>.*/, "", s); print s }
-		on && /<\/array>/ { exit }
-	' "$TMP"
-}
-
-# allow LABEL EXPECTED_ARGS: refuse unless $TMP names exactly LABEL, has no Program key, and its ProgramArguments are
-# exactly EXPECTED_ARGS (newline-separated).
-allow() {
-	[ "$(grep -c '<key>Label</key>' "$TMP")" = 1 ] || die "the rendering must have exactly one Label; nothing changed"
-	label=$(strings_after Label | head -n 1)
-	[ "$label" = "$1" ] || die "the rendering's Label is '$label', not '$1'; nothing changed"
-	if grep -q '<key>Program</key>' "$TMP"; then
-		die "the rendering has a Program key; nothing changed"
-	fi
-	[ "$(strings_after ProgramArguments)" = "$2" ] || die "the rendering's ProgramArguments are not the allowed command for $1; nothing changed"
+		-e "s|__HOME__|$HOME|g" -e "s|__WORKTREE__|$GLASSBOX_WORKTREE|g" "$1" |
+		sed -n '/^<plist version="1.0">$/,$p' >"$BODY"
+	"$2" | cmp -s - "$BODY" || die "the template $1 differs from the plist this script installs; nothing changed"
+	{
+		header
+		"$2"
+	} >"$TMP"
+	plutil -lint "$TMP" >/dev/null 2>&1 || die "plutil lint failed for the plist of $1; nothing changed"
 }
 
 # verify_worktree: refuse unless the worktree is clean, its HEAD is on origin/dev, and watchdog.py imports.
@@ -108,7 +185,7 @@ verify_worktree() {
 }
 
 # reload LABEL: install $TMP as LABEL's plist and reload that agent, retrying the bootstrap; a final failure is
-# recorded where the watchdog's failures are.
+# recorded in the watchdog's failures log.
 reload() {
 	target="$AGENTS/$1.plist"
 	chmod 644 "$TMP"
@@ -127,28 +204,14 @@ reload() {
 	die "launchctl bootstrap failed $ATTEMPTS times for $1; recorded in $FAILURES"
 }
 
-WATCHDOG_ARGS="$GLASSBOX_UV
-run
---script
---locked
---offline
-$SCHED/watchdog.py
---root
-$GLASSBOX_WORKTREE
---sync"
-TRIGGER_ARGS="/bin/sh
-$SCHED/reload_watchdog.sh"
-
 if [ "${1:-}" = "--install-trigger" ]; then
-	render "$SCHED/launchd/glassbox-watchdog-reload.plist"
-	allow glassbox-watchdog-reload "$TRIGGER_ARGS"
+	prepare "$SCHED/launchd/glassbox-watchdog-reload.plist" trigger_plist
 	reload glassbox-watchdog-reload
 	log "installed glassbox-watchdog-reload"
 	exit 0
 fi
 
-render "$SCHED/launchd/glassbox-watchdog.plist"
-allow glassbox-watchdog "$WATCHDOG_ARGS"
+prepare "$SCHED/launchd/glassbox-watchdog.plist" watchdog_plist
 FINGERPRINT=$(cat "$TMP" "$SCHED/watchdog.py" "$SCHED/watchdog.py.lock" | cksum | tr -s ' ' '-')
 if [ -f "$STATE" ] && [ "$(cat "$STATE")" = "$FINGERPRINT" ] && cmp -s "$TMP" "$AGENTS/glassbox-watchdog.plist"; then
 	exit 0

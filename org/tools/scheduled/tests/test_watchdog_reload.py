@@ -247,8 +247,7 @@ def test_the_installed_plist_is_exactly_the_script_plist(world):
         ),
         (
             "  <key>WorkingDirectory</key>",
-            "  <key>ProgramArguments</key>\n  <array>\n    <string>/bin/sh</string>\n  </array>\n"
-            "  <key>WorkingDirectory</key>",
+            "  <key>ProgramArguments</key>\n  <array>\n    <string>/bin/sh</string>\n  </array>\n  <key>WorkingDirectory</key>",
         ),
         (
             "  <key>RunAtLoad</key>",
