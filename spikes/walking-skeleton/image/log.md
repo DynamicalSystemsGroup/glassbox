@@ -30,3 +30,23 @@ Reads allowed by the ACE: one registry manifest read and the upstream checksum t
 - Change: elan 4.1.2 to 4.5.0 in `spikes/walking-skeleton/image/installers.txt` (and the fixture tree). Reason: v4.1.2 publishes no checksum file. v4.5.0 is pinned by the sha256 digests the GitHub release API reports for its two assets (aarch64 bcbd317af7c5b6a14c55cbaa601045f4bd2513ec36ae38cc0764bd894e270695, x86_64 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4). GitHub computes the digest over the asset; `spikes/walking-skeleton/image/install-pinned.sh` still checks it at fetch time. uv stays at 0.9.18 (spike 1). The REPL pin stays a82fa1a9e4bbfb669e9d2c36dab876dd0aa68b68.
 - Added a planted case for the `clone-unpinned` finding to `run.sh env-check-planted`. The check already existed, so the case passed at once; no failing run of it was made.
 - Still no pull, download or build.
+- 2027-01-01: cache fetch: no compilation (0 Mathlib build lines in the output of the cache fetch); volume glassbox-skeleton-mathlib kept after the run; clean to first Lean result on Mathlib: 105s (input to TC-5)
+- 2027-01-01: Lean Beam commands in the pinned toolchain: beam-daemon lean-beam lean-beam-mcp 
+
+## 2027-01-01: images built, cache fetched
+
+Run by the PM under the user's approval (OD-34), inside the container runtime, from this worktree; every fetch was checked against its pin and none failed. Raw output kept in the PM's scratch logs, not in the repository.
+
+- uname -m: aarch64
+  (the image's `uname -m`, from `docker run --rm --entrypoint uname glassbox-skeleton -m`; linux/arm64)
+- `run.sh image-build`: exit 0, started 13:12:49Z, 2m49s, all pins passed. Image `glassbox-skeleton`, id c7e8f2d1fffb, 4,943,667,189 bytes (4.94 GB), architecture arm64.
+- Image layers (`docker history`, read only): Debian base 97.2 MB; apt packages 322 MB; the three pinned installers (uv, elan, rustup-init with Rust 1.92.0 minimal) 680 MB; the Lean v4.37.0 toolchain through elan 3.55 GB (its download archive for linux aarch64 is 1,017,495,917 bytes, so it unpacks to about 3.5 times that); the REPL clone and build 294 MB; the pinned-installer list copy 2.63 kB. Download sizes of each piece as downloaded were not printed by the tool; only the Lean archive's size is known, from the release asset (see the earlier section).
+- `run.sh cache-get`: exit 0, 13:15:45Z to about 13:17:40Z. 9,211 Mathlib cache files downloaded, then decompressed into the volume `glassbox-skeleton-mathlib`, which holds 7.787 GB on disk. MATHLIB_COMPILE_LINES=0. The 'Built Cache' lines in the output (67 targets) build the small cache tool, not Mathlib. The probe file `GlassboxProbe.lean` ran in 15 s. Clean to first Lean result on Mathlib (the TC-5 input): 105 s as `cache-get` measured it (from its start, with the image already built and the volume empty).
+- `run.sh beam-name`: exit 0. The toolchain ships `beam-daemon`, `lean-beam` and `lean-beam-mcp`.
+- Limit: the tool did not print the per-file or total bytes of the Mathlib cache download. The compressed download size was not measured; the 7.787 GB is the unpacked volume (by spike 2's precedent it also holds the Mathlib and dependency source checkouts; not itemised here).
+- Generated: `spikes/walking-skeleton/lean-project/lake-manifest.json`, pinning Mathlib at commit b19a33db3379b26e9dd8e640ee93c4f0548fca0a (inputRev v4.37.0) and its dependencies (plausible at a8bf4891aaf66ddc65658bd750547a9bf92d24e9, inherited).
+- Findings:
+  - The steps could not run in the order the scripts gave: `image-build`'s gate required the manifest that only `cache-get` makes, and `cache-get` needs the image. Fixed by `ba10ea9` (the image-build gate allows a missing manifest; the full `env-check` still requires it), with a planted case for each half.
+  - The first full `env-check` after the build gave one finding, `uname-unlogged`, because the log had no `uname -m:` line; this section supplies it. `env-check` reads the log for it, which makes a fresh `uname -m` record a manual step after each build.
+  - The image is 4.94 GB, most of it the Lean toolchain (3.55 GB); the volume is 7.79 GB. Together they are about 12.7 GB of disk for one arch, to be weighed against the 8 GB container figure of the benchmark in S0/WP7c (that limit is memory, not disk).
+  - No Mathlib module was compiled (zero build lines); I did not check whether `lake update`'s own cache hook, which spike 2 saw, fetched part of the 9,211 files.
