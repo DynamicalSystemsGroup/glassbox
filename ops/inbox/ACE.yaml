@@ -1015,3 +1015,22 @@ items:
   - ops/logs/learnings.jsonl
   pile: queue
   state: open
+- id: IN-ACE-63
+  ts: '2027-01-01T13:19:48Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T11:26:48Z copied by the watchdog: Register-audit run 2 of 2027-01-01, merged
+    unit S0/WP5-U2: claimed merged to dev (356c9f1) after a fresh reviewer pass with 14 claims spot-checked. Found: gates
+    green on the merge commit, diff inside the blast zone, worklog planned/started/done present, merge form and --no-ff and
+    no AI attribution held, and the files are clean on R11 (no vendor or client names, no private paths, no personal name
+    outside the repository URL). Exception: the review is asserted only by the worklog done line; no review report is committed
+    anywhere, so who reviewed, whether they were fresh and not the builder, which of the scope requirements (R2 five points,
+    R11 grep) the 14 claims covered, and the reviewed head cannot be checked. Rule: org/PROTOCOL.md section 7 (the gate holder
+    merges only on a review that covered the scope requirements, which has to be shown by a record) and section 4 (a decision
+    stands on evidence that still shows what the entry says); U1 and U3 each left a review brief under ops/briefs. Content
+    itself held; remedy is to commit the reviewer report or have a fresh reviewer re-read U2 against R2 and R11 and record
+    it.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T11:26:48Z
+  pile: queue
+  state: open
