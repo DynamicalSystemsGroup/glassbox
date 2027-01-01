@@ -40,6 +40,8 @@ def hermetic_env(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(fake_home))
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    # a shell's PYTHONDONTWRITEBYTECODE=1 must not decide a result (S0/WP24-R9 (b)), here or in a child process
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
     for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         monkeypatch.delenv(k, raising=False)
 
