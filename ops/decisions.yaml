@@ -135,7 +135,7 @@ records:
     None open. Every item was resolved through the decision loop: 6 decided (OD-1 to OD-6), 0 deferred, 1 raised
     (OD-6, by OD-4); OD-3 and OD-4 were extended by his further statements above.
 - id: DIR-1
-  kind: direction
+  kind: decision
   title: hygiene, step-backs and worklogs
   said_at: 2026-12-30 16:06
   said_verbatim: >-
@@ -183,7 +183,7 @@ records:
   text: >-
     None open. 8 decided (OD-1 to OD-8), 0 deferred, 3 raised (OD-6 by OD-4; OD-7 and OD-8 by the rehearsal review).
 - id: DIR-2
-  kind: direction
+  kind: decision
   title: the protocol, the taxonomy and the agent library
   said_at: 2026-12-30 16:20
   said_verbatim: >-
@@ -201,7 +201,7 @@ records:
     Code can provision directly. Types and roles are bounded by the mission; adding one is a logged ACE call, and
     one outside the mission is refused.
 - id: DIR-3
-  kind: direction
+  kind: decision
   title: SCOPES.md
   said_at: 2026-12-30T21:28Z
   said_verbatim: >-
@@ -215,7 +215,7 @@ records:
     rules every scope keeps (moved from `PROTOCOL.md`); a template for each level; and worked examples (the mission,
     subsystem S8, work package S8/WP2).
 - id: DIR-4
-  kind: direction
+  kind: decision
   title: git
   said_at: 2026-12-30T21:28Z
   said_verbatim: >-
@@ -247,7 +247,7 @@ records:
     decided. S0 has its own PM session, reporting to the ACE, like S1 to S10. Its PM starts at the mission merge,
     runs phases 0 and 1, and keeps the shared files through units; the ACE approves each change.
 - id: DIR-5
-  kind: direction
+  kind: decision
   title: the topology, the PMs' channel and sync
   said_at: 2026-12-30T21:39Z
   said_verbatim: >-
@@ -268,7 +268,7 @@ records:
     sync is a daily asynchronous stand-up and a weekly round at each iteration boundary, convened by the office's
     PM. Escalation: office → ACE → chief engineer. Mission changes and mission acceptance only from him.
 - id: DIR-6
-  kind: direction
+  kind: decision
   title: the ACE tracks its office's work; specialist reviewers
   said_at: 2026-12-30T21:40Z
   said_verbatim: >-
@@ -282,7 +282,7 @@ records:
     vocabulary reviewer covers documents too; acceptance pairs the acceptance reviewer with the specialist for the
     work package's type.
 - id: DIR-7
-  kind: direction
+  kind: decision
   title: the board is the union of the PMs' boards
   said_at: 2026-12-30T21:41Z
   said_verbatim: >-
@@ -296,7 +296,7 @@ records:
     returned work, and unmatched waits; PMs run it before planning and before each merge, and a flagged conflict
     blocks the merge gate.
 - id: DIR-8
-  kind: direction
+  kind: decision
   title: records as YAML
   said_at: 2026-12-30T21:49Z
   said_verbatim: >-
@@ -423,7 +423,7 @@ records:
     nothing else waits on him. While a gate of his waits, work that does not depend on it continues (spikes, preparation
     for the next phase, the outside watch, user evidence).
 - id: DIR-9
-  kind: direction
+  kind: decision
   title: 'Lateral information: the team registry, the postboard and the watercooler'
   said_at: 2026-12-30T23:05Z
   said_verbatim: >-
@@ -452,7 +452,7 @@ records:
     scope or a decision; at most 10% of any agent's tokens in a reporting window. None of the three is a channel
     for decisions, which still go up the chain.
 - id: DIR-10
-  kind: direction
+  kind: decision
   title: Direct asks versus the postboard
   said_at: 2026-12-30T23:20Z
   said_verbatim: >-
@@ -464,7 +464,7 @@ records:
     the team registry; without one, the question goes to the postboard, which is broadcast. Three direct asks per
     unit are free; more need the asker's PM's permission, which the PM records.
 - id: DIR-11
-  kind: direction
+  kind: decision
   title: Tuning lateral messaging; debriefs; the collective learnings log
   said_at: 2026-12-30T23:35Z
   said_verbatim: >-
@@ -491,7 +491,7 @@ records:
     DIR-9 no later than 2026-12-30T22:30Z; DIR-10 no later than 2026-12-30T22:32Z; DIR-11 no later than 2026-12-30T22:36Z.
     The decisions themselves are unchanged. Recorded 2026-12-30T22:45Z, from the records audit.
 - id: DIR-12
-  kind: direction
+  kind: decision
   title: 'Human tasks: posted as issues, never blocking'
   said_at: 2026-12-30T22:51Z
   said_verbatim: >-
@@ -554,7 +554,7 @@ records:
     on made-up use cases run each reporting window once the walking skeleton exists. Milestone merges rest on his
     spot checks, the ACE's rehearsal review and consultants' reviews.
 - id: DIR-13
-  kind: direction
+  kind: decision
   title: Find the limits and work within them
   said_at: 2026-12-30T23:00Z
   said_verbatim: >-
@@ -565,7 +565,7 @@ records:
     recorded, and the work is fitted to them; a limit not yet found is a reason to measure, not to assume there
     is none.
 - id: DIR-14
-  kind: direction
+  kind: decision
   title: Two trade-study experts using tradespace
   said_at: 2026-12-30T23:01Z
   said_verbatim: >-
@@ -583,7 +583,7 @@ records:
     high-dimensional; quantitative studies settle competing requirements so that retuning does not cycle (PROTOCOL.md
     §14). The tradespace repository itself is never run from a local clone.
 - id: DIR-15
-  kind: direction
+  kind: decision
   title: A bot org runs 10 to 100 times faster than a human one
   said_at: 2026-12-30T23:06Z
   said_verbatim: >-
@@ -598,7 +598,7 @@ records:
     skeleton every 2 hours; register audit every 6 hours. His report, his audit sample, human-task staleness and
     the outside watch stay weekly.
 - id: DIR-16
-  kind: direction
+  kind: decision
   title: Policy parameters are a design space to calibrate
   said_at: 2026-12-30T23:06Z
   said_verbatim: >-
@@ -636,7 +636,7 @@ records:
     need an outside expert. SC-3 not answered, so U3 is unchanged. The taglines are removed; positioning waits until
     something works. The ACE's own items (C, D) applied under its delegation.
 - id: DIR-17
-  kind: direction
+  kind: decision
   title: Assume an MCP-capable client; make that easy to satisfy
   said_at: 2026-12-30T23:19Z
   said_verbatim: >-
@@ -648,7 +648,7 @@ records:
     setup for at least the two clients the acceptance test uses, and the trial time (TC-5, R-33) counts connecting
     the client. RK-12 becomes the risk that client setup is hard, with that response.
 - id: DIR-18
-  kind: direction
+  kind: decision
   title: Any conforming MCP client works; test across vendors
   said_at: 2026-12-30T23:21Z
   said_verbatim: >-
@@ -661,7 +661,7 @@ records:
     Codex, and at least one third-party model in an open harness) is tested over the same server; R-28's two clients
     come from different vendors. A conformance check against the specification runs in CI (S1).
 - id: DIR-19
-  kind: direction
+  kind: decision
   title: Not Claude-specific, as not Mac-specific
   said_at: 2026-12-30T23:21Z
   said_verbatim: i don't want this to be claude specific anymore than i want it to be mac specific
@@ -671,7 +671,7 @@ records:
     model through the client matrix; the context documents' proposal marking no longer names a model. The organisation
     that builds glassbox runs on Claude Code (OD-14 and the org decisions), which stays and does not reach the product.
 - id: DIR-20
-  kind: direction
+  kind: decision
   title: 'Subsume lean-lsp-mcp''s capability: adopt, don''t reinvent'
   said_at: 2026-12-30T23:25Z
   said_verbatim: >-
@@ -687,7 +687,7 @@ records:
     decision rule (S0/WP11..n); its maintainer concentration is RK-13. RK-10's response changes from competing with
     the incumbent to including it.
 - id: DIR-21
-  kind: direction
+  kind: decision
   title: Parity with lean-lsp-mcp is the requirement; how is decided later
   said_at: 2026-12-30T23:29Z
   said_verbatim: >-
@@ -698,7 +698,7 @@ records:
     rule, and glassbox's own implementation is allowed if the tool proves too immature; the choice is made by trade
     study in due course. RK-13's response includes switching to an own implementation.
 - id: DIR-22
-  kind: direction
+  kind: decision
   title: Releases under open-source release practice; 0.1.0 is local only
   said_at: 2026-12-30T23:46Z
   said_verbatim: >-
@@ -729,7 +729,7 @@ records:
   answer_verbatim: Apply all
   outcome: decided. All eleven applied.
 - id: DIR-23
-  kind: direction
+  kind: decision
   title: The interpreter depends on and leverages a trusted prover
   said_at: 2026-12-31T00:04Z
   said_verbatim: 'it depends on and leverages a trust theorem prover Lean 4. / *trusted'
@@ -738,7 +738,7 @@ records:
     MISSION.md's intent and its list of owner statements, the README's opening and docs/users.md §1 now say glassbox
     depends on and leverages a trusted theorem prover, Lean 4.
 - id: DIR-24
-  kind: direction
+  kind: decision
   title: The architecture does not depend on who the primary user is
   said_at: 2026-12-31T00:11Z
   said_context: walkthrough stop 1, on U1 being listed first on thin evidence
@@ -749,7 +749,7 @@ records:
     R-39 added; R-32 cites it; MISSION Users states it; S0/WP4's design record walks U1 to U4 through the same capability
     map and contracts.
 - id: DIR-25
-  kind: direction
+  kind: decision
   title: Support DSG's client domains so demos can be written
   said_at: 2026-12-31T00:11Z
   said_context: walkthrough stop 1, on control theory being stretch only
@@ -761,7 +761,7 @@ records:
     R-40 added: the module contract shown to fit each client domain on paper at M1; their thin modules stay stretch.
     MISSION scope and non-goals, S9, docs/users.md, ORG.md and the domain modeller updated.
 - id: DIR-26
-  kind: direction
+  kind: decision
   title: A documentation site is required; published only with the first release
   said_at: 2026-12-31T00:11Z
   said_context: walkthrough stop 1, on the documentation-site non-goal marked as a default
@@ -773,7 +773,7 @@ records:
     The non-goal removed; D-17 and R-41 added; S0/WP16 builds the skeleton in phase 1; publishing the site joins
     his outward acts.
 - id: DIR-27
-  kind: direction
+  kind: decision
   title: The documentation site uses a standard toolchain
   said_at: 2026-12-31T00:16Z
   said_context: walkthrough, on D-17's "generated from the repository's Markdown"
@@ -784,7 +784,7 @@ records:
     R-41 and D-17 require Sphinx (MyST, autodoc) or MkDocs Material (mkdocstrings), chosen by trade study in S0/WP16,
     with API reference from each language's standard tool: Python autodoc or mkdocstrings, rustdoc, doc-gen4.
 - id: DIR-28
-  kind: direction
+  kind: decision
   title: 'Scouts: the office''s "just let me try it" agents'
   said_at: 2026-12-31T00:18Z
   said_context: during the walkthrough
@@ -797,7 +797,7 @@ records:
     2 and scout_hours 1; org glossary entry. No scope or gate; throwaway under spikes/scouts/; findings a decision
     rests on are rerun.
 - id: DIR-29
-  kind: direction
+  kind: decision
   title: Governance includes release authority
   said_at: 2026-12-31T00:20Z
   said_context: walkthrough stop 3, governance
@@ -806,7 +806,7 @@ records:
     all publishing are his; agents prepare and dry-run); the rehearsal rule names releases; ORG.md's protocols table
     gains a Release row; PROTOCOL §12 Tags points to it.
 - id: DIR-30
-  kind: direction
+  kind: decision
   title: Scouts are standing roles; the first beat is the Lean 4 ecosystem
   said_at: 2026-12-31T00:24Z
   said_context: walkthrough, after DIR-28
@@ -819,7 +819,7 @@ records:
     the outside watch (moved from S0's delivery PM, which keeps user evidence and the risk register); watch cadence
     daily; scout.md, ORG, PROTOCOL §7, §10, §11, §12, pm.md, ops/README, glossary, limits and S0/WP5 updated.
 - id: DIR-31
-  kind: direction
+  kind: decision
   title: The ACE runs on events only; the gate PM is its chief of staff
   said_at: 2026-12-31T00:33Z
   said_context: walkthrough stop 4, on the ACE as a single point of failure; confirmed by "Apply both"
@@ -835,7 +835,7 @@ records:
     the org trade analyst proposes limit changes; S0's delivery records filed by the gate PM with the ACE's verdict.
     ORG, PROTOCOL §8, §10, §12, §14, §16, pm.md, register-auditor.md, glossary and state.md updated.
 - id: DIR-32
-  kind: direction
+  kind: decision
   title: The gate PM runs on Opus 5.5 at medium effort
   said_at: 2026-12-31T00:33Z
   said_context: walkthrough stop 4, after the Opus and Sonnet trade-off
@@ -847,7 +847,7 @@ records:
     to be compared with Sonnet after the first windows on gate wait, overturn and audit-exception rate, and tokens
     per decision.
 - id: DIR-33
-  kind: direction
+  kind: decision
   title: Alarms go through the ACE's inbox
   said_at: 2026-12-31T00:39Z
   said_context: walkthrough stop 5, on every alarm notifying the chief engineer within the hour
@@ -858,7 +858,7 @@ records:
     and closed by the gate PM, go to the ACE if open past alarm_open_hours (1), and reach him in his weekly report.
     PROTOCOL §10, §13, ORG, glossary and limits updated.
 - id: DIR-34
-  kind: direction
+  kind: decision
   title: Inboxes are data, not documents
   said_at: 2026-12-31T00:51Z
   said_context: walkthrough stop 5, while the alarm rule was being made inbox-based
@@ -880,7 +880,7 @@ records:
     decided. Moves 1-4 applied, with cross-checks against the schemas, limits and .gitattributes; a fresh review's
     fixes applied. S0/WP2 now reads the four files; S0/WP17 (T10, phase 0) takes moves 5-10.
 - id: DIR-35
-  kind: direction
+  kind: decision
   title: Spend limits are guidance; throttle only on recurring extra cost
   said_at: 2026-12-31T00:55Z
   said_context: walkthrough stop 6, on the token cap and the session-hour spend cap
@@ -913,7 +913,7 @@ records:
     critical path, architecture inputs to WP4, WP7, WP10, WP11..n); evaluation triggers. human.chief_engineer_hours_per_week
     stays null until he states it.
 - id: DIR-36
-  kind: direction
+  kind: decision
   title: His availability is cadence, ad hoc and bursty, estimated after the fact
   said_at: 2026-12-31T01:13Z
   said_context: after OD-26, asked for his weekly hours for the mission
@@ -985,7 +985,7 @@ records:
     host-path forms) while letting uv run, uvx and uv pip through, tested on planted commands. It only tightens; no
     permission is widened.
 - id: DIR-37
-  kind: direction
+  kind: decision
   title: A first scout task on a related Lean 4 project
   said_at: 2026-12-31T14:52Z
   said_context: during phase 0, before the scouts are commissioned under S0/WP5
@@ -1000,7 +1000,7 @@ records:
     collaborator. The finding goes to ops/scouts/lean-ecosystem.md and is reported to the chief engineer. The
     record names only published authorship.
 - id: DIR-38
-  kind: direction
+  kind: decision
   title: Testing cadence and granularity become settings the ACE tunes
   said_at: 2026-12-31T21:51Z
   said_context: phase 0, after merges queued for tens of minutes behind the merge gate's full test run
@@ -1016,7 +1016,7 @@ records:
     proposal comes to the ACE, and the first tiering goes to the chief engineer in the phase-0 report. Until then the
     merge gate keeps its five checks.
 - id: DIR-39
-  kind: direction
+  kind: decision
   title: Work moves on events, not on waits; schedules are the backstop
   said_at: 2027-01-01T01:30Z
   said_context: phase 0, the ACE and both PMs idle while the ACE waited on a timed check of the watchdog's next run
@@ -1063,7 +1063,7 @@ records:
     the reset, and work in progress finishes its current unit. The ACE raises
     concurrency.work_packages_in_flight_per_subsystem from 2 to 3, since the weekly limit no longer paces the work.
 - id: OD-33
-  kind: direction
+  kind: decision
   title: Loosen the organisation's limits until real problems show
   asked_at: 2027-01-01T07:15Z
   asked: unprompted, after OD-32
