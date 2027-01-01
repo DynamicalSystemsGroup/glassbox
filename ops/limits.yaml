@@ -6,7 +6,7 @@
 # tightened toward the measured speed-up (10x to 100x expected); human-clock values (marked) are never rescaled.
 concurrency:
   agents_per_subsystem: 4
-  work_packages_in_flight_per_subsystem: 2                  # unchanged; in execution: started (or restarted after returned) and not yet delivered (R5)
+  work_packages_in_flight_per_subsystem: 2                  # in execution: started (or restarted after returned) and not yet delivered (R5)
   work_packages_awaiting_acceptance_per_subsystem: 3        # delivered and not accepted, returned or dropped; an estimate, not a fit (the day's peak was 1)
   lean_heavy_processes: 4        # Lean needs 2 to 4 GB each; 32 GB shared with everything else
   pm_sessions: 6                 # active PM sessions at once, S0's two included; the rest queue, critical path first
@@ -162,11 +162,11 @@ history:
   change: time_boxes.merge_lock_ttl_minutes 10 to 20
   reason: a full merge step through merge_gate.py holds the lock about 8 minutes
   call: register entry 2026-12-31T10:51:41Z
-- ts: "2027-01-01T06:05Z"
+- ts: "2027-01-01T06:29Z"
   change: >-
     concurrency.work_packages_awaiting_acceptance_per_subsystem 3 added (delivered and not accepted, returned or dropped;
     an estimate, not a fit); concurrency.work_packages_in_flight_per_subsystem stays 2 and gains a comment with its
     definition (in execution, computed from the worklog); `records.py check` refuses a package-level `started` line
     that breaches either cap, from this ts
   reason: IN-ACE-39, the limit on work packages in flight was read off notes and breached (S0/WP1b's start of 2026-12-31); S0/WP20-R5 computes both counts from the worklog
-  call: S0/WP20-R14
+  call: register entry 2027-01-01T03:23:43Z

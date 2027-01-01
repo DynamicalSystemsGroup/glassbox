@@ -36,19 +36,32 @@ def _limits(ctx):
     return data if isinstance(data, dict) else None
 
 
-def _start(limits):
-    """The `ts`, as UTC, of the first history entry whose `change` names the awaiting key; None when there is none."""
+def _start(ctx, limits):
+    """The `ts`, as UTC, of the first history entry whose `change` names the awaiting key; None, with a note, when there is none."""
     history = limits.get("history")
     for entry in history if isinstance(history, list) else []:
         if isinstance(entry, dict) and AWAITING_KEY in str(entry.get("change", "")):
-            return parse_ts(str(entry.get("ts")))
+            start = parse_ts(str(entry.get("ts")))
+            if start is None:
+                ctx.note(
+                    f"in-flight caps not run: the first history entry of {LIMITS} naming {AWAITING_KEY} has a ts that is not a time ({entry.get('ts')!r})"
+                )
+            return start
+    ctx.note(
+        f"in-flight caps not run: no history entry of {LIMITS} names {AWAITING_KEY}"
+    )
     return None
 
 
-def _cap(limits, key):
+def _cap(ctx, limits, key):
     conc = limits.get("concurrency")
     value = conc.get(key) if isinstance(conc, dict) else None
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    ctx.note(
+        f"in-flight caps: concurrency.{key} of {LIMITS} is absent or not an integer ({value!r}); that cap is not enforced"
+    )
+    return None
 
 
 def run(ctx):
@@ -60,15 +73,12 @@ def run(ctx):
     if limits is None:
         ctx.note(f"in-flight caps not run: no usable {LIMITS}")
         return
-    start = _start(limits)
+    start = _start(ctx, limits)
     if start is None:
-        ctx.note(
-            f"in-flight caps not run: no history entry of {LIMITS} names {AWAITING_KEY}"
-        )
         return
     in_flight_cap, awaiting_cap = (
-        _cap(limits, IN_FLIGHT_KEY),
-        _cap(limits, AWAITING_KEY),
+        _cap(ctx, limits, IN_FLIGHT_KEY),
+        _cap(ctx, limits, AWAITING_KEY),
     )
     lc, why = _load_lifecycle(ctx)
     if lc is None:
@@ -80,7 +90,11 @@ def run(ctx):
         except (OSError, UnicodeDecodeError):
             continue  # the core reports an unreadable record
         for step in replay_flight(ctx, lc, text):
-            if step.entered != IN_FLIGHT_STATE or step.ts is None or step.ts < start:
+            if step.entered != IN_FLIGHT_STATE or step.ts is None:
+                continue
+            # a correction is judged by the line it corrects: a late restatement of an old line is not a new start
+            judged = parse_ts(step.obj.get("corrects")) or step.ts
+            if judged < start:
                 continue
             in_flight = step.in_flight.get(step.subsystem, [])
             awaiting = step.awaiting.get(step.subsystem, [])

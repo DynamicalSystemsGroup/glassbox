@@ -86,9 +86,9 @@ cases:
   rule: worklog-in-flight-cap
   exit: 1
   message: "worklog-in-flight-cap ops/logs/worklog.jsonl:15: starting S0/WP92 puts 3 packages of S0 in flight (limit 2): S0/WP90, S0/WP91, S0/WP92"
-  copy: {ops/logs/worklog.jsonl: org/tools/tests/corpus/worklog/inflight-third-start.jsonl}
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/corpus/worklog/inflight-third-start.jsonl, ops/limits.yaml: org/tools/tests/corpus/worklog/limits-caps-2-and-3.yaml}
 - id: start-with-four-awaiting-acceptance
   rule: worklog-awaiting-cap
   exit: 1
   message: "worklog-awaiting-cap ops/logs/worklog.jsonl:29: starting S0/WP94 while 4 packages of S0 await acceptance (limit 3): S0/WP90, S0/WP91, S0/WP92, S0/WP93"
-  copy: {ops/logs/worklog.jsonl: org/tools/tests/corpus/worklog/awaiting-fifth-start.jsonl}
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/corpus/worklog/awaiting-fifth-start.jsonl, ops/limits.yaml: org/tools/tests/corpus/worklog/limits-caps-2-and-3.yaml}
