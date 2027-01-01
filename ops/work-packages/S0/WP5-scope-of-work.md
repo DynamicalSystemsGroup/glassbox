@@ -99,7 +99,7 @@ requirements:
     traces_to: [R-29, R-31, MG9]
     verified_by: >-
       each beat file's `## Coverage` section has a row per pass with the four parts above; a reviewer takes the
-      second pass's row and confirms from the git history of the file that the sources it names were readable that day
+      first pass's row (the second pass's row is S0/WP5b's) and confirms from the git history of the file that the sources it names were readable that day
     validated_by: "a reader who was not there can tell from the file whether the watch ran and what it left unread"
   - id: S0/WP5-R5
     text: >-
@@ -232,8 +232,8 @@ factoring:
   shared_file_requests:
     - "none to shared files (no watchdog check is requested here: see the open decisions). Reads only: `ops/limits.yaml`, `docs/tools-inventory.md`, `docs/users.md`, `docs/design/user-evidence.md`, `ops/trades/`, `docs/design/trades/`. `ops/risks.yaml` is written by the delivery PM from the hand-off, not by this package's units; a proposed change to `docs/tools-inventory.md` goes to the ACE as a proposal"
 team:
-  - {role: scout, units: 4, points: 12}
-  - {role: reviewer, units: 4, points: 4}
+  - {role: scout, units: 3, points: 10}
+  - {role: reviewer, units: 3, points: 3}
 depends_on: [S0/WP1a]
 ---
 
@@ -298,8 +298,9 @@ S0/WP5-R1 to R11 met, shown by:
   `Read by` column;
 - the DIR-37 finding present in `ops/scouts/lean-ecosystem.md` with all five points answered, and its paragraph in
   the chief engineer's next report;
-- two passes of each beat at the cadence, the second started on its interval (or one started by an event, R9),
-  each with its trigger check against every trade study recorded at that date;
+- the first pass of each beat, with its trigger check against every trade study recorded at that date; the second
+  pass of each beat (on its interval, or started by an event, R9) is S0/WP5b's, started when the reporting window
+  has passed;
 - each finding that matters to a decision in the risk register;
 - every unit reviewed by a fresh reviewer; the architecture reviewer, as T2's specialist, reads the Lean beat's
   trigger check at acceptance and checks it against the studies then recorded.
@@ -321,12 +322,14 @@ for the later passes.
 - U2 (2 points): the DIR-37 brief (R2): the read of the repository, its documentation and CI results, the finding
   and its paragraph for the report. No build.
 - U3 (3 points): the user and market evidence beat's survey (R3), with coverage and trigger-check rows.
-- U4 (2 points): the second pass of each beat at its cadence, the event-started pass (R9), and the hand-off of
-  each finding that matters to the delivery PM (R7), whose register entries are checked by the reviewer. U4 spans
-  one reporting window (the second daily pass cannot finish sooner); its points are the scout's work, not the wait.
-- A reviewer unit of 1 point for each of the above.
+- The second pass of each beat at its cadence, the event-started pass (R9), and the hand-off of each finding that
+  matters to the delivery PM (R7), whose register entries are checked by the reviewer, were unit U4 (2 points). It
+  spans one reporting window (the second daily pass cannot finish sooner), and a package must not hold an in-flight
+  slot while it waits on a calendar window, so it is a package of its own, S0/WP5b (2 scout points and 1 review
+  point), started when the window passes and depending on this one. Revised at the ACE's instruction of 2027-01-01.
+- A reviewer unit of 1 point for each of U1, U2 and U3.
 
-The estimate is 16 points at most: 12 for the scout, 4 for review, under `scope_caps.work_package_max_points` (21).
+The estimate is 13 points: 10 for the scout, 3 for review, under `scope_caps.work_package_max_points` (21).
 
 ## Agent's defaults
 

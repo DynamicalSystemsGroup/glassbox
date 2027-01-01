@@ -182,6 +182,19 @@ work_packages:
   depends_on:
   - S0/WP1a
   state: proposed
+  est: 13
+- id: S0/WP5b
+  type: T2
+  purpose: >-
+    the outside watch's second pass, split from S0/WP5 so that no package holds an in-flight slot while it waits on a
+    calendar window: the second pass of each beat at its cadence (or an event-started pass, DIR-39), each with its
+    trigger check against every trade study recorded at that date, its coverage row, and the hand-off of each finding
+    that matters to the delivery PM; started when the reporting window after the first surveys has passed
+  phase: 1
+  depends_on:
+  - S0/WP5
+  state: proposed
+  est: 3
 - id: S0/WP6a
   type: T9
   purpose: >-
