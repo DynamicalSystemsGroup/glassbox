@@ -35,7 +35,7 @@ DATA = (
 IN_FLIGHT = "worklog-in-flight-cap"
 AWAITING = "worklog-awaiting-cap"
 MINE = {IN_FLIGHT, AWAITING}
-RULE_TS = "2027-01-01T06:05:00Z"  # the real history entry's ts, `2027-01-01T06:05Z`
+RULE_TS = "2027-01-01T06:05:00Z"  # the rule start of every plant: plant_limits() sets the first entry's ts to `2027-01-01T06:05Z`
 FINDING = re.compile(r"^(\S+) (\S+?)(?::(\d+))?: (.*)$")
 
 # the prelude of a package is written before the rule starts, so that a plant's own moves are after it
@@ -89,14 +89,30 @@ def plant(pkgs, moves, subs=None):
     return out
 
 
+def plant_limits():
+    """The real limits with the caps these plants assume (2 and 3) and the rule's start at RULE_TS, whatever the ACE has set."""
+    limits = yaml.safe_load((ROOT / LIMITS).read_text())
+    limits["concurrency"]["work_packages_in_flight_per_subsystem"] = 2
+    limits["concurrency"][AWAITING_KEY] = 3
+    first = next(h for h in limits["history"] if AWAITING_KEY in h["change"])
+    first["ts"] = "2027-01-01T06:05Z"
+    return limits
+
+
+def dump(limits):
+    return yaml.safe_dump(limits, sort_keys=False, width=200)
+
+
 def make_tree(tmp_path, lines, limits=True, worklog=True):
     for rel in DATA:
-        if rel == LIMITS and limits is not True:
+        if rel == LIMITS:
             if limits is None:
                 continue
             dst = tmp_path / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text(limits, encoding="utf-8")
+            dst.write_text(
+                dump(plant_limits()) if limits is True else limits, encoding="utf-8"
+            )
             continue
         dst = tmp_path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -413,21 +429,21 @@ def test_a_breach_at_or_after_the_rules_ts_is_refused_by_parsed_time_not_text(
 
 
 def test_the_rules_ts_is_read_from_the_history_entry_not_a_constant(tmp_path):
-    limits = yaml.safe_load((ROOT / LIMITS).read_text())
+    limits = plant_limits()
     for h in limits["history"]:
         if AWAITING_KEY in h["change"]:
             h["ts"] = "2027-03-01T00:00Z"
-    text = yaml.safe_dump(limits, sort_keys=False, width=200)
+    text = dump(limits)
     lines = three_starts("2027-01-02T08:00:00Z")
     assert refused(tmp_path, lines, limits=text) == []
 
 
 def test_the_first_history_entry_naming_the_key_sets_the_start(tmp_path):
-    limits = yaml.safe_load((ROOT / LIMITS).read_text())
+    limits = plant_limits()
     entry = next(h for h in limits["history"] if AWAITING_KEY in h["change"])
     later = dict(entry, ts="2027-03-01T00:00Z")
     limits["history"].append(later)
-    text = yaml.safe_dump(limits, sort_keys=False, width=200)
+    text = dump(limits)
     lines = three_starts("2027-01-02T08:00:00Z")
     assert refused(tmp_path, lines, limits=text) == [(IN_FLIGHT, len(lines))]
 
@@ -441,11 +457,11 @@ def test_silent_with_no_limits_file(tmp_path):
 
 
 def test_silent_with_no_history_entry_naming_the_key(tmp_path):
-    limits = yaml.safe_load((ROOT / LIMITS).read_text())
+    limits = plant_limits()
     limits["history"] = [
         h for h in limits["history"] if AWAITING_KEY not in h["change"]
     ]
-    text = yaml.safe_dump(limits, sort_keys=False, width=200)
+    text = dump(limits)
     assert refused(tmp_path, three_starts(day(8, 0)), limits=text) == []
 
 
@@ -481,6 +497,38 @@ def test_a_correcting_line_stands_in_place_of_its_target_and_is_not_a_second_sta
     n = lineno(lines, day(8, 9), "S0/WP3", "started")
     # WP2 is in flight once (the correction replaces its start); the third package is the one refused
     assert refused(tmp_path, lines) == [(IN_FLIGHT, n)]
+
+
+def correction_plant(target_ts, correction_ts):
+    """WP1 and WP2 started at 02:00 and 02:01; WP3 started at `target_ts` (a breach), then corrected at `correction_ts`."""
+    lines = plant(
+        ["S0/WP1", "S0/WP2", "S0/WP3"],
+        [
+            ("2027-01-01T02:00:00Z", "S0/WP1", "started"),
+            ("2027-01-01T02:01:00Z", "S0/WP2", "started"),
+            (target_ts, "S0/WP3", "started"),
+        ],
+    )
+    fix = line(correction_ts, "S0/WP3", "started")
+    fix["corrects"] = target_ts
+    fix["note"] = "restated"
+    lines.append(fix)
+    return lines
+
+
+def test_a_late_correction_of_a_start_before_the_rules_ts_is_judged_by_the_target(
+    tmp_path,
+):
+    """Dated after the rule's start, the correction of a breach made before it must not turn `check` red for good."""
+    lines = correction_plant("2027-01-01T03:00:00Z", day(8, 0))
+    assert refused(tmp_path, lines) == []
+
+
+def test_a_correction_of_a_start_at_or_after_the_rules_ts_is_still_judged_by_that_ts(
+    tmp_path,
+):
+    lines = correction_plant(day(8, 0), day(9, 0))
+    assert refused(tmp_path, lines) == [(IN_FLIGHT, len(lines))]
 
 
 # --- the library function ------------------------------------------------------------------------------------------------------
@@ -585,20 +633,55 @@ def test_append_accepts_a_second_start(tmp_path):
 # --- the data ---------------------------------------------------------------------------------------------------------------------
 
 
-def test_the_real_limits_has_exactly_one_history_entry_naming_the_awaiting_key():
+def test_the_real_limits_has_both_caps_and_a_first_history_entry_naming_the_awaiting_key():
+    """The ACE retunes the values and may add entries naming the key; what must hold is that the rule can start."""
+    from recordslib.cutoff import parse_ts
+
     limits = yaml.safe_load((ROOT / LIMITS).read_text())
+    for key in ("work_packages_in_flight_per_subsystem", AWAITING_KEY):
+        value = limits["concurrency"][key]
+        assert isinstance(value, int) and not isinstance(value, bool) and value >= 1
     named = [h for h in limits["history"] if AWAITING_KEY in h["change"]]
-    assert len(named) == 1
-    assert limits["concurrency"][AWAITING_KEY] == 3
-    assert limits["concurrency"]["work_packages_in_flight_per_subsystem"] == 2
+    assert named, "no history entry names the awaiting key: the rule would be silent"
+    assert parse_ts(named[0]["ts"]) is not None
 
 
-def test_the_rules_ts_of_the_real_limits_is_the_one_these_plants_assume():
+def test_the_first_real_history_entry_is_not_dated_in_the_future_and_cites_the_call():
     from recordslib.cutoff import parse_ts
 
     limits = yaml.safe_load((ROOT / LIMITS).read_text())
     entry = next(h for h in limits["history"] if AWAITING_KEY in h["change"])
-    assert parse_ts(entry["ts"]) == parse_ts(RULE_TS)
+    assert parse_ts(entry["ts"]) <= datetime.now(UTC)
+    assert entry["call"] == "register entry 2027-01-01T03:23:43Z"
+
+
+def notes_of(tmp_path, limits):
+    from recordslib.check import run_check as run
+
+    tree = make_tree(tmp_path, three_starts(day(8, 0)), limits=limits)
+    _, notes, _ = run(tree, datetime(2027, 1, 5, tzinfo=UTC))
+    return notes
+
+
+@pytest.mark.parametrize("bad", ["missing", "text"])
+def test_a_cap_that_is_absent_or_not_an_integer_is_said_in_a_note(tmp_path, bad):
+    limits = plant_limits()
+    if bad == "missing":
+        del limits["concurrency"][AWAITING_KEY]
+    else:
+        limits["concurrency"][AWAITING_KEY] = "three"
+    notes = notes_of(tmp_path, dump(limits))
+    assert any(AWAITING_KEY in n and "integer" in n for n in notes), notes
+
+
+def test_an_unparseable_first_history_ts_is_said_in_a_note_not_as_no_entry(tmp_path):
+    limits = plant_limits()
+    for h in limits["history"]:
+        if AWAITING_KEY in h["change"]:
+            h["ts"] = "soon"
+    notes = notes_of(tmp_path, dump(limits))
+    assert any("soon" in n and "ts" in n for n in notes), notes
+    assert not any("no history entry" in n for n in notes), notes
 
 
 def test_the_schema_declares_the_key():
