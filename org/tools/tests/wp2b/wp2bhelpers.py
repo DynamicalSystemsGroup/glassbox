@@ -242,12 +242,7 @@ def put_limits(tree, ttl_minutes):
 
 
 def common_listing(repo):
-    # the lock helper's local wait measure (S0/WP22-R5) is not part of what these tests pin
-    return sorted(
-        p.name
-        for p in repo.common.iterdir()
-        if p.name != "glassbox-merge.lock.waits.jsonl"
-    )
+    return sorted(p.name for p in repo.common.iterdir())
 
 
 # The start barrier: each child imports what a lock tool imports, says it is ready, waits for the parent to create
