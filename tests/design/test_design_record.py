@@ -846,10 +846,101 @@ def test_LD1_no_sentence_naming_a_reader_as_the_emitter_for_an_unparseable_file_
 # exception in the next are not joined. The trust reviewer's reading of the text is the content check.
 
 
-def check_ld1_export(
-    text: str,
-) -> dict[str, str]:  # stub: the checks arrive in the next commit
-    return {}
+# Actors that are Rust or Rust-side (the surface included): none may handle `export_check` or the caption.
+XC_ACTOR = re.compile(
+    r"\b(rust|transport|worker|orchestration|relay|surface|reader|renderer)\b"
+)
+XC_VERB = (
+    r"(?:compar\w*|fills?(?: in)?|filling|derives?|defaults?(?: to)?|chooses?|decides?|computes?|writes?|"
+    r"sets?|assigns?|parses?|reads?|infers?|synthesi[sz]es?|adds?|emits?|classif(?:y|ies)|aggregates?)"
+)
+XC_OBJECT = re.compile(rf"\b{XC_VERB}\b[^.;]*\b(?:export_check|caption)\b")
+
+
+def check_ld1_export(text: str) -> dict[str, str]:
+    found: dict[str, str] = {}
+    body = ld_body(text, 1)
+    if body is None:
+        return {"LD1-section-missing": "no heading LD1"}
+    body_sentences = [norm(s) for s in sentences(body)]
+    all_sentences = [(s, norm(s)) for s in sentences(text)]
+    # `export_check` is named as a part of the label's audit part.
+    if not any(
+        "label" in n and re.search(r"\baudit\b[^.;]*export_check", n)
+        for n in body_sentences
+    ):
+        found["LD1X-not-in-audit-part"] = (
+            "no sentence of LD1 names `export_check` as a part of the label's audit part"
+        )
+    # ... and is a required field: an absent one is a malformed reply, which gives no_result.
+    required = any(
+        re.search(r"export_check is a required field of the label", n)
+        for _, n in all_sentences
+    )
+    absent = any(
+        re.search(r"an absent one is a malformed reply[^.;]*no_result", n)
+        for _, n in all_sentences
+    )
+    if not (required and absent):
+        found["LD1X-not-required"] = (
+            "the document does not say that `export_check` is a required field of the label's schema "
+            "and that an absent one is a malformed reply giving `no_result`"
+        )
+    # The caption: the library emits it for any value but `accepted`.
+    if not any(
+        "not confirmed by the export route" in n
+        and re.search(r"library emits for any value but accepted", n)
+        for n in body_sentences
+    ):
+        found["LD1X-caption-not-library-emitted"] = (
+            "no sentence says the library emits the caption 'not confirmed by the export route' "
+            "for any value but `accepted`"
+        )
+    # A surface never fills in an absent `export_check`.
+    if not any(
+        re.search(
+            r"surface never (?:fills? in|derives?|defaults?)[^.;]*export_check", n
+        )
+        for n in body_sentences
+    ):
+        found["LD1X-surface-fills-in"] = (
+            "no sentence says a surface never fills in an absent `export_check`"
+        )
+    # The interactive path before the route has run.
+    if not any(
+        re.search(
+            r"before the route has run[^.;]*export_check is no_result with cause not run",
+            n,
+        )
+        for n in body_sentences
+    ):
+        found["LD1X-not-run"] = (
+            "no sentence says that before the route has run `export_check` is `no_result` with cause 'not run'"
+        )
+    # The closed cause list of no_result.
+    cause_list = ("timeout", "crash", "malformed reply", "unparseable input")
+    if not any(
+        "no_result" in n
+        and re.search(r"cause: ", n)
+        and all(c in n for c in cause_list)
+        and "untrusted channel" in n
+        and re.search(r"for export_check only,? not run", n)
+        for n in body_sentences
+    ):
+        found["LD1X-cause-list"] = (
+            "no sentence lists the `no_result` causes timeout, crash, malformed reply, unparseable input, "
+            "untrusted channel and, for `export_check` only, not run"
+        )
+    # No Rust actor compares, fills in, derives, defaults or parses `export_check` or writes the caption.
+    for sent in sentences(body):
+        n = norm(sent)
+        if negated(sent) or "|" in sent:
+            continue
+        if XC_ACTOR.search(n) and XC_OBJECT.search(n):
+            found["LD1X-rust-handles-export-check"] = (
+                f"a Rust actor or surface handles `export_check` or the caption: {sent.strip()!r}"
+            )
+    return found
 
 
 LD1X_PLANTED = [
