@@ -75,21 +75,40 @@ else echo "FAIL full env-check without a manifest: exit $rc"; echo "$out"; fails
 
 # The logged architecture must be the one the image reports. A second fake docker answers `image inspect` and
 # `run ... uname -m` (with $FAKE_ARCH); env-check's own docker calls go only to it.
-mkdir -p "$scratch/shim2" && printf '#!/bin/sh\ncase "$1" in image) exit 0 ;; run) echo "$FAKE_ARCH" ;; *) exit 97 ;; esac\n' > "$scratch/shim2/docker" && chmod +x "$scratch/shim2/docker"
+#
+# The cache fetch and the volume are bound to evidence, not to log text: the results file cache-get writes
+# (results/cache-get.txt: MATHLIB_COMPILE_LINES and the manifest's sha256) and `docker volume inspect`. The fake answers
+# `volume inspect` for the exact name glassbox-skeleton-mathlib unless $FAKE_VOLUME is absent. The log here holds only
+# the uname line, so a hand-typed cache or volume line could not help a case.
+mkdir -p "$scratch/shim2" && printf '#!/bin/sh\ncase "$1" in image) exit 0 ;; run) echo "$FAKE_ARCH" ;; volume) [ "$2" = inspect ] && [ "$3" = glassbox-skeleton-mathlib ] && [ "${FAKE_VOLUME:-present}" = present ] && exit 0; exit 1 ;; *) exit 97 ;; esac\n' > "$scratch/shim2/docker" && chmod +x "$scratch/shim2/docker"
 CHECK_UNDER_TEST=${CHECK_UNDER_TEST:-$CHECK}
+hash256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi; }
 
-arch_case() { # name image-arch log-arch want(pass|fail)
+# name want-finding(or pass) image-arch log-arch results-mode volume
+full_case() {
   rm -rf "$scratch/t"; cp -R "$GOOD" "$scratch/t"
-  printf 'uname -m: %s\ncache fetch: no compilation\nvolume glassbox-skeleton-mathlib\n' "$3" > "$scratch/t/image/log.md"
-  out=$(FAKE_ARCH="$2" PATH="$scratch/shim2:$PATH" bash "$CHECK_UNDER_TEST" --root "$scratch/t" --toolchain "$scratch/t/lean-toolchain" 2>&1); rc=$?
-  if [ "$4" = pass ]; then
+  printf 'uname -m: %s\n' "$4" > "$scratch/t/image/log.md"
+  mkdir -p "$scratch/t/results"
+  real=$(hash256 "$scratch/t/lean-project/lake-manifest.json")
+  case "$5" in
+    good) printf 'MATHLIB_COMPILE_LINES=0\nMANIFEST_SHA256=%s\n' "$real" > "$scratch/t/results/cache-get.txt" ;;
+    missing) ;;
+    compiled) printf 'MATHLIB_COMPILE_LINES=3\nMANIFEST_SHA256=%s\n' "$real" > "$scratch/t/results/cache-get.txt" ;;
+    stale) printf 'MATHLIB_COMPILE_LINES=0\nMANIFEST_SHA256=%s\n' "0000000000000000000000000000000000000000000000000000000000000000" > "$scratch/t/results/cache-get.txt" ;;
+  esac
+  out=$(FAKE_ARCH="$3" FAKE_VOLUME="$6" PATH="$scratch/shim2:$PATH" bash "$CHECK_UNDER_TEST" --root "$scratch/t" --toolchain "$scratch/t/lean-toolchain" 2>&1); rc=$?
+  if [ "$2" = pass ]; then
     if [ "$rc" -eq 0 ]; then echo "PASS $1: exit 0"; else echo "FAIL $1: exit $rc"; echo "$out"; fails=$((fails + 1)); fi
-  elif [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q uname-unlogged; then echo "PASS $1: exit $rc, uname-unlogged"
-  else echo "FAIL $1: exit $rc, wanted non-zero with uname-unlogged"; echo "$out"; fails=$((fails + 1)); fi
+  elif [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q "$2"; then echo "PASS $1: exit $rc, $2"
+  else echo "FAIL $1: exit $rc, wanted non-zero with $2"; echo "$out"; fails=$((fails + 1)); fi
 }
-arch_case "image aarch64, log says only x86_64" aarch64 x86_64 fail
-arch_case "image x86_64, log says only aarch64" x86_64 aarch64 fail
-arch_case "control: image aarch64, log aarch64" aarch64 aarch64 pass
+full_case "image aarch64, log says only x86_64" uname-unlogged aarch64 x86_64 good present
+full_case "image x86_64, log says only aarch64" uname-unlogged x86_64 aarch64 good present
+full_case "no cache-get results file" cache-results-missing aarch64 aarch64 missing present
+full_case "MATHLIB_COMPILE_LINES=3" cache-compiled aarch64 aarch64 compiled present
+full_case "stale manifest hash in the results file" cache-manifest-stale aarch64 aarch64 stale present
+full_case "cache volume absent" volume-missing aarch64 aarch64 good absent
+full_case "control: image, log, results and volume agree" pass aarch64 aarch64 good present
 
 if [ "$fails" -eq 0 ]; then echo "env-check-planted: all cases behaved as stated"; exit 0; fi
 echo "env-check-planted: $fails case(s) did not behave as stated"; exit 1
