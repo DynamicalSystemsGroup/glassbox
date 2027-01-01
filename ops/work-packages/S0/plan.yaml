@@ -161,7 +161,7 @@ work_packages:
     the Rust–Python transport (a supervised worker, its protocol, streaming and cancellation) with Rust and Python types
     from one schema, the REPL pool keys, the shared Mathlib cache, the session lease and refusing a mismatched toolchain;
     provisional until S0/WP7 reports, and a WP7 finding that contradicts one reopens it at no change-control cost before
-    M1
+    M1; adds a row, as a finding, to its own rows file under docs/design/skeleton-checks/rows/ for each of its decisions that lands after S0/WP7 is accepted (S0/WP7 scope)
   phase: 1
   depends_on:
   - S0/WP4a
@@ -223,19 +223,45 @@ work_packages:
 - id: S0/WP7
   type: T1
   purpose: >-
-    the walking skeleton (D-13): the smoke claim end to end through minimal real components over MCP, widened by one
-    slice (a Mathlib real-number claim carried through reflection with a real-valued sum or derivative (OD-27), a stub
-    module hook, a session commit and fetch, a Confirm, two sessions at once), throwaway under the spike rules; each
-    contract checked against it before M1, contracts versioned 0.x; a realistic performance benchmark (an optimization
-    claim with Mathlib real analysis, cold and warm, REPL and Beam together, peak memory); from phase 2 it continues
-    as S10's running skeleton; a half-skeleton (the transport and the REPL pool) starts as soon as S0/WP4a lands; each
-    client in the matrix checked for how it renders glassbox's structured content and tool surface; Loogle's memory measured
-    against the 8 GB bound (OD-27)
+    the walking skeleton (D-13), the half-skeleton and the status trust path: the smoke claim end to end through minimal real
+    components over MCP (a Rust server with a Rust REPL pool, a supervised Python worker, the status from a Lean-side typed
+    emitter, faults reading as no result), and a Mathlib real-number claim carried through reflection with a real-valued sum
+    or derivative (OD-27), throwaway under the spike rules, with planted trust cases; it records what it shows as findings
+    against the decisions of S0/WP4a and S0/WP4b (rows, never acceptance evidence); from phase 2 it continues as S10's
+    running skeleton; the half-skeleton starts when S0/WP4a is accepted. Split: the client rendering check and Loogle's
+    memory are S0/WP7b (OD-27); the Confirm, the stub module hook, the session commit and fetch, two sessions at once and the
+    realistic benchmark are S0/WP7c (both splits approved by the ACE). The skeleton's work grew from 13 planned points to 36
+    across three packages (S0/WP7 18, S0/WP7c 13, S0/WP7b 5): the trust review's planted cases, the Rust REPL pool as its own
+    unit, and the rows schema and checker
   phase: 1
   depends_on:
   - S0/WP4a
   state: proposed
   critical: true
+  est: 21
+- id: S0/WP7b
+  type: T1
+  purpose: >-
+    the client rendering check and Loogle's memory, split from S0/WP7 (the ACE's call): each client in the matrix checked
+    for how it renders glassbox's structured content and tool surface against the walking skeleton's tools, with
+    human tasks and a fallback for clients that need an account; and Loogle's memory measured against the 8 GB bound
+    (OD-27); feeds LD2's residual check and the trade studies, and S0/WPn+1b's contracts for Loogle and the client matrix
+  phase: 1
+  depends_on:
+  - S0/WP7
+  state: proposed
+  est: 5
+- id: S0/WP7c
+  type: T1
+  purpose: >-
+    the rest of the walking skeleton (D-13), split from S0/WP7 (approved as a split; its scope is approved later): the Confirm recorded by the
+    server, the stub module hook checked at load and at call, the session commit and fetch, two sessions at once, each with
+    planted trust cases, and the realistic benchmark (an optimization claim with Mathlib real analysis, cold and warm, REPL and
+    Beam together, peak memory against 8 GB); its skeleton rows are findings, never acceptance evidence
+  phase: 1
+  depends_on:
+  - S0/WP7
+  state: proposed
   est: 13
 - id: S0/WP8
   type: T8
@@ -272,10 +298,11 @@ work_packages:
   type: T9
   purpose: >-
     standing simulated user tests (OD-22): agent user-testers run made-up use cases across U1 to U4 and C1 to C8 against
-    the running skeleton each reporting window; findings to the owning PMs and docs/design/user-evidence.md
+    the running skeleton each reporting window; findings to the owning PMs and docs/design/user-evidence.md; needs the Confirm and the sessions, so it also waits for S0/WP7c
   phase: 1
   depends_on:
   - S0/WP7
+  - S0/WP7c
   state: proposed
   est: 5
 - id: S0/WP13
@@ -354,11 +381,12 @@ work_packages:
   purpose: >-
     the trust-path interface contracts (the Lean status library, reflection, Confirm, verify), with fakes, each checked
     against the walking skeleton; a contract test in which a fake Lean emitter's verdict must pass through Rust unchanged,
-    and a check that no Rust crate parses status text (OD-27); the integration test plan
+    and a check that no Rust crate parses status text (OD-27); the integration test plan; records, in its own rows file under docs/design/skeleton-checks/rows/, the skeleton findings that bear on each contract and has one for each before it is sent for acceptance, and a row for any S0/WP4b decision its contracts rest on that has none (check_rows.py --landed); those rows are findings that inform the design, never acceptance evidence: acceptance rests on its own contract tests and fakes (S0/WP7 scope)
   phase: 1
   depends_on:
   - S0/WP11..n
   - S0/WP7
+  - S0/WP7c
   - S0/WP19
   - S0/WP4b
   state: proposed
@@ -368,11 +396,13 @@ work_packages:
   type: T3
   purpose: >-
     the remaining interface contracts (sessions and persistence, modules, hosting, external interfaces), with fakes,
-    each checked against the walking skeleton; may be accepted contract by contract
+    each checked against the walking skeleton; may be accepted contract by contract; records, in its own rows file under docs/design/skeleton-checks/rows/, the skeleton findings that bear on each contract and has one for each, and a row for any S0/WP4b decision its contracts rest on that has none (check_rows.py --landed), before it is sent for acceptance (findings, never acceptance evidence; acceptance rests on its own contract tests, fakes and adapter tests); the Loogle and client-matrix contracts wait for S0/WP7b (S0/WP7 scope)
   phase: 1
   depends_on:
   - S0/WP11..n
   - S0/WP7
+  - S0/WP7b
+  - S0/WP7c
   - S0/WP19
   - S0/WP4b
   state: proposed
