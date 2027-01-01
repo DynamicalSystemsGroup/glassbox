@@ -17,7 +17,7 @@ uv-only rule (`AGENTS.md` item 4: Python only through uv, never the host's Pytho
   row is confirmed for phase 0 and says what the present state depends on.
 - Two corrections to the scope of work's starting list: the worklog holds six builder breaches, not four (four `pushback`
   lines and two more in `done` notes), and one reviewer typed a bare `python3` that was blocked before it ran (F5).
-- Nothing in the records supports a change to `.claude/agents/reviewer.md` for exit status (F12). The only change to
+- Nothing in the records supports a change to `.claude/agents/reviewer.md` for exit status (F12). The only changes to
   the reviewer file in the table are block B's uv line (C9) and the process-kill rule (C8), both on the ACE's rulings
   (section 5), not on a finding.
 - 14 of the 24 roles were used in phase 0; 10 were not (section 3).
