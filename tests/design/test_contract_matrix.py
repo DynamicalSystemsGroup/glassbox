@@ -227,14 +227,52 @@ def test_matrix_a_map_contract_missing_from_every_cell_is_refused():
 CELL_KEYS = {"provider", "consumer", "contract", "reason", "phase"}
 
 
-def check_matrix_cells(
-    doc,
-) -> dict[str, str]:  # stub: the checks arrive in the next commit
-    return {}
+def check_matrix_cells(doc) -> dict[str, str]:
+    """Every cell has only the five keys and no null value. A flow mapping whose `reason` holds a comma reads the
+    rest of the text as extra keys with null values, so both findings fire for it. Known limit: it cannot tell a
+    mistyped key from an intended one beyond this list; the list is the layout the scope fixes."""
+    found: dict[str, str] = {}
+    cells = doc.get("pairs") if isinstance(doc, dict) else None
+    if not isinstance(cells, list):
+        return {"MATRIX-pairs-missing": "the matrix has no `pairs` list"}
+    for cell in cells:
+        if not isinstance(cell, dict):
+            found[f"MATRIX-cell-not-a-mapping:{cell!r}"] = "a cell is not a mapping"
+            continue
+        pair = f"{cell.get('provider')}->{cell.get('consumer')}"
+        for key, value in cell.items():
+            if key not in CELL_KEYS:
+                found[f"MATRIX-cell-unknown-key:{pair}:{key}"] = (
+                    f"the cell {pair} has the key {key!r}, outside {sorted(CELL_KEYS)} "
+                    "(a comma in a flow-mapping `reason` makes the rest of the text a key)"
+                )
+            if value is None:
+                found[f"MATRIX-cell-null-value:{pair}:{key}"] = (
+                    f"the cell {pair} has a null value for {key!r}"
+                )
+    return found
 
 
-def check_pair_agreement(doc, map_entries) -> dict[str, str]:  # stub
-    return {}
+def check_pair_agreement(doc, map_entries) -> dict[str, str]:
+    """The (owner, consumer, contract) triples the map names and the cells that hold a contract are the same set.
+    Known limit: it reads the map's `consumers` lists, so a consumer the map omits is a consumer the matrix may not
+    hold; the architecture reviewer's reading of the map is what proves the consumers are right."""
+    found: dict[str, str] = {}
+    held = {
+        (c["provider"], c["consumer"], c["contract"])
+        for c in doc["pairs"]
+        if c.get("contract") not in (None, "none")
+    }
+    named = map_triples(map_entries)
+    for p, c, k in sorted(held - named):
+        found[f"MATRIX-pair-not-in-map:{p}->{c}:{k}"] = (
+            f"the matrix holds {k!r} for {p} to {c}, a pair the map does not name for that contract"
+        )
+    for p, c, k in sorted(named - held):
+        found[f"MATRIX-map-pair-not-in-matrix:{p}->{c}:{k}"] = (
+            f"the map names {k!r} from {p} to {c}; the matrix cell is `none`, another contract or absent"
+        )
+    return found
 
 
 def map_triples(entries) -> set[tuple[str, str, str]]:
