@@ -121,9 +121,17 @@ done
 
 # A git clone in the Dockerfile must be pinned by a 40-digit commit ARG and checked out.
 for f in $docker_files; do
-  if grep -q 'git clone' "$ROOT/$f"; then
-    grep -Eq '^ARG [A-Z_]*COMMIT=[0-9a-f]{40}$' "$ROOT/$f" && grep -q 'git checkout' "$ROOT/$f" || err clone-unpinned "$f: a git clone with no 40-digit commit ARG and checkout"
-  fi
+  args=$(sed -n -E 's/^ARG ([A-Z_]*COMMIT)=[0-9a-f]{40}$/\1/p' "$ROOT/$f")
+  while IFS="$(printf '\t')" read -r n text; do
+    printf '%s' "$text" | grep -q 'git clone' || continue
+    ok=0
+    for a in $args; do
+      printf '%s' "$text" | grep -Eq "git checkout[[:space:]]+\"?\\$\{?$a\}?\"?([[:space:]]|\$)" && ok=1
+    done
+    [ "$ok" = 1 ] || err clone-unpinned "$f:$n: a git clone whose command does not check out a 40-digit commit ARG it names (git checkout \"\$NAME\")"
+  done <<EOF
+$(logical "$ROOT/$f")
+EOF
 done
 
 # ---- 3. the Lean and Mathlib pins agree with the repository's lean-toolchain ----
@@ -157,6 +165,14 @@ for f in $(scan_files); do
     if printf '%s' "$text" | grep -Eiq 'lake[[:space:]]+build[^#]*mathlib|git[[:space:]]+clone[^#]*mathlib'; then
       err mathlib-build "$f:$n: builds or clones Mathlib outside the cache route"
     fi
+    # A bare `lake build` (no target) builds a project's default targets, which may include Mathlib. In scripts and the
+    # Dockerfile it is refused, with one named exemption: a Dockerfile command that works in the REPL's checkout directory.
+    case "$f" in *.sh|*/Dockerfile*|Dockerfile*)
+      if printf '%s' "$text" | grep -Eq 'lake[[:space:]]+build([[:space:]]+-[^[:space:];&|)"'"'"']+)*[[:space:]]*($|[;&|)"'"'"'])'; then
+        case "$f" in */Dockerfile*|Dockerfile*) printf '%s' "$text" | grep -q '/opt/repl' && continue ;; esac
+        err mathlib-build "$f:$n: a bare lake build (no target) could build Mathlib; name a target (the only exemption is the REPL build under /opt/repl in a Dockerfile)"
+      fi ;;
+    esac
   done <<EOF
 $(logical "$ROOT/$f")
 EOF
