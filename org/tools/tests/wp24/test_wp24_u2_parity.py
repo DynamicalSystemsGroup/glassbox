@@ -8,8 +8,10 @@ finding, `unparsed key X at <place>`, so no setting can change what a step does 
 is given the workflow as data so that the tests can plant a changed copy; the last tests plant a changed gate.
 
 An action's commit pin is not compared here: `build/ci/pin_check.py`, one of the gate's own checks, owns the pins.
-Also not compared: runner labels, `permissions`, `concurrency` and `timeout-minutes` (CI's own, S0/WP15's); the trigger is
-compared only for a push trigger that covers `dev` and a pull_request trigger, and the workflow files must be exactly ci.yml.
+Compared beyond the steps: the workflow files are exactly ci.yml; the trigger has a push that covers `dev` and a
+pull_request; the job's `runs-on` is the matrix runner and each architecture's runner label is the expected one, with an
+arm64 entry present. Not compared: `permissions`, `concurrency`, `timeout-minutes`, `strategy.fail-fast`, step order and
+the job name (CI's own, S0/WP15's).
 """
 
 import copy
@@ -36,6 +38,9 @@ JOB_KEYS = {"name", "runs-on", "timeout-minutes", "strategy", "env", "steps"}
 STRATEGY_KEYS = {"fail-fast", "matrix"}
 MATRIX_KEYS = {"include"}
 MATRIX_ENTRY_KEYS = {"arch", "runner"}
+# the runner each architecture is expected on: arm64 is first-class, and a silent label change would drop it
+EXPECTED_RUNNERS = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
+RUNS_ON = "${{ matrix.runner }}"
 STEP_KEYS = {"name", "run", "uses", "with"}
 # The `with:` of every action ci.yml names, exactly as it is today; a key or value that differs is a finding. The lychee
 # `args` are compared by the flags (see lychee_problems), not as a string.
@@ -139,6 +144,21 @@ def parity_problems(ci, gate):
                     )
             else:
                 problems.append(f"{label} has neither run nor uses")
+        if job.get("runs-on") != RUNS_ON:
+            problems.append(
+                f"{where}: runs-on is {job.get('runs-on')!r}, expected {RUNS_ON!r}"
+            )
+        archs = [
+            e.get("arch")
+            for e in ((job.get("strategy") or {}).get("matrix") or {}).get(
+                "include", []
+            )
+            if isinstance(e, dict)
+        ]
+        if gate.GATE_ARCH not in archs:
+            problems.append(
+                f"{where}: the matrix has no {gate.GATE_ARCH} entry, the gate's own architecture"
+            )
         strategy = job.get("strategy")
         if strategy is not None:
             problems += unknown_keys(strategy, STRATEGY_KEYS, f"{where}, strategy")
@@ -152,6 +172,14 @@ def parity_problems(ci, gate):
                 place = f"{where}, matrix.include[{n}]"
                 problems += unknown_keys(entry, MATRIX_ENTRY_KEYS, place)
                 arch = entry.get("arch") if isinstance(entry, dict) else None
+                if (
+                    isinstance(arch, str)
+                    and arch in EXPECTED_RUNNERS
+                    and entry.get("runner") != EXPECTED_RUNNERS[arch]
+                ):
+                    problems.append(
+                        f"{place}: the {arch} runner is {entry.get('runner')!r}, expected {EXPECTED_RUNNERS[arch]!r}"
+                    )
                 if not isinstance(arch, str):
                     problems.append(f"{place} has no arch")
                 elif arch == gate.GATE_ARCH:
@@ -346,6 +374,25 @@ def test_an_architecture_added_to_the_matrix_turns_the_test_red():
     )
     problems = parity_problems(ci, gate_of())
     assert any("riscv64" in p for p in problems), problems
+
+
+RUNNER_PLANTS = {
+    "arm64 on an amd64 label": lambda d: job_of(d)["strategy"]["matrix"]["include"][
+        1
+    ].update({"runner": "ubuntu-24.04"}),
+    "amd64 on an arm label": lambda d: job_of(d)["strategy"]["matrix"]["include"][
+        0
+    ].update({"runner": "ubuntu-24.04-arm"}),
+    "arm64 entry removed": lambda d: job_of(d)["strategy"]["matrix"]["include"].pop(1),
+    "runs-on a fixed label": lambda d: job_of(d).update({"runs-on": "ubuntu-24.04"}),
+    "runs-on removed": lambda d: job_of(d).pop("runs-on"),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(RUNNER_PLANTS))
+def test_a_changed_runner_turns_the_test_red(shape):
+    problems = parity_problems(ci_with(RUNNER_PLANTS[shape]), gate_of())
+    assert problems, f"{shape}: parity stayed green"
 
 
 def test_a_variable_added_to_the_job_environment_turns_the_test_red():
