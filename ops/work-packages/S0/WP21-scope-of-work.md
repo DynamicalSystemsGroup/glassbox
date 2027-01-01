@@ -23,6 +23,7 @@ deliverables:
   - {id: S0/WP21-D2, path: "org/tools/tests/clock/ (the existing tests, edited for the key), org/tools/tests/wp21/ (new), and the planted cases under org/tools/tests/corpus/clock/", serves: [S0/WP21-G1, S0/WP21-G2]}
   - {id: S0/WP21-D3, path: "ops/limits.yaml (the ACE's hunk: the key and its history entry) and org/schemas/limits.schema.yaml (the key under `alarms`)", serves: [S0/WP21-G2]}
   - {id: S0/WP21-D4, path: "org/PROTOCOL.md (§14: one sentence naming the key)", serves: [S0/WP21-G2]}
+  - {id: S0/WP21-D5, path: "org/schemas/decisions.schema.yaml (`asked_at` and `said_at` typed as `_defs#utc`, only if every existing value parses; R3)", serves: [S0/WP21-G1]}
 requirements:
   - id: S0/WP21-R1
     text: >-
@@ -80,18 +81,36 @@ requirements:
       corrected time are clean
   - id: S0/WP21-R2
     text: >-
-      The ACE logs one call at approval naming, in `evidence`, the three shared files this package changes:
-      `ops/limits.yaml`, `org/schemas/limits.schema.yaml` and `org/PROTOCOL.md`; the new key and its `history` entry
+      The ACE logs one call at approval naming, in `evidence`, the four shared files this package changes:
+      `ops/limits.yaml`, `org/schemas/limits.schema.yaml`, `org/schemas/decisions.schema.yaml` (R3) and `org/PROTOCOL.md`; the new key and its `history` entry
       (`change` naming `records_future_skew_minutes`, `call` the register `ts` of the ACE's call) arrive in the ACE's hunk of
       the unit, and set the rule's start `ts` (R1). §14 gains one sentence naming the key, what it bounds and that a
       retune is a limits edit with a history entry. The hunks merge after S0/WP20's U4 (and, of WP20's later units, after
       U5's, which also edit the limits schema and data), each rebased by its author
     traces_to: [MG9]
     verified_by: >-
-      the reviewer reads the register call and finds each of the three names in its line (`grep -c` of each, at least 1);
+      the reviewer reads the register call and finds each of the four names in its line (`grep -c` of each, at least 1);
       `ops/limits.yaml`'s `history` has the one entry with its `call`; `UV_PYTHON_PREFERENCE=only-managed uv run
       org/tools/records.py check` exits 0 on `dev` after the unit; the limits schema validates the real file
     validated_by: "the limits' history shows the change and its reason, so the retune of the skew is never unlogged (PROTOCOL §14)"
+  - id: S0/WP21-R3
+    text: >-
+      Under the ACE's call of 2027-01-01 naming `org/schemas/decisions.schema.yaml`, U1 first SCANS every existing
+      `asked_at` and `said_at` value in `ops/decisions.yaml` (every entry of every kind), each read as a `_defs#utc`
+      timestamp would be. Only if every value already parses, U1 types both fields as `_defs#utc` in the schema
+      (today they are `{type: string}`), so the schema and the rule agree on what a decisions time is; R1's table and its
+      completeness test stay either way, as the safeguard. If any existing value does not parse, the schema is left as it
+      is, the offenders (entry id, field, value) are listed in the unit's delivery record, and no old decision is
+      rewritten: `ops/decisions.yaml` is verbatim record and is not edited by this package
+    traces_to: [R-29, MG9]
+    verified_by: >-
+      the scan's output (its command, the count of values read and the offenders, if any) is in the unit's report; a test
+      that the schema types both fields as `_defs#utc` when the real file parses (or, on the other branch, that the
+      offenders list exists in the delivery record and the schema still types them as strings); a planted decisions entry
+      with an unparsable time is refused by the schema when it is typed and is never a crash of the rule;
+      `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check` exits 0 on the real repository after the schema
+      change
+    validated_by: "a malformed time in a decision is caught at its writing by the schema, not only by the clock rule, without touching an old verbatim entry"
 blast_zone:
   - "org/tools/recordslib/rules/clock.py"
   - "org/tools/recordslib/append.py"   # the one call that passes the skew to the same refusal
@@ -99,6 +118,7 @@ blast_zone:
   - "org/tools/tests/wp21/**"   # new
   - "org/tools/tests/corpus/clock/**"   # the planted cases
   - "org/schemas/limits.schema.yaml"   # the `alarms` key only
+  - "org/schemas/decisions.schema.yaml"   # `asked_at` and `said_at`, only if the scan passes (R3)
   - "ops/limits.yaml"   # the ACE's hunk only (R2)
   - "org/PROTOCOL.md"   # §14 only, one sentence
 factoring:
@@ -111,6 +131,7 @@ factoring:
   shared_file_requests:
     - "ops/limits.yaml (the ACE writes it; `org/records.yaml`): one block with its `history` entry and `call`: `alarms.records_future_skew_minutes: 5   # a record time more than this many minutes ahead of the host clock is refused by check and append (R1)`, carried on the unit branch as the ACE gives it so that schema and data land in one merge. Its history entry's `ts` is the rule's start `ts`"
     - "org/schemas/limits.schema.yaml (S0's, a shared file under `org/schemas/**`): `records_future_skew_minutes: {type: integer, minimum: 0}` under `alarms`, beside `alarm_open_hours`. S0/WP20's U2, U4 and U5 also add sections to this file and to `ops/limits.yaml`, so this hunk merges after WP20's U4, and after U5's if U5 is not yet merged, rebased by its author on the one before"
+    - "org/schemas/decisions.schema.yaml (S0's, a shared file under `org/schemas/**`): under the ACE's call of 2027-01-01 naming this file (R3), `asked_at` and `said_at` become `{$ref: \"_defs.schema.yaml#/$defs/utc\"}` if and only if the unit's scan finds every existing value parses; otherwise unchanged and the offenders are listed in the delivery record. `ops/decisions.yaml` itself is not edited"
     - "org/PROTOCOL.md (a shared file, the ACE's): §14 one sentence naming the key; rule text lands at the phase boundary or under the ACE's logged call (OD-20, IN-ACE-9), which this request asks for, naming the file. S0/WP20 edits §7, §12 and §14 too, in other sentences"
     - "org/tools/ (`recordslib/rules/clock.py`, `append.py`) is S0's tool, edited through the unit; `org/tools/records.py` is not edited (no command is added)"
 team:
@@ -140,7 +161,7 @@ key with a history; no existing entry is newly refused.
 
 ## Definition of good enough
 
-S0/WP21-R1 and R2 met, shown by: each new test red before its change and green after, both pasted by the unit's report;
+S0/WP21-R1 to R3 met, shown by: each new test red before its change and green after, both pasted by the unit's report;
 the replay of the 40-minute mistake (R1's validation) refused by `check` and by `append`; a fresh reviewer who reran the
 unit's checks and the planted cases; the code-reviewer (T8's specialist) reruns R1's replay at acceptance; the checks by
 exit status below green on `dev` after the unit's merge. Not claimed: that 5 minutes is the right skew (the ACE tunes
@@ -155,6 +176,7 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 | Requirement | Parent | Goal | Verification | Validation |
 |---|---|---|---|---|
 | R1 (a future time is refused, on every file kind) | R-29 (the worklog is complete and its times are the record's: a time ahead of the clock is a wrong record); the ACE's call of 2027-01-01 | MG9 | planted-record tests per file kind, table-against-schemas test, `append` test, corpus case | the ACE's own 40-minute mistake, replayed, is refused |
+| R3 (decisions' times typed, after a scan) | R-29; the ACE's call of 2027-01-01 naming `org/schemas/decisions.schema.yaml` | MG9 | the scan's output, schema test, `records.py check` | a malformed decision time is caught at writing, no old entry rewritten |
 | R2 (the one logged call and the key's history) | `org/PROTOCOL.md` §14 | MG9 | the reviewer's reading of the call; `records.py check` | the retune is in the record |
 
 ## Team (the T8 template)
@@ -172,7 +194,7 @@ Units total 2 build points and 1 of review, 3 in all, the estimate (the plan's s
 
 | Unit | Points | Touches | Delivers | Waits for |
 |---|---|---|---|---|
-| S0/WP21-U1 | 2 | `org/tools/recordslib/rules/clock.py`, `org/tools/recordslib/append.py` (the skew argument only), `org/tools/tests/clock/**`, `org/tools/tests/wp21/**` (new), `org/tools/tests/corpus/clock/**`, `org/schemas/limits.schema.yaml` (the `alarms` key), `ops/limits.yaml` (the ACE's hunk), `org/PROTOCOL.md` §14 (one sentence) | R1, R2: red tests first as their own commit (the skew read from the key, the injected `now`, each file kind, the YAML entries judged from the start `ts`, the table against the schemas, the notes, `append`'s refusal, the corpus case, the replay of the 40-minute mistake), then the rule | S0/WP20's U4 merged (both touch the limits schema and data and the rules directory; this unit's schema and limits hunks merge after WP20's U4, and after U5's if U5 is not yet merged) |
+| S0/WP21-U1 | 2 | `org/tools/recordslib/rules/clock.py`, `org/tools/recordslib/append.py` (the skew argument only), `org/tools/tests/clock/**`, `org/tools/tests/wp21/**` (new), `org/tools/tests/corpus/clock/**`, `org/schemas/limits.schema.yaml` (the `alarms` key), `org/schemas/decisions.schema.yaml` (R3, after the scan), `ops/limits.yaml` (the ACE's hunk), `org/PROTOCOL.md` §14 (one sentence) | R1 to R3: the scan of R3 first, then red tests first as their own commit (the skew read from the key, the injected `now`, each file kind, the YAML entries judged from the start `ts`, the table against the schemas, the notes, `append`'s refusal, the corpus case, the replay of the 40-minute mistake), then the rule | S0/WP20's U4 merged (both touch the limits schema and data and the rules directory; this unit's schema and limits hunks merge after WP20's U4, and after U5's if U5 is not yet merged) |
 
 If the unit goes past about 2 hours (the table of time fields per file kind is the part that can grow), the PM keeps R1's
 logs-and-limits-and-decisions half in the unit and returns the remaining kinds to the ACE as a follow-up, rather than
@@ -202,6 +224,10 @@ none touched. Capabilities: the records tool's check rules and the limits are S0
   `history` entry at the same end of the list; a merge out of order conflicts and is resolved by the later author by
   rebase, never on `dev`. WP20's gate tiers make any change to the limits files a full-tier merge, so this unit's merge
   runs every check.
+- **A schema change that turns an old decision red.** Typing `asked_at` and `said_at` as `_defs#utc` would make any old value
+  that does not parse (a date with no time, a phrase, a quoted form the pattern refuses) a schema finding on the real file,
+  and `check` red on `dev`. That is why R3 scans first and types the fields only if every value parses; no old decision
+  is rewritten to make it pass, and the offenders are listed instead.
 - **Entries OD-32 and OD-33 are left as they are**; they are before the start `ts`, and by the unit's merge they are in
   the past of the clock.
 
@@ -217,7 +243,7 @@ none touched. Capabilities: the records tool's check rules and the limits are S0
 - **The rule's name and id** stay `ts-in-future`; its description in `RULES` changes from "2 minutes" to "the skew of
   `alarms.records_future_skew_minutes`".
 - **The YAML time fields** are those of R1's table; a field is added to it by an edit of the table and a test, not by
-  reading schema types at run time, because `ops/decisions.yaml`'s are plain strings.
+  reading schema types at run time, because `ops/decisions.yaml`'s are plain strings until R3 types them.
 - **The finding's text** names the file, the entry's id (or its position), the field, the time, the clock used and the skew.
 - **Hand steps** are logged in the worklog with `note: manual`. Constraints that bind the unit: Python only through uv; the
   repository is public (no secret, private path or personal name); no AI attribution in commits or documents; never a push
