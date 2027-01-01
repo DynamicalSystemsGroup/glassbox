@@ -229,8 +229,10 @@ fn pid_gone(pid: u32) -> bool {
 fn a_line_that_is_not_utf8_is_a_parse_error_and_cleanup_still_runs() {
     let mut s = Srv::start(Opts::default());
     s.call(1, HEADER, "hang", None);
-    let spawn = s.wait_event("spawn", Some(1), T).expect("the REPL for request 1 was started");
-    let pid: u32 = spawn.detail.rsplit(' ').next().unwrap().parse().expect("a pid at the end of the spawn event");
+    // the pool's own `spawn` event is pushed only when a call ends, and this one never does: find the REPL by its parent, the server
+    let kids = s.children(Duration::from_secs(5));
+    assert_eq!(kids.len(), 1, "one REPL is running for the hung call: {kids:?}");
+    let pid = kids[0];
     s.send_raw(b"{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\",\"x\":\"\xff\xfe\"}");
     let (_, r) = s.wait_response(&Json::Null, Duration::from_secs(5)).expect("a parse error answers the bad line");
     assert_eq!(r.get("error").and_then(|e| e.get("code")).map(|c| c.to_json()).as_deref(), Some("-32700"), "{}", r.to_json());

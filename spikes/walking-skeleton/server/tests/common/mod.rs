@@ -135,6 +135,29 @@ impl Srv {
         ));
     }
 
+    /// The pids of the server's direct children (the REPLs it started), by `ps`; polls up to `timeout` for at least one.
+    pub fn children(&self, timeout: Duration) -> Vec<u32> {
+        let me = self.child.id();
+        let deadline = Instant::now() + timeout;
+        loop {
+            let out = Command::new("ps").args(["-e", "-o", "pid=,ppid="]).output().expect("ps");
+            let kids: Vec<u32> = String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .filter_map(|l| {
+                    let mut f = l.split_whitespace().map(|x| x.parse::<u32>().ok());
+                    match (f.next().flatten(), f.next().flatten()) {
+                        (Some(p), Some(pp)) if pp == me => Some(p),
+                        _ => None,
+                    }
+                })
+                .collect();
+            if !kids.is_empty() || Instant::now() >= deadline {
+                return kids;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+
     /// Send raw bytes as one line (they need not be UTF-8).
     pub fn send_raw(&mut self, bytes: &[u8]) {
         let si = self.stdin.as_mut().expect("stdin open");
