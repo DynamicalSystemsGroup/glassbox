@@ -1,0 +1,41 @@
+# THROWAWAY SPIKE (S0/WP7-U2): the patterns of the no-status-parse scan, one per line: LANGUAGE@@NAME@@ERE. @W@ stands for the
+# status words in scan-words.txt (the glossary's status set, the export-check values and the planted `status-xyz`). A line of source
+# that matches any pattern of its language is a finding, unless it is a comment. These are text scans against our own
+# agents, not a security boundary; the behavioural check (`run.sh passthrough`) is the one that does not depend on phrasing.
+# A LANGUAGE may carry a path scope, `rs:server/src/`: the pattern then applies only to files under that prefix.
+# A status-set word in any string literal the server authors (an error message, a label), comparison or not. The word must sit after
+# an ODD number of double quotes on the line, so one in code after a closed literal (`"x"; File::open(p)`) is not taken for one. Known
+# limit, which cuts BOTH ways: an escaped quote (`\"`) or a quote in a char literal shifts the count, so it can FLAG code
+# (`let a = "x\"y"; File::open(p);`) and it can MISS a word in a literal (`let a = "x\"y"; let b = "proved";`,
+# `let q = '"'; let b = "proved";`); a literal that spans two lines is also MISSED.
+rs:server/src/@@literal-word@@^([^"]*"[^"]*")*[^"]*"[^"]*\b@W@\b
+# Product code pulling in a file from an exempt directory: a path attribute or an include macro (none has a use in the server).
+rs@@path-attr@@#\[path[[:space:]]*=
+rs@@include-macro@@\binclude(_str|_bytes)?![[:space:]]*\(
+py@@membership-left@@["']@W@["'][[:space:]]+(not[[:space:]]+)?in\b
+sh@@test-builtin@@(^|[[:space:];&|(])test[[:space:]]+[^;&|]*(["']?@W@["']?[[:space:]]+(=|==|!=)|(=|==|!=)[[:space:]]*["']?@W@["']?([[:space:]]|$))
+sh@@case-in@@\bcase[[:space:]]+[^;]*[[:space:]]in[[:space:]]+\(?["']?@W@["']?([[:space:]]*\|[^)]*)?\)
+rs@@cmp-right@@(==|!=)[[:space:]]*&?["']@W@["']
+rs@@cmp-left@@["']@W@["'][[:space:]]*(==|!=)
+rs@@match-arm@@["']@W@["'][[:space:]]*(\||=>)|\|[[:space:]]*["']@W@["']
+rs@@text-method@@\.(contains|starts_with|ends_with|find|rfind|eq|ne|strip_prefix|strip_suffix|split|matches|replace|trim_matches|eq_ignore_ascii_case)\([^)]*["'][^"']*\b@W@\b
+rs@@matches-macro@@matches!\(.*["']@W@["']
+rs@@ident-cmp@@\b(status|verdict)[A-Za-z0-9_]*[[:space:]]*(==|!=|\.eq\()|(==|!=)[[:space:]]*[A-Za-z0-9_.&]*\b(status|verdict)\b
+rs@@ident-match@@\bmatch[[:space:]]+[^{]*\b(status|verdict)\b
+rs@@type@@\b(enum|struct)[[:space:]]+[A-Za-z0-9_]*(Status|Verdict)\b|\b(Status|Verdict)::
+rs@@field-read@@\.get\(["'](status|export_check|floor_items|floor)["']|\[["'](status|export_check|floor_items)["']\]
+py@@cmp-right@@(==|!=)[[:space:]]*[rbf]?["']@W@["']
+py@@cmp-left@@["']@W@["'][[:space:]]*(==|!=)
+py@@membership@@\b(in|not in)\b[^#]*["']@W@["']
+py@@case-arm@@^[[:space:]]*case[[:space:]]+[^:]*["']@W@["']
+py@@regex@@\b(search|match|fullmatch|findall|finditer|sub|split)\(.*@W@
+py@@text-method@@\.(startswith|endswith|find|rfind|index|count|replace|split|partition|removeprefix|removesuffix)\(.*@W@
+py@@ident-cmp@@\b(status|verdict)[A-Za-z0-9_]*[[:space:]]*(==|!=)|(==|!=)[[:space:]]*[A-Za-z0-9_.]*\b(status|verdict)\b
+py@@type@@\bclass[[:space:]]+[A-Za-z0-9_]*(Status|Verdict)\b|\b(Status|Verdict)\.
+py@@field-read@@\.get\(["'](status|export_check|floor_items|floor)["']|\[["'](status|export_check|floor_items)["']\]
+sh@@tool-on-word@@(^|[[:space:]|;&(])(grep|egrep|fgrep|rg|awk|gawk|sed|cut|tr|perl|jq|python|python3)[[:space:]].*\b@W@\b
+sh@@tool-on-field@@(^|[[:space:]|;&(])jq[[:space:]].*\.(status|export_check|floor_items)\b
+sh@@test-cmp@@\[\[?[^]]*[[:space:]](=|==|!=|=~)[[:space:]]*["']?@W@["']?([[:space:]]|\]|$)
+sh@@test-cmp-left@@\[\[?[[:space:]]+["']?@W@["']?[[:space:]]+(=|==|!=)
+sh@@case-arm@@^[[:space:]]*\(?["']?@W@["']?([[:space:]]*\|[^)]*)?\)|\|[[:space:]]*["']?@W@["']?[[:space:]]*\)
+sh@@ident-cmp@@\$\{?(status|verdict)[A-Za-z0-9_]*\}?["']?[[:space:]]+(=|==|!=|=~|-eq|-ne)[[:space:]]
