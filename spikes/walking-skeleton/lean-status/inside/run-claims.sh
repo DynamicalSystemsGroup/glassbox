@@ -71,6 +71,22 @@ if [ "$group" = planted ]; then
      && grep -qx 'a9' "$OUT/presence.list"; then echo "   export presence read sees the def a9"
   else echo "FAIL: the export presence read does not list the def a9"; head -c 300 "$OUT/presence.out" "$OUT/presence.list"; fails=$((fails + 1)); fi
   rm -f "$OUT/presence.ndjson"
+
+  # Round 3 (1): the presence read takes only the records whose first key is thm, def, axiom or opaque. The fixture holds one record
+  # of each of those and two more whose first key is something else (quot, other) and that also carry a `name`.
+  if lean --run "$D/Emit.lean" --list-export "$D/test/fixtures/presence.ndjson" > "$OUT/fixture.list" 2>&1 \
+     && [ "$(cat "$OUT/fixture.list")" = "$(printf 'a\nb\nc\nd')" ]; then echo "   export presence read lists exactly the thm, def, axiom and opaque records of the fixture"
+  else echo "FAIL: the presence read of the fixture is not exactly a, b, c, d:"; head -c 300 "$OUT/fixture.list"; fails=$((fails + 1)); fi
+
+  # Round 3 (3): a missing claim path is a crash reply (exit 0, status no_result:crash) and leaves no temporary directory behind. TMPDIR is
+  # a fresh empty directory, so anything left in it after the run is a leak.
+  rm -rf "$OUT/missing-tmp"; mkdir -p "$OUT/missing-tmp"
+  TMPDIR="$OUT/missing-tmp" lean --run "$D/Emit.lean" --skip-export "$D/claims/NoSuchClaim.lean" a1 > "$OUT/missing.json" 2> "$OUT/missing.err"
+  mrc=$?
+  if [ "$mrc" = 0 ] && lean --run "$D/test/Expect.lean" "$OUT/missing.json" no_result:crash - no_result:not\ run -; then :
+  else echo "FAIL: a missing claim path did not give a crash reply (emitter exit $mrc)"; head -c 300 "$OUT/missing.err"; fails=$((fails + 1)); fi
+  if [ -z "$(ls -A "$OUT/missing-tmp")" ]; then echo "   a missing claim path leaves no temporary directory"
+  else echo "FAIL: a missing claim path leaked a temporary directory: $(ls "$OUT/missing-tmp")"; fails=$((fails + 1)); fi
 fi
 
 echo "run-claims $group: $fails failure(s)"

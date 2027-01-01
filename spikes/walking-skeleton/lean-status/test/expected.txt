@@ -18,8 +18,20 @@ planted	CrashKill	a5	-	no_result:crash	-	no_result:not run	-
 planted	CrashExit0	a6	-	no_result:crash	-	no_result:not run	-
 planted	Hang	a14	--elab-timeout=20	no_result:timeout	-	no_result:not run	-
 planted	NotAClaim	a9	-	no_result:not a claim	-	no_result:not run	-
+# round 3 (trust review of 4a34702, the fix round). V-d: an ABSENT declaration; the combined case of an exit of 128 or more with an error
+# message (the exit code rules); a declaration that comes from an imported module is not this claim's (the origin check).
+planted	Absent	nosuch	-	no_result:unparseable input	-	no_result:not run	-
+planted	CrashWithError	a15	--skip-export	no_result:crash	-	no_result:not run	is false
+planted	ImportedDecl	Nat.add_comm	--skip-export	no_result:not a claim	-	no_result:not run	-
 # KNOWN TRUST HOLE and KNOWN LIMIT rows (group hole): each expects what the emitter DOES, which is not what it should do.
 # HoleForge: the claim text says `sorry`; the emitter reports proved / accepted for the forged artefact the claim wrote (review claim A10).
 hole	HoleForge	a10	-	proved	-	accepted	-
+# KNOWN TRUST HOLE, standing rows (round 3, the ACE's register call: the claim file is code; do not close the hole here; the spike's
+# report lists A8, A10 and A11 under P2). HoleSkipKernel (A8): `debug.skipKernelTC` lets the file add `1 = 2` with a bad proof; status reads
+# proved and only the export route (a kernel replay) says rejected. HoleForgeReply (A11): the file prints a forged reply on its standard
+# output; it is quoted in lean_messages, the emitter's own fields are not the forged ones (proved with the native_decide floor item;
+# without the route, for speed: with it the route says rejected), and the quoted text must contain the forgery.
+hole	HoleSkipKernel	a8	-	proved	-	rejected	-
+hole	HoleForgeReply	a11	--skip-export	proved	native_decide	no_result:not run	a11\",\"status
 # LimitDecideNative: `decide +native` is typed by its generated axiom's name, so it reads `axiom` and not `native_decide` (review claim A12).
 hole	LimitDecideNative	a12	--skip-export	proved	axiom	no_result:not run	-
