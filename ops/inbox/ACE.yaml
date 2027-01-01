@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2027-01-01T02:10:57Z'
+gate_pm_stamp: '2027-01-01T07:20:36Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -841,7 +841,9 @@ items:
   refs:
   - watchdog:heartbeat-stale
   pile: now
-  state: open
+  state: done
+  closed_at: '2027-01-01T07:20:36Z'
+  outcome: 'Cleared: the watchdog ran OK when the ACE started it by hand after the lock was freed; its heartbeat reads 2027-01-01T07:19:34Z (a722270 on dev), with no failure logged after 05:58:34Z. Cause: the merge lock has no queue, and the watchdog (run every 3600 s from load by launchd, so it drifts) lost it to back-to-back gate runs and appends. Until WP20 adds fairness, both PMs keep a quiet window and start no gate run after about :30. Closed by S0''s gate PM.'
 - id: IN-ACE-54
   ts: '2027-01-01T07:19:34Z'
   source: watchdog
