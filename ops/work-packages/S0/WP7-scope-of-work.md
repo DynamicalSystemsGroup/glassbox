@@ -456,12 +456,12 @@ its row marked provisional.
 
 ## Est
 
+**The skeleton's work grew from 13 planned points to 36 across three packages** (S0/WP7 18, S0/WP7c 13, S0/WP7b 5). Why: the trust review's planted cases (the Confirm recorder with its refusals, the unconfirmed walk over every surface, a hostile client, designation, replay, tamper, session environment mixing, module checks at load and at call, and the Lean plants `sorry`, `axiom`, `native_decide` and `partial def`), the REPL pool as a Rust unit of its own, and the rows schema and checker. The step-back needs this number.
+
 18 points by the units above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21; `plan.yaml` carries `est: 21` for this entry (changed from 13 in the first draft). The plan's 13 lacked a test for each part of the widened slice and the unit reviews. With the planted cases the trust and architecture reviews asked for, the whole of what the plan put in S0/WP7 is 36 points by units (18 here, 13 in the proposed S0/WP7c, 5 in S0/WP7b), against the plan's 13: the plan understated this work and the ACE should read the critical path accordingly.
 
 ## Open decisions
 
-1. **Approve S0/WP7c** (T1, est 13, depends on S0/WP7)? *Problem:* the trust and architecture reviews' required planted cases, with the Rust pool as its own unit, make the package 31 points by units, over the cap of 21, which the cap is not to be lifted for. *Options:* (a) split as drafted: S0/WP7 is 18 points (est 21), S0/WP7c 13 (est 13); WPn+1a and WPn+1b depend on S0/WP7c; (b) refuse, and rule on the cap. *Recommendation:* (a). *Consequence:* S0/WP12 should also depend on S0/WP7c.
-
-Decided by the ACE and recorded: S0/WP7b is split out; nothing starts before S0/WP4a is accepted unless the ACE rules otherwise; the contract packages record their skeleton rows as findings, not as acceptance evidence. The plan.yaml changes that carry these (the WP7 est and purpose, S0/WP7b, S0/WP7c if approved, WPn+1a's and WPn+1b's purposes and dependencies, and S0/WP4b's purpose) are the whole set.
+None open. The ACE's rulings, recorded: S0/WP7c is approved as a split (T1, est 13, depends on S0/WP7; its scope is approved later); S0/WP12 depends on S0/WP7c as well; S0/WP7b is split out; nothing starts before S0/WP4a is accepted unless the ACE rules otherwise; the contract packages record their skeleton rows as findings, not as acceptance evidence. The plan.yaml changes that carry these (the WP7 est and purpose, S0/WP7b, S0/WP7c if approved, WPn+1a's and WPn+1b's purposes and dependencies, and S0/WP4b's purpose) are the whole set.
 
 *Not verified by the drafter:* that the capability names above match `docs/design/capability-map.yaml` (it does not exist until S0/WP4a lands; the names follow `org/missions/1/mission.yaml`); the Debian digest, the installers' versions and hashes, the Rust and MCP SDK versions and the cache's availability for the pinned Mathlib on linux/arm64 (spike 2 found it worked at v4.37.0); that the host can hold an 8 GB container with Beam and the pool; that the window's token budget covers the package; whether each client in the matrix can be reached (S0/WP7b's).

@@ -283,10 +283,11 @@ work_packages:
   type: T9
   purpose: >-
     standing simulated user tests (OD-22): agent user-testers run made-up use cases across U1 to U4 and C1 to C8 against
-    the running skeleton each reporting window; findings to the owning PMs and docs/design/user-evidence.md
+    the running skeleton each reporting window; findings to the owning PMs and docs/design/user-evidence.md; needs the Confirm and the sessions, so it also waits for S0/WP7c
   phase: 1
   depends_on:
   - S0/WP7
+  - S0/WP7c
   state: proposed
   est: 5
 - id: S0/WP13
