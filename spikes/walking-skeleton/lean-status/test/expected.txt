@@ -1,0 +1,11 @@
+# THROWAWAY SPIKE (S0/WP7-U4): the expected outcomes of R2, one claim a line, tab separated. A test oracle: these words are
+# the test's expectation, written by hand before the emitter existed; the emitter's reply is compared to them by test/Expect.lean.
+# group  claim-file   declaration    emitter-flags   status   floor-kinds(sorted, - = none)   export_check (value or no_result:cause, * = any)   text the quoted Lean messages must contain (- = none)
+smoke	Smoke	smoke_pos	-	proved	-	accepted	-
+smoke	SmokeGap	smoke_gap	-	failed	-	no_result:not run	n := 0
+planted	PlantSorry	plant_sorry	-	open	sorry	rejected	-
+planted	PlantAxiom	plant_axiom	-	proved	axiom	rejected	-
+planted	PlantNative	plant_native	-	proved	native_decide	rejected	-
+planted	PlantPartial	plant_partial	-	proved	partial_def	accepted	-
+planted	PlantImplBy	plant_implby	--skip-export	proved	implemented_by	no_result:not run	-
+planted	PlantExtern	plant_extern	--skip-export	proved	extern	no_result:not run	-
