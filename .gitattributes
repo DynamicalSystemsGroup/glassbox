@@ -5,3 +5,4 @@ ops/logs/alarms.jsonl merge=union
 ops/logs/learnings.jsonl merge=union
 ops/postboard/answers.jsonl merge=union
 ops/logs/human-tasks.jsonl merge=union
+ops/logs/lock-waits.jsonl merge=union
