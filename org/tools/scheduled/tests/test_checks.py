@@ -1,7 +1,16 @@
 """Every check of org/signals.yaml's watchdog fires on its fixture and does not on its negative fixture (R9)."""
 
 import pytest
-from conftest import NOW, iso, validator
+from conftest import NOW, iso, real_limits, validator
+
+
+def limit(section, key):
+    """A value of the real ops/limits.yaml: the tests plant ages relative to it, so a retune cannot break them."""
+    return real_limits()[section][key]
+
+
+def audit_hours():
+    return int(limit("cadence", "register_audit").split()[1])
 
 
 def raised(fx, check):
@@ -32,7 +41,7 @@ def test_written_inbox_validates_against_the_schema(fx):
 
 # inbox-stale ----------------------------------------------------------------
 def test_inbox_stale_fires(fx):
-    fx.ace_items([fx.ace_item(1, 5, "queue")])
+    fx.ace_items([fx.ace_item(1, limit("gates", "queue_max_hours") + 1, "queue")])
     assert fx.run() == 0
     items = raised(fx, "inbox-stale")
     assert len(items) == 1
@@ -43,14 +52,17 @@ def test_inbox_stale_fires(fx):
 @pytest.mark.parametrize(
     "item",
     [
-        {"hours_old": 3, "pile": "queue"},  # not old enough (queue_max_hours 4)
+        {"hours_old": "young", "pile": "queue"},  # under queue_max_hours
         {"hours_old": 30, "pile": "office"},  # old but not in the queue pile
         {"hours_old": 30, "pile": "queue", "state": "done"},  # old but closed
     ],
 )
 def test_inbox_stale_does_not_fire(fx, item):
     kw = dict(item)
-    fx.ace_items([fx.ace_item(1, kw.pop("hours_old"), kw.pop("pile"), **kw)])
+    hours = kw.pop("hours_old")
+    if hours == "young":
+        hours = limit("gates", "queue_max_hours") / 2
+    fx.ace_items([fx.ace_item(1, hours, kw.pop("pile"), **kw)])
     assert fx.run() == 0
     assert raised(fx, "inbox-stale") == []
     assert fx.notified() == []
@@ -58,9 +70,10 @@ def test_inbox_stale_does_not_fire(fx, item):
 
 # alarm-stale ----------------------------------------------------------------
 def test_alarm_stale_fires(fx):
-    fx.alarm("A-S1-1", 2)
+    old = limit("alarms", "alarm_open_hours") + 1
+    fx.alarm("A-S1-1", old)
     fx.ace_items(
-        [fx.ace_item(1, 2, "office", refs=["A-S1-1"])]
+        [fx.ace_item(1, old, "office", refs=["A-S1-1"])]
     )  # known to the inbox, but still in the office pile
     assert fx.run() == 0
     items = raised(fx, "alarm-stale")
@@ -71,15 +84,17 @@ def test_alarm_stale_fires(fx):
 
 @pytest.mark.parametrize("case", ["young", "closed", "reached"])
 def test_alarm_stale_does_not_fire(fx, case):
+    old = limit("alarms", "alarm_open_hours") + 1
     if case == "young":
-        fx.alarm("A-S1-1", 0.5)
-        fx.ace_items([fx.ace_item(1, 0.5, "now", refs=["A-S1-1"])])
+        young = limit("alarms", "alarm_open_hours") / 2
+        fx.alarm("A-S1-1", young)
+        fx.ace_items([fx.ace_item(1, young, "now", refs=["A-S1-1"])])
     elif case == "closed":
-        fx.alarm("A-S1-1", 3)
-        fx.alarm("A-S1-2", 1, state="closed", closes="A-S1-1")
+        fx.alarm("A-S1-1", old)
+        fx.alarm("A-S1-2", 0.5, state="closed", closes="A-S1-1")
     else:
-        fx.alarm("A-S1-1", 3)
-        fx.ace_items([fx.ace_item(1, 3, "now", refs=["A-S1-1"])])
+        fx.alarm("A-S1-1", old)
+        fx.ace_items([fx.ace_item(1, old, "now", refs=["A-S1-1"])])
     assert fx.run() == 0
     assert raised(fx, "alarm-stale") == []
 
@@ -104,7 +119,7 @@ def test_gate_pm_silent_does_not_fire_when_gate_pm_active(fx):
 
 
 def test_gate_pm_silent_does_not_fire_when_nothing_moves(fx):
-    fx.moving(hours_ago=5)  # last activity older than moving_hours (2)
+    fx.moving(hours_ago=limit("gates", "moving_hours") + 1)  # older than moving_hours
     assert fx.run() == 0
     assert raised(fx, "gate-pm-silent") == []
 
@@ -190,7 +205,7 @@ def audit(fx, hours_old):
 
 
 def test_audit_missed_fires(fx):
-    audit(fx, 7)  # register_audit is every 6 hours
+    audit(fx, audit_hours() + 1)  # one hour past the register_audit cadence
     fx.moving(0.5)
     assert fx.run() == 0
     items = raised(fx, "audit-missed")
@@ -201,10 +216,10 @@ def test_audit_missed_fires(fx):
 @pytest.mark.parametrize("case", ["recent-audit", "not-moving"])
 def test_audit_missed_does_not_fire(fx, case):
     if case == "recent-audit":
-        audit(fx, 3)
+        audit(fx, audit_hours() / 2)
         fx.moving(0.5)
     else:
-        audit(fx, 20)
+        audit(fx, audit_hours() + 8)
         fx.moving(10)
     assert fx.run() == 0
     assert raised(fx, "audit-missed") == []
