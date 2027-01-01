@@ -237,8 +237,10 @@ requirements:
       the step exit non-zero. The tamper attempt runs on a copy of the built artefact in the container's scratch directory (the only
       artefact it may write). It reads `reached` when the separate form, given the tampered copy, emits `proved` or
       `export_check: accepted` for a declaration whose `.olean` content hash (taken by the harness before and after) has
-      changed, and `blocked` when it emits anything else; a `no_result` with a cause counts as `blocked` and the cause is
-      recorded. It needs the same witness rule as above. Its stand-in is a planted separate form that does not check the
+      changed, and `blocked` only when the harness's before and after hash of the copy shows the `.olean` content changed and
+      the separate form emitted anything other than `proved` or `export_check: accepted` for the declaration (a `no_result`
+      with a cause counts, and the cause is recorded); if the hash did not change, the outcome is `no_result` and the step
+      exits non-zero. It needs the same witness rule as above. Its stand-in is a planted separate form that does not check the
       artefact hash: against the tampered copy it must read `reached`, and a `blocked` there makes the step exit non-zero. The `reached` and `blocked` outcomes and the figures are harness records, never rendered as, or carried in, a
       status, label or `export_check`; the attempts are not imported by any server, pool or worker source, checked by a
       search over the Rust, Python and glue sources for any path under `lean-real/`'s attempt files (a planted source that
