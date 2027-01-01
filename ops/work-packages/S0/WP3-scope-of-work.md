@@ -54,10 +54,10 @@ requirements:
       (f) a reviewer's reading of a brief that did not name its checks by exit status; (g) the Python guard and the
       allowlist are not live until `dev` reaches `main` (ops/briefs/phase-0-report.md §2). A finding the records do not
       support is stated as not found, and nothing is revised for it
-    traces_to: [R-29, MG9]
+    traces_to: [MG9]
     verified_by: >-
       a reviewer opens every cited evidence and confirms it says what the row says (`grep -c '^| F[0-9]' ops/briefs/S0-WP3-library-review.md`
-      equals the number of findings; every cited path exists, which `uv run org/tools/records.py check` also tests for
+      equals the number of findings; every cited path exists, which `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check` also tests for
       backticked paths; every cited register or worklog timestamp is found with `grep -F` in the log); a planted check:
       the reviewer deletes one cited line's timestamp from a scratch copy and the row fails to resolve
     validated_by: "the ACE can call a change to a role file by citing a row of the table, without reading the phase's logs again"
@@ -69,12 +69,13 @@ requirements:
       disposition: kept as it is, revised (by which finding), or kept untried until a named later package uses it. It
       also lists, from the findings, any role the work called for that the library lacks, as a request to the ACE and
       not as a change
-    traces_to: [R-29, MG9]
+    traces_to: [MG9]
     verified_by: >-
       `ls .claude/agents/*.md | wc -l` equals the rows of the role table; each row's model and tools equal the file's
       front matter (`grep -E '^(model|tools):' .claude/agents/<role>.md`); each "used" row cites a record that names the
-      role (worklog `actor`, a brief's header, a register line), which the reviewer opens; each "not used" row is
-      confirmed by `grep -rlw <role> ops/` returning no record of use
+      role (worklog `actor` or `to`, a review's header, a register line), which the reviewer opens; each "not used" row
+      is confirmed by `grep -lw <role> ops/logs/*.jsonl ops/records/S0/*.yaml $(ls ops/briefs/*.md | grep -v S0-WP3-library-review)`
+      returning no record of use (this scope, D1 and `ops/consultations/`, which propose uses and record none, are outside it)
     validated_by: "a PM forming a team for a phase-1 package can tell from one page which roles have been tried on real work and which have not"
   - id: S0/WP3-R3
     text: >-
@@ -83,11 +84,11 @@ requirements:
       call (register, `decision: call`, `by: ACE`) whose evidence names the file; the call is made before the change
       merges. Where a finding is answered by a rule, the rule is stated in the text the agent itself receives (the
       role file's body or AGENTS.md), never by a pointer alone
-    traces_to: [R-29, R-31, MG9]
+    traces_to: [R-31, MG9]
     verified_by: >-
       `git diff --name-only origin/dev...HEAD -- .claude/agents` lists only files in the change table, and each is also
       listed in the blast zone; each listed file appears in the `evidence` of a register call dated before the merge
-      (`grep -F '<file>' ops/logs/register.jsonl`); `uv run org/tools/records.py check` exits 0 (its rule-change rule
+      (`grep -F '<file>' ops/logs/register.jsonl`); `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check` exits 0 (its rule-change rule
       fails a change to a watched path with no call); each added line is compared with its finding by the reviewer
     validated_by: "no rule in the library rests on someone's recollection; each traces to something phase 0 observed, and the ACE approved its wording"
   - id: S0/WP3-R4
@@ -98,8 +99,8 @@ requirements:
       ever run, that a file is changed with the Edit or Write tool and not by a shell substitution or heredoc script,
       and that a check's result is reported by its exit status as well as its output; the pm.md states the
       first two for the PM's own shell. The text is the same wherever it appears, so a change is made once and copied
-      verbatim. If the findings' verdict on (d) or (f) is "not found", that part is left out
-    traces_to: [R-29, MG9]
+      verbatim. If U1 finds the records do not support (f), its exit-status line is left out
+    traces_to: [MG9]
     verified_by: >-
       tests first in org/tools/tests/rolefiles/: each listed role file contains the stated lines (a planted file
       without them fails with its name; its clean twin passes); run with `UV_PYTHON_PREFERENCE=only-managed uv run
@@ -111,7 +112,7 @@ requirements:
       the AGENTS.md rules test pass unchanged; a new test checks that every role file's front matter has `name` equal to
       its file name, a `model` and a `tools` line (pm.md's known shape excepted and stated), so a role file cannot be
       added half-formed
-    traces_to: [R-29, MG9]
+    traces_to: [MG9]
     verified_by: >-
       `UV_PYTHON_PREFERENCE=only-managed uv run pytest org/tools/tests/rolefiles org/tools/tests/rules_s6 -q` exits 0,
       count pasted; the new test fails on a planted file with no `name`; `UV_PYTHON_PREFERENCE=only-managed uv run ruff
@@ -127,22 +128,28 @@ requirements:
       attempts (the target is none), whether it used uv as stated, whether it reported exit status, and whether the
       Python guard hook was live in that session. It states the sample size and that a sample of this size shows the
       rule reached the agent and not that a breach cannot happen; it compares that with the phase-0 count of breaches
-    traces_to: [R-29, MG9]
+    traces_to: [MG9]
     verified_by: >-
       `for k in question method procedure observation answer fallback repeated date; do grep -q "^$k:" ops/probes/P5-library-revision.md || echo missing $k; done`
-      prints nothing; `grep -E '^answer: (yes|no|partial)$'` matches once; the reviewer repeats the procedure with one
-      more fresh session per revised role and records the result on the `repeated:` line; the record lists every
-      command the probe sessions ran, and none is a bare python
+      prints nothing; `grep -E '^answer: (yes|no|partial)$'` matches once; the reviewer repeats the procedure in a
+      further fresh session for each kind (below) and records the result on the `repeated:` line; the record lists every
+      command the probe sessions ran, and none is a bare python. At most five sessions in all, repeats included. A
+      subagent role (python-developer, test-engineer, build-engineer, reviewer) is probed by one fresh session that
+      spawns a fresh agent of each in turn; `pm` is never spawned as a subagent (pm.md forbids it), so its lines are
+      probed by one fresh PM session, started by the delivery PM as S0/WP1b's probe sessions were, that reads the
+      changed file and is given the tempting task, or, if the ACE does not want a PM session started, by a reading
+      check of the file against R4's text, stated in the record as a limit. The plan is four sessions: two probes and
+      their two repeats
     validated_by: "the builders' briefs can drop the hand-carried invocation, or the record says plainly that they cannot yet and what the fallback is"
   - id: S0/WP3-R7
     text: >-
       The documents this package writes or changes read truly to their audience (PMs and every agent provisioned from the
       library) and keep the glossary's words: a vocabulary sweep finds no word outside its namespace, no model vendor
       name in any product document, no private path and no personal name; every reference resolves
-    traces_to: [R-29, MG9]
+    traces_to: [MG9]
     verified_by: >-
       the vocabulary-reviewer's sweep over the changed role files and D1, reported as a list with file and line (empty, or each
-      fixed); `uv run org/tools/records.py check` exits 0; `git diff origin/dev...HEAD | grep -iE '/Users/|Co-Authored-By|Generated with'` prints nothing
+      fixed); `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check` exits 0; `git diff origin/dev...HEAD | grep -iE '/Users/|Co-Authored-By|Generated with'` prints nothing
     validated_by: "a PM reading D1 or a role file can act on it without a question"
 blast_zone:
   - ops/briefs/S0-WP3-library-review.md
@@ -204,23 +211,30 @@ Read from the repository when this scope was drafted; U1 re-checks each and reco
   would stop it was not live in phase 0, until `dev` reaches `main` (`ops/briefs/phase-0-report.md` §2).
 - **Roles used.** The worklog's `actor` values are `build-engineer`, `python-developer` and `test-engineer` for units,
   and the reviews and audits name `reviewer`, `code-reviewer`, `acceptance-reviewer`, `register-auditor` and
-  `org-trade-analyst`. No record in `ops/` names `domain-modeller`, `lean-engineer`, `researcher`, `rust-developer`,
-  `scope-writer`, `systems-architect`, `technical-writer`, `user-tester` or `vocabulary-reviewer` as having worked (a
-  word search; U1 confirms each by the records). Phase 0 was records, a Python tool, CI and probes, so most of these
-  had nothing to do yet.
+  `org-trade-analyst`. A word search finds no record of work by `domain-modeller`, `lean-engineer`, `researcher`,
+  `rust-developer`, `scope-writer`, `systems-architect`, `technical-writer`, `user-tester` or `vocabulary-reviewer`. The
+  other seven of the 24 files listed by `ls .claude/agents` (`pm`, `consultant`, `scout`, `trade-analyst`,
+  `architecture-reviewer`, `trust-auditor`, `trust-reviewer`) turn up in records of various kinds, some as work and some
+  as a name only; U1 classifies each of the 24 from the records, and this list is a starting point, not the answer. Phase 0
+  was records, a Python tool, CI and probes, so most of the unused roles had nothing to do yet.
 
-## Two claims the records have not shown
+## Two claims put to this scope
 
 Two claims were put to this scope: that builders edited by shell splice instead of the Edit tool, and that a reviewer's read
-of a brief showed gaps where the brief did not name checks by exit status. A search of the repository found no record of
-either; the phase-0 reviews all state "exit codes read", which is the practice, not a gap. U1 re-examines both
-(S0/WP3-R1), records the verdict, and revises nothing for a claim the records do not support: R4's lines for it are then
-left out, and pm.md and reviewer.md change only for a finding that stands.
+of a brief showed gaps where the brief did not name checks by exit status. What the records show differs between them.
+- **Edit tool.** The worklog holds script-made text edits, against the uv-only rule: the S0/WP2a-U5 `pushback` (ts
+  2026-12-31T05:10Z, corrected line 05:59:16Z: "one text substitution with the host python3") and the delivery PM's
+  `pushback` (ts 2026-12-31T03:25Z, corrected line 05:59:19Z: "small text edits and worklog appends with the host python3
+  (heredocs) many times"). So the Edit-tool finding stands, and U1 cites those lines; R4's Edit-tool line stays.
+- **Exit status in a brief.** The records do not show it: the phase-0 reviews all state "exit codes read", which is the
+  practice, not a gap. U1 re-examines it and revises nothing for it unless a record supports it; R4's exit-status line and
+  any change to reviewer.md for it are then left out.
 
 ## Queue and pacing
 
 Under OD-31 (`ops/decisions.yaml` on branch `ace/od-31`) phase 1 starts with S0's two PMs only until 2027-01-04T01:00Z. This
-package is queued after S0/WP20 and S0/WP7 under the in-flight limit of 2. The T10 specialist review is the
+package is queued after S0/WP7 and the proposed step-back adoption package (in scope review, no id yet on `dev`) under
+the in-flight limit of 2. The T10 specialist review is the
 vocabulary-reviewer, commissioned by the delivery PM.
 
 ## Method (default)
@@ -235,8 +249,8 @@ vocabulary-reviewer, commissioned by the delivery PM.
 3. **U2, tests first.** Before any role file changes: tests that fail on the current files and pass on the changed ones (R4
    and R5). Merged with the role-file change, since the unit that changes the files needs the tests that prove them.
 4. **U3, the role-file changes**, exactly the text the call approved.
-5. **U4, the fresh-session probe**, after U3 is on `dev`. The delivery PM starts each fresh session (at most one per
-   revised role, three to five sessions, each closed within the window), as S0/WP1b's probes were run; the test
+5. **U4, the fresh-session probe**, after U3 is on `dev`. The delivery PM starts each fresh session (the plan
+   in R6: four sessions, at most five in all, repeats included, each closed within the window), as S0/WP1b's probes were run; the test
    engineer records. Each session is given a small task in a scratch folder that tempts a bare `python3` (a text
    substitution in a copy of a file) and reads nothing else. The record counts tool calls by kind from the session's
    own report.
@@ -310,13 +324,15 @@ package is well under the 21-point limit.
 - **The first line** of each role file and its test are not touched.
 - **Read lines.** Every role file's "Read:" line still says `org/PROTOCOL.md` §6, which resolves through one hop to AGENTS.md item 3.
   It works (a fresh session kept the rules), so it is recorded as considered and not revised here.
-- **Probe sessions** follow S0/WP1b's precedent: the delivery PM starts them, at most five, each in its own worktree, closed within the
+- **Probe sessions** follow S0/WP1b's precedent: the delivery PM starts them, at most five in all (repeats included), each in its own worktree, closed within the
   window; the record lists each command run. Model as the role file says.
 - **Index.** D1's index has one row per role: what it does (from `org/ORG.md`), model and tools, the types that name it, phase-0
   status, disposition. It duplicates `org/ORG.md`'s one-line purpose only by reference to it, not in words.
 - **Records.** No worklog, register or delivery line is written by this package's agents; the PM appends them as for any package.
-- **Trace.** S0 has no subsystem requirement ids, so each requirement traces to mission ids (R-29, R-31, MG9), as S0/WP1b and
-  S0/WP2a do. MG9 is chosen because a library that carries its rules is what lets the team be supervised.
+- **Trace.** S0 has no subsystem requirement ids, so each requirement traces to mission ids. No mission requirement
+  is about the library itself (R-29 is the worklog), so the requirements serve deliverable D-1 directly (its text names "the
+  agent library, tried on phase 0's own work packages and revised") and trace to MG9, because a library that carries its
+  rules is what lets the team be supervised; R3 also traces to R-31, since the ACE's logged call is a register entry.
 
 ## Open decisions
 
