@@ -20,10 +20,11 @@
 # The status field takes met, unmet or n/a only. Where an item is met with a limit, the limit is in its evidence text;
 # `missing` on a met item (verification, validation) names what only the ACE or the consuming packages can judge.
 #
-# UNMET ITEMS, first: worklog-closed (no `done` line for S0/WP4a-U7 and no `delivered` line for the package in
-# ops/logs/worklog.jsonl on origin/dev; the delivery PM appends them). Nothing else is unmet. Limits the ACE should read
-# first: R4 (form tests only, the running-system tests are the contracts'), R10 (no vocabulary reviewer's reading on the
-# record), team (U7 is not in the approved unit table and takes the points to 22), verification (what was not run),
+# UNMET ITEMS: none. The first version of this record found worklog-closed unmet (no `done` line for S0/WP4a-U7 and no
+# `delivered` line for the package on origin/dev); the delivery PM appended both and the item is met. Limits the ACE
+# should read first: R4 (form tests only, the running-system tests are the contracts'), R10 (no vocabulary reviewer's
+# reading on the record), team (U7 is not in the approved unit table; by the planned points the units sum to 22, by the
+# done lines to 20), verification (what was not run),
 # and the known-items list at the end of `validation`.
 package: S0/WP4a
 reviewed_at: "2027-01-01T06:20Z"
@@ -354,16 +355,16 @@ items:
       the briefs are second-hand. (d) The architecture reviewer and the trust reviewer reviewed at unit level and at scope
       approval; their acceptance-time readings have not been made (see verification).
   - ref: worklog-closed
-    status: unmet
-    missing: >-
-      `grep -n "WP4a" ops/logs/worklog.jsonl` on origin/dev at 89d8e44 shows proposed, scoped, approved, staffed and started
-      lines for the package (lines 292 to 296) and planned, started and done lines for U1 to U6, but for S0/WP4a-U7 ONLY
-      planned (line 331) and started (line 332): no `done` line, although the commit 66be305 is titled "review brief and
-      done line" and adds only the brief. There is no `delivered` line for S0/WP4a (the analogue in S0/WP5 was appended by
-      the delivery PM after the first version of its record). The delivery PM appends the U7 `done` line and the package's
-      `delivered` line (ops/logs/worklog.jsonl is not a file a records unit writes); `uv run org/tools/records.py check`
-      exits 0 today with the lines absent, so the check does not catch the gap. Once the two lines are appended this item is
-      met.
+    status: met
+    evidence: >-
+      The first version of this record found the worklog on origin/dev at 89d8e44 with proposed, scoped, approved, staffed
+      and started lines for the package (lines 292 to 296) and planned, started and done lines for U1 to U6, but for
+      S0/WP4a-U7 only planned (line 331) and started (line 332): its `done` line had been lost to a branch switch of the
+      delivery PM (the commit 66be305 is titled "review brief and done line" and adds only the brief), and there was no
+      `delivered` line. The delivery PM then appended both (lines 335 and 336 of the branch's log; the `done` line says it is
+      appended again, the `delivered` line says realized 20: the done lines' points, U1 2, U2 3, U3 3, U4 3, U5 3, U6 3,
+      U7 3, against the approved table of six units, 19 points as planned with U4 at 5). `uv run org/tools/records.py check`
+      exits 0 with them in, and did not catch the gap while they were absent.
   - ref: verification
     status: met
     evidence: >-
@@ -470,7 +471,7 @@ items:
       subsystem that holds each (R1's validation: not done here); (6) whether the design record can be shown to a user tester
       or a client without a rewrite (R10's validation: no vocabulary read has been made); (7) the ACE's rulings on the
       unsettled open points above and on U7 as a unit (see team).
-recommendation: accept   # required by the schema, with no verdict. Reason: every requirement R1 to R10 and every deliverable is met on origin/dev at 89d8e44 (277 tests green locally and in CI on both legs; the three mutations went red); the only unmet item, worklog-closed, is the delivery PM's to close by appending the U7 done and delivered lines, and the acceptance-time vocabulary and trust reads are the ACE's to order (missing on verification). Accept once those two lines are appended; if the ACE wants the reads before deciding, return is the safe reading. The ACE decides
+recommendation: accept   # required by the schema, with no verdict. Reason: every requirement R1 to R10 and every deliverable is met on origin/dev at 89d8e44 (277 tests green locally and in CI on both legs; the three mutations went red); the one item first unmet, worklog-closed, is met now that the delivery PM appended the U7 done and delivered lines, and the acceptance-time vocabulary and trust reads are the ACE's to order (missing on verification). If the ACE wants the reads before deciding, return is the safe reading. The ACE decides
 
 # =============================================================================================================
 # Transcript of the key commands (comments only; the delivery schema has no field for prose). export
