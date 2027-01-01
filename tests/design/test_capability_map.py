@@ -53,12 +53,18 @@ def owner_findings(entries, merged_away=frozenset()) -> list[str]:
     for e in entries:
         cap, owner = e["capability"], e["owner"]
         if owner not in SUBSYSTEMS:
-            found.append(f"unknown-owner: {cap!r} is owned by {owner}, which is not S0 to S10")
+            found.append(
+                f"unknown-owner: {cap!r} is owned by {owner}, which is not S0 to S10"
+            )
         if owner in merged_away:
-            found.append(f"merged-away-owner: {cap!r} is owned by {owner}, which the decomposition merged away")
+            found.append(
+                f"merged-away-owner: {cap!r} is owned by {owner}, which the decomposition merged away"
+            )
         if cap in seen:
             how = "two owners" if seen[cap] != owner else "twice"
-            found.append(f"capability-listed-twice: {cap!r} is listed {how} ({seen[cap]}, {owner})")
+            found.append(
+                f"capability-listed-twice: {cap!r} is listed {how} ({seen[cap]}, {owner})"
+            )
         seen.setdefault(cap, owner)
     return found
 
@@ -72,7 +78,9 @@ def build_unit_findings(entries) -> list[str]:
             owners.setdefault(key, set()).add(e["owner"])
     for (kind, name), who in sorted(owners.items()):
         if len(who) > 1:
-            found.append(f"build-unit-two-owners: {kind} {name} is under {', '.join(sorted(who))}")
+            found.append(
+                f"build-unit-two-owners: {kind} {name} is under {', '.join(sorted(who))}"
+            )
     return found
 
 
@@ -175,8 +183,16 @@ def test_build_unit_check_flags_one_package_under_two_owners():
 
 def test_a_kind_and_name_pair_is_one_unit_so_the_same_name_in_two_kinds_is_not_a_clash():
     entries = [
-        {"capability": "a", "owner": "S2", "build_units": [{"kind": "lean", "name": "x"}]},
-        {"capability": "b", "owner": "S3", "build_units": [{"kind": "rust", "name": "x"}]},
+        {
+            "capability": "a",
+            "owner": "S2",
+            "build_units": [{"kind": "lean", "name": "x"}],
+        },
+        {
+            "capability": "b",
+            "owner": "S3",
+            "build_units": [{"kind": "rust", "name": "x"}],
+        },
     ]
     assert build_unit_findings(entries) == []
 
@@ -209,7 +225,9 @@ def test_mutual_pair_in_two_different_phases_is_not_flagged():
 
 @pytest.fixture(scope="module")
 def real_map():
-    assert REAL_MAP.is_file(), "docs/design/capability-map.yaml does not exist yet (S0/WP4a-U3 writes it)"
+    assert REAL_MAP.is_file(), (
+        "docs/design/capability-map.yaml does not exist yet (S0/WP4a-U3 writes it)"
+    )
     return _load(REAL_MAP)
 
 
