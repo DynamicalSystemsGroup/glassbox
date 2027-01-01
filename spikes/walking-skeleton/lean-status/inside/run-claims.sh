@@ -8,7 +8,6 @@ group=${1:?usage: run-claims.sh smoke|planted}
 D=/work/spikes/walking-skeleton/lean-status
 OUT=/work/spikes/walking-skeleton/results/lean-status
 mkdir -p "$OUT"
-rm -f "$OUT"/*.json "$OUT"/*.err "$OUT"/*.rc "$OUT"/*.secs 2> /dev/null
 export LEAN_PATH=$(cd /cache/project && lake env printenv LEAN_PATH)
 
 if [ ! -f "$D/Emit.lean" ]; then echo "run-claims: the emitter is missing: $D/Emit.lean"; exit 1; fi
