@@ -467,3 +467,15 @@ work_packages:
   depends_on: []
   state: proposed
   est: 8
+- id: S0/WP21
+  type: T8
+  purpose: >-
+    the future-dated `ts` rule for `records.py check` and `append`, on every file kind that carries a time (the logs, the
+    limits history, the inbox, the delivery records, the post board and `ops/decisions.yaml`, which the existing
+    `ts-in-future` rule missed in the OD-32 and OD-33 mistake), with the skew as `alarms.records_future_skew_minutes`
+    (5, for the logs too); built after S0/WP20's U4 has merged
+  phase: 1
+  depends_on:
+  - S0/WP20
+  state: proposed
+  est: 3
