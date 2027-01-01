@@ -127,9 +127,7 @@ work_packages:
   type: T3
   purpose: >-
     confirm the subsystem decomposition; the capability map (`docs/design/capability-map.yaml`) with a build-unit column
-    (one owner per Lean, Rust and Python package); the design record walks each of U1 to U4 through the capability map
-    and contracts (R-39) and works one representative claim per DSG client domain through the module contract on paper
-    (R-40); the decisions that are logical rather than measured (OD-26, OD-27): one Lean library owns status, labels
+    (one owner per Lean, Rust and Python package); the decisions that are logical rather than measured (OD-26, OD-27): one Lean library owns status, labels
     and their aggregation, and Rust relays its typed output, never classifying; what B3 and B5 can guarantee over plain
     MCP, a Confirm pinned to the reflection id and artefact hash; the domain module manifest's schema and loading lifecycle;
     `links/` and `record/` as plain YAML; an N² matrix of contract pairs, sizing S10; a contract with an adapter test

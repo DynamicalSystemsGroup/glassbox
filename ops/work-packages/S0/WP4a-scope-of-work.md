@@ -80,7 +80,7 @@ requirements:
       maps under tests/design/fixtures/capability_map/ (two owners, an unknown owner, a merged-away owner, a capability
       listed twice) each fail with a named message
     validated_by: >-
-      every one of the eleven bullets of the mission's subsystem list (S1 to S10 'what') finds its capabilities in the
+      every subsystem's 'what' in the mission's list (S1 to S10) finds its capabilities in the
       map and none is in two; the ACE's rule-1 check at each later scope approval reads this file
   - id: S0/WP4a-R3
     text: >-
@@ -224,13 +224,13 @@ requirements:
       manifests without a change to the schema
   - id: S0/WP4a-R8
     text: >-
-      `docs/design/contract-matrix.yaml` is the N-squared matrix: for each ordered pair of S1 to S10 (provider, consumer),
+      `docs/design/contract-matrix.yaml` is the N-squared matrix: for each ordered pair of the N subsystems that remain after the merges decomposition.md records (provider, consumer), N(N-1) pairs (90 when no subsystem is merged, N = 10),
       either the contract that the capability map names for it, or `none` with the reason. Each contract in it
       appears in the capability map's `contract` fields and the reverse. It counts the pairs with a contract, and sizes
       S10's suite as one integration test per contract pair (R-26) plus the end-to-end runs named in the mission
     traces_to: [R-26, R-27, MG2]
     verified_by: >-
-      `uv run pytest tests/design/test_contract_matrix.py` exits 0: all 90 ordered pairs of S1 to S10 are present once; the
+      `uv run pytest tests/design/test_contract_matrix.py` exits 0: N is read from decomposition.md's verdict column (a merged subsystem drops out, a split one adds its parts) and the N(N-1) ordered pairs of those subsystems are present once, none for a merged-away one (90 only when nothing is merged); the contract names come from the capability map, not from mission.yaml; the
       matrix and the map agree on every contract name, in both directions; the counted total equals the number of cells
       holding a contract; a planted matrix with a missing cell, an undocumented contract and a `none` without a reason
       is refused, each with a named message; no two subsystems consume each other's contract within a phase (rule 3 of
@@ -301,10 +301,10 @@ factoring:
   contracts_consumed: []
   contracts_provided: []
   shared_file_requests:
-    - "org/schemas/capability-map.schema.yaml: add the optional `build_units` property (U1 of this package); a rule-file change: the ACE logs a call naming the file when the unit is ready to merge"
+    - "org/schemas/capability-map.schema.yaml: add the optional `build_units` property (U1 of this package); a rule-file change: the ACE logs a call naming the file before that unit's review, so the reviewer's run of `records.py check` is green (rule `rule-change-unlogged`)"
     - "tests/README.md: one line for `design/` (U1); a shared file of S0's keeping"
     - "CI (`.github/workflows/`, S0/WP15's): run `uv run pytest tests/design` in tier 0, once this package is accepted; not needed for acceptance"
-    - "after acceptance, S0/WP8 or a records unit: a records.py xref rule that every build unit has one owner, so the test's rule runs on every `check` (this package's test covers it until then)"
+    - "after acceptance: a records.py xref rule that every build unit has one owner, so the test's rule runs on every `check` (this package's test covers it until then). No package holds it yet: a gap for the ACE to assign"
 team:
   - {role: systems-architect, units: 3, points: 11}
   - {role: test-engineer, units: 2, points: 5}
@@ -348,7 +348,7 @@ Phase 1 is adopted by OD-31 (ops/decisions.yaml). It begins with S0's two PMs on
 approved at M1). Everything here is S0 work by S0's own agents, so **all six units can run in that window**: the
 constraint is agent capacity and gate latency, not a missing PM. The critical path is U1 and U2 (each about 1 agent
 hour at the guess of 0.5 hours per point), then U3 (1.5), then U4, U5 and U6 in parallel (1.5 each, within
-`agents_per_subsystem` of 4), each with a fresh review, about 8 to 9 hours end to end. *Not checked:* whether the
+`agents_per_subsystem` of 4), each with a fresh review, about 8 to 9 hours end to end. The in-flight limit is 2 work packages per subsystem (`ops/limits.yaml`): with S0/WP5 recurring, WP4a holds one slot, and S0/WP4b and S0/WP7 then share the other. *Not checked:* whether the
 window's remaining token budget covers 19 points plus six reviews beside S0/WP3 and S0/WP5; the gate PM reads the
 first measured window (`spend.tokens_per_window_guide`, null until S0/WP1b's first window).
 
@@ -376,7 +376,7 @@ map; U4 the logical decisions; U5 the manifest files; U6 the matrix and the exte
 | U5 | python-developer | 3 | docs/design/module-manifest.md, docs/design/module-manifest.schema.yaml, docs/design/module-manifest-examples/** | R7: the schema, the lifecycle and two valid examples; turns U2's manifest tests green | U2, U3 |
 | U6 | systems-architect | 3 | docs/design/contract-matrix.yaml, docs/design/external-interfaces.md | R8, R9: the matrix, S10's size, the eight external interfaces, the WebAssembly deferral | U2, U3 |
 
-Points: 2 + 3 + 3 + 5 + 3 + 3 = 19. The estimate in the plan was 8; I disagree and give 19 by units, 21 on the plan's scale (see Est below). U2 was raised from 2 to 3 and U4 from 3 to 5 by the trust review (planted documents for LD1 to LD3 and for the manifest; LD2's longer gap list; LD3's subset and provenance); U5 is tight at 3 with the wider closed schema. 
+Points: 2 + 3 + 3 + 5 + 3 + 3 = 19. The estimate in the plan was 8; the estimate here is 19 by units, 21 on the plan's scale (see Est below). U2 was raised from 2 to 3 and U4 from 3 to 5 by the trust review (planted documents for LD1 to LD3 and for the manifest; LD2's longer gap list; LD3's subset and provenance); U5 is tight at 3 with the wider closed schema. 
 The points rest on the 0.5 hours per point guess; if the PM finds a unit above its points at planning it is raised, and at 19 the package has 2 points of room under the cap of 21.
 U4 is the one with the most reading; it is reviewed by the trust reviewer as well as a fresh reviewer.
 
@@ -385,13 +385,13 @@ U4 is the one with the most reading; it is reviewed by the trust reviewer as wel
 - `capability-map.yaml`: the schema's entries; `build_units` entries are `{kind: lean|rust|python, name: <name>}`.
 - `logical-decisions.md`: sections headed `LD1`, `LD2`, `LD3`, each with the sub-headings Decision, Guarantees, Does not guarantee, Alternatives refused, Negative tests for the contracts, Provisional until.
 - `module-manifest.md`: the lifecycle as a table, one row per step, with columns step, what happens, failure mode, what the user sees.
-- `contract-matrix.yaml`: a list of `{provider, consumer, contract | none, reason}` for all 90 ordered pairs, and a `size` block with the count and derivation.
+- `contract-matrix.yaml`: a list of `{provider, consumer, contract | none, reason}` for all N(N-1) ordered pairs of the subsystems that remain after the decomposition's merges (N read from decomposition.md; 90 when none is merged), and a `size` block with the count and derivation.
 - `external-interfaces.md`: eight sections, one per interface, each with the fields in R9.
 
 ## Team (T3 template, with additions)
 
-- **systems-architect**, 3 units, 9 points (U3, U4, U6): the template's role; owns the decomposition, the map, the decisions and the matrix.
-- **test-engineer**, 2 units, 4 points (U1, U2): the template's role; writes the tests before the documents, so the documents' author is not the only proof they are complete.
+- **systems-architect**, 3 units, 11 points (U3, U4, U6): the template's role; owns the decomposition, the map, the decisions and the matrix.
+- **test-engineer**, 2 units, 5 points (U1, U2): the template's role; writes the tests before the documents, so the documents' author is not the only proof they are complete.
 - **python-developer**, 1 unit, 3 points (U5): the template's developer, the providing side's: S9's modules read and load through Python, and the manifest's schema is validated with jsonschema. The Lean side of a module is described, not written.
 - **reviewer**, every unit; specialist: **architecture-reviewer** attends approval and acceptance (T3, and every subsystem scope and contract, `org/PROTOCOL.md` §4).
 - **trust-reviewer**, additionally: B1 to B5, B7, B8, B10 to B13 are touched (the status decision, the Confirm guarantees, the manifest's B8 refusals); reads U4 and U5 and takes part in acceptance. *Addition, with its reason:* `org/PROTOCOL.md` §4 brings the trust reviewer to every scope that touches B1 to B13; the library holds the role.
@@ -400,7 +400,7 @@ U4 is the one with the most reading; it is reviewed by the trust reviewer as wel
 ## Definition of good
 
 A systems architect starting S0/WP4b, S0/WP7's half-skeleton or S0/WP19's control-structure pass finds the
-decomposition confirmed, every capability and every package owned once, the four logical decisions recorded with
+decomposition confirmed, every capability and every package owned once, the three logical decisions and the manifest recorded with
 what they cannot promise, and the contract pairs counted, and has no question that one of these documents should
 have answered. Every check is a command. A second opinion reading LD1 and LD2 as an adversary cannot find a place
 where Rust decides a status or where a guarantee rests on a client's behaviour. The documents are short enough to read
@@ -421,6 +421,31 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 ## Split: S0/WP4c
 
 The ACE has decided to split the R-39 walk (U1 to U4 through the capability map and the contracts) and the R-40 paper fits (one representative claim per DSG client domain through the module contract) out of this package into S0/WP4c (T3, est 8; depends on S0/WP4a, S0/WPn+1a and S0/WPn+1b; S0/WPn+2 depends on it). Why: with them this package is 27 points, over the cap of 21, and the walk through the contracts cannot finish before the contracts exist. S0/WP4c gets its own scope later; nothing of it is in this package's requirements, units or blast zone.
+
+## Risks and how this scope meets them
+
+- **U3's map is wrong in a way that shows only later** (a capability owned by the wrong subsystem, a merge that breaks a contract). Each row is provisional until its PM confirms it; the test fixes only the form; rule 8 of `org/SCOPES.md` §2 names the signs.
+- **The status decision (LD1) hides a Rust classification behind "typed output"** (for example Rust picking the worst of several statuses). LD1 names what Rust may do and lists the operations it may not (compare, classify, aggregate, default, parse text), and the negative tests for S0/WPn+1a are in the record.
+- **LD2 overpromises** (a guarantee that depends on the client). R5 separates guarantees from what no server over plain MCP can promise and names the residual check; the trust reviewer reads it adversarially.
+- **The manifest schema is too loose or too tight for the later domains.** S0/WP4c tests it against four domains on paper, and the stub second module tests it against one different hook set in this package.
+- **Schema change breaks records.** The `build_units` property is optional and the only addition; `records.py check` is run in U1's gate.
+- **Unit U2's tests encode a layout the documents then bend.** The layouts are fixed in this scope; a change goes back to the scope, not to the test.
+- **A trust record that passes its form tests and is wrong in content.** The planted-document tests prove form only; the trust reviewer reads LD1, LD2, LD3 and the manifest record adversarially (R4 to R7) and the architecture reviewer reads the map and matrix.
+- **Capacity.** The in-flight limit is 2 work packages per subsystem; with S0/WP5 recurring, WP4a holds one slot and S0/WP4b and S0/WP7 share the other.
+
+## Agent's defaults
+
+- **Where tests live.** `tests/design/`, run from the repository root with `UV_PYTHON_PREFERENCE=only-managed uv run pytest tests/design`. They read only files in the repository and use PyYAML and jsonschema, which the root workspace already locks through the records tool's member; no new dependency.
+- **Names of build units.** Proposed by U3 (for example one Lean package for the status library, one Rust crate per subsystem that has Rust); a name is a default until the owning PM renames it, and a rename is a change to the map.
+- **What the map's `contract` field holds.** The contract's id, as the matrix lists it; the contract files themselves arrive with S0/WPn+1a and WPn+1b in `docs/design/contracts/`, so no resolution of `contract:<id>@<v>` is checked here.
+- **"A contract with an adapter test" for each external interface** is read (the ACE's answer) as: this package fixes the form and the test's shape and lists the eight; the contract files and the adapter tests are written in S0/WPn+1b (its plan entry lists the external interfaces). If the ACE reads the plan's text as asking for the eight contracts here, that is another 8 to 13 points and a reason to split further.
+- **Module manifest format.** YAML, validated by a JSON Schema kept in YAML, like the organisation's schemas; the contract language of `docs/users.md` §8 item 15 is a trade study's and this schema moves with its outcome.
+- **The count of pairs.** Ordered pairs (provider, consumer) of the subsystems left after the decomposition's merges, N(N-1), which is 90 with no merge; S0 is not in the matrix: it consumes no product contract and provides none but drafts them.
+- **Where a decision is provisional.** Its *Provisional until* line names the work package whose result could move it (S0/WP4b, S0/WP7, S0/WP7b, S0/WP11..n, S0/WP19); a skeleton result is a finding that informs the design, never acceptance evidence, with nothing implied about what the result will be.
+- **The manifest schema and the contract names pass on.** S0/WPn+1b's modules contract incorporates `module-manifest.schema.yaml` by reference and does not restate it, and the schema passes to S9 with that contract (org/SCOPES.md §2 rule 5, last sentence). A contract change in S0/WPn+1a or WPn+1b updates the capability map and the matrix in the same package.
+- **R-39 and R-40 stay untraced until S0/WP4c is scoped.** `records.py trace` shows them without a scope in the meantime; that is deliberate, and the PM records it as such.
+- **Words.** Core words as the glossary gives them; Lean's, git's and MCP's words qualified where they appear in a user-facing sense, and the design documents name clients only as "the client matrix".
+
 
 ## Est
 
