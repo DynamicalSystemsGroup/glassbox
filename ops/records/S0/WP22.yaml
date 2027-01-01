@@ -9,10 +9,11 @@
 #
 # The status field of a delivery item takes met, unmet or n/a only (org/schemas/delivery.schema.yaml). Where a requirement
 # is met with a limit, the item is `met` and the limit is in its evidence text. What is open is `unmet`, with a `missing`
-# field. Read these first (details in the items): D7 and R7 are unmet (the PROTOCOL text has no sentence on the queue or
-# the wait measure, and the logged call does not name org/records.yaml or .gitattributes); `team` and `worklog-closed` are
-# unmet (there are no worklog lines for the package's units on dev, so the team, points and reviews cannot be checked);
-# `validation` is unmet (ops/logs/lock-waits.jsonl does not exist on dev yet, the first fold has not happened).
+# field. Read these first (details in the items): D7 and R7 were unmet when this record was written and have since landed
+# (the PROTOCOL sentence in 4d5884b, the register correction at line 179); `worklog-closed` is n/a by the ACE's call at
+# register line 180 (no backfill; commits and register timestamps are the duration evidence); `team` is unmet (no unit or
+# review brief for WP22 is under ops/briefs/, so the team is read from the commits only); `validation` is unmet
+# (ops/logs/lock-waits.jsonl does not exist on dev yet, the first fold has not happened).
 package: S0/WP22
 reviewed_at: "2027-01-01T19:55Z"
 # The merge commits on dev that delivered the package, in the order they landed (each confirmed with `git merge-base
@@ -111,9 +112,12 @@ items:
       108 superseded" (it keeps the records and .gitattributes in step). Delivered by eaa88f5. The log file itself does not
       exist on dev yet (see validation).
   - ref: S0/WP22-D7
-    status: unmet
-    missing: >-
-      The scope asks org/PROTOCOL.md section 12 and 13 to say "a few sentences: the lock has a queue in order of arrival, the
+    status: met
+    evidence: >-
+      UPDATED after this record was first written (the first text is kept below as the history). org/PROTOCOL.md line 504 on
+      dev now says "The lock has a queue: takers are served in the order they arrived, a waiter's place is a ticket file
+      beside the lock ..." and names the wait measure and its fold (landed as 4d5884b, under the ACE's call at register line
+      178). Checked with `grep -n 'The lock has a queue' org/PROTOCOL.md`. The record as first written: the scope asks org/PROTOCOL.md section 12 and 13 to say "a few sentences: the lock has a queue in order of arrival, the
       watchdog takes no lock and records locally first, its repository record is a queued request drained by the merge gate,
       and the waits are measured" (R7). Present on dev (U2, register line 148): the spool paragraph in section 12 (line 499
       to 503) and the watchdog sentence in section 13 (line 561 to 564). Absent: any sentence on the queue or the first-in
@@ -225,9 +229,13 @@ items:
       load" (the validated_by) was not done by this unit: the full suite run once under my own concurrent live checks had
       three failures (see verification).
   - ref: S0/WP22-R7
-    status: unmet
-    missing: >-
-      The scope's R7 verification is that the reviewer finds each of four names in the package's register call line (`grep -c`,
+    status: met
+    evidence: >-
+      UPDATED after this record was first written (the first text is kept below as the history). The ACE's call at register
+      line 179 names org/records.yaml and .gitattributes as part of the WP22 calls; counted over the register lines whose
+      package is S0/WP22 (146, 148, 163, 173, 174, 175, 177, 178, 179): org/records.yaml 1, org/schemas/lock-waits.schema.yaml 2,
+      .gitattributes 1, org/PROTOCOL.md 3 (each at least 1, `grep '"package": "S0/WP22"' ops/logs/register.jsonl | grep -c -F
+      <name>`). The record as first written: the scope's R7 verification is that the reviewer finds each of four names in the package's register call line (`grep -c`,
       at least 1): org/records.yaml, org/schemas/lock-waits.schema.yaml, .gitattributes and org/PROTOCOL.md. Counted here over
       the register lines whose package is S0/WP22 (lines 146, 148, 163, 169, 173, 174, 175, 177): org/schemas/lock-waits.schema.yaml 2
       (lines 173 and 174), org/PROTOCOL.md 2 (line 148 is the call naming it), org/records.yaml 0, .gitattributes 0.
@@ -268,10 +276,10 @@ items:
     status: unmet
     missing: >-
       The scope's team is a build-engineer (3 units, 7 points) and a fresh reviewer (1 unit, 1 point) with the code-reviewer
-      as the specialist at approval and acceptance (no trust reviewer). There are no worklog lines for S0/WP22 or its units
-      on dev (the only matches of WP22 in ops/logs/worklog.jsonl are stand-up notes of package S0/WP1a), so the units'
-      roles, planned and realized points cannot be read back, and no review brief or record for WP22 is on dev
-      (`ls ops/briefs | grep -i wp22` is empty). What the commits show: U1 went through one review round (2c25b90, "review
+      as the specialist at approval and acceptance (no trust reviewer). Since the ACE's call at register line 180 this item is
+      checked against the briefs under ops/briefs/, the unit commits and the review reports, not the worklog; and there is
+      no review brief or report for WP22 in ops/briefs/ (`ls ops/briefs | grep -i wp22` is empty), so the units' roles and
+      realized points cannot be read back from a brief: the evidence is the commits below. What the commits show: U1 went through one review round (2c25b90, "review
       round"); U2 through four review notes (c44283e, a2dcc70, "four review fixes"); U3 through a first review fix round
       (fac6ffe red, 34c07e8 green) and a second (7c8afca to 3eb2cc9, "second review A to E") and a third on the stand-up fold
       (fc1f91b, 337e419, ecbc977, a37cead); the register calls at lines 173 to 175 list the code-reviewer among their
@@ -282,12 +290,17 @@ items:
       fix wrote into another session's scratchpad directory by mistake (ops/debriefs/S0/ci-incident-2027-01-01.md). No acceptance
       review (the fresh acceptance reviewer and the code-reviewer of section 8 step 2) is recorded at the time of this record.
   - ref: worklog-closed
-    status: unmet
-    missing: >-
-      No planned, started or done line for S0/WP22-U1, U2, U3 (or the review unit), and no `started` line for the package,
-      is in ops/logs/worklog.jsonl on dev. The worklog backfill for these units is blocked on the chief engineer and the lines
-      are not on dev; this record invents none. The register has the package's approval (line 146) and its calls (148, 173 to
-      175, 177); the `delivered` line is the delivery PM's and `accepted` follows the ACE's decision.
+    status: n/a
+    why: >-
+      THE ACE'S CALL (register line 180, 2027-01-01T22:49:56Z): no worklog backfill for S0/WP3, WP20 and WP22, because lines
+      written after the fact from transcripts would record reconstructed times as if observed; for these packages
+      worklog-closed is n/a and the duration evidence is the unit commits and the register timestamps. For S0/WP22 that
+      evidence is: the package was approved at 2027-01-01T07:21:57Z (register line 146); U2's tests-first commit 0b2a403 is
+      at 02:31 local (-05:00, so 07:31Z) and U2 merged as 4f5f876 at 03:55 local; U1's queue merged as 8ef2a40 at 09:22
+      local, with its two test fixes 7fcee7f (11:59) and bc60893 (12:22); U3 merged as eaa88f5 at 14:12 local; the delivery
+      record is 4fa03eb at 14:57 local. The ACE's calls are register lines 148, 173 to 175, 177 to 179. The `delivered` line
+      is the delivery PM's and `accepted` follows the ACE's decision; the worklog is kept and checked from S0/WP23 and S0/WP24
+      on.
   - ref: verification
     status: met
     evidence: >-
@@ -321,8 +334,8 @@ items:
       notifying while the gates hold the lock) were run as tests (test_fairness, test_a_run_completes_and_stamps_while_another_party_holds_the_lock_all_the_time)
       and shown live here only for the queue; the real overnight load was not replayed and the real lock was not touched.
       (3) R6's validation (a reviewer reruns the package's tests three times, once under load): not done; the scope's
-      acceptance reviewer and the code-reviewer had not reviewed when this record was written. (4) D7 and R7 (above) are
-      open. (5) The launchd plist reload is pending by the chief engineer's choice and does not hold acceptance. Known
+      acceptance reviewer and the code-reviewer had not reviewed when this record was written. (4) D7 and R7 (above) have
+      landed since this record was written (4d5884b and register line 179). (5) The launchd plist reload is pending by the chief engineer's choice and does not hold acceptance. Known
       limits, not new findings: the lock-wait fold's two reset limits and the equivalent mutant and the flagged-merge tier
       test (R5); the watchdog's `--drain-spool` reports a leftover `lock-wait-summary` request as "unknown kind, left in
       place" and `stale_spool_notice` counts it (shown live in R3; watchdog.py was outside U3's zone: a follow-up); a dead
