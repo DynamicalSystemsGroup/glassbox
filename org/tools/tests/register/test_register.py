@@ -4,7 +4,18 @@ import copy
 
 import pytest
 import yaml
-from rhelpers import ROOT, check, jl, make_tree, plan, put, reg, rule
+from rhelpers import (
+    ROOT,
+    audit_hours,
+    before_now,
+    check,
+    jl,
+    make_tree,
+    plan,
+    put,
+    reg,
+    rule,
+)
 
 
 def run(tmp_path, entries, plans=()):
@@ -153,27 +164,34 @@ def test_phase_addition_is_not_for_other_subsystems(tmp_path):
     assert rule(lines, "register-pm-tier")
 
 
+# One hour older than the audit cadence read from ops/limits.yaml, so the tests hold whatever the ACE tunes it to.
+OLD_TS = before_now(audit_hours() + 1)
+AUDIT_TS = before_now(
+    audit_hours()
+)  # the auditor's line: after the PM line, before NOW
+
+
 def test_unaudited_pm_approval_older_than_cadence_is_reported(tmp_path):
-    entries = [reg(by="PM", ts="2027-01-05T05:00:00Z")]  # 7 hours before NOW
+    entries = [reg(by="PM", ts=OLD_TS)]
     _, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))])
     assert rule(lines, "register-pm-unaudited")
 
 
 def test_unaudited_pm_approval_younger_than_cadence_passes(tmp_path):
-    entries = [reg(by="PM", ts="2027-01-05T07:00:00Z")]  # 5 hours before NOW
+    entries = [reg(by="PM", ts=before_now(audit_hours() - 1))]  # inside the cadence
     code, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))])
     assert (code, lines) == (0, [])
 
 
 def test_an_auditor_confirmation_closes_the_audit(tmp_path):
     entries = [
-        reg(by="PM", ts="2027-01-05T05:00:00Z"),
+        reg(by="PM", ts=OLD_TS),
         reg(
             decision="audit-exception",
             by="auditor",
             package=None,
-            corrects="2027-01-05T05:00:00Z",
-            ts="2027-01-05T06:00:00Z",
+            corrects=OLD_TS,
+            ts=AUDIT_TS,
         ),
     ]
     _, lines = run(tmp_path, entries, [("S3", ("S3/WP1", "T4", 1))])
@@ -187,7 +205,7 @@ def test_entries_before_the_cutoff_are_exempt(tmp_path):
 
 # --- auditors write their own register lines (IN-ACE-34) ---
 
-PM_TS = "2027-01-05T05:00:00Z"  # 7 hours before NOW, past the audit cadence
+PM_TS = OLD_TS  # one hour past the audit cadence
 S3_PLAN = [("S3", ("S3/WP1", "T4", 1))]
 
 
@@ -196,7 +214,7 @@ def aud(decision="audit-exception", by="auditor", **kw):
         decision=decision,
         by=by,
         package=None,
-        ts="2027-01-05T06:00:00Z",
+        ts=AUDIT_TS,
         evidence=["ops/records/S3/WP1.yaml"],
         note="audited: the approval stands",
     )

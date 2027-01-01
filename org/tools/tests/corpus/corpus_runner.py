@@ -19,6 +19,7 @@ applied in this order to a fresh directory:
     remove    [paths] deleted from the tree (a directory goes whole)
     git       a list of steps {message, copy, edits, tree, remove}: the tree above is committed first, then each step on top
     clone_depth  with `git`: check a shallow clone of the result
+    limits    {dotted key: value} set in the tree's ops/limits.yaml, to pin a value a case's times depend on
     args      extra `check` arguments; `{base}` stands for the first commit of a `git` case
     now       the clock for `check` (default NOW below)
     real      the real repository, checked as it stands (no other key applies)
@@ -122,6 +123,15 @@ def _apply(root, step, first):
         text = p.read_text(encoding="utf-8")
         assert e["old"] in text, f"{e['old']!r} is not in {e['path']}"
         p.write_text(text.replace(e["old"], e["new"], 1), encoding="utf-8")
+    for key, value in (step.get("limits") or {}).items():
+        p = Path(root) / "ops" / "limits.yaml"
+        doc = yaml.safe_load(p.read_text(encoding="utf-8"))
+        *path, last = key.split(".")
+        node = doc
+        for part in path:
+            node = node[part]
+        node[last] = value
+        p.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
     for rel, value in (step.get("tree") or {}).items():
         _put(root, rel, _text(rel, value))
     for rel in step.get("remove") or []:
