@@ -1,0 +1,501 @@
+# The delivery record of S0/WP4a (org/PROTOCOL.md section 8), written by a records unit with no points for the ACE's
+# decision. It carries no verdict (no decided_by, no decided_at): the ACE decides acceptance. The scope read is the
+# AMENDED one at ops/work-packages/S0/WP4a-scope-of-work.md on origin/dev (53f8913 and earlier amendments): R4's
+# `export_check` (register lines 120, 121, 123), R8's `phase`, R9's `adapter capability` and ci.yml in the blast zone
+# (register line 125). The schema's recommendation field takes accept or return only (org/schemas/delivery.schema.yaml);
+# a "reject" is not a value it has, so this record says return where it would reject (it does not).
+#
+# How evidence was gathered. In a clean worktree of origin/dev at 89d8e44 (the tip when read, confirmed equal to
+# `git rev-parse origin/dev` after a fresh `git fetch`), and a scratch clone of the same commit for the three mutations.
+# RUN by this unit, as UV_PYTHON_PREFERENCE=only-managed uv run ..., exit status read directly: `pytest tests/design -q`
+# (277 passed, exit 0) and each requirement's own pytest command; `org/tools/records.py check` (exit 0); `ruff check .`,
+# `ruff format --check`, `uv lock --check` (each exit 0); the greps of the design files and tests (the vendor names, the
+# `/Users/` path, the attribution words); `git merge-base --is-ancestor` on every commit named below; the three
+# mutations the ACE asked for (each RED, then the unmutated clone GREEN). READ, not run: the review briefs, the worklog,
+# the register lines 115 to 125, the design documents' own text; the CI runs, read with `gh run list` and `gh run view`
+# (not made by this unit). NOT done by this unit: the acceptance-time vocabulary reading and the acceptance-time trust
+# reading (the ACE orders them; listed as missing on the verification item), any re-fetch of a source, any Lean, Rust
+# or Lake run. The records suite (org/tools/tests, 1513 tests) was not rerun here: CI ran it on 89d8e44 (both legs).
+#
+# The status field takes met, unmet or n/a only. Where an item is met with a limit, the limit is in its evidence text;
+# `missing` on a met item (verification, validation) names what only the ACE or the consuming packages can judge.
+#
+# UNMET ITEMS, first: worklog-closed (no `done` line for S0/WP4a-U7 and no `delivered` line for the package in
+# ops/logs/worklog.jsonl on origin/dev; the delivery PM appends them). Nothing else is unmet. Limits the ACE should read
+# first: R4 (form tests only, the running-system tests are the contracts'), R10 (no vocabulary reviewer's reading on the
+# record), team (U7 is not in the approved unit table and takes the points to 22), verification (what was not run),
+# and the known-items list at the end of `validation`.
+package: S0/WP4a
+reviewed_at: "2027-01-01T06:20Z"
+# The merge commits on origin/dev that delivered it, each confirmed with `git merge-base --is-ancestor <sha> origin/dev`
+# (exit 0 for every sha here and for every unit tip named in the items). By unit, merge (second parent, the branch tip):
+# U1 ad7bf63 (0f8fded); U2 b69193a (c316be2) and 0958f6f (3a9c88c, with the records lines); U3 bbc3e1b (74518eb), ca06f71
+# (4a1e9dd), 107eb8b (fe3cda8, the U2 follow-up for the amended R4), c7f245b (2727507) and 478ad41 (c203588, the U2 and U3
+# done lines); U4 d3d1115 (520bf8d, the last trust-review fix), 3a8dffd (5f97e65), a7ef644 (2732361) and 96ce57a (c08b898);
+# the R4 amendment and its re-read 9edbe51 (a021aa9) and 391d44c (a82eeec); U5 d77108b (345cd64); U6 2c3cfb4 (7eb96fc);
+# the scope amendment of register line 125 9485616 (53f8913); U7 58e8cf7 (ddf0089) and the records merge 89d8e44 (66be305,
+# the U7 review brief). This record is written by a records unit with no points, which is not one of the scope's units.
+commits: ["ad7bf63", "0958f6f", "478ad41", "96ce57a", "9edbe51", "391d44c", "d77108b", "2c3cfb4", "9485616", "58e8cf7", "89d8e44"]
+files:
+  - docs/design/decomposition.md
+  - docs/design/capability-map.yaml
+  - org/schemas/capability-map.schema.yaml
+  - docs/design/logical-decisions.md
+  - docs/design/module-manifest.md
+  - docs/design/module-manifest.schema.yaml
+  - docs/design/module-manifest-examples/basic-maths.yaml
+  - docs/design/module-manifest-examples/readers-stub.yaml
+  - docs/design/contract-matrix.yaml
+  - docs/design/external-interfaces.md
+  - tests/design/test_capability_map.py
+  - tests/design/test_design_record.py
+  - tests/design/test_contract_matrix.py
+  - tests/design/test_module_manifest.py
+  - tests/README.md
+  - .github/workflows/ci.yml
+  - ops/briefs/S0-WP4a-U3-review.md
+  - ops/briefs/S0-WP4a-U4-review.md
+  - ops/briefs/S0-WP4a-U5-review.md
+  - ops/briefs/S0-WP4a-U6-review.md
+  - ops/briefs/S0-WP4a-U7-review.md
+  - ops/records/S0/WP4a.yaml
+ci_run: >-
+  GREEN on BOTH legs, with the step 'Design record tests', on the tip 89d8e44 (`gh run list --branch dev --limit 10 --json
+  databaseId,headSha,status,conclusion` then `gh run view <id> --json jobs`): run 53098784393 (push to dev, headSha
+  89d8e44cf03cbcd7bb4a4881c9095689551a0b8f, completed, success) and run 53098787588 (pull request, same headSha, completed,
+  success). In each run `check (arm64)` and `check (amd64)` are success and in each the step 'Design record tests' is
+  success; the job logs of run 53098784393 read "277 passed in 2.16s" (arm64) and "277 passed in 2.06s" (amd64). The runs
+  were in progress when first listed and were read again to completion at 2027-01-01T06:16Z. The step is in
+  .github/workflows/ci.yml lines 76 and 77 (`uv run pytest tests/design -q`, no continue-on-error), added by 81e193b.
+  Earlier green runs of the unit merges (for example 53097843019 on 060f2a8) predate the step and do not contain it
+reviewers: [reviewer, architecture-reviewer, trust-reviewer]
+items:
+  - ref: S0/WP4a-D1
+    status: met
+    evidence: >-
+      docs/design/decomposition.md, 196 lines on origin/dev: Verdicts (one row for each of S1 to S10, all "keep"), Merge
+      proposal (none, with each merge candidate weighed), Open items of docs/users.md section 8 (17 rows), Active PM count
+      (6 of 6, the waves table), Open questions for the ACE, and the boundary owner table B1 to B13. Delivered by U3 (merged
+      by 478ad41 and earlier merges of the branch), changed after U3 only at open question 16 (81e193b, U7). Its content
+      is judged in R1.
+  - ref: S0/WP4a-D2
+    status: met
+    evidence: >-
+      docs/design/capability-map.yaml, 394 lines: 76 capabilities (`grep -c "capability:"` prints 76), 14 contracts, 28
+      provider-consumer cells, 31 build units (`grep -o "kind: lean|rust|python"` counts lean 9, rust 13, python 9).
+      Delivered by U3; judged in R2 and R3.
+  - ref: S0/WP4a-D3
+    status: met
+    evidence: >-
+      org/schemas/capability-map.schema.yaml: the one added property `build_units` (an array of objects with required `kind`
+      in lean, rust, python and `name`, `additionalProperties: false`, lines 13 to 22); `git diff --stat 356c9f1 89d8e44
+      -- org/schemas/capability-map.schema.yaml` shows 10 insertions and nothing else. Delivered by U1 (92b69e3 after the
+      failing tests d9a9f68; merged by ad7bf63) under the ACE's logged call (register line 117). Judged in R3.
+  - ref: S0/WP4a-D4
+    status: met
+    evidence: >-
+      docs/design/logical-decisions.md, 697 lines: LD1 (line 22), LD2 (line 332), LD3 (line 470), each with the six
+      sub-headings (Grounds, then Decision, Guarantees, Does not guarantee, Alternatives refused, Negative tests for the
+      contracts, Provisional until), and the Open points for the ACE list (line 623). Delivered by U4 (last fix 520bf8d,
+      merged by d3d1115), the amendment's text by the ACE's rulings (register lines 120, 121, 123), and one sentence by U7
+      (ddf0089). Judged in R4 to R6.
+  - ref: S0/WP4a-D5
+    status: met
+    evidence: >-
+      docs/design/module-manifest.md, 65 lines: The manifest, Lifecycle (a table of six rows: discover, validate, resolve
+      pins, load, activate, unload, each with what happens, failure mode and what the user sees), What the schema
+      guarantees, Negative tests for the module contract. Delivered by U5 (345cd64 is the tip, merged by d77108b). Judged in R7.
+  - ref: S0/WP4a-D6
+    status: met
+    evidence: >-
+      docs/design/module-manifest.schema.yaml, 125 lines, a closed JSON Schema kept in YAML (`unevaluatedProperties: false`
+      throughout except the pinned-dependencies map). Delivered by U5; the `lean_namespace` pattern was widened by the
+      trust review (pass 1 blocker) to the closed list Lean, Mathlib, Init, Std, Lake, Batteries, Core, Qq, Aesop and any
+      newline. Judged in R7.
+  - ref: S0/WP4a-D7
+    status: met
+    evidence: >-
+      docs/design/module-manifest-examples/ holds basic-maths.yaml (the basic-maths test module) and readers-stub.yaml (a
+      second stub with a different hook set). Both validate against the schema with jsonschema
+      (tests/design/test_module_manifest.py, in the 119 passing tests of that file, exit 0). Judged in R7.
+  - ref: S0/WP4a-D8
+    status: met
+    evidence: >-
+      docs/design/contract-matrix.yaml, 133 lines: 90 ordered-pair cells (10 x 9), 28 holding a contract, 62 `none` with a
+      reason, each cell with a `phase` only where it is not the default 2 (3 cells carry one), and a `size` block
+      (count 28, derivation as text). Delivered by U6 (7eb96fc, merged by 2c3cfb4). Judged in R8.
+  - ref: S0/WP4a-D9
+    status: met
+    evidence: >-
+      docs/design/external-interfaces.md, 134 lines: the rules for every adapter, eight `## Interface:` sections (MCP, the
+      REPL, Lean Beam, the language server, Loogle, git, the container boundary, the client matrix), `## WebAssembly`
+      (line 124) and `## Contract language` (line 130). Delivered by U6. Judged in R9.
+  - ref: S0/WP4a-D10
+    status: met
+    evidence: >-
+      tests/design/ holds four test files (test_capability_map.py 248 lines, test_contract_matrix.py 370,
+      test_design_record.py 1844, test_module_manifest.py 824) and the planted fixtures under tests/design/fixtures/
+      (capability_map 14 files, manifest 26, matrix 14, record 35). RUN here at 89d8e44: `uv run pytest tests/design -q`
+      exit 0, "277 passed in 2.96s" (the whole output: three rows of dots ending `.........` and the line `277 passed in
+      2.96s`). Delivered by U1 and U2 (tests first, shown red before the documents: the worklog notes d9a9f68 red) and
+      extended by U7. tests/README.md carries the one line for `design/` (lines 7 and 8; U1's d9a9f68).
+  - ref: S0/WP4a-R1
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_design_record.py -k decomposition -q` exit 0, "9 passed, 99 deselected". READ:
+      decomposition.md has one row for each of S1 to S10 (all keep, each with a reason drawn from the map's counts), a
+      merge proposal of "None" with the alternatives weighed against the map, 17 items rows (1, 2, 6, 7, 8, 9, 10, 12, 13,
+      14, 15, 16, 18, 19, 20, 22, 23: the list R1 names) each naming one owner, and `6 of 6 (pm_sessions)` with a waves
+      table (10 PMs needed, 4 slots besides S0's two, 6 must wait; the calendar cost stated unmeasured with its reason).
+      The ACE's call of register line 119 ruled that no merge is forced (reading B). The planted cases (a subsystem
+      missing, a merge into a subsystem that does not exist, an item with two owners, a merge-and-split case) are in
+      tests/design/fixtures/record/decomp-*.md and are each refused with a named message by the same command.
+      LIMITS: the test reads the table's form, not that a reason is right; items 2, 13, 18 and 20 straddle two
+      subsystems and the table names one (open questions 2 to 4 and 13, with item 2 and the attachments placement marked
+      PROVISIONAL for S0/WP4c); the calendar cost of queueing is not measured (no subsystem unit in the worklog yet).
+      Open question 16 is CLOSED by register line 125 (no crate dependency outside the contracts; S1's use of S6's
+      sandbox-supervisor crate goes inside S6's contract to S1, `interpretive-runtime`, widened to name the crate's
+      interface; the cell stays one string), written by U7 in 81e193b, the one change of decomposition.md after U3. The
+      question numbering in that section runs 1 to 12, 16, 17, 13, 14, 15 (cosmetic; no test reads it).
+  - ref: S0/WP4a-R2
+    status: met
+    evidence: >-
+      RUN: `uv run org/tools/records.py check` exit 0, "checked: 0 finding(s), 93 superseded" (the
+      `xref-capability-owner` rule runs with the file present); `uv run pytest tests/design/test_capability_map.py -q`
+      exit 0, "25 passed". The planted maps under tests/design/fixtures/capability_map/ (two_owners, unknown_owner,
+      merged_away_owner, listed_twice, and the mutual-pair files) are each refused with a named message. READ: 76
+      capabilities, each with one owner S1 to S10 (S2 owns 13 rows), 14 contract ids with provider and consumers, none
+      owned by a merged-away subsystem (none is merged). Two architecture reviews of the map (ops/briefs/S0-WP4a-U3-review.md):
+      review 1 returned with five blockers, closed at 5558bd3 and checked by the delivery PM; review 2 (d224a64) passed.
+      LIMITS: every row is `confirmed_by: office` (a header note, not a schema field) until each subsystem's PM confirms it;
+      the placement of the attachments of a claim and of item 2 are PROVISIONAL until S0/WP4c; the ACE confirmed B6 (S1)
+      and B10 (S0) in register line 119; the map's contract files do not exist yet (they arrive with S0/WPn+1a and
+      WPn+1b), so no `contract:<id>@<v>` is resolved.
+  - ref: S0/WP4a-R3
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_capability_map.py -k build_unit -q` exit 0, "5 passed, 20 deselected"; records
+      check exit 0 (with the schema change in). The planted maps unit_two_owners, unit_bad_kind and unit_extra_property
+      (and capability_extra_property) under tests/design/fixtures/capability_map/ are each refused. READ: 31 build
+      units, each `{kind, name}`, each once in the whole map (Rust 13, Lean 9, Python 9); S2's Lean library and its six
+      Rust crates are listed apart; the property is optional and the schema adds nothing else (D3). The U1 review is the
+      worklog's "fresh reviewer pass after one format fix": no brief of it is committed (see team).
+      LIMITS: the records.py xref rule that every build unit has one owner does not exist: the scope names it as a gap for
+      the ACE to assign; the design test is the only guard until then. The names are defaults until a PM renames one.
+  - ref: S0/WP4a-R4
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_design_record.py -k LD1 -q` exit 0, "60 passed, 48 deselected". The section LD1
+      (docs/design/logical-decisions.md line 22) has its fixed sub-headings, all non-empty; the planted LD1 documents under
+      tests/design/fixtures/record/ (ld1-empty-does-not-guarantee, ld1-missing-negative-test, ld1-rust-writes-unknown,
+      ld1-no-no-result-variant, ld1-no-result-rendered-failed, ld1-no-result-rendered-unconfirmed, ld1-transport-emits-unparseable,
+      ld1-rust-reader-status-on-unparseable, ld1-rust-status-on-schema-failure, and the ld1x-* files for `export_check`)
+      are each refused with a named message. READ: LD1 carries the decision (one Lean library owned by S2; the Rust layer
+      relays and never compares, classifies, aggregates, defaults or parses), the closed `no_result` variant and its emitters,
+      the audit floor of the ACE's call (register line 120: no status or audit result rests on `#print axioms`,
+      `collectAxioms` or the exit status alone or together), the typed `export_check` (accepted, rejected, no_result with a
+      cause, "not run" before the route has run), the definition of `accepted` (the route ended without rejecting and every
+      declaration of the level is present in the checked export; this is what catches 17691), the caption emitted by the
+      library beside the status, `proved` allowed before the route on the interactive path with `verify`, stored records and
+      release claims requiring `accepted` (register lines 121 and 123). Trust review: four fresh trust reviews of U4 (pass 1
+      nine blockers, pass 2 seven, pass 3 four, pass 4 two small, all fixed; ops/briefs/S0-WP4a-U4-review.md), the scope's
+      amendment re-read by the trust reviewer (the narrow re-read after register lines 119 and 121; the scope review brief's
+      trust pass 3), and the brief's last full read answers B1, B7, B11, B13 and R-42 yes with one quoted line each.
+      LIMITS (read them): (a) the tests prove FORM: sentence-level `LD1X-` checks within a fixed list of actors and verbs
+      (see the known items below); they test this record's sentences, not a running system. (b) The two planted declarations
+      of the real toolchain (17691's interrupt case, 17089's two-module case) and the fake-Lean-emitter tests are NEGATIVE
+      TESTS NAMED for S1's and S2's contract packages; none was run in this package (it writes no Lean or Rust). Whether
+      17089 and 17691 reproduce on the pinned v4.37.0 is unknown here. (c) The record itself says, in its Does not
+      guarantee, that the audit is only as sound as the export route, that a schema-valid reply may not come from the
+      library, and that the bundled nanoda checker is not counted as independent; interactive `proved` rests on the
+      library's read of an environment that issue 17623 shows can hold names of failed declarations. (d) The trust
+      reviewer's yes/no answers are recorded in the U4 brief for B1, B7, B11, B13 and R-42 only; no answer for B3, B4 or B5
+      (LD2 and LD3) is separately recorded there. (e) Open points of the record: see the known items below.
+  - ref: S0/WP4a-R5
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_design_record.py -k LD2 -q` exit 0, "11 passed, 97 deselected". LD2
+      (line 332): the Confirm's four inputs and the six refusals are named; B3 is split (server-side half stated apart
+      from the presentation half); Guarantees and Does not guarantee share no item; the gaps (client displays unaltered,
+      the responsible agent read it, caller identity, designation provenance, relay through an assistant) each name a
+      residual check; no item claims glassbox "detects" an altered reflection. The planted ld2-* documents under
+      tests/design/fixtures/record/ (client phrase under Guarantees, item in both lists, no residual check, missing
+      caller identity, claims detection) are each refused. Trust reviewed in U4's four passes (pass 1 fixed the overbroad
+      MCP routing claim). LIMITS: form tests only; until S0/WP7b has run, the presentation rows read "not measured"
+      (LD2's Provisional until line says so) and a skeleton result is a finding, never acceptance evidence; the trust
+      reviewer's reading that no Guarantees item depends on client or caller behaviour is in the U4 passes, not as a separate
+      recorded answer (see R4 limit d).
+  - ref: S0/WP4a-R6
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_design_record.py -k LD3 -q` exit 0, "16 passed, 92 deselected". LD3 (line
+      470) records `links/` and `record/` as plain YAML, with the restricted subset (block mappings and sequences, every
+      value a quoted string, no anchors, aliases, tags or duplicate keys), two example files (a links file and a Confirm
+      file, lines 514 to 534 of the document), what each field means, that a commit never writes a Confirm, and a Does not
+      guarantee that names the forged-but-consistent Confirm and the unsigned files. The planted YAML under
+      tests/design/fixtures/record/ (ld3-duplicate-key, ld3-anchor-alias, ld3-tag, ld3-implicit-typed-agent,
+      ld3-binary-field, ld3-confirm-hash-mismatch, ld3-flow-style) is each refused by the strict loader kept in the tests.
+      LIMITS: the Lean-side reader's refusal and the same-document test of both readers are negative tests named for S7's and
+      S8's contracts, not run here; the LD3 "quoted string" rule is stricter than the scope's R6 wording (open point 21, the
+      ACE to confirm); the subset's edges and file names that merge cleanly are S7's and S8's to close (open point 9).
+  - ref: S0/WP4a-R7
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_module_manifest.py -q` exit 0, "119 passed". The two examples validate with
+      jsonschema; the planted manifests under tests/design/fixtures/manifest/ are each refused with a named message
+      (an `axiom` entry at the top and nested, a hook `skip_confirm`, a field each for status, label and
+      validation_status, a reflection hook with a network dependency and one with a model dependency, an experiment check
+      whose verdict feeds a status, a `lean_namespace` of Lean and of Mathlib, an unpinned dependency, an unknown hook kind,
+      a missing core version range), and the schema-closure mutations (an open object, an open composition node, a
+      forbidden name under a pattern property) are refused. module-manifest.md has the six-row lifecycle with a failure
+      mode and what the user sees for each, the namespace check at the load step, the statement that the schema
+      guarantees the declaration only, and MM-NEG-axiom and MM-NEG-shadow as the named negative tests for S9. One fresh
+      trust review (pass 1 returned three blockers: the namespace pattern refused only Lean and Mathlib, a sentence claimed
+      more than the schema checks, the load row checked names only) and a narrow re-read of the fixes (345cd64), which
+      passed: the pattern was probed with `Lean`, `Lean.X`, `LeanCert`, `Mathlib` plus a newline, `Init`, `Std.Foo`, `Core`,
+      `Qq`, `Aesop.Y`, look-alike and zero-width characters, under a Python and an ECMA engine, with agreement.
+      LIMITS (from the record and the review): the reserved-prefix list is closed and lacks the core's own root namespace
+      until S5 fixes it; the schema cannot stop a module pinning a network or model package in `dependencies` or naming one
+      in a `python` string (S9's loader and S5's sandbox decide it); `hooks: {}` and `../` in a `path` string are
+      accepted by the schema (S9's load step names the path rule); the loader must read the manifest with a strict YAML
+      loader that refuses duplicate keys (a requirement on S9, not tested here); `core_version` is a non-empty string to
+      the schema (the loader checks the PEP 440 specifier); a `dependencies` pin is a dotted numeric pattern and the loader
+      decides whether it is exact; that a module that fails to load leaves the core unchanged is S9's loader contract test.
+      The mutation results of the ACE's ask (a) include the dropped `Aesop` case (below, under verification).
+  - ref: S0/WP4a-R8
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_contract_matrix.py -q` exit 0, "25 passed". contract-matrix.yaml has the 90
+      ordered pairs of the 10 subsystems once each (N read from decomposition.md's verdict column), 28 cells holding a
+      contract and 62 `none` each with a reason, the matrix and the map agree on every contract name in both directions and,
+      since U7, at pair level (the provider, consumer and contract triple of each held cell is the map's), the counted
+      total equals the held cells (28), and the `size` block derives the suite: 28 contract-pair tests plus the smoke claim
+      run daily and the worked example through the six transitions and J1 to J8 = 30 runs, with the acceptance test and the
+      client matrix run from phase 3 counted apart as S10's own deliverables. Each cell may carry a `phase` (default 2); the
+      two mutual pairs are S7 with S8 (repository-format phase 2, verify-cli phase 3) and S5 with S9 (lean-namespace phase 1,
+      module-contract phase 2), each in two different phases. Planted matrices under tests/design/fixtures/matrix/ (a missing
+      cell, an undocumented contract, a `none` without a reason, a duplicate cell, a cell for a merged-away subsystem, a
+      mutual pair in one phase, an unknown key, a null value, a flow-mapping cell whose reason holds a comma, a pair not in
+      the map, a wrong count) are each refused; a mutual pair in two phases is not. One fresh architecture review (pass 1
+      returned two blockers, both fixed at 7eb96fc: the suite size had left out the end-to-end runs, and two `none`
+      reasons went beyond the map).
+      LIMITS: 16 `none` reasons are true but circular (the reviewer's note; no design reason was found to add a contract);
+      `phase` is a key of the cells and R8's text, but the scope's fixed-layout line for the matrix still reads
+      `{provider, consumer, contract | none, reason}` without `phase` (the one-line amendment the register audit flagged at
+      register line 117 was not made in the scope file on origin/dev); the end-to-end count (two runs) is the map's S10 rows
+      read by the unit, not a number the mission gives; one contract per ordered pair is a rule (a pair needing two
+      contracts would change the cell to a list, open question 8 of the decomposition).
+  - ref: S0/WP4a-R9
+    status: met
+    evidence: >-
+      RUN: `uv run pytest tests/design/test_design_record.py -k external -q` exit 0, "12 passed, 96 deselected".
+      external-interfaces.md has exactly eight `## Interface:` sections; each has provider, adapter owner, adapter
+      capability, pinned version, contract form, fake kind, adapter test and a status-bearing line, with the adapter
+      capability a sentence of the capability map word for word (the test matches each owner and capability to the map);
+      the fake and the adapter test are separate fields and the rules section says a test against a fake is never
+      evidence that a status came from Lean; the REPL, Lean Beam and the language server (status-bearing: yes) each name
+      the planted `sorry` and the planted user `axiom` in their adapter test; WebAssembly is recorded as deferred with its
+      trigger (line 124) and the contract language question (item 15) as open for the trade studies with the language-neutral
+      constraint (line 130). The planted documents (a ninth entry, a missing adapter test, a status-bearing interface
+      without the two planted declarations, a fake standing as the adapter test) are each refused. One fresh architecture
+      review of U6 (no blocker left). LIMITS: the contract files, the fakes and the adapter tests are S0/WPn+1b's (the
+      ACE's form-and-list reading); the pins live in lock files and the image digest, and only three pin kinds need new rows
+      of build/pins.md (the MCP protocol revision, the runtime version, the client versions): none were added here.
+  - ref: S0/WP4a-R10
+    status: met
+    evidence: >-
+      RUN here over this package's files (the eleven design and test paths of the blast zone except ci.yml, as an array):
+      the vendor-name grep, with the alternation recorded at item S0/WP5-R11 of ops/records/S0/WP5.yaml (names not spelled
+      in this record), exits 1 (no match); the same grep over a scratch copy of decomposition.md with one of the names
+      appended on one line exits 0 and prints the planted line (RED, as the scope asks; nothing planted is committed, the
+      copy was deleted); `grep -rn "/Users/"` over the same files exits 1; `grep -rniE "co-authored|generated with"` over
+      them exits 1; the messages of the commits whose subject names WP4a contain no attribution line or model name (a
+      `grep -ci` over them counts 0). No list of vendor names is committed in the design documents or tests (they say only
+      "the client matrix"). LIMIT, stated plainly: the scope's verified_by also asks for the vocabulary reviewer's reading of
+      the prose documents against the glossary, recorded in this delivery record. No vocabulary reviewer read any of the
+      files: no brief, worklog line or register line of one exists (`grep -il vocabulary` over the WP4a briefs finds only
+      a scope-review line about B10 and a U3 line about the B10 owner). So "the words status, label, reflection, Confirm,
+      projection, validation status, loop record and floor are used in their core senses" and "a word from another
+      namespace appears qualified" are NOT verified by anyone on the record; the reading is the ACE's to order at
+      acceptance and is listed as missing on the verification item. The no-vendor half of R10 holds as run.
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      `git diff --name-only f67c98a 89d8e44` (f67c98a is the approval merge) outside ops/ and tests/design/ lists exactly:
+      .github/workflows/ci.yml, the nine design documents and examples of the blast zone, org/schemas/capability-map.schema.yaml,
+      tests/README.md, and docs/tools-inventory.md. The last is the ACE's pin and audit-floor edit made in the WP5-U1 commits
+      (a899245, ff4c721; register line 120), outside this package's blast zone and not by a WP4a unit; it arrived in the
+      same gate run as a WP4a merge. Under tests/design/ only files of the zone changed. Outside both, the merges carried
+      records by the delivery PM and the ACE (ops/logs, ops/briefs, ops/risks.yaml, ops/work-packages scope files, WP5 and
+      WP7 and WP20 items): not units. ci.yml changed by one added step (`git diff` shows three added lines, the step name, the
+      run line and a blank), as register line 125 allows. U7 also edited two lines of decomposition.md (open question 16) and
+      one sentence of logical-decisions.md (ddf0089, 81e193b, dbd2c17), both U3's and U4's zones, inside the package's
+      blast zone (the scope's zone is per package; the units' disjoint zones are the scope's "indicative" plan).
+  - ref: team
+    status: met
+    evidence: >-
+      The scope's team: systems-architect (3 units, 11 points: U3, U4, U6), test-engineer (2 units, 5 points: U1, U2),
+      python-developer (1 unit, 3 points: U5), reviewer, architecture-reviewer, trust-reviewer. The worklog
+      (ops/logs/worklog.jsonl) has planned and started and done lines for U1 to U6 (U1 done 03:41:03, U2 03:57:59, U3
+      03:58:10, U4 04:43:17, U5 05:10:42, U6 05:19:22; the U5 and U6 lines were "recorded late by the delivery PM, in
+      order", with timestamps a few seconds apart and later than the work), and planned and started lines for U7. The team's
+      roles are those of the units' worklog actors. Reviewers: U1 one fresh reviewer pass and U2 four fresh reviews, known
+      only from their done lines (no brief is committed for either); U3 two fresh architecture reviews (brief);
+      U4 four fresh trust reviews (brief); U5 one fresh trust review and a re-read (brief); U6 one fresh architecture
+      review (brief); U7 one fresh review with mutations and a narrow trust check (brief); the scope's own review by the
+      architecture reviewer (two passes) and the trust reviewer (three passes), in ops/briefs/S0-WP4a-scope-review.md.
+      LIMITS (read): (a) U7 is a SEVENTH unit (test-engineer, est 3) that is not in the approved scope's unit table of six
+      (19 points); with it the units sum to 22, above `work_package_max_points` 21 in ops/limits.yaml, while the plan's
+      estimate stays 21 (the scope's Est: at the cap, the estimate stays 21). The register approves its parts (the ci.yml
+      step and the closing of open question 16 in the last unit, line 125) and the test follow-ups were carried by the
+      reviews of U4 to U6, but no logged call approves U7 as a unit or the 22; the ACE should rule on it. (b) Done lines
+      carry realized null for every unit, as the log does throughout; U4's done line says est 3 against the planned 5.
+      (c) The reviewers' replies were summarised into the briefs by the delivery PM (the reviewers had no write tool):
+      the briefs are second-hand. (d) The architecture reviewer and the trust reviewer reviewed at unit level and at scope
+      approval; their acceptance-time readings have not been made (see verification).
+  - ref: worklog-closed
+    status: unmet
+    missing: >-
+      `grep -n "WP4a" ops/logs/worklog.jsonl` on origin/dev at 89d8e44 shows proposed, scoped, approved, staffed and started
+      lines for the package (lines 292 to 296) and planned, started and done lines for U1 to U6, but for S0/WP4a-U7 ONLY
+      planned (line 331) and started (line 332): no `done` line, although the commit 66be305 is titled "review brief and
+      done line" and adds only the brief. There is no `delivered` line for S0/WP4a (the analogue in S0/WP5 was appended by
+      the delivery PM after the first version of its record). The delivery PM appends the U7 `done` line and the package's
+      `delivered` line (ops/logs/worklog.jsonl is not a file a records unit writes); `uv run org/tools/records.py check`
+      exits 0 today with the lines absent, so the check does not catch the gap. Once the two lines are appended this item is
+      met.
+  - ref: verification
+    status: met
+    evidence: >-
+      RUN here on a clean worktree of origin/dev at 89d8e44, UV_PYTHON_PREFERENCE=only-managed, exit read directly:
+      `uv run pytest tests/design -q` exit 0, "277 passed in 2.96s" (output pasted at item D10; the same count in CI on both
+      legs); `uv run org/tools/records.py check` exit 0 ("checked: 0 finding(s), 93 superseded"); `uv run ruff check .`
+      exit 0 ("All checks passed!"); `uv run ruff format --check` exit 0 ("242 files already formatted"); `uv lock
+      --check` exit 0; each requirement's own command (R1 to R9 above, each exit 0). `git merge-base --is-ancestor` exits 0
+      for every commit named in `commits`, in the items and for the unit tips. CI: see ci_run: green on both legs of
+      89d8e44, in the push run 53098784393 and the pull-request run 53098787588, with the step 'Design record tests'.
+      THE ACE'S ASK (a), THREE MUTATIONS RERUN BY THIS UNIT in a scratch clone of origin/dev at 89d8e44 (each change made
+      with an editor, one file, the clone restored with `git checkout` after each; the log of each run kept in the scratch
+      folder): (1) the surface rule deleted: in logical-decisions.md the clause ", and a surface never fills in an absent
+      `export_check`" at line 96, end of the LD1 Decision. `uv run pytest tests/design -q` exit 1, "3 failed, 274 passed":
+      test_LD1_export_check_document_passes_form, test_LD1_export_check_removing_the_sentence_that_carries_a_rule_from_the_real_document_fails_its_check
+      [LD1X-surface-fills-in], test_LD1_export_check_deleting_the_surface_clause_from_the_real_document_is_refused, with the
+      message "no sentence says a surface never fills in an absent `export_check`" (check id LD1X-surface-fills-in). RED. (2)
+      the caption made a Rust judgement: in the LD1 Decision, "the library emits" changed to "the Rust worker emits" and "no
+      Rust code derives it" to "the Rust worker derives it". Exit 1, "4 failed, 273 passed": test_LD1_export_check_document_passes_form
+      ("no sentence says the library emits the caption 'not confirmed by the export route' for any value but `accepted`",
+      check id LD1X-caption-not-library-emitted), test_LD1_export_check_run_time_mutation_of_the_real_document_is_refused,
+      the removing-the-sentence test for LD1X-caption-not-library-emitted, and test_LD1_export_check_deleting_the_caption_rule_from_the_real_document_is_refused.
+      RED. (3) `Aesop` dropped from the `lean_namespace` pattern of docs/design/module-manifest.schema.yaml (the closed list
+      left as Lean, Mathlib, Init, Std, Lake, Batteries, Core, Qq). Exit 1, "3 failed, 274 passed":
+      test_manifest_namespace_every_reserved_prefix_is_refused_by_the_real_schema for the cases "the bare prefix-Aesop" and
+      "a name under the prefix-Aesop" (messages "'Aesop' was accepted", "'Aesop.Sub' was accepted") and
+      test_manifest_namespace_real_schema_has_no_gap (`{'Aesop', 'Aesop.Sub'} == set()` fails). RED. The unmutated scratch
+      clone then ran `uv run pytest tests/design -q`: exit 0, "277 passed" (GREEN). No mutation stayed green: no finding.
+      ASK (b), the CI run on dev that executes the new step, green on BOTH legs: see ci_run (push run 53098784393, pull
+      request run 53098787588, headSha 89d8e44).
+      LIMITS: this unit ran no Lean, Rust or Lake and re-fetched no source; the records suite of 1513 tests was read
+      from CI (1513 passed on each leg in run 53098784393), not rerun; the three mutations cover three of the tests' guards,
+      not all of them (the U7 review reports about thirty mutations in its pass 1). `tests/design` is run by NO merge
+      gate check: the gate's own check for it is S0/WP20's (U6's review carried this); the CI step keeps it running on
+      dev and pull-request pushes only.
+    missing: >-
+      What only the ACE can order at acceptance and this unit has not done or claimed: (1) the vocabulary reviewer's
+      reading of the prose documents (decomposition, logical decisions, module manifest, external interfaces) against the
+      glossary, which R10's verified_by requires in this record (no vocabulary reviewer has read them); (2) the trust
+      reviewer's acceptance-time reading of LD1, LD2, LD3 and the manifest record (the units' trust reviews stand, but the
+      scope's good enough says the readings are recorded in the delivery record, and none at acceptance exists); (3) the
+      architecture reviewer's acceptance-time reading of the map and the matrix (the unit reviews stand; the scope's
+      acceptance clause names this reviewer); (4) the acceptance reviewer's item-by-item read (PROTOCOL section 8 step 2),
+      of which this record is a draft from its inputs; (5) a fresh review of U1 and U2 as briefs (none is committed).
+  - ref: validation
+    status: met
+    evidence: >-
+      The goals, each read against what is on dev (the schema takes no goal ids as items, so they are here). G1 (the
+      decomposition confirmed on stated grounds, the PMs fit `pm_sessions`): every subsystem kept with a reason, none thin;
+      the PMs run in waves of four within the cap of 6, the calendar cost stated unmeasured; the ACE's ruling of register
+      line 119. G2 (one owner per capability and per build unit, a test that plants the duplicates): D2, R2, R3. G3 (the
+      logical decisions that need no measurement, with what they guarantee and cannot, and the negative tests): D4, R4 to R6,
+      each LD with its Provisional until line filled (LD1: S0/WP4b and a list of reopening conditions; LD2: S0/WP7b; LD3:
+      S0/WP4b). G4 (a manifest schema and lifecycle S9 can build on, with the two B8 violations planted): D5 to D7, R7. G5
+      (the matrix complete and sizing S10, each of eight interfaces decided with WebAssembly deferred): D8, D9, R8, R9.
+      The scope's "good enough" conditions: R1 to R10 met on the repository (R10 with the missing vocabulary reading);
+      units reviewed and merged (U1 to U7; the reviews of U1 and U2 are known from the worklog only); `uv run pytest
+      tests/design` and records check exit 0 (run here, in a clean worktree of the tip); tier 0 (ruff check, ruff format
+      --check, uv lock --check) each exit 0 (run here) and green in CI; the merge proposal laid before the ACE as a call
+      (none proposed; the ACE ruled at register line 119); every LD's Provisional until line filled (yes).
+      KNOWN ITEMS AND LIMITS TO CARRY, each stated in the documents or reviews: (1) OPEN POINTS OF logical-decisions.md (22
+      in the list at line 623). SETTLED: 17 (the audit floor and the scope's R4: the R4 amendment was made; issue 17675 is
+      still open upstream), 18 (the basis of the audit, `proved` and the meaning of `accepted`: the ACE's ruling, register
+      line 121, corrected by the LD1 text), 22 (`export_check` is a required field: register line 123), and the
+      `export_check` half of 15 (a Confirm may be written before `accepted`; only `verify` fails a stored record). NOT
+      SETTLED, needing an ACE ruling: 1 (R-42 against `no_result`: does the planted test accept "no result" and its cause
+      in place of unconfirmed), 2 ("computed" against R-4 and the glossary), 3 (the validation status emitted for a
+      Confirm whose hash no longer matches), 7 (front-matter Markdown of item 9 replaced by LD3's YAML: confirm and bring
+      the context document in line), 8 (the responsible agent's signature), 11 (other MCP mechanisms for the caller-identity
+      and presentation gaps), 12 (statuses in `links/`: the glossary entry to be brought in line), 13 (that "the transport"
+      is S2's typed relay crate), 14 (what `verify` re-derives: the artefact hash only), the other half of 15 (a Confirm at
+      another level: a seventh refusal or not), 16 (MG3 and the two halves no test can close: the accepted residual risk),
+      19 (where the library runs: in the worker or as a separate process), 20 (several, conflicting or stale Confirms in
+      one slice), 21 (the quoted-string rule stricter than R6). Owned by the named contracts and needing no ACE decision,
+      per the record: 4 (what the client sees when glassbox fails: S1), 5 (the designation's record: S7), 6 (the refusal's
+      record: S7), 9 (the subset's edges and file names: S7 and S8), 10 (the id scheme: S5). Some of these points affect a
+      guarantee, so the ACE's acceptance does not close them. (2) FORM-TEST LIMITS of the U7 review (ops/briefs/S0-WP4a-U7-review.md):
+      a phrasing outside the fixed actor and verb lists passes; a prohibition and an exception in one negated sentence are
+      skipped; a passive sentence with the object before the verb passes; a non-standard audit-basis phrasing passes; the
+      running-system checks belong to S1's and S2's contract tests with a fake that emits `export_check` and the caption.
+      (3) THE TESTS' FIXED ACTOR AND VERB LISTS: in test_design_record.py the Rust actors are rust, transport, worker,
+      orchestration and relay in the older checks (line 543), widened by U7 to more (orchestrator among them) for the
+      `LD1X-` checks; the deciding verbs are emits, writes, sets, assigns, computes, derives, decides, classifies,
+      aggregates, defaults, and for `export_check` also treats, judges, interprets, parses, infers, reads, adds; the
+      relaying verbs (returns, reports, passes, relays, stores, routes) are deliberately absent. A new actor or verb is a test
+      change. (4) MATRIX LIMITS: the test checks cell keys, nulls and pair-level agreement since U7, but not that a `none`
+      reason is right (16 are circular); the size counts two end-to-end runs read from the map, and the client matrix run and
+      the acceptance test are counted apart; phase is per cell with default 2, and the scope layout line lacks it. (5)
+      MANIFEST LIMITS: see R7 (the schema checks the declaration only; a prefix off the closed list is caught by S9's load
+      step; the manifest's Lean is audited by LD1, not by the schema). (6) OPEN QUESTION 16 of decomposition.md is CLOSED by
+      register line 125 (U7, 81e193b): no crate dependency runs outside the contracts. Open questions 2 (and the attachments)
+      stay PROVISIONAL until S0/WP4c, and 17 (the self-contained export has no source for directions and audit) is left for
+      S0/WP4c. (7) `tests/design` is run by no merge gate check; the gate's own check is S0/WP20's, and CI runs it on push
+      and pull request. (8) A register audit flagged, at register line 117, that the one-line amendment of the scope's
+      matrix layout line for R8's `phase` was not made; it is still not made on origin/dev (see R8).
+    missing: >-
+      What only the ACE and the consuming packages can judge: (1) whether S0/WPn+1a can write the status contract and its
+      fake's test straight from LD1, and S7 and S8 their formats from LD3, without asking (the validations of R4 and R6);
+      (2) whether a reviewer shown an altering client or a drafting model that calls `confirm` can say from LD2 what glassbox
+      cannot see (R5); (3) whether S9 can write the loader and its tests from the manifest record, and whether the paper
+      fits of S0/WP4c fit the schema without a change (R7); (4) whether S10's PM can read the suite's size from one number
+      (28, plus two end-to-end runs) and trace any cell to the capability that needs it (R8), and whether S0/WPn+1b can write
+      each external contract from one row (R9); (5) whether a reviewer taking any three of the listed items finds the one
+      subsystem that holds each (R1's validation: not done here); (6) whether the design record can be shown to a user tester
+      or a client without a rewrite (R10's validation: no vocabulary read has been made); (7) the ACE's rulings on the
+      unsettled open points above and on U7 as a unit (see team).
+recommendation: accept   # required by the schema, with no verdict. Reason: every requirement R1 to R10 and every deliverable is met on origin/dev at 89d8e44 (277 tests green locally and in CI on both legs; the three mutations went red); the only unmet item, worklog-closed, is the delivery PM's to close by appending the U7 done and delivered lines, and the acceptance-time vocabulary and trust reads are the ACE's to order (missing on verification). Accept once those two lines are appended; if the ACE wants the reads before deciding, return is the safe reading. The ACE decides
+
+# =============================================================================================================
+# Transcript of the key commands (comments only; the delivery schema has no field for prose). export
+# UV_PYTHON_PREFERENCE=only-managed. <wt> is the clean worktree of origin/dev at 89d8e44; <mut> the scratch clone.
+# =============================================================================================================
+# $ git merge-base --is-ancestor <sha> origin/dev     for every sha in `commits` and the unit tips -> exit 0 each
+# $ uv run pytest tests/design -q                      -> 277 passed in 2.96s                     exit 0
+# $ uv run org/tools/records.py check                  -> checked: 0 finding(s), 93 superseded    exit 0
+# $ uv run ruff check .                                -> All checks passed!                      exit 0
+# $ uv run ruff format --check                         -> 242 files already formatted             exit 0
+# $ uv lock --check                                    -> exit 0
+# $ uv run pytest tests/design/test_design_record.py -k decomposition -q   -> 9 passed, 99 deselected      exit 0
+# $ uv run pytest tests/design/test_capability_map.py -q                   -> 25 passed                    exit 0
+# $ uv run pytest tests/design/test_capability_map.py -k build_unit -q     -> 5 passed, 20 deselected      exit 0
+# $ uv run pytest tests/design/test_design_record.py -k LD1 -q             -> 60 passed, 48 deselected     exit 0
+# $ uv run pytest tests/design/test_design_record.py -k LD2 -q             -> 11 passed, 97 deselected     exit 0
+# $ uv run pytest tests/design/test_design_record.py -k LD3 -q             -> 16 passed, 92 deselected     exit 0
+# $ uv run pytest tests/design/test_module_manifest.py -q                  -> 119 passed                   exit 0
+# $ uv run pytest tests/design/test_contract_matrix.py -q                  -> 25 passed                    exit 0
+# $ uv run pytest tests/design/test_design_record.py -k external -q        -> 12 passed, 96 deselected     exit 0
+# Mutations in <mut> (origin/dev 89d8e44), then `git checkout` of the file:
+# $ (surface clause deleted, logical-decisions.md line 96)   uv run pytest tests/design -q -> 3 failed, 274 passed   exit 1
+# $ (caption made a Rust worker's, logical-decisions.md 95)  uv run pytest tests/design -q -> 4 failed, 273 passed   exit 1
+# $ (Aesop dropped from lean_namespace pattern)              uv run pytest tests/design -q -> 3 failed, 274 passed   exit 1
+# $ (unmutated)                                              uv run pytest tests/design -q -> 277 passed            exit 0
+# $ gh run list --branch dev --limit 10 --json databaseId,headSha,status,conclusion
+#     -> 53098787588 (pull_request) and 53098784393 (push), headSha 89d8e44cf03c..., completed, success (first listed in_progress)
+# $ gh run view <id> --json jobs --jq ...  -> check (arm64) and check (amd64) success; step 'Design record tests' success on each
