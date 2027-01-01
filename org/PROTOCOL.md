@@ -501,6 +501,10 @@ per-user directory beside its heartbeat. After its merges, under the lock it alr
 requests oldest first and commits the changed inbox files as a commit of its own before the checks; it deletes the
 applied request files only after the push succeeds, a request applied twice is one entry, and a request that cannot be
 applied goes to `rejected/`. Only the gate drains the spool; `append` never does.
+The lock has a queue: takers are served in the order they arrived, a waiter's place is a ticket file beside the lock
+that the next taker sweeps when its owner is dead or gone, and a taker without `--wait` is refused at once. Each wait is
+measured in a local file beside the spool (`records_lock.py waits` summarises it), and the stand-up's records merge,
+made with `merge_gate.py --fold-lock-waits`, folds the new lines into `ops/logs/lock-waits.jsonl`; no other merge folds.
 Every append-only log is marked `merge=union` in `.gitattributes` (the records with `merge: union` in
 `org/records.yaml`; `check` keeps the two in step), so concurrent appends never conflict. Record appends are batched:
 each PM commits its records at most once an hour (an alarm at once), not one commit per record. Ids that must be
