@@ -35,6 +35,7 @@ from test_design_record import (
     list_items,
     md_tables,
     mutated,
+    negated,
     norm,
     require,
     sentences,
@@ -545,20 +546,37 @@ def namespace_gaps(schema: dict) -> set[str]:
     return gaps
 
 
+AUDIT_RESTS_ON_WEAK = re.compile(
+    r"\baudit\b[^.;]*\b(?:rests?|relies|rely|depends?|is based|is taken|comes?|is decided|is read)\b"
+    r"[^.;]*(?:#print axioms|exit status|collectaxioms)"
+)
+
+
 def check_audit_basis(text: str) -> dict[str, str]:
     """A sentence says the audit rests on the export route and not on `#print axioms` or the exit status. Known
-    limit: it proves the sentence is there; that the library's audit does so is LD1's and S2's contract test."""
+    limit: it proves the sentence is there; that the library's audit does so is LD1's and S2's contract test. It refuses
+    a non-negated sentence in which "audit" is followed by a verb of resting (rests, relies, depends, is based, is
+    taken, is decided, is read) and then `#print axioms`, `collectAxioms` or the exit status; a sentence that mixes a
+    denial with such a claim ("... not on X, but also on the exit status") is skipped because it is negated, and a
+    phrasing outside the verb list passes."""
+    found: dict[str, str] = {}
+    stated = False
     for sent in sentences(text):
         n = norm(sent)
         if "audit rests on the export route" in n and re.search(
             r"\band not on #print axioms or the exit status\b", n
         ):
-            return {}
-    return {
-        "MM-audit-basis": (
+            stated = True
+        # a sentence that rests the audit on the exit status or `#print axioms`, and does not deny it
+        if AUDIT_RESTS_ON_WEAK.search(n) and not negated(sent):
+            found["MM-audit-basis-contradicted"] = (
+                f"a sentence rests the audit on the exit status or `#print axioms`: {sent.strip()!r}"
+            )
+    if not stated:
+        found["MM-audit-basis"] = (
             "no sentence says the audit rests on the export route and not on `#print axioms` or the exit status"
         )
-    }
+    return found
 
 
 NEG_TESTS = {

@@ -842,18 +842,17 @@ def test_LD1_no_sentence_naming_a_reader_as_the_emitter_for_an_unparseable_file_
 # rule, the not-run case and the cause list are read in LD1's Decision subsection only: the Does not guarantee and
 # Guarantees text must not keep a rule alive once the Decision has lost it. That `export_check` is a required field
 # and that an absent one is a malformed reply are read in the whole document, because the ruling's home is open
-# point 22. The scan for a Rust-side actor that handles `export_check` or the caption reads LD1's whole body.
+# point 22. The scan for a Rust-side actor that handles `export_check` or the caption reads the whole document
+# (LD1, the other decisions and the open points; it finds nothing in the real document).
 #
 # Known limits, stated once for all of them. They prove FORM (the sentence is there and says it, or a sentence says
 # the forbidden thing); they cannot prove that a contract or a crate obeys it (S1's and S2's contract tests do, with a
 # fake that emits `export_check` and the caption). The forbidden-handler scan uses a fixed list of actors and verbs,
-# so a phrasing outside the lists passes. It also skips, by design: a negated sentence (any of never, not, no, cannot,
-# without, refuse ...; so "No check stops the worker from comparing it" is skipped, and so is a sentence that holds a
-# prohibition and a permission together), a table row (a line with `|`), and nothing else; a passive sentence ("it is
-# compared by the worker") has no verb directly after an actor in the form the regex reads, but the regex reads any
-# verb before the object, so it is flagged only when an actor word appears anywhere in the same sentence. A sentence is
-# judged alone: a prohibition in one sentence and its exception in the next are not joined. Open points outside LD1 are
-# not scanned for handlers: scanning them was tried and is recorded in the delivery report. The trust reviewer's
+# so a phrasing outside the lists passes. It skips, by design, a negated sentence (never, not, no, cannot, without,
+# refuse ...: "No check stops the worker from comparing it" is skipped, and so is a sentence that holds a prohibition
+# and a permission together) and a table row (a line with `|`). A passive sentence whose object comes before the verb
+# ("it is compared by the worker") is not read, because the regex wants the verb before the object. A sentence is
+# judged alone: a prohibition in one sentence and its exception in the next are not joined. The trust reviewer's
 # reading of the text is the content check.
 
 
@@ -945,7 +944,7 @@ def check_ld1_export(text: str) -> dict[str, str]:
             "untrusted channel and, for `export_check` only, not run"
         )
     # No Rust actor compares, fills in, derives, defaults or parses `export_check` or writes the caption.
-    for sent in sentences(body):
+    for sent in sentences(text):
         n = norm(sent)
         if negated(sent) or "|" in sent:
             continue
@@ -1217,7 +1216,7 @@ def test_LD1_export_check_a_rust_actor_handling_it_in_an_open_point_is_refused()
     text = mutated(
         fixture_text("ld1x-good.md"),
         "so a surface always has a row for it.",
-        "so a surface always has a row for it. The worker fills in `accepted` when it is absent.",
+        "so a surface always has a row for it. The worker fills in an absent `export_check` with `accepted`.",
     )
     assert "LD1X-rust-handles-export-check" in check_ld1_export(text)
 
