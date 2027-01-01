@@ -22,6 +22,9 @@ The transport emits `no_result` for a timeout or crash. The Lean library emits `
 - `no_result` is shown as "no result" with its cause.
 - The transport returns the status to the caller unchanged.
 - The Rust layer reports the validation status exactly as the library computed it.
+- Rust forwards the typed output unmodified.
+- The worker passes the library's reply through.
+- The server hands the validation status to the client exactly as issued.
 
 ### Does not guarantee
 

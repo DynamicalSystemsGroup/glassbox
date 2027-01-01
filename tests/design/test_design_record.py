@@ -518,10 +518,13 @@ RENDER_RULE = re.compile(
 VERB = r"(?:emits?|writes?|sets?|assigns?|computes?|derives?|decides?|classif(?:y|ies)|aggregates?|defaults?(?: to)?)"
 OBJ = r"(?:an?\s+|the\s+)?(?:(?:partial|default)\s+)?"
 RUST_ACTOR = re.compile(r"\b(rust|transport|worker|orchestration|relay)\b")
+# The object follows the verb directly ("writes unknown") or after "as", "to" or "into" ("classifies the claim as
+# unconfirmed"); the relaying sentences (forwards, passes through, hands to, returns, reports) have no deciding verb.
+AS_TO = r"[^.;]*?\b(?:as|to|into)\s+"
 RUST_WRITES_UNKNOWN = re.compile(
-    rf"\b{VERB}\s+{OBJ}(unknown|unconfirmed|validation status)\b"
+    rf"\b{VERB}\b(?:\s+{OBJ}|{AS_TO}{OBJ})(unknown|unconfirmed|validation status)\b"
 )
-RUST_EMITS_STATUS = re.compile(rf"\b{VERB}\s+{OBJ}status\b")
+RUST_EMITS_STATUS = re.compile(rf"\b{VERB}\b(?:\s+{OBJ}|{AS_TO}{OBJ})status\b")
 ACTOR = re.compile(r"\b(lean library|transport|rust|worker)\b")
 PARSE_FAIL = re.compile(
     r"cannot (?:be )?pars|can't (?:be )?pars|unparseable|fails? to pars|malformed (?:record|request)"
@@ -691,6 +694,30 @@ LD1_MUTATIONS = [
         "is the library's own",
         "is Rust's own",
         "LD1-schema-not-librarys-own",
+    ),
+    (
+        "the worker classifies the claim as unconfirmed",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The worker classifies the claim as unconfirmed.",
+        "LD1-rust-writes-unknown-or-unconfirmed",
+    ),
+    (
+        "the worker classifies the claim as unknown",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The worker classifies the claim as unknown.",
+        "LD1-rust-writes-unknown-or-unconfirmed",
+    ),
+    (
+        "Rust classifies each declaration as unconfirmed",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- Rust classifies each declaration as unconfirmed.",
+        "LD1-rust-writes-unknown-or-unconfirmed",
+    ),
+    (
+        "Rust classifies each declaration as a status of its own",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- Rust classifies each declaration as a status of its own.",
+        "LD1-rust-emits-status",
     ),
 ]
 
