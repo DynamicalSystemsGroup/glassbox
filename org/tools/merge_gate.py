@@ -168,9 +168,10 @@ class MapError(ValueError):
     the gate exits 2 on it before the lock; False for one that is absent or unreadable, or a bad workers count, which
     only makes the gate run every check with one worker."""
 
-    def __init__(self, message, refuse=False):
+    def __init__(self, message, refuse=False, unreadable=False):
         super().__init__(message)
         self.refuse = refuse
+        self.unreadable = unreadable  # the file is there but is not YAML: the worktree's is refused, the base's runs full
 
 
 @dataclass(frozen=True)
@@ -255,8 +256,14 @@ def load_map(text, names):
 
     try:
         doc = yaml.safe_load(text)
-    except yaml.YAMLError as e:
-        raise MapError(f"{LIMITS_FILE} is not readable YAML ({e})") from e
+    except (
+        yaml.YAMLError,
+        ValueError,
+        RecursionError,
+    ) as e:  # an impossible date is a ValueError
+        raise MapError(
+            f"{LIMITS_FILE} is not readable YAML ({e})", unreadable=True
+        ) from e
     block = doc.get("testing") if isinstance(doc, dict) else None
     if not isinstance(block, dict):
         raise MapError(f"{LIMITS_FILE} has no `testing` block")
@@ -340,7 +347,9 @@ def validate_worktree_map(top, names):
     try:
         load_map(text, names)
     except MapError as e:
-        if e.refuse:
+        if (
+            e.refuse or e.unreadable
+        ):  # a present-but-wrong file is refused early, as it always was
             raise MapError(f"{LIMITS_FILE} in this worktree: {e}", refuse=True) from e
 
 
@@ -350,14 +359,29 @@ def choose_checks(top, remote, base, all_checks, paths):
     The map is read from `<remote>/<base>`, never from the merged tree. An absent or invalid map runs every check with one
     worker, and the stderr line says why."""
     names = [c["name"] for c in all_checks]
-    rc, text = git(top, "show", f"{remote}/{base}:{LIMITS_FILE}")
     try:
-        if rc:
+        r = subprocess.run(
+            ["git", "show", f"{remote}/{base}:{LIMITS_FILE}"],
+            cwd=str(top),
+            capture_output=True,
+            check=False,
+        )
+        if r.returncode:
+            why = r.stderr.decode("utf-8", "replace").strip()
             raise MapError(
-                f"{remote}/{base} has no readable {LIMITS_FILE}: {tail(text, 2)}"
+                f"{remote}/{base} has no readable {LIMITS_FILE}: {tail(why, 2)}"
             )
+        try:
+            text = r.stdout.decode("utf-8")
+        except UnicodeDecodeError as e:
+            raise MapError(f"{LIMITS_FILE} is not UTF-8 text ({e})") from e
         tier_map = load_map(text, names)
-    except MapError as e:
+    except (
+        MapError,
+        OSError,
+        ValueError,
+        RecursionError,
+    ) as e:  # never a crash: the fail-safe is a full run
         say(f"the tier map of {remote}/{base} is unusable ({e}); {FAILSAFE}")
         return "full", all_checks
     tier = classify(paths, tier_map)
@@ -715,15 +739,24 @@ def own_lock_token(common):
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
     run = Run()
     code = 1  # what Python's own exit status is for an exception nobody handled
+    report = True
     try:
+        try:
+            args = build_parser().parse_args(argv)
+        except SystemExit as e:  # argparse's usage error (2) still ends with the summary line; --help (0) does not
+            if not e.code:
+                report = False
+                raise
+            code = e.code if isinstance(e.code, int) else EXIT_USAGE
+            return code
         code = _main(args, run)
     finally:
-        print(
-            run.line(code), file=sys.stderr, flush=True
-        )  # the last line, after the lock is released
+        if report:
+            print(
+                run.line(code), file=sys.stderr, flush=True
+            )  # the last line, after the lock is released
     return code
 
 
