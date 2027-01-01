@@ -201,7 +201,7 @@ Read from the repository when this scope was drafted; U1 re-checks each and reco
   builder breaches (S0/WP2a-U5, S0/WP2c-U2, S0/WP2b-U1, S0/WP2b-U8) and five by the delivery PM; the WP2c-U2 line says its
   brief carried the exact uv invocation and the no-bare-python line and the breach happened anyway. `grep` finds no
   `UV_PYTHON_PREFERENCE` in any role file: the invocation was carried by hand in briefs. The Python guard (OD-30) that
-  would stop it is not live until `dev` reaches `main` (`ops/briefs/phase-0-report.md` §2).
+  would stop it was not live in phase 0, until `dev` reaches `main` (`ops/briefs/phase-0-report.md` §2).
 - **Roles used.** The worklog's `actor` values are `build-engineer`, `python-developer` and `test-engineer` for units,
   and the reviews and audits name `reviewer`, `code-reviewer`, `acceptance-reviewer`, `register-auditor` and
   `org-trade-analyst`. No record in `ops/` names `domain-modeller`, `lean-engineer`, `researcher`, `rust-developer`,
@@ -209,14 +209,19 @@ Read from the repository when this scope was drafted; U1 re-checks each and reco
   word search; U1 confirms each by the records). Phase 0 was records, a Python tool, CI and probes, so most of these
   had nothing to do yet.
 
-## Not yet confirmed from the repository
+## Two claims the records have not shown
 
-Two items the brief listed are not supported by anything a search of the repository found: that builders edited by shell
-splice instead of the Edit tool (no record says so), and that a reviewer's read of a brief showed gaps where the brief did
-not name the checks by exit status. The phase-0 reviews all state "exit codes read", which is the practice, not a gap.
-S0/WP3-R1 makes U1 look for both, and where the records do not support one it is recorded as not found and nothing is
-revised for it (R4 drops that part). Whoever holds the evidence (the delivery PM's notes are not in the repository) may
-supply it to U1 as a cited record; an account with no record behind it is stated as an account.
+Two claims were put to this scope: that builders edited by shell splice instead of the Edit tool, and that a reviewer's read
+of a brief showed gaps where the brief did not name checks by exit status. A search of the repository found no record of
+either; the phase-0 reviews all state "exit codes read", which is the practice, not a gap. U1 re-examines both
+(S0/WP3-R1), records the verdict, and revises nothing for a claim the records do not support: R4's lines for it are then
+left out, and pm.md and reviewer.md change only for a finding that stands.
+
+## Queue and pacing
+
+Under OD-31 (`ops/decisions.yaml` on branch `ace/od-31`) phase 1 starts with S0's two PMs only until 2027-01-04T01:00Z. This
+package is queued after S0/WP20 and S0/WP7 under the in-flight limit of 2. The T10 specialist review is the
+vocabulary-reviewer, commissioned by the delivery PM.
 
 ## Method (default)
 
@@ -285,7 +290,7 @@ package is well under the 21-point limit.
   `org/ORG.md`), so the PM's own part of R4 reaches the next PM session, not this one.
 - **Text is not enforcement.** The rules were already in AGENTS.md and in briefs and were broken. The probe is a small
   sample and can show that the rule reached an agent, not that it always will. The record says so, and the guard hook
-  (live only after `dev` reaches `main`) is the mechanical answer and is not this package's.
+  (read from `dev`'s settings by new sessions, the ACE says) is the mechanical answer and is not this package's.
 - **A watched path.** `.claude/agents/**` is a shared file. An unlogged change fails `records.py check`; a change to a role file
   outside the five needs a scope revision first.
 - **Small evidence.** Several findings rest on one or a few records (probe 4's result is an account; the register has no
@@ -296,10 +301,10 @@ package is well under the 21-point limit.
 ## Agent's defaults
 
 - **Where a rule lives.** A rule every builder needs is stated in each builder's own role-file body, verbatim, because that
-  text is what the agent is given; AGENTS.md is not edited by this package. (Open decision 1 asks whether it should be.)
+  text is what the agent is given; AGENTS.md is not edited by this package (the ACE's ruling, under Open decisions).
 - **The five files** are those with a recorded breach or a finding against them: python-developer, test-engineer and the PM
   (uv-only breaches), the build-engineer (it takes the builders' rules; its breach record is none), and the reviewer (the
-  exit-status line, only if the finding is confirmed). A file whose finding is "not found" drops out of the change table.
+  exit-status line, only if U1 finds the records support it). A file whose finding the records do not support drops out of the change table.
 - **The text** is short: the invocation as a one-line rule, no bare `python`, `python3` or `pip`, use the Edit or Write tool to change a
   file, report a check's exit status beside its output. It adds nothing else.
 - **The first line** of each role file and its test are not touched.
@@ -315,20 +320,16 @@ package is well under the 21-point limit.
 
 ## Open decisions
 
-1. **Where the uv-only and Edit-tool rules live.** Default: in the builders' and the PM's own role files (five files, verbatim
-   the same), with AGENTS.md unchanged. The alternative is one more bullet in AGENTS.md item 3, which every agent receives
-   through CLAUDE.md and which would cover every role with no duplication, but which the ACE decides alone (AGENTS.md is the
-   rules that bind everything) and which grows a list the agents are told is binding. Phase 0's breaches happened with the rule
-   already in AGENTS.md item 4 and in briefs, so the default puts it also where the builder reads its definition. The ACE may
-   choose either, or both; the scope's R3 to R6 hold for either, with the listed files changed accordingly.
+None. The ACE ruled on the one the first draft raised: the uv-only and Edit-tool rules go in the builders' and the PM's own
+role files, the exact `UV_PYTHON_PREFERENCE=only-managed uv run ...` invocation and the Edit-tool line verbatim the same, and
+AGENTS.md stays unchanged. AGENTS.md item 3 already states the principle; what was missing was the exact command. The Python
+guard hook is the enforcement, now that new sessions read `dev`'s settings.
 
 ## Could not be determined from the repository
 
-- Whether builders edited by shell splice instead of the Edit tool, and whether a reviewer's read of a brief showed gaps where the
-  brief did not name checks by exit status: no record found; U1 looks again and records the verdict.
 - What the delivery PM's own notes say (they are not in the repository); anything only they hold reaches U1 as a cited record or as
   a stated account.
 - Whether a fresh-session probe of the builder roles shows the rule followed: that is what U4 measures. Sessions cannot be started
   from this scope.
-- Whether the Python guard will be live when the probe runs (it is active only after `dev` reaches `main`); the probe records it.
+- Whether the Python guard hook is live in each probe session; the probe records it.
 - `docs/design/capability-map.yaml` does not exist yet, so the capability touched is stated as the office's own work with owner S0.
