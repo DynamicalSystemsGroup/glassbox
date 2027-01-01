@@ -832,3 +832,13 @@ items:
   state: done
   closed_at: '2027-01-01T01:54:10Z'
   outcome: 'Cleared: the watchdog completed a run on the fixed code (ad26863); its heartbeat reads 2027-01-01T01:46:27Z and no failure is logged after 00:45:25Z. This alarm was the first live firing of the stand-up''s stale-heartbeat check from the same fix. Closed by S0''s gate PM.'
+- id: IN-ACE-53
+  ts: '2027-01-01T07:02:03Z'
+  source: watchdog
+  kind: alarm
+  text: 'watchdog heartbeat-stale: last run 2.1 h ago, limit 2 h; the watchdog''s hourly run is not completing, so its checks
+    are blind'
+  refs:
+  - watchdog:heartbeat-stale
+  pile: now
+  state: open
