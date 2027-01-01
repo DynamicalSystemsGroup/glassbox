@@ -134,14 +134,28 @@ work_packages:
     MCP, a Confirm pinned to the reflection id and artefact hash; the domain module manifest's schema and loading lifecycle;
     `links/` and `record/` as plain YAML; an N² matrix of contract pairs, sizing S10; a contract with an adapter test
     for each external interface (MCP, the REPL, Beam, the language server, Loogle, git, the container boundary, the client
-    matrix); WebAssembly deferred. Scoped in two: the walks of R-39 and R-40 are proposed as S0/WP4c (not yet in this plan;
-    the ACE decides, WP4a-scope-of-work.md open decision 1), and this package keeps the rest
+    matrix); WebAssembly deferred. The walks of R-39 and R-40 are S0/WP4c (split by the ACE); the
+    external interfaces' contracts and adapter tests are S0/WPn+1b's, this package fixing their form and list
   phase: 1
   depends_on:
   - gate:phase-0-accepted
   state: proposed
   critical: true
   est: 21
+- id: S0/WP4c
+  type: T3
+  purpose: >-
+    split from S0/WP4a: the R-39 walk of U1 to U4 through the capability map and the contracts (the same subsystems and
+    contracts serve each, only priorities differ), and the R-40 paper fits, one representative claim per DSG client domain
+    (control theory, game theory, market design, machine-learning systems with human behaviour in the loop) worked through
+    the domain module contract on paper (its Lean statement, its Python reader, its reflection target, its manifest)
+  phase: 1
+  depends_on:
+  - S0/WP4a
+  - S0/WPn+1a
+  - S0/WPn+1b
+  state: proposed
+  est: 8
 - id: S0/WP4b
   type: T3
   purpose: >-
@@ -379,6 +393,7 @@ work_packages:
   - S0/WP19
   - S0/WPn+1a
   - S0/WPn+1b
+  - S0/WP4c
   state: proposed
   critical: true
   est: 13

@@ -30,9 +30,10 @@ goals:
       the N-squared matrix of contract pairs is complete and sizes S10's integration suite, and each of the eight
       external interfaces has the form of its contract and its adapter test decided, with WebAssembly recorded as deferred
 non_goals:
-  - "the walk of U1 to U4 through the capability map and the contracts (R-39) and the paper fit of one representative claim per DSG client domain (R-40): too big to carry here, proposed as S0/WP4c (open decision 1; the outlines are under Held-back units)"
+  - "the walk of U1 to U4 through the capability map and the contracts (R-39) and the paper fit of one representative claim per DSG client domain (R-40): split out as S0/WP4c by the ACE (see Split: S0/WP4c)"
   - "the decisions that need measurement: the reflection intermediate representation, the Rust-Python transport, the REPL pool keys, the shared Mathlib cache, the session lease (S0/WP4b); each is left out of the logical decisions and named there as provisional"
   - "the interface contracts, their Hosting sections and their fakes, including the external-interface contracts and the status library's typed contract (S0/WPn+1a and WPn+1b); this package decides their form and list and names the negative tests, it writes no contract"
+  - "the eight external interfaces' contracts and adapter tests: this package fixes only the FORM and the LIST (the ACE's answer); the contracts, fakes and adapter tests stay in S0/WPn+1b"
   - "any code that is kept: Lean, Rust, Python beyond the design-record tests and the schema's validation (R-22); the manifest's loader is S9's, and the status library is S2's"
   - "merging or splitting a subsystem in mission.yaml: this package proposes; the merge or split is the ACE's logged call, and mission.yaml is brought in line at the milestone PR (org/missions/1/MISSION.md, Subsystems)"
   - "the PM start order and the subsystems' initial scopes (S0/WPn+2); the trade studies (S0/WP11..n); the verification and validation plan and the hazard analysis (S0/WP19)"
@@ -242,7 +243,7 @@ factoring:
   contracts_consumed: []
   contracts_provided: []
   shared_file_requests:
-    - "org/schemas/capability-map.schema.yaml: add the optional `build_units` property (U1 of this package; the ACE approves it with this scope)"
+    - "org/schemas/capability-map.schema.yaml: add the optional `build_units` property (U1 of this package); a rule-file change: the ACE logs a call naming the file when the unit is ready to merge"
     - "tests/README.md: one line for `design/` (U1); a shared file of S0's keeping"
     - "CI (`.github/workflows/`, S0/WP15's): run `uv run pytest tests/design` in tier 0, once this package is accepted; not needed for acceptance"
     - "after acceptance, S0/WP8 or a records unit: a records.py xref rule that every build unit has one owner, so the test's rule runs on every `check` (this package's test covers it until then)"
@@ -281,11 +282,11 @@ the contracts (R-39) and one claim per DSG client domain worked through the modu
 of 8 points is the size of the architect's part of the gating work alone. With those two walks and the tests that
 guard the record, the package is 22 points of estimates, over the cap of 21 (`ops/limits.yaml` scope_caps), and the walk
 through the contracts cannot finish before the contracts exist (S0/WPn+1a and WPn+1b come after S0/WP4b and WP7). So this
-scope carries the part that gates others, 16 points, and proposes the walks as S0/WP4c (open decision 1).
+scope carries the part that gates others, 16 points, and the ACE has split the walks out as S0/WP4c (see Split: S0/WP4c).
 
-## Which parts can finish before the weekly reset (2027-01-04T01:00Z)
+## Which parts can finish while only S0's two PMs are active (until the weekly reset, 2027-01-04T01:00Z)
 
-Phase 1 begins with S0's two PMs only, until the reset; no subsystem PM exists, because none has a scope (they are
+Phase 1 is adopted by OD-31 (ops/decisions.yaml). It begins with S0's two PMs only, until the reset; no subsystem PM exists, because none has a scope (they are
 approved at M1). Everything here is S0 work by S0's own agents, so **all six units can run in that window**: the
 constraint is agent capacity and gate latency, not a missing PM. The critical path is U1 and U2 (each about 1 agent
 hour at the guess of 0.5 hours per point), then U3 (1.5), then U4, U5 and U6 in parallel (1.5 each, within
@@ -359,52 +360,17 @@ filled (a name, or "nothing measured affects it").
 
 Good enough is met, no open item remains, and the gate holder has accepted it by the record above.
 
-## Held-back units (for S0/WP4c if the ACE splits, or to add here if not; open decision 1)
+## Split: S0/WP4c
 
-| Unit | Role | Pts | Blast zone | Delivers |
-|---|---|---|---|---|
-| U7 | systems-architect | 2 | docs/design/user-walk.md | R-39: for each of U1 to U4, the capabilities and contracts the journeys it leads (J1 to J8, `docs/users.md` §8 and the mission) use, shown to be the same set with only priorities differing; a row for each contract re-walked once its contract exists |
-| U8 | domain-modeller | 3 | docs/design/domain-paper-fits.md | R-40: one representative claim for each of control theory, game theory, market design and machine-learning systems with human behaviour in the loop: its Lean statement (not proved, written so it can be elaborated later), its Python reader, its reflection target, and its manifest under U5's schema; for the chief engineer's and his team's builder-user review at M1 |
-| a test unit | test-engineer | 1 | tests/design/test_walk_and_fits.py | four claims each with statement, reader, target and a manifest that validates; four user walks each with an empty "differs by more than priority" list |
-
-Total 6 points, est 8 with review slack. If not split, the package is 22 points and exceeds the cap, so the ACE would have
-to lift it; I recommend the split.
-
-## Risks and how this scope meets them
-
-- **U3's map is wrong in a way that shows only later** (a capability owned by the wrong subsystem, a merge that breaks a contract). Each row is provisional until its PM confirms it; the test fixes only the form; rule 8 of `org/SCOPES.md` §2 names the signs.
-- **The status decision (LD1) hides a Rust classification behind "typed output"** (for example Rust picking the worst of several statuses). LD1 names what Rust may do and lists the operations it may not (compare, classify, aggregate, default, parse text), and the negative tests for S0/WPn+1a are in the record.
-- **LD2 overpromises** (a guarantee that depends on the client). R5 separates guarantees from what no server over plain MCP can promise and names the residual check; the trust reviewer reads it adversarially.
-- **The manifest schema is too loose or too tight for the later domains.** The held-back unit U8 tests it against four domains on paper, and the stub second module tests it against one different hook set in this package.
-- **Schema change breaks records.** The `build_units` property is optional and the only addition; `records.py check` is run in U1's gate.
-- **Unit U2's tests encode a layout the documents then bend.** The layouts are fixed in this scope; a change goes back to the scope, not to the test.
-
-## Agent's defaults
-
-- **Where tests live.** `tests/design/`, run from the repository root with `UV_PYTHON_PREFERENCE=only-managed uv run pytest tests/design`. They read only files in the repository and use PyYAML and jsonschema, which the root workspace already locks through the records tool's member; no new dependency.
-- **Names of build units.** Proposed by U3 (for example one Lean package for the status library, one Rust crate per subsystem that has Rust); a name is a default until the owning PM renames it, and a rename is a change to the map.
-- **What the map's `contract` field holds.** The contract's id, as the matrix lists it; the contract files themselves arrive with S0/WPn+1a and WPn+1b in `docs/design/contracts/`, so no resolution of `contract:<id>@<v>` is checked here.
-- **"A contract with an adapter test" for each external interface** is read as: this package fixes the form and the test's shape and lists the eight; the contract files and the adapter tests are written in S0/WPn+1b (its plan entry lists the external interfaces). If the ACE reads the plan's text as asking for the eight contracts here, that is another 8 to 13 points and a reason to split further.
-- **Module manifest format.** YAML, validated by a JSON Schema kept in YAML, like the organisation's schemas; the contract language of `docs/users.md` §8 item 15 is a trade study's and this schema moves with its outcome.
-- **The count of pairs.** Ordered pairs of S1 to S10 (provider, consumer), 90; S0 is not in the matrix: it consumes no product contract and provides none but drafts them.
-- **Where a decision is provisional.** Its *Provisional until* line names the work package whose result could move it (S0/WP4b, S0/WP7, S0/WP11..n, S0/WP19), with nothing implied about what the result will be.
-- **Words.** Core words as the glossary gives them; Lean's, git's and MCP's words qualified where they appear in a user-facing sense, and the design documents name clients only as "the client matrix".
+The ACE has decided to split the R-39 walk (U1 to U4 through the capability map and the contracts) and the R-40 paper fits (one representative claim per DSG client domain through the module contract) out of this package into S0/WP4c (T3, est 8; depends on S0/WP4a, S0/WPn+1a and S0/WPn+1b; S0/WPn+2 depends on it). Why: with them this package is 22 points, over the cap of 21, and the walk through the contracts cannot finish before the contracts exist. S0/WP4c gets its own scope later; nothing of it is in this package's requirements, units or blast zone.
 
 ## Est
 
-16 points by the units, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21, the next value up; plan.yaml carries `est: 21`, and the ACE says at approval which of the two is the estimate in scope (16 by units, 21 on the scale). The plan had 8. The plan's 8 is a reasonable size for the architect's four documents
+16 points by the units, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21, the next value up; plan.yaml carries `est: 21` (the ACE: at the cap, the estimate stays 21). The plan had 8. The plan's 8 is a reasonable size for the architect's four documents
 alone; it leaves out the schema change and its test, the structure tests that make each document checkable (T3's
 verification: "schema checks; every capability has one owner in the map"), the manifest's schema and examples, and the
-unit reviews. U7 and U8 add 6 to 8 more in S0/WP4c.
+unit reviews. The walks are S0/WP4c's 8.
 
 ## Open decisions
 
-1. **Split S0/WP4c out of this package?** *Problem:* the plan puts the R-39 walk and the R-40 paper fits in WP4a, which
-   makes it 22 points (over the cap of 21), and the walk through the contracts cannot finish before they exist. *Options:*
-   (a) split, as drafted here: WP4a is 16 points and gates WP4b, WP7's half-skeleton, WP11..n, WP18 and WP19 sooner;
-   S0/WP4c (T3, est 8, depends on S0/WP4a, and for U7's contract rows on S0/WPn+1a and WPn+1b) holds the walks, and
-   S0/WPn+2 depends on it, since the M1 pack needs it (R-39 and R-40 are checked at M1). (b) keep one package and lift the
-   cap for it, at 22 and with the gated packages waiting for both walks. *Recommendation:* (a). *If (a):* the plan.yaml
-   entry for S0/WP4c and the addition of S0/WP4c to S0/WPn+2's `depends_on` are for the ACE or the PM to make; this
-   draft changes only WP4a's entry (est and a sentence pointing at WP4c), so the two walks are not lost if the ACE says (b),
-   in which case the held-back units above move into this scope.
+None. The ACE has decided the split, the form-and-list reading of the external interfaces, and the `build_units` rule-file change.
