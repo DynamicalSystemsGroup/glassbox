@@ -284,7 +284,8 @@ requirements:
     text: >-
       `docs/design/external-interfaces.md` has, for each of the eight external interfaces (MCP, the REPL, Lean Beam, the
       language server, Loogle, git, the container boundary, the client matrix), the providing side outside glassbox,
-      the glassbox subsystem that owns the adapter, the pinned version that its contract names, the form of its contract
+      the glassbox subsystem that owns the adapter, the adapter capability (the capability-map sentence, word for word,
+      that the owner provides for it), the pinned version that its contract names, the form of its contract
       (language-neutral), the fake's kind, and the adapter test, kept apart from the fake: the fake is test input for the
       consumers' contract tests and no test with a fake is evidence that a status came from Lean, while the adapter test
       runs against the real tool in the image and names what drift from the pinned version makes it fail. Each
@@ -330,6 +331,7 @@ blast_zone:
   - org/schemas/capability-map.schema.yaml
   - tests/design/**
   - tests/README.md
+  - .github/workflows/ci.yml
 factoring:
   boundaries: [B1, B2, B3, B4, B5, B7, B8, B10, B11, B12, B13]
   capabilities_touched:
