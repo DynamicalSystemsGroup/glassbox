@@ -76,16 +76,18 @@ cache (my first probe, before these runs, took 41 s). Kill-to-respawn is the sam
 caller the timeout plus that. RSS counts file-backed `.olean` pages that the REPLs share; the PSS sum shows that three REPLs on one header cost
 about 3 GB together, about the same as one REPL's PSS when it is alone (2.7 GB), because the first REPL is charged the whole of what the others later
 share. Against the 8 GB container figure of S0/WP7c's benchmark, one Mathlib REPL is about 3 GB and a few REPLs fit only because they share.
-The cold figure misses the 25% tolerance of R3 between my two runs (21.0 s against 4.5 s): it is the host's page cache, not the pool; the
-other figures are within 25% except the cancel respawn (3.7 against 1.9 s) and the later starts in the three-REPL row. R3's tolerance
-needs either a stated page-cache state or a tolerance on the warm figures only; that is a finding for the PM and U7.
+The real spreads between my two runs (larger over smaller, minus 1): cold start 367% (21.0 against 4.5 s), warm start 29% (4.5 against 3.5 s),
+timeout kill to ready 16% (3.55 against 3.06 s), cancel kill to ready 97% (3.69 against 1.87 s), trivial median 4%, trivial max 87% (39.9 against
+21.3 ms), RSS 1%, PSS 4%. So only RSS, PSS and the median are inside 25%; the start and respawn times are not. The cold figure is the host's page
+cache, not the pool. See the section for U7 below.
 The figures are those of "three pools of one REPL each on one header", not of one pool with three replicas of a key: the pool keys by header and
 has one REPL per key. Replicas per key are not built (a finding for the server's pool-key choice).
 
 ### Not done, and what the scope did not foresee
 
 - rustfmt and clippy are not in the image (rustup minimal profile), so Tier 0's `cargo fmt --check` and `cargo clippy -- -D warnings` were NOT run.
-  Only `cargo build` with `RUSTFLAGS=-D warnings` and `cargo test` ran. Adding the components is a fetch of binary content and needs the ACE's approval.
+  Only `cargo build` with `RUSTFLAGS=-D warnings` and `cargo test` ran. ACCEPTED by the ACE: the product's CI carries fmt and clippy, and
+  no component is fetched for this spike.
 - The real cancel is a kill: the REPL has no cancel of its own, so cancelling a call costs the REPL's whole environment (the import, 2 to 3.5 s
   with Mathlib) and any state the key had. A "cancel" that keeps the REPL warm does not exist with this REPL.
 - The pool keeps no state across a kill: environments other than 0 are not used; a proof session that wants to continue from an earlier result
@@ -93,3 +95,26 @@ has one REPL per key. Replicas per key are not built (a finding for the server's
 - Not thread-safe (above). No request-id on the wire: ids are the pool's own call ids; the server's request ids are its own to map.
 - stderr of the REPL is discarded. Memory per REPL is not limited.
 - The measurement's "cold" is the first start of a run, not a dropped page cache (the container cannot drop it).
+
+### Review notes (the review passed 026ccd9, no blockers)
+
+Not asserted by any test, so not shown by this unit:
+- The `dropped-late` event. The late-reply test proves only that a late answer has no route to the next call, because the process is killed and the
+  new one has a fresh channel. It is not a request-id drop: there is no request id on the wire. U2's request-id and late-reply tests are NOT
+  covered by this unit.
+- The `recycle` event and the `crash` event (the tests check the new pid, not the event).
+- That streamed lines arrive before the reply is complete: the test shows only that the lines seen equal the reply, several of them.
+- `results/` is untracked run output (`results/pool.json`) and must not be committed.
+
+### For U7 and the contracts
+
+- R3's 25% default, split by kind of figure: RSS and PSS are stable and 25% works (my two runs differ by 1% and 4%; the reviewer's own run was
+  within 6%). Orphans are exactly 0, with no tolerance. Every start and respawn time (cold, warm, timeout and cancel kill-to-ready) needs a stated
+  page-cache state, or a range or a 2x band; the cold start is reported as a range with the cache state, never asserted as one number.
+- The three-REPL figures are three pools of one REPL each, not replicas in one pool.
+- Cancel is a kill and loses that key's environment. As a limit of the REPL to users: a cancelled call cannot be resumed, and the next call on that
+  header pays the import again (2 to 3.5 s with Mathlib).
+- U2 should run one pool thread per key (the ACE's preference). If that is too big for U2's points, it takes a `Mutex<Pool>` and records the
+  serialisation of all keys as a measured limit.
+- The pool does not parse replies (it returns the REPL's text). Any reading of a reply, such as the wrong-shape check or an `env` number, is
+  U2's, and is structural only: no status value is read or written.
