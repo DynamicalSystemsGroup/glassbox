@@ -1,4 +1,4 @@
-# DEMO-1 worklog: where did the sign go?
+# S0/WP23 worklog: where did the sign go?
 
 Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 

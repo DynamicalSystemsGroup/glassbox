@@ -1,6 +1,6 @@
 ---
 id: S0/WP23
-title: "where did the sign go? A demonstrator of the loop on Real.sqrt_sq_eq_abs (spike, DEMO-1)"
+title: "where did the sign go? A demonstrator of the loop on Real.sqrt_sq_eq_abs (spike)"
 type: T1
 subsystem: S0
 status: approved
@@ -434,7 +434,7 @@ team:
 depends_on: ["PR #2 CI fix takes priority on the shared machine", "spikes/walking-skeleton/ (read only, as prior art)"]
 ---
 
-# S0/WP23 (DEMO-1): where did the sign go?
+# S0/WP23: where did the sign go?
 
 ## Purpose
 
