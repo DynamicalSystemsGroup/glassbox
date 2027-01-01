@@ -585,6 +585,18 @@ and guard-block alarm thresholds, the lateral limits and their review points,
 time boxes for spikes and trade studies, and model choices. Their starting values are conservative, for one machine
 running everything in Claude Code (OD-14).
 
+**In flight and awaiting acceptance** (S0/WP20-R5). These two counts have one definition, by the lifecycle's states
+(`org/lifecycle.yaml`), computed from the worklog by `org/tools/recordslib/worklog_flight.py` and never by reading a
+board or a note, per subsystem and for package-level lines only. A work package is *in flight* while it is `in execution`:
+from its package-level `started` line (its first, or the one that restarts it after `returned`) until its `delivered` or
+`dropped` line (a package with no `delivered` line is in flight). It is *awaiting acceptance* from `delivered` until
+`accepted`, `returned` or `dropped`. A `returned` package is in neither until its next `started`. The cap on the first is
+`concurrency.work_packages_in_flight_per_subsystem`, on the second
+`concurrency.work_packages_awaiting_acceptance_per_subsystem`; `records.py check` (and so `append` and the merge gate)
+refuses a package-level `started` line after which a subsystem would be over either cap, from the `ts` of the first
+`history` entry of `ops/limits.yaml` that names the second key. A `delivered` line is never refused; the cap on waiting
+acts on the next start.
+
 **Spend is guidance, not a cap** (DIR-35). The token and session-hour figures in `limits.yaml` (`spend`) guide
 planning and show in each step-back pack; going over them stops nothing, and heavy spikes are tolerated. What costs
 the chief engineer money is paid extra usage beyond his plan's allocation: one window of it is entered in his inbox

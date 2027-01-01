@@ -11,6 +11,7 @@ import re
 import shutil
 import sys
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -61,7 +62,13 @@ def prelude(pkg, minute, sub="S0"):
     out = []
     for i, ev in enumerate(("proposed", "scoped", "approved", "staffed")):
         out.append(
-            line(PRE.format(m=minute + i), pkg, ev, sub, est=3 if ev == "approved" else None)
+            line(
+                PRE.format(m=minute + i),
+                pkg,
+                ev,
+                sub,
+                est=3 if ev == "approved" else None,
+            )
         )
     return out
 
@@ -112,17 +119,19 @@ def run_check(tree):
     for text in out.getvalue().splitlines():
         m = FINDING.match(text)
         if m:
-            found.append((m.group(1), int(m.group(3)) if m.group(3) else None, m.group(4)))
+            found.append(
+                (m.group(1), int(m.group(3)) if m.group(3) else None, m.group(4))
+            )
     return code, found
 
 
-def refused(tmp_path, lines, **kw):
-    """The (rule, line number) of the rule's findings; any other finding fails the plant."""
+def refused(tmp_path, lines, allow=(), **kw):
+    """The (rule, line number) of the rule's findings; any other finding, but those of the `allow` rules, fails the plant."""
     code, found = run_check(make_tree(tmp_path, lines, **kw))
-    other = [f for f in found if f[0] not in MINE]
+    other = [f for f in found if f[0] not in MINE and f[0] not in allow]
     assert not other, other
     mine = [(r, n) for r, n, _ in found if r in MINE]
-    assert code == (1 if mine else 0), (code, found)
+    assert code == (1 if mine or found else 0), (code, found)
     return mine
 
 
@@ -194,9 +203,17 @@ def test_a_package_with_no_delivered_line_counts_as_in_flight(tmp_path):
         [
             (day(8, 0), "S0/WP1", "started"),
             (day(8, 1), "S0/WP2", "started"),
-            (day(9, 0), "S0/WP3", "started"),  # a third, with no delivered line before it
+            (
+                day(9, 0),
+                "S0/WP3",
+                "started",
+            ),  # a third, with no delivered line before it
             (day(9, 1), "S0/WP2", "delivered"),
-            (day(9, 2), "S0/WP4", "started"),  # one in flight before (WP1, WP3): refused again
+            (
+                day(9, 2),
+                "S0/WP4",
+                "started",
+            ),  # one in flight before (WP1, WP3): refused again
         ],
     )
     n3 = lineno(lines, day(9, 0), "S0/WP3", "started")
@@ -293,7 +310,10 @@ def test_an_accepted_line_frees_the_awaiting_count(tmp_path):
     pk = [f"S0/WP{i}" for i in range(1, 6)]
     moves = []
     for i in range(4):
-        moves += [(day(8, 2 * i), pk[i], "started"), (day(8, 2 * i + 1), pk[i], "delivered")]
+        moves += [
+            (day(8, 2 * i), pk[i], "started"),
+            (day(8, 2 * i + 1), pk[i], "delivered"),
+        ]
     moves.append((day(9, 0), pk[0], "accepted"))
     moves.append((day(10, 0), pk[4], "started"))
     assert refused(tmp_path, plant(pk, moves)) == []
@@ -303,7 +323,10 @@ def test_a_dropped_line_frees_the_awaiting_count(tmp_path):
     pk = [f"S0/WP{i}" for i in range(1, 6)]
     moves = []
     for i in range(4):
-        moves += [(day(8, 2 * i), pk[i], "started"), (day(8, 2 * i + 1), pk[i], "delivered")]
+        moves += [
+            (day(8, 2 * i), pk[i], "started"),
+            (day(8, 2 * i + 1), pk[i], "delivered"),
+        ]
     moves.append((day(9, 0), pk[0], "dropped"))
     moves.append((day(10, 0), pk[4], "started"))
     assert refused(tmp_path, plant(pk, moves)) == []
@@ -313,7 +336,10 @@ def test_a_returned_line_frees_the_awaiting_count(tmp_path):
     pk = [f"S0/WP{i}" for i in range(1, 6)]
     moves = []
     for i in range(4):
-        moves += [(day(8, 2 * i), pk[i], "started"), (day(8, 2 * i + 1), pk[i], "delivered")]
+        moves += [
+            (day(8, 2 * i), pk[i], "started"),
+            (day(8, 2 * i + 1), pk[i], "delivered"),
+        ]
     moves.append((day(9, 0), pk[0], "returned"))
     moves.append((day(10, 0), pk[4], "started"))
     assert refused(tmp_path, plant(pk, moves)) == []
@@ -329,7 +355,9 @@ def test_unit_level_started_lines_are_not_counted(tmp_path):
         [(day(8, 0), "S0/WP1", "started"), (day(8, 1), "S0/WP2", "started")],
     )
     for i in range(3):
-        lines.append(line(day(8, 2 + i), "S0/WP1", "planned", unit=f"S0/WP1-U{i}", est=2))
+        lines.append(
+            line(day(8, 2 + i), "S0/WP1", "planned", unit=f"S0/WP1-U{i}", est=2)
+        )
         lines.append(line(day(8, 2 + i, 30), "S0/WP1", "started", unit=f"S0/WP1-U{i}"))
     lines.append(line(day(9, 0), "S0/WP3", "started"))
     n = lineno(lines, day(9, 0), "S0/WP3", "started")
@@ -369,7 +397,8 @@ def test_a_breach_before_the_rules_ts_is_never_refused(tmp_path):
 
 
 def test_a_line_before_the_rules_ts_without_seconds_or_zone_is_never_refused(tmp_path):
-    assert refused(tmp_path, three_starts("2027-01-01T06:04")) == []
+    # a zone-less ts is a schema finding of its own; the rule reads it as UTC, as the replay does
+    assert refused(tmp_path, three_starts("2027-01-01T06:04"), allow=("schema",)) == []
 
 
 @pytest.mark.parametrize(
@@ -380,7 +409,7 @@ def test_a_breach_at_or_after_the_rules_ts_is_refused_by_parsed_time_not_text(
 ):
     """`06:05:00Z` and `06:05:30Z` sort before `06:05Z` as text ('Z' follows ':'); parsed, they are at or after it."""
     lines = three_starts(ts)
-    assert refused(tmp_path, lines) == [(IN_FLIGHT, len(lines))]
+    assert refused(tmp_path, lines, allow=("schema",)) == [(IN_FLIGHT, len(lines))]
 
 
 def test_the_rules_ts_is_read_from_the_history_entry_not_a_constant(tmp_path):
@@ -407,19 +436,21 @@ def test_the_first_history_entry_naming_the_key_sets_the_start(tmp_path):
 
 
 def test_silent_with_no_limits_file(tmp_path):
-    code, found = run_check(make_tree(tmp_path, three_starts(day(8, 0)), limits=None))
+    _, found = run_check(make_tree(tmp_path, three_starts(day(8, 0)), limits=None))
     assert not [f for f in found if f[0] in MINE]
 
 
 def test_silent_with_no_history_entry_naming_the_key(tmp_path):
     limits = yaml.safe_load((ROOT / LIMITS).read_text())
-    limits["history"] = [h for h in limits["history"] if AWAITING_KEY not in h["change"]]
+    limits["history"] = [
+        h for h in limits["history"] if AWAITING_KEY not in h["change"]
+    ]
     text = yaml.safe_dump(limits, sort_keys=False, width=200)
     assert refused(tmp_path, three_starts(day(8, 0)), limits=text) == []
 
 
 def test_silent_with_no_worklog(tmp_path):
-    code, found = run_check(make_tree(tmp_path, [], worklog=False))
+    _, found = run_check(make_tree(tmp_path, [], worklog=False))
     assert not [f for f in found if f[0] in MINE]
 
 
@@ -427,7 +458,7 @@ def test_the_rule_says_why_it_is_silent_in_a_note(tmp_path):
     from recordslib.check import run_check as run
 
     tree = make_tree(tmp_path, three_starts(day(8, 0)), limits=None)
-    _, notes, _ = run(tree, __import__("datetime").datetime(2027, 1, 5))
+    _, notes, _ = run(tree, datetime(2027, 1, 5, tzinfo=UTC))
     assert any("in flight" in n or "in-flight" in n for n in notes)
 
 
@@ -484,7 +515,10 @@ def test_the_library_module_names_no_event_or_state_list():
         n.lineno
         for n in ast.walk(ast.parse(src))
         if isinstance(n, ast.List | ast.Tuple | ast.Set)
-        and sum(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in n.elts) >= 2
+        and sum(
+            isinstance(e, ast.Constant) and isinstance(e.value, str) for e in n.elts
+        )
+        >= 2
     ]
     assert bad == []
 
@@ -528,7 +562,10 @@ def test_append_accepts_the_delivered_line_that_makes_the_fourth_awaiting(tmp_pa
     pk = [f"S0/WP{i}" for i in range(1, 5)]
     moves = []
     for i in range(3):
-        moves += [(day(8, 2 * i), pk[i], "started"), (day(8, 2 * i + 1), pk[i], "delivered")]
+        moves += [
+            (day(8, 2 * i), pk[i], "started"),
+            (day(8, 2 * i + 1), pk[i], "delivered"),
+        ]
     moves.append((day(9, 0), pk[3], "started"))
     tree = make_tree(tmp_path, plant(pk, moves))
     code, text = run_append(tree, line(day(9, 5), pk[3], "delivered"))
