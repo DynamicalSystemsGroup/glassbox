@@ -1015,3 +1015,17 @@ records:
     day's records: merge-step and lock-hold times, queue waits, and the defects each layer caught or missed. Its
     proposal comes to the ACE, and the first tiering goes to the chief engineer in the phase-0 report. Until then the
     merge gate keeps its five checks.
+- id: DIR-39
+  kind: direction
+  title: Work moves on events, not on waits; schedules are the backstop
+  said_at: 2027-01-01T01:30Z
+  said_context: phase 0, the ACE and both PMs idle while the ACE waited on a timed check of the watchdog's next run
+  said_verbatim: >-
+    i really don't think we want dead time for its own sake. scheduled check is are good but we also need event driven
+    processes
+  outcome: >-
+    taken up. Work that does not depend on an awaited result goes ahead at once; only the step that needs it waits.
+    Waits are on the event itself (a file changing, a run finishing, a merge landing), not on a fixed timer, and the
+    event starts the next step. Scheduled tasks stay as the backstop that catches what no event reported. The
+    org-trade-analyst takes it up with DIR-38 at the phase-0 step-back: which steps are triggered by events and which by
+    schedules, and where each wait sits.
