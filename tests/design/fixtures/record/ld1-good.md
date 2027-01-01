@@ -20,6 +20,8 @@ The transport emits `no_result` for a timeout or crash. The Lean library emits `
 - A status reaches the surface exactly as the library emitted it.
 - A record that cannot be parsed yields `no_result`, emitted by the Lean library (which parses the record) and only relayed by the transport.
 - `no_result` is shown as "no result" with its cause.
+- The transport returns the status to the caller unchanged.
+- The Rust layer reports the validation status exactly as the library computed it.
 
 ### Does not guarantee
 

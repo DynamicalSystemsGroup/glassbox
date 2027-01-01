@@ -16,7 +16,7 @@ B3 is split: the server-side half (derivation deterministic and LLM-free, an id,
 
 ### Does not guarantee
 
-- Client presentation: that the client displayed the structured content unaltered. Against a client that alters a reflection, glassbox detects nothing at run time: the id and hash are intact and the stored copy is the issued one. Residual check: the client matrix's rendering check (S0/WP7b), then a human comparison of the stored copy with what the client showed.
+- Client presentation: that the client displayed the structured content unaltered. Against a client that alters a reflection, glassbox detects nothing at run time: the id and hash are intact and the stored copy is the issued one. Residual check: the client matrix's rendering check (S0/WP7b). A later human comparison detects an altered reflection in the stored copy.
 - Responsible agent read it: that the responsible agent read the reflection. Residual check: the user's review of the record.
 - Caller identity: plain MCP does not authenticate who calls `confirm`, so the drafting model in the same session can call it. Residual check: a human review of who confirmed.
 - Designation provenance: the server can check the named agent is in the designated set, not who put it there. Residual check: git history of the designation.

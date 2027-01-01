@@ -6,7 +6,7 @@
 
 One Lean library, owned by S2, computes each declaration's status, label and their aggregation up the levels, and emits them as typed output. The Rust layer relays, routes and stores that output; it may not compare, classify, aggregate, default or parse any of it as text.
 
-The typed fields are `status` (a member of the status set), `floor_items` (each floor item beneath the declaration), `label` (statement, status, audit and validation status) and `validation_status` (computed by the library from the record; unconfirmed when no Confirm is found). Every reply is one of the status set.
+The typed fields are `status` (a member of the status set), `floor_items` (each floor item beneath the declaration), `label` (statement, status, audit and validation status) and `validation_status` (computed by the library from the record; unconfirmed when no Confirm is found). Every reply is one of the status set. The schema Rust checks a reply against is the library's own.
 
 | typed output | the surface shows |
 |---|---|

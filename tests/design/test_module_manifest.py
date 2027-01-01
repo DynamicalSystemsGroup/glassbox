@@ -14,6 +14,12 @@ section 4, the kinds being `narration_vocabulary`, `ingest_readers`, `drafter_co
 Each planted manifest under fixtures/manifest/ is the valid `base.yaml` with ONE change. It is run against a reference
 schema kept beside it (a self-check that the plant is refused for its named reason; never the design's schema) and
 against the real schema docs/design/module-manifest.schema.yaml (red until that document is written).
+
+Layout fixed by these tests beyond the scope text (the ACE confirms or corrects): `hooks` is a mapping (not a list) keyed
+by the six snake_case kind names above; the field names `name`, `version`, `core_version`, `dependencies`, `hooks`,
+`lean_namespace` and the per-hook item fields used in fixtures/manifest/base.yaml (the real schema must accept that
+file); a refusal must be FLAT, naming the offending key in the error message or its path (as `unevaluatedProperties`
+or `additionalProperties` errors do), not hidden inside `oneOf`/`anyOf` context errors.
 """
 
 from __future__ import annotations

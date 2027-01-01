@@ -18,7 +18,7 @@
 | item | owner |
 |---|---|
 | 1 | S2 |
-| 2 | S4 |
+| 2 | S3a |
 | 6 | S9 |
 
 ## Active PM count

@@ -11,6 +11,10 @@ Layout (ops/work-packages/S0/WP4a-scope-of-work.md): docs/design/contract-matrix
 
 N is read from decomposition.md's verdict column, never from mission.yaml: a merged subsystem drops out, a split one
 adds its parts. The contract names come from docs/design/capability-map.yaml's `contract` fields.
+
+Layout fixed by these tests beyond the scope text (the ACE confirms or corrects): the top-level keys `pairs` and
+`size`; the cell keys `provider`, `consumer`, `contract` (a string; `none` needs `reason`), `reason`, `phase`
+(integer, default 2); the size keys `count` (cells holding a contract) and `derivation` (non-empty text).
 """
 
 from __future__ import annotations

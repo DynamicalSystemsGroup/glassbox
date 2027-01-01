@@ -27,6 +27,26 @@ the tests (a change goes back to the scope, not to the test):
   server, Loogle, git, the container boundary, the client matrix) whose body has the list items `provider`,
   `adapter owner`, `adapter capability`, `pinned version`, `contract form`, `fake kind`, `adapter test`,
   `status-bearing` (each written `- field: value`); plus a WebAssembly section and a contract-language section.
+
+Layout fixed by these tests beyond the scope text (for U3 to U6 and the reviewers; the ACE confirms or corrects):
+
+* LD3 key names: links example `declarations`, `inputs`, `reflection_id`; record example `reflection_id`, `hash`,
+  `reflection` (`id`, `hash`), `level`, `responsible_agent`; all backticked in the Decision; example values quoted.
+* `Interface: <name>` headings and the eight `- field: value` items above; `adapter capability` is a capability id of
+  the map whose owner is the `adapter owner`; the REPL, Lean Beam and the language server say `status-bearing: yes`
+  and their adapter test names a planted `sorry` and a planted `axiom`; every adapter test says "real" and "drift".
+* decomposition.md: a section headed "Active PM count" holding `<N> of <cap>` beside the word `pm_sessions`; a
+  split part is named as written in the verdict and an item owner may be a split part (`S3a`).
+* LD2 Does not guarantee items are matched on their TITLES (bold lead, or the text before the first colon): the
+  titles contain "presentation" (or display, unaltered), "responsible agent read", "caller identity",
+  "designation provenance", "relay through an assistant"; every item says "residual".
+* LD1 Decision states that the schema Rust checks a reply against is the library's own.
+
+Deciding verbs the LD1 check refuses a Rust, transport or worker subject to have (unless the sentence is negated):
+emit, write, set, assign, compute, derive, decide, classify, aggregate, default (to). Object: `unknown`,
+`unconfirmed`, `validation status` or `status`. Relaying verbs (return, report, produce, relay, pass, store, route)
+are not refused. LD2 refuses "detects" only with glassbox, the server or the service as subject; a later human
+comparison may detect an altered reflection.
 """
 
 from __future__ import annotations
@@ -344,7 +364,11 @@ def check_decomposition(
                 continue
             if len(owners) > 1:
                 found[f"DEC-item-duplicate:{n}"] = f"item {n} has {len(owners)} rows"
-            ids = set(re.findall(r"S\d+", " ".join(owners)))
+            cell = " ".join(owners)
+            # an owner is a remaining id as a whole word (so a split part such as S3a reads), or any S<n>[letters]
+            ids = set(re.findall(r"\bS\d+[a-z]*\b", cell)) | {
+                r for r in remaining if re.search(rf"(?<!\w){re.escape(r)}(?!\w)", cell)
+            }
             if len(ids) != 1:
                 found[f"DEC-item-owner-count:{n}"] = (
                     f"item {n} names {len(ids)} owners ({sorted(ids)}), not one"
@@ -489,7 +513,9 @@ RENDER_RULE = re.compile(
     r"no_result\b.*\b(render\w*|shown|show\w*|display\w*|mapped?|maps|reported|reads?|treated|presented|labell?ed)\b"
     rf".*\b(as|to)\s+{RENDER_FORBIDDEN}"
 )
-VERB = r"(?:emits?|writes?|returns?|reports?|sets?|produces?|assigns?|computes?|derives?|decides?|defaults?(?: to)?)"
+# Deciding verbs only (listed in the module docstring). Relaying verbs (returns, reports, produces, relays, passes,
+# stores, routes) are deliberately absent: "the transport returns the status unchanged" is correct relay wording.
+VERB = r"(?:emits?|writes?|sets?|assigns?|computes?|derives?|decides?|classif(?:y|ies)|aggregates?|defaults?(?: to)?)"
 OBJ = r"(?:an?\s+|the\s+)?(?:(?:partial|default)\s+)?"
 RUST_ACTOR = re.compile(r"\b(rust|transport|worker|orchestration|relay)\b")
 RUST_WRITES_UNKNOWN = re.compile(
@@ -533,6 +559,10 @@ def check_ld1(text: str) -> dict[str, str]:
             found["LD1-rust-operations"] = (
                 f"the Decision does not list {op!r} among what Rust may not do"
             )
+    if not re.search(r"schema[^.;]*library's own", decision):
+        found["LD1-schema-not-librarys-own"] = (
+            "the Decision does not say that the schema Rust checks a reply against is the library's own"
+        )
     negative = subs["Negative tests for the contracts"] or ""
     nt = norm(negative)
     for key, title in TITLE_KEYS.items():
@@ -656,6 +686,12 @@ LD1_MUTATIONS = [
         "audit",
         "LD1-typed-field:validation status",
     ),
+    (
+        "the schema Rust checks is no longer the library's own",
+        "is the library's own",
+        "is Rust's own",
+        "LD1-schema-not-librarys-own",
+    ),
 ]
 
 
@@ -686,13 +722,16 @@ CONFIRM_REFUSALS = {
 # The client-behaviour phrases no Guarantees item may contain.
 CLIENT_PHRASES = ("displayed", "shown", "read by", "rendered")
 GAPS = {
-    "client-alteration": r"displayed|unaltered",
+    "client-alteration": r"presentation|display|unaltered|alter",
     "agent-read": r"responsible agent read",
     "caller-identity": r"caller identity",
     "designation-provenance": r"designation provenance",
     "relay-through-assistant": r"relay through an assistant",
 }
 ALTERATION = re.compile(r"alter|tamper|paraphras|modif")
+CLAIMS_DETECTION = re.compile(
+    r"\b(glassbox|the server|the service|server)\b[^.]*\bdetects?\b"
+)
 
 
 def check_ld2(text: str) -> dict[str, str]:
@@ -727,7 +766,7 @@ def check_ld2(text: str) -> dict[str, str]:
             f"in both Guarantees and Does not guarantee: {sorted(shared)}"
         )
     for key, rx in GAPS.items():
-        if not any(re.search(rx, norm(i)) for i in gaps):
+        if not any(re.search(rx, item_title(i)) for i in gaps):
             found[f"LD2-gap-missing:{key}"] = (
                 f"Does not guarantee has no item for the gap {key!r}"
             )
@@ -738,7 +777,8 @@ def check_ld2(text: str) -> dict[str, str]:
             )
     for sent in sentences(body):
         n = norm(sent)
-        if re.search(r"\bdetect", n) and ALTERATION.search(n) and not negated(sent):
+        # Only glassbox, the server or the service may not claim detection; a later human comparison may.
+        if CLAIMS_DETECTION.search(n) and ALTERATION.search(n) and not negated(sent):
             found["LD2-claims-detection"] = (
                 f"the record says glassbox detects an altered reflection: {sent.strip()!r}"
             )
@@ -788,6 +828,12 @@ LD2_MUTATIONS = [
         "not measured",
         "unknown",
         "LD2-provisional",
+    ),
+    (
+        "the caller identity gap untitled (its words only in the body)",
+        "- Caller identity: plain MCP",
+        "- Authentication: caller identity is not checked, plain MCP",
+        "LD2-gap-missing:caller-identity",
     ),
 ]
 
@@ -1256,6 +1302,20 @@ def test_external_adapter_owner_must_match_the_capability_map():
 def test_external_webassembly_deferral_is_required():
     text = mutated(fixture_text("external-good.md"), "Deferred", "Planned")
     assert set(check_external(text, EXTERNAL_MAP_STUB)) == {"EXT-webassembly-deferral"}
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("stays language-neutral", "stays open"),
+        ("item 15", "item 14"),
+        ("is open for the trade studies", "is settled"),
+    ],
+)
+def test_external_contract_language_open_rule_refuses_its_mutations(old, new):
+    text = mutated(fixture_text("external-good.md"), old, new)
+    found = check_external(text, EXTERNAL_MAP_STUB)
+    assert set(found) == {"EXT-contract-language-open"}, found
 
 
 def test_external_missing_interface_is_refused():
