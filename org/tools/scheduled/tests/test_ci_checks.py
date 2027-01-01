@@ -137,7 +137,7 @@ def test_the_newer_streak_when_it_is_long_enough(fx, fake_gh_on_path):
     )
     assert fx.run() == 0
     (item,) = ace_reds(fx)
-    assert "1.6 h" in item["text"] and "4" in item["text"]
+    assert "1.6 h" in item["text"] and "2 run(s) red" in item["text"]
 
 
 def test_a_pending_run_does_not_clear_an_older_red(fx, fake_gh_on_path):
@@ -199,7 +199,7 @@ def test_the_entry_is_updated_in_place_at_the_next_notification_step(
     assert fx.run() == 0
     later = NOW + timedelta(hours=4, minutes=5)
     assert fx.run(now=later) == 0
-    assert len(fx.notified()) == 2
+    assert len([n for n in fx.notified() if "ci-red" in n]) == 2  # first, then step 4 h
     (item,) = ace_reds(fx)  # one item, its text carries count 2
     assert "count 2" in item["text"]
 
