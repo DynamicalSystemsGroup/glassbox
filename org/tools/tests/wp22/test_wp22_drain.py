@@ -60,6 +60,8 @@ class World:
             HOME=str(self.home), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null"
         )
         self.env.pop("GLASSBOX_SPOOL_DIR", None)
+        # A clean runner writes bytecode; a developer's shell may set this. The fixture must not depend on it.
+        self.env.pop("PYTHONDONTWRITEBYTECODE", None)
         self.home.mkdir()
         self.origin = base / "origin.git"
         self.work = base / "work"
@@ -83,6 +85,8 @@ class World:
         (self.work / CE).write_text("# fixture\nowner: chief-engineer\nitems: []\n")
         (self.work / ACE).write_text("owner: ACE\nitems: []\n")
         (self.work / "README").write_text("planted\n")
+        # as the real repository's .gitignore: the bytecode the watchdog's run writes is ignored, not a dirty tree
+        (self.work / ".gitignore").write_text("__pycache__/\n")
         self.git(self.work, "add", "-A")
         self.git(self.work, "commit", "-q", "-m", "base")
         self.git(self.work, "remote", "add", "origin", str(self.origin))
@@ -207,6 +211,12 @@ def ids(items):
 
 
 # ---- the drain in a gate run --------------------------------------------------------------------------------------------
+def test_the_drain_writes_no_bytecode_into_the_tree(world):
+    world.request("inbox-stale", "2027-01-10T12:00:00Z")
+    assert world.gate("unit-a").returncode == 0
+    assert glob.glob(str(world.work / "**" / "__pycache__"), recursive=True) == []
+
+
 def test_a_planted_request_is_in_the_pushed_commit_and_its_file_is_deleted_after_the_push(
     world,
 ):

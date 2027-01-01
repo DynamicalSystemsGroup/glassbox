@@ -26,11 +26,13 @@ there. The map counts below are rows of that file (76 capabilities, 14 contracts
 ## Merge proposal
 
 None: no subsystem is thin; none is merged. The mission merges only thin subsystems and anticipates subsystems waiting
-for a PM (`org/missions/1/MISSION.md`, How the work is organised); the map shows no thin subsystem, so the PMs run in
-waves (four at a time, as slots free), critical path first, and `pm_sessions` stays 6 (the ACE's ruling; the cap goes to the next step-back).
+for a PM (`org/missions/1/MISSION.md`, How the work is organised); the map shows no thin subsystem, so the PMs start
+critical path first, and `pm_sessions` is 12 (OD-33 loosened it from the 6 under which this record was first written, when
+the PMs were to run in waves, four at a time; at 12 all ten fit beside S0's two and none waits).
 Each alternative was weighed against the map:
 
-- The cap would need the subsystems reduced to four (`pm_sessions` of 6 less S0's two PMs). That is six merges from ten.
+- Under the cap of 6, the cap would have needed the subsystems reduced to four (`pm_sessions` of 6 less S0's two PMs).
+  That is six merges from ten; at 12 no merge is wanted for the cap at all.
   A merge's purpose here is the cap, so what it must retire is a PM; it retires no capability, build unit or contract,
   because no pair among S1 to S10 shares one, and each merge was weighed for the independence it would cost. The merge candidates that
   share a contract are S7 with S8 (`repository-format` one way, `verify-cli` the other), S2 with S6 (`sandbox`), S5
@@ -78,44 +80,42 @@ holds the part that follows from the owner's decision through its contract.
 
 ## Active PM count
 
-6 of 6 (`pm_sessions`)
+12 of 12 (`pm_sessions`)
 
-The cap in `ops/limits.yaml` is 6 active PM sessions at once, S0's two included. With no merge the remaining
-subsystems are ten and every one has its own scope and PM (R-25), so the count is the cap: S0's two PMs (the gate PM and
-the delivery PM) and four subsystem PMs at a time. The other six queue, critical path first (`ops/limits.yaml`), and their
-peer asks and contract negotiations go to the office meanwhile (`org/missions/1/MISSION.md`, How the work is organised).
+The cap in `ops/limits.yaml` is 12 active PM sessions at once, S0's two included (OD-33 raised it from 6, and a later
+tightening needs an observed problem, so it is read from that file and not fixed here). With no merge the remaining
+subsystems are ten and every one has its own scope and PM (R-25), so the count reaches the cap: S0's two PMs (the gate PM
+and the delivery PM) and ten subsystem PMs, 12 of 12. None queues. Were the cap to be tightened again, the rest would queue,
+critical path first (`ops/limits.yaml`), and their peer asks and contract negotiations would go to the office meanwhile
+(`org/missions/1/MISSION.md`, How the work is organised).
 
-What queueing costs, as a count:
+What the cap costs, as a count, and what it cost under the earlier cap of 6:
 
-| wave | PMs running (besides S0's two) | waiting |
+| cap | slots for subsystem PMs (the cap less S0's two) | PMs that wait |
 |---|---|---|
-| need | 10 subsystem PMs | 4 slots exist (6 less S0's two), so 6 must wait |
-| 1 | S2, S5, S1, S7 | S10, S6, S4, S3, S9, S8 |
-| 2 | S10 in the first slot freed (early, OD-20), then S6 in the next | S4, S3, S9, S8 |
-| 3 | S4, S3, S9, S8 as slots free, in the order S0/WPn+2 sets | none |
+| 12 (now) | 10 | none: S2, S5, S1, S7 first, S10 early (OD-20), then S6, S4, S3, S9, S8 as S0/WPn+2 orders them |
+| 6 (when first written) | 4 | 6, in three waves: S2, S5, S1, S7; then S10 and S6; then S4, S3, S9, S8 |
 
-The waves are indicative; S0/WPn+2 sets the order. What waits is the queued subsystem's own work package scoping and
-building. Its consumers are not held: they build against the providers' fakes, and the peer asks go to the office in the
-meantime. The calendar cost (how many window-lengths the third wave starts after the first) is unmeasured: the worklog
-holds no subsystem unit yet, so there is no throughput or cycle time to multiply, and `spend.tokens_per_window_guide`
-stays null until the first measured window (`ops/limits.yaml`). It is to be read from the forecast at the first step-back
-after phase 2 begins, not estimated here. `pm_sessions` stays 6 and goes to that step-back (the ACE's ruling).
+The order is S0/WPn+2's to set. Under a tighter cap what waits is the queued subsystem's own work package scoping and
+building; its consumers are not held, because they build against the providers' fakes, and the peer asks go to the
+office in the meantime. The calendar cost of waves is unmeasured: the worklog holds no subsystem unit yet, so there is
+no throughput or cycle time to multiply, and `spend.tokens_per_window_guide` stays null until the first measured window
+(`ops/limits.yaml`). It is to be read from the forecast at the first step-back after phase 2 begins, not estimated here.
 
-The first slots are the mission's own order, S2, S5, S1 and S7 first, and S10 early. The ACE starts each PM within the
-cap as a slot frees: S10 takes the first slot freed, then S6, S4, S3, S9 and S8 in an order that S0/WPn+2 sets. The map
-supplies two facts for that order and settles none. S6 provides `sandbox` to S2 and `context-bundle` to S4, and S9
-provides `module-contract` to six subsystems, so their fakes are needed early; a consumer builds against the provider's
-fake and never waits for its build (`org/SCOPES.md` section 2, rule 2), so a queued provider does not stop a consumer.
+The first PMs started are the mission's own order, S2, S5, S1 and S7 first, and S10 early. The map supplies two facts for
+that order and settles none. S6 provides `sandbox` to S2 and `context-bundle` to S4, and S9 provides `module-contract` to
+six subsystems, so their fakes are needed early; a consumer builds against the provider's fake and never waits for its
+build (`org/SCOPES.md` section 2, rule 2), so a provider that starts later does not stop a consumer.
 
 ## Open questions for the ACE
 
 Decided by the ACE (2027-01-01 rulings, logged as a call), stated here as rules and not open: no subsystem is thin and
-none is merged; the PMs run four at a time as slots free, critical path first; `pm_sessions` stays 6 and goes to the next step-back.
+none is merged; the PMs start critical path first; `pm_sessions` was 6 under that ruling and is 12 since OD-33 (the ACE's later call).
 A reader that cannot parse a file emits `no_result` (S7's Rust reader, S8's Lean reader) and Rust never emits a status; the
 scope's R4 and LD1 received a one-line amendment from the ACE, and this record does not edit the scope. The process
 isolation stays in S6 as a Rust crate running in the orchestration runtime (question 6).
 
-1. **Merges or queueing.** Decided (above): no merge, queueing in waves. Listed so the question is not reopened by accident.
+1. **Merges or queueing.** Decided (above): no merge (queueing in waves under the earlier cap of 6, none under 12). Listed so the question is not reopened by accident.
 2. **Item 2 has two halves (PROVISIONAL, to be revisited in S0/WP4c).** The table names one owner, as its test requires. S5
    settles the reflection architecture;
    the projection tools' surface is S4's capability and S4 also owns item 11 (no drafter) through the mission. If the ACE

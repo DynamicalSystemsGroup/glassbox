@@ -17,6 +17,18 @@ a directory that is not in a git repository, a bad `--ttl`, a bad limit); 3 `tak
 refused because the token is not the holder's. Nothing else is ever returned and nothing ends in a traceback: a failure
 of the file system (a full disk, say) is reported as exit 2 with its message.
 
+The queue (S0/WP22-R1, R2). Takers get the lock in the order they arrived, through one helper, `acquire`, that `take` and
+`records.py append --wait` both call. A taker takes a ticket, a file `glassbox-merge.lock.q-<sequence>-<random>` in the
+common directory holding one JSON line (`name`, `pid`, `host`, `worktree`, `arrived_at`, `seen_at`); the sequence is the
+largest in the queue plus one, given under the short `flock` (never a clock reading). Only the head of the queue tries
+the lock, and removes its own ticket as it takes it; a waiter polls every 0.2 s and refreshes `seen_at`. `take` without
+`--wait` refuses at once (exit 3, naming the holder and the number ahead) when the lock is held or anyone is ahead, and
+leaves no ticket. Every exit path removes the taker's own ticket (acquisition, timeout, SIGTERM, SIGHUP, any
+exception). A ticket left by a killed taker is swept by the next taker to read the queue, reported on stderr: at once
+when its host is this host and its pid is gone, else when `seen_at` is older than the time to live; a `seen_at` that is
+not a time or is more than a minute ahead of the sweeper's clock is stale too. A `.q-` name that is a directory, or
+whose content is not the record, is never removed unless it is a regular file of the tool's name older than an hour.
+
 Time to live: `--ttl` (minutes) over `time_boxes.merge_lock_ttl_minutes` in the taker's worktree's ops/limits.yaml over
 the built-in 10. A lock is stale when it is older than the TAKER's time to live (the holder's own `expires_at` is
 information, not the test) or when it was taken on this host by a process that no longer exists (a pid means nothing
@@ -61,11 +73,14 @@ import errno
 import fcntl
 import json
 import os
+import re
 import secrets
+import signal
 import socket
 import stat
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -80,11 +95,48 @@ WRAPPER_PROGRAMS = {"uv", "uvx", "env", "nohup", "timeout"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ash", "ksh", "fish"}
 SHELL_OPTIONS_WITH_ARGUMENT = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
 
+POLL_SECONDS = 0.2  # a waiter's poll (S0/WP22-R1)
+TICKET_INFIX = ".q-"
+TICKET_NAME = re.compile(rf"^{re.escape(LOCK_NAME)}\.q-(\d{{8}})-([0-9a-f]{{12}})$")
+TICKET_TS_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
+FUTURE_SLACK = timedelta(
+    minutes=1
+)  # a ticket dated later than this past the sweeper's clock is stale (R2c)
+DEBRIS_SECONDS = 3600  # a regular file of the tool's name that is not a record goes only when older than this (R2d)
+
 EXIT_OK, EXIT_USAGE, EXIT_HELD, EXIT_NOT_HOLDER = 0, 2, 3, 4
 
 
 class ConfigError(Exception):
     """A usage or configuration problem: exit status 2."""
+
+
+class Held(Exception):
+    """`acquire` gave up: the lock is held (`seen`, None when it is free or was just released) or others are ahead."""
+
+    def __init__(self, seen, ahead, names=()):
+        super().__init__("the merge lock is held")
+        self.seen = seen
+        self.ahead = ahead
+        self.names = list(names)  # who is ahead in the queue, by the name each gave
+
+    @property
+    def queue_note(self):
+        """`; 2 ahead in the queue (pm-a, pm-b)` or nothing: the number ahead and who they are."""
+        if not self.ahead:
+            return ""
+        who = f" ({', '.join(map(str, self.names))})" if self.names else ""
+        return f"; {self.ahead} ahead in the queue{who}"
+
+    @property
+    def holder(self):
+        if self.seen:
+            return self.seen.describe()
+        return (
+            "no one (the lock is free)"
+            if self.ahead
+            else "someone who has just released it"
+        )
 
 
 # ------------------------------------------------------------------------------------------------------- the clock
@@ -476,22 +528,243 @@ def attempt(common, top, name, ttl):
                 os.unlink(tmp)
 
 
+# ------------------------------------------------------------------------------------------------------- the queue
+def fmt_ticket(dt):
+    return dt.astimezone(UTC).strftime(TICKET_TS_FORMAT)
+
+
+def parse_ticket_ts(text):
+    """A ticket's time: millisecond form as written here, or the plain form of the lock's own records; None if neither."""
+    if not isinstance(text, str):
+        return None
+    try:
+        return datetime.strptime(text, TICKET_TS_FORMAT).replace(tzinfo=UTC)
+    except ValueError:
+        return parse_ts(text)
+
+
+@contextlib.contextmanager
+def terminating():
+    """While a ticket may exist, SIGTERM and SIGHUP end the run as SystemExit (143, 129), so `finally` removes it.
+
+    Main thread only (a handler cannot be installed elsewhere); the previous handlers are restored."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def stop(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    previous = {}
+    try:
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            previous[sig] = signal.signal(sig, stop)
+        yield
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+@dataclass
+class Ticket:
+    name: str
+    seq: int
+    rec: dict
+
+
+def _ticket_stale(rec, ttl, now):
+    """Why a ticket is stale, or None: unreadable or future-dated time, older than the ttl, or its process is gone.
+
+    The pid is the polling process itself, so on this host a dead pid is decisive; the ttl covers another host's
+    ticket and a reused pid. A live waiter refreshes `seen_at` on every poll, so it is never older than the ttl."""
+    seen = parse_ticket_ts(rec.get("seen_at"))
+    if seen is None:
+        return "its seen_at is not a time"
+    if seen - now > FUTURE_SLACK:
+        return f"its seen_at {rec.get('seen_at')} is dated in the future"
+    if now - seen > timedelta(minutes=ttl):
+        return f"not refreshed for longer than the time to live ({ttl:g} minutes)"
+    pid = rec.get("pid")
+    if (
+        rec.get("host") == socket.gethostname()
+        and isinstance(pid, int)
+        and not isinstance(pid, bool)
+        and pid > 0
+        and not pid_alive(pid)
+    ):
+        return f"its process {pid} on this host no longer exists"
+    return None
+
+
+def _read_ticket(path):
+    """The ticket's record, or None when the content is not one (not JSON, not an object, lacking the fields)."""
+    try:
+        with open(path, "rb") as f:
+            doc = json.loads(f.read(65536))
+    except (OSError, ValueError):
+        return None
+    if isinstance(doc, dict) and {"name", "pid", "host", "seen_at"} <= set(doc):
+        return doc
+    return None
+
+
+def _queue(common, ttl, now):
+    """The live tickets in order of sequence, after sweeping the stale ones. Call under `guard(common)`.
+
+    A stale ticket is removed and reported on stderr. A `.q-` name that does not match the tool's, a directory, or
+    content that is not the record is never removed unless it is a regular file of the tool's name older than an hour,
+    and none of those is in the queue."""
+    live = []
+    for p in sorted(Path(common).glob(f"{LOCK_NAME}{TICKET_INFIX}*")):
+        m = TICKET_NAME.match(p.name)
+        if not m:
+            continue
+        try:
+            st = os.lstat(p)
+        except OSError:
+            continue
+        if not stat.S_ISREG(st.st_mode):
+            continue
+        rec = _read_ticket(p)
+        if rec is None:
+            if st.st_mtime < time.time() - DEBRIS_SECONDS:
+                with contextlib.suppress(OSError):
+                    p.unlink()
+                print(
+                    f"merge-lock: swept {p.name}: a file of the queue's name that is not a ticket, older than an hour",
+                    file=sys.stderr,
+                )
+            continue
+        why = _ticket_stale(rec, ttl, now)
+        if why:
+            with contextlib.suppress(FileNotFoundError):
+                p.unlink()
+            print(
+                f"merge-lock: swept a stale ticket {p.name} ({why}); its record: {json.dumps(rec)}",
+                file=sys.stderr,
+            )
+            continue
+        live.append(Ticket(p.name, int(m.group(1)), rec))
+    live.sort(key=lambda t: (t.seq, t.name))
+    return live
+
+
+def _write_ticket(common, name, rec):
+    """Create or replace a ticket atomically: a private temporary name, then rename."""
+    tmp = write_private(common, json.dumps(rec) + "\n")
+    try:
+        os.rename(tmp, Path(common) / name)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
+def _new_ticket(common, top, name, live, now):
+    seq = max((t.seq for t in live), default=0) + 1
+    ticket = f"{LOCK_NAME}.q-{seq:08d}-{secrets.token_hex(6)}"
+    stamp = fmt_ticket(now)
+    _write_ticket(
+        common,
+        ticket,
+        {
+            "name": name,
+            "pid": os.getpid(),
+            "host": socket.gethostname(),
+            "worktree": str(top),
+            "arrived_at": stamp,
+            "seen_at": stamp,
+        },
+    )
+    return ticket
+
+
+def _drop_ticket(common, ticket):
+    try:
+        os.unlink(Path(common) / ticket)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        print(f"merge-lock: could not remove its ticket {ticket}: {e}", file=sys.stderr)
+
+
+def acquire(
+    common, top, name, ttl, wait, *, now=None, sleep=None, monotonic=None, poll=None
+):
+    """Take the lock in the order of arrival (S0/WP22-R1, R2): the one helper every taker of the lock uses.
+
+    A taker takes a ticket (`glassbox-merge.lock.q-<sequence>-<random>`, the sequence the largest in the queue plus one,
+    given under the short flock); only the head of the queue tries the lock, by `attempt`; the head removes its own
+    ticket as it takes the lock. Every exit path removes the ticket: acquisition, timeout (`Held` is raised), an
+    interrupt (SIGTERM and SIGHUP end the run as SystemExit) and any exception. A ticket left by a killed taker is
+    swept by the next taker to read the queue (`_queue`). With wait 0 the taker refuses at once, leaving no ticket,
+    when anyone is ahead. `now`, `sleep` and `monotonic` are injectable for tests. Returns the lock record.
+    """
+    now = now or (lambda: datetime.now(UTC))
+    sleep = sleep or time.sleep
+    monotonic = monotonic or time.monotonic
+    poll = POLL_SECONDS if poll is None else poll
+    lock_path = Path(common) / LOCK_NAME
+    deadline = monotonic() + wait
+    ticket = None
+    with terminating():
+        try:
+            with guard(common):
+                live = _queue(common, ttl, now())
+                if wait <= 0 and live:
+                    raise Held(
+                        look(lock_path), len(live), [t.rec["name"] for t in live]
+                    )
+                ticket = _new_ticket(common, top, name, live, now())
+            while True:
+                with guard(common):
+                    live = _queue(common, ttl, now())
+                    mine = next(
+                        (i for i, t in enumerate(live) if t.name == ticket), None
+                    )
+                    if (
+                        mine is None
+                    ):  # swept or removed by someone: the place is lost, take one at the back
+                        ticket = _new_ticket(common, top, name, live, now())
+                        print(
+                            "merge-lock: its ticket was gone; took a new place at the back of the queue",
+                            file=sys.stderr,
+                        )
+                        continue
+                    live[mine].rec["seen_at"] = fmt_ticket(now())
+                    _write_ticket(common, ticket, live[mine].rec)
+                seen = None
+                if mine == 0:
+                    rec, seen = attempt(common, top, name, ttl)
+                    if rec is not None:
+                        return rec
+                if monotonic() >= deadline:
+                    raise Held(
+                        seen or look(lock_path),
+                        mine,
+                        [t.rec["name"] for t in live[:mine]],
+                    )
+                sleep(min(poll, max(0.0, deadline - monotonic())))
+        finally:
+            if ticket is not None:
+                _drop_ticket(common, ticket)
+
+
 def cmd_take(args):
     top, common = locate(Path.cwd())
     ttl = ttl_minutes(top, args.ttl)
     if args.wait < 0:
         raise ConfigError("--wait must be 0 or more seconds")
-    deadline = time.monotonic() + args.wait
-    while True:
-        rec, seen = attempt(common, top, args.name, ttl)
-        if rec is not None:
-            print(json.dumps(rec))
-            return EXIT_OK
-        if time.monotonic() >= deadline:
-            holder = seen.describe() if seen else "someone who has just released it"
-            print(f"merge-lock: refused, the lock is held by {holder}", file=sys.stderr)
-            return EXIT_HELD
-        time.sleep(min(0.2, max(0.0, deadline - time.monotonic())))
+    try:
+        rec = acquire(common, top, args.name, ttl, args.wait)
+    except Held as e:
+        print(
+            f"merge-lock: refused, the lock is held by {e.holder}{e.queue_note}",
+            file=sys.stderr,
+        )
+        return EXIT_HELD
+    print(json.dumps(rec))
+    return EXIT_OK
 
 
 def cmd_release(args):
