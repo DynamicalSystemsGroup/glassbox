@@ -20,7 +20,7 @@
 #   relay its typed output and never restate it (LD1, S0/WP4a-R4).
 #
 # The contracts, with provider and consumers (28 cells; the matrix of S0/WP4a-U6 counts them from here):
-#   mcp-surface          S1 to S10
+#   mcp-surface          S1 (provider) to S10 (consumer)
 #   lean-runtime         S2 to S1, S3, S4, S5 (incorporates lean-status by reference)
 #   lean-status          S2 to S7, S8
 #   routes               S3 to S1, S5
@@ -38,7 +38,9 @@
 # S7 and S8: S7's repository-format is read by S8 from phase 2, and S8's verify-cli is called by S7's rebuild script from
 # phase 3 (the matrix cell for verify-cli carries phase 3). S5 and S9: the namespace rule is fixed in phase 1 and applied
 # by S9's loader from the start of phase 2 (the lean-namespace cell carries phase 1), while S5 consumes S9's
-# module-contract from phase 2. Every other pair runs one way. See decomposition.md, Open questions.
+# module-contract from phase 2. S9 consumes the namespace rule as settled in phase 1 (mission item 14), not S5's phase-2
+# build, so the pair is not a same-phase cycle; likewise verify-cli is phase 3 even if S7's rebuild script is first
+# written in phase 2, because the script calls verify only from the phase-3 rebuild. Every other pair runs one way. See decomposition.md, Open questions.
 
 # ---------------------------------------------------------------- S0, the office of the ACE
 # Mission S0 'what' (org/missions/1/mission.yaml); D-1, D-2, D-3, D-9, D-10, D-12 to D-17.

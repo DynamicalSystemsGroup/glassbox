@@ -27,17 +27,20 @@ there. The map counts below are rows of that file (76 capabilities, 14 contracts
 
 None: no subsystem is thin; none is merged. The mission merges only thin subsystems and anticipates subsystems waiting
 for a PM (`org/missions/1/MISSION.md`, How the work is organised); the map shows no thin subsystem, so the PMs run in
-waves of four, critical path first, and `pm_sessions` stays 6 (the ACE's ruling; the cap goes to the next step-back).
+waves (four at a time, as slots free), critical path first, and `pm_sessions` stays 6 (the ACE's ruling; the cap goes to the next step-back).
 Each alternative was weighed against the map:
 
 - The cap would need the subsystems reduced to four (`pm_sessions` of 6 less S0's two PMs). That is six merges from ten.
   A merge's purpose here is the cap, so what it must retire is a PM; it retires no capability, build unit or contract,
-  because no pair among S1 to S10 shares one, and each merge was weighed for the independence it would cost. The only pairs that
-  share a contract are S7 with S8 (`repository-format` one way, `verify-cli` the other), S2 with S6 (`sandbox`) and S5
-  with S3 (`routes`), and each merge would remove an independence a boundary needs: S7 with S8 puts the writer of the
-  records and the tool that checks them in one scope (R-18, LD3); S2 with S6 puts the sandbox of user code in the
-  scope of the Lean runtime it protects (B1); S5 with S3 puts reflection's wording and the analysis it renders under
-  one PM (P1, B9).
+  because no pair among S1 to S10 shares one, and each merge was weighed for the independence it would cost. The merge candidates that
+  share a contract are S7 with S8 (`repository-format` one way, `verify-cli` the other), S2 with S6 (`sandbox`), S5
+  with S3 (`routes`) and S5 with S9 (`lean-namespace` one way, `module-contract` the other); other contract-sharing pairs
+  (S1 with S2, S6 with S4, S9 with its six consumers) are provider to consumer in one direction and merging them would
+  fold a checker into what it checks. Each candidate merge would remove an independence a boundary needs: S7 with S8 puts
+  the writer of the records and the tool that checks them in one scope (R-18, LD3); S2 with S6 puts the sandbox of user
+  code in the scope of the Lean runtime it protects (B1); S5 with S3 puts reflection's wording and the analysis it
+  renders under one PM (P1, B9); S5 with S9 puts what the core names and the loader that checks a module against it
+  under one PM (B8, B10).
 - S8 is the thinnest and S4 and S10 follow, but a merge into a neighbour saves one PM at the cost of the independence each
   exists for (above; S10 tests what the others build).
 - A merge would also change the tests: `tests/design/test_capability_map.py` requires each of S1 to S10 to own a
@@ -107,7 +110,7 @@ fake and never waits for its build (`org/SCOPES.md` section 2, rule 2), so a que
 ## Open questions for the ACE
 
 Decided by the ACE (2027-01-01 rulings, logged as a call), stated here as rules and not open: no subsystem is thin and
-none is merged; the PMs run in waves of four, critical path first; `pm_sessions` stays 6 and goes to the next step-back.
+none is merged; the PMs run four at a time as slots free, critical path first; `pm_sessions` stays 6 and goes to the next step-back.
 A reader that cannot parse a file emits `no_result` (S7's Rust reader, S8's Lean reader) and Rust never emits a status; the
 scope's R4 and LD1 receive a one-line amendment from the ACE, and this record does not edit the scope. The process
 isolation stays in S6 as a Rust crate running in the orchestration runtime (question 6).
@@ -149,7 +152,7 @@ isolation stays in S6 as a Rust crate running in the orchestration runtime (ques
 8. **One contract per pair.** The matrix has one cell per ordered pair, so two capabilities of one provider that one
    consumer uses must share a contract. S2's `lean-runtime` carries the typed output of `lean-status` by reference to the
    consumers that reach the library through the relay (S1, S3, S4, S5); `lean-status` is named on its own for S7 and S8,
-   which use the library's types directly. If the ACE wants two contracts for one pair, the matrix's cell has to hold a list.
+   which read the library's typed schema (S7 is Rust and reads the schema; S8 is Lean and uses the library). If the ACE wants two contracts for one pair, the matrix's cell has to hold a list.
 9. **Who parses the record (decided by the ACE, option a).** Whichever reader fails to parse a file emits `no_result`: S7's
    Rust reader for the service's path, S8's Lean reader for `verify`. Rust never emits a status, and `no_result` is outside
    the status set, so a reader that fails withholds a result and decides nothing. The status library takes a typed request
@@ -162,6 +165,14 @@ isolation stays in S6 as a Rust crate running in the orchestration runtime (ques
 11. **S2 has no Python package.** Item 17 settles that the Lean drivers are Rust and that there are no Python drivers, so
     none is listed; the fakes of S2's contracts are contract-test code (R-22), not a package.
 12. **Build-unit names** are defaults, as the scope says; a PM's rename is a change to the map.
+16. **A build dependency no contract names.** S1's `glassbox-orchestrator` links S6's `glassbox-sandbox-supervisor` (the
+    decided placement inside the orchestration runtime), yet the `interpretive-runtime` and `sandbox` contracts name no
+    S1 as consumer of the supervisor. S0/WP4a-U6 and the contract drafts should decide whether S1 is a consumer of
+    `sandbox` (it would be a second cell with S6 as provider, which the one-contract-per-pair rule allows only by
+    carrying `sandbox` in the S6 to S1 cell) or whether the link is a crate dependency outside the contracts.
+17. **Export of a self-contained Lean project (S7, J8) has no source for directions and audit.** The export "with directions
+    and audit" would need S3's `routes` and S2's audit, and S7 consumes neither; left open for S0/WP4c, which walks the
+    journeys through the map.
 13. **Item 20 has three halves.** S7 owns the git transport and bundles; the MCP transport is S1's adapter (a standard's
     choice, stdio locally, with streamable HTTP a Hosting addition); how code, data and a lockfile cross is S5's delivery
     format and S6's intake. The table names S7, as the mission does.
@@ -169,7 +180,8 @@ isolation stays in S6 as a Rust crate running in the orchestration runtime (ques
     load. The map carries this as the contract `lean-namespace` (S5 to S9, phase 1), beside S9's `module-contract` to S5
     (phase 2), so the pair runs one way in each phase (rule 3).
 15. **The boundaries B1 to B13, each to one subsystem that holds its test.** The mission names owners for some and not
-    others (B6 and B10 none; B9 is a structure, not a component). This record places them; the ACE confirms.
+    others (B6 is named only by example in B11, and B10's check is R-16's vocabulary review at each gate; B9 is a structure,
+    not a component). This record confirms those existing placements and places the rest; the ACE confirms.
 
 | boundary | held by | how |
 |---|---|---|
@@ -178,11 +190,11 @@ isolation stays in S6 as a Rust crate running in the orchestration runtime (ques
 | B3 view integrity | S5 | deterministic derivation, id and hash (the presentation half is measured in S0/WP7b) |
 | B4 V and V | S2 | the library computes unconfirmed; S7 records the Confirm |
 | B5 responsible agent | S7 | Confirm acceptance and record |
-| B6 no back-flow | S1 | contract enforcement: the only path from Python into Lean is projection (none named in the mission) |
+| B6 no back-flow | S1 | contract enforcement: the only path from Python into Lean is projection (B11 names it as its example, `docs/interpretation-loop.md` section 5) |
 | B7 wrap, never build | S0 | the ledger review and every scope approval (no subsystem owns a negative) |
 | B8 modules extend | S9 | the manifest schema and the loader's refusals |
 | B9 directed capabilities | S0 | held by the decomposition itself (S4 and S5 are separate); S10's dependency-graph test checks it |
-| B10 namespaces | S0 | the vocabulary review at each gate (none named in the mission); S1 and S5 write the tool descriptions and templates |
+| B10 namespaces | S0 | R-16's vocabulary review at each gate; S1 and S5 write the tool descriptions and templates |
 | B11 orchestration holds no meaning | S1 | routing and contract enforcement only |
 | B12 the user's repository | S7 | the five rules |
 | B13 labels computed | S2 | the label in the status library |
