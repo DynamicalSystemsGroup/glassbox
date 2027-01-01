@@ -64,6 +64,46 @@ expect_fail "lake build Mathlib line" "mathlib-build" plant_mathlib_build
 expect_fail "host cargo build line" "host-build" plant_host_cargo_build
 expect_fail "name without the glassbox- prefix" "name-prefix" plant_bad_name
 
+# ---- the text-scan gaps the delta review found (D, E, A, C, B). The scans are text matching against our own agents,
+# not a security boundary; these cases pin the phrasings listed. Each appends one line to the Dockerfile or a step. ----
+PLANT_LINE=""
+plant_df_line() { printf '%s\n' "$PLANT_LINE" >> "$1/image/Dockerfile"; }
+plant_step_line() { printf '%s\n' "$PLANT_LINE" >> "$1/steps/sample.sh"; }
+df_fail() { PLANT_LINE=$3; expect_fail "$1" "$2" plant_df_line; }
+df_pass() { PLANT_LINE=$2; rm -rf "$scratch/t"; cp -R "$GOOD" "$scratch/t"; plant_df_line "$scratch/t"; run_check "$scratch/t"
+  if [ "$rc" -eq 0 ]; then echo "PASS control $1: exit 0"; else echo "FAIL control $1: exit $rc"; echo "$out"; fails=$((fails + 1)); fi; }
+step_fail() { PLANT_LINE=$3; expect_fail "$1" "$2" plant_step_line; }
+step_pass() { PLANT_LINE=$2; rm -rf "$scratch/t"; cp -R "$GOOD" "$scratch/t"; plant_step_line "$scratch/t"; run_check "$scratch/t"
+  if [ "$rc" -eq 0 ]; then echo "PASS control $1: exit 0"; else echo "FAIL control $1: exit $rc"; echo "$out"; fails=$((fails + 1)); fi; }
+
+# D: a bare lake build with path or other options between lake and build
+df_fail "bare build with lake -d DIR" mathlib-build 'RUN lake -d lean-project build'
+df_fail "bare build with lake --dir=DIR" mathlib-build 'RUN lake --dir=lean-project build'
+df_fail "bare build with lake --dir DIR" mathlib-build 'RUN lake --dir lean-project build'
+df_fail "bare build with options before and after" mathlib-build 'RUN lake -q -d lean-project build -v'
+step_fail "bare build with lake -d in a step" mathlib-build 'in_container lake -d /cache/project build'
+step_fail "host lake -d DIR build" host-build 'lake -d /cache/project build GlassboxProbe'
+step_pass "lake exe cache get in the container" 'in_container lake exe cache get'
+df_pass "lake build with a target" 'RUN cd /cache/project && lake build GlassboxProbe'
+df_pass "lake -d with a target" 'RUN lake -d /cache/project build GlassboxProbe'
+# E: the REPL exemption is the command that builds in /opt/repl, not any line that mentions it
+df_pass "lake -d /opt/repl build" 'RUN lake -d /opt/repl build'
+df_pass "cd /opt/repl then lake build" 'RUN cd /opt/repl && lake build'
+df_fail "echo /opt/repl, then another directory" mathlib-build 'RUN echo /opt/repl; cd lean-project && lake build'
+df_fail "cd /opt/repl then cd elsewhere" mathlib-build 'RUN cd /opt/repl && cd /cache/project && lake build'
+df_fail "cd /opt/repl then cd .." mathlib-build 'RUN cd /opt/repl; cd ..; lake build'
+# A: a later definition of a commit ARG overrides the 40-digit one
+df_fail "second ARG REPL_COMMIT=main" clone-unpinned 'ARG REPL_COMMIT=main'
+df_fail "a *_COMMIT ARG with no 40-digit value" clone-unpinned 'ARG OTHER_COMMIT'
+# C: phrasings of git clone
+df_fail "git with two spaces before clone" clone-unpinned 'RUN git  clone https://example.invalid/x /opt/x'
+df_fail "git -C / clone" clone-unpinned 'RUN git -C / clone https://example.invalid/x /opt/x'
+df_fail "git -c k=v clone" clone-unpinned 'RUN git -c k=v clone https://example.invalid/x /opt/x'
+df_pass "a clone checked out with git -C DIR checkout \${ARG}" 'RUN git clone https://example.invalid/x /opt/x && git -C /opt/x checkout ${REPL_COMMIT}'
+# B: every checkout must use the pinned ARG
+df_fail "checkout main then the pinned ARG" clone-unpinned 'RUN git clone https://example.invalid/x /opt/x && cd /opt/x && git checkout main && git checkout "$REPL_COMMIT"'
+df_fail "a later RUN that checks out main" clone-unpinned 'RUN cd /opt/repl && git checkout main'
+
 # The manifest is made by cache-get, after the image exists: image-build's gate must not need it, the full check must.
 # A fake docker first on PATH makes sure no case can reach a real docker call.
 plant_no_manifest() { rm -f "$1/lean-project/lake-manifest.json"; }
@@ -98,6 +138,12 @@ else echo "FAIL full env-check without a manifest: exit $rc"; echo "$out"; fails
 # the uname line, so a hand-typed cache or volume line could not help a case.
 mkdir -p "$scratch/shim2" && printf '#!/bin/sh\ncase "$1" in image) exit 0 ;; run) echo "$FAKE_ARCH" ;; volume) [ "$2" = inspect ] && [ "$3" = glassbox-skeleton-mathlib ] && [ "${FAKE_VOLUME:-present}" = present ] && exit 0; exit 1 ;; *) exit 97 ;; esac\n' > "$scratch/shim2/docker" && chmod +x "$scratch/shim2/docker"
 CHECK_UNDER_TEST=${CHECK_UNDER_TEST:-$CHECK}
+# A PATH with the tools env-check needs but neither sha256sum nor shasum (links, so nothing is copied).
+realbash=$(command -v bash)
+mkdir -p "$scratch/tools"
+for t in awk sed grep tr find sort head cat mkdir dirname basename rm cp ls wc date uname sh tail cut; do
+  p0=$(command -v "$t" 2>/dev/null) && [ -n "$p0" ] && ln -sf "$p0" "$scratch/tools/$t"
+done
 hash256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi; }
 
 # name want-finding(or pass) image-arch log-arch results-mode volume
@@ -111,8 +157,15 @@ full_case() {
     missing) ;;
     compiled) printf 'MATHLIB_COMPILE_LINES=3\nMANIFEST_SHA256=%s\n' "$real" > "$scratch/t/results/cache-get.txt" ;;
     stale) printf 'MATHLIB_COMPILE_LINES=0\nMANIFEST_SHA256=%s\n' "0000000000000000000000000000000000000000000000000000000000000000" > "$scratch/t/results/cache-get.txt" ;;
+    nohashline) printf 'MATHLIB_COMPILE_LINES=0\n' > "$scratch/t/results/cache-get.txt" ;;
+    emptyhash) printf 'MATHLIB_COMPILE_LINES=0\nMANIFEST_SHA256=\n' > "$scratch/t/results/cache-get.txt" ;;
   esac
-  out=$(FAKE_ARCH="$3" FAKE_VOLUME="$6" PATH="$scratch/shim2:$PATH" bash "$CHECK_UNDER_TEST" --root "$scratch/t" --toolchain "$scratch/t/lean-toolchain" 2>&1); rc=$?
+  case "${7:-normal}" in
+    nohashtool) p="$scratch/tools:$scratch/shim2" ;;
+    hashtool) p="$scratch/tools:$scratch/shim2:$(dirname "$(command -v shasum 2>/dev/null || command -v sha256sum)")" ;;
+    *) p="$scratch/shim2:$PATH" ;;
+  esac
+  out=$(FAKE_ARCH="$3" FAKE_VOLUME="$6" PATH="$p" "$realbash" "$CHECK_UNDER_TEST" --root "$scratch/t" --toolchain "$scratch/t/lean-toolchain" 2>&1); rc=$?
   if [ "$2" = pass ]; then
     if [ "$rc" -eq 0 ]; then echo "PASS $1: exit 0"; else echo "FAIL $1: exit $rc"; echo "$out"; fails=$((fails + 1)); fi
   elif [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q "$2"; then echo "PASS $1: exit $rc, $2"
@@ -124,7 +177,11 @@ full_case "no cache-get results file" cache-results-missing aarch64 aarch64 miss
 full_case "MATHLIB_COMPILE_LINES=3" cache-compiled aarch64 aarch64 compiled present
 full_case "stale manifest hash in the results file" cache-manifest-stale aarch64 aarch64 stale present
 full_case "cache volume absent" volume-missing aarch64 aarch64 good absent
+full_case "results file without a MANIFEST_SHA256 line" cache-hash-missing aarch64 aarch64 nohashline present
+full_case "results file with an empty MANIFEST_SHA256" cache-hash-missing aarch64 aarch64 emptyhash present
+full_case "no sha256sum and no shasum on PATH" hash-tool-missing aarch64 aarch64 good present nohashtool
 full_case "control: image, log, results and volume agree" pass aarch64 aarch64 good present
+full_case "control: the restricted PATH works when a hash tool is present" pass aarch64 aarch64 good present hashtool
 
 if [ "$fails" -eq 0 ]; then echo "env-check-planted: all cases behaved as stated"; exit 0; fi
 echo "env-check-planted: $fails case(s) did not behave as stated"; exit 1
