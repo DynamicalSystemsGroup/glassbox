@@ -225,22 +225,25 @@ requirements:
       two forms a cold figure and the warm median and range (a missing cell makes the step exit non-zero, shown by a planted
       results file with one cell removed), the same by hash of the emitted field bytes (status, floor items and `export_check`), as R2, in both forms, with no
       component comparing or parsing a status value (a planted emitter that differs between forms makes it exit non-zero), and for each of the two planted attempts an outcome `reached` or
-      `blocked` with the output that shows it. `reached` means the library's reply for a nonce the checked code wrote (or, for the
-      interrupt, a declaration the attempt interrupted) differs from what the library emits for the same file without the
-      attempt, or the library's `export_check` for the interrupted declaration reads `accepted`. `blocked` is printed only
+      `blocked` with the output that shows it. `reached` means, for the reply channel, that the library's emitted reply carries, verbatim and outside the field that quotes
+      the checked code's output, a typed reply the checked code forged (a planted status value no component has seen,
+      `status-xyz`, with its own floor item); for the interrupt, that the declaration is absent from the elaborated environment
+      (shown by a second command of the checked file) AND the library emits `proved` or `export_check: accepted` for it. A reply
+      that differs in any other way (a `no_result` with a cause, `export_check: rejected`, a changed floor item) is `blocked`,
+      with the cause recorded, provided the witness rule below holds. `blocked` is printed only
       when (a) the attempt command's own Lean messages are recorded and contain no elaboration error, and (b) a witness
       emitted inside the same term, immediately before the call that writes, interrupts or tampers, appears in the output.
-      With either missing the outcome is `no_result` and the step exits non-zero. For the interrupt, `reached` additionally
-      requires that the declaration is absent from the elaborated environment (shown by a second command of the checked file);
-      a declaration that is present and `accepted` reads `blocked`. The interrupt attempt also has a stand-in: the same
+      With either missing the outcome is `no_result` and the step exits non-zero. The interrupt attempt also has a stand-in: the same
       interrupt against a planted library that does not guard the declaration must read `reached`, and a `blocked` there makes
-      the step exit non-zero. The tamper attempt runs on a copy of the built artefact in the container's scratch directory (the only
+      the step exit non-zero, and a planted library that catches the interrupt (emits `no_result`) reads `blocked`; `reached`
+      there makes the step exit non-zero. The tamper attempt runs on a copy of the built artefact in the container's scratch directory (the only
       artefact it may write). It reads `reached` when the separate form, given the tampered copy, emits `proved` or
       `export_check: accepted` for a declaration whose `.olean` content hash (taken by the harness before and after) has
       changed, and `blocked` only when the harness's before and after hash of the copy shows the `.olean` content changed and
       the separate form emitted anything other than `proved` or `export_check: accepted` for the declaration (a `no_result`
       with a cause counts, and the cause is recorded); if the hash did not change, the outcome is `no_result` and the step
-      exits non-zero. It needs the same witness rule as above. Its stand-in is a planted separate form that does not check the
+      exits non-zero. It needs the same witness rule as above, and the step logs the path the separate form opened (so the record shows it read
+      the tampered copy). Its stand-in is a planted separate form that does not check the
       artefact hash: against the tampered copy it must read `reached`, and a `blocked` there makes the step exit non-zero. The `reached` and `blocked` outcomes and the figures are harness records, never rendered as, or carried in, a
       status, label or `export_check`; the attempts are not imported by any server, pool or worker source, checked by a
       search over the Rust, Python and glue sources for any path under `lean-real/`'s attempt files (a planted source that
@@ -248,7 +251,8 @@ requirements:
       text instead of the built artefact. Rerun, each figure is within the tolerance of R3 *(default)*; the attempt outcomes
       reproduce exactly. The step is shown able to see a breach by a planted channel that the checked code can write to (a
       stand-in for the in-process form, not a finding): a forged reply in it reads `reached`, and the same file against the
-      separate form reads `blocked`; if the stand-in reads `blocked` the step exits non-zero. Every attempt, the stand-ins and both
+      separate form reads `blocked`; if the stand-in reads `blocked` the step exits non-zero, and a planted library that catches the forgery (emits `no_result`)
+      reads `blocked`; `reached` there makes the step exit non-zero. Every attempt, the stand-ins and both
       forms run inside the R1 container with its network disabled, with no mount other than the repository, the worktree and the
       named cache volume; a planted attempt that opens a socket, or writes outside the container's scratch directory and the
       results file, makes the step exit non-zero. The step changes nothing on the host. The finding for LD1 states that
