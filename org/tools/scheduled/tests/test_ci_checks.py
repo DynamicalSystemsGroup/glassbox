@@ -276,10 +276,149 @@ def test_gh_is_given_git_on_its_path(fx, fake_gh_on_path, monkeypatch):
     script = fake_gh_on_path / "gh"
     script.write_text(
         '#!/bin/sh\ncommand -v git >/dev/null 2>&1 || { echo "unable to find git executable in PATH" >&2; exit 1; }\n'
-        f'cat "{fake_gh_on_path}/gh.out"\n'
+        f'/bin/cat "{fake_gh_on_path}/gh.out"\n'
     )
     script.chmod(0o755)
-    # the stub's own dir and sh, no git
-    monkeypatch.setenv("PATH", f"{fake_gh_on_path}:/bin")
+    # PATH is the stub's own directory alone: no directory holding git is on it, so git can be found only through the
+    # directory the watchdog appends (true on a usr-merged Linux runner as on macOS)
+    monkeypatch.setenv("PATH", str(fake_gh_on_path))
+    assert not (fake_gh_on_path / "git").exists()
     assert fx.run() == 0
     assert len(ace_reds(fx)) == 1 and ce_unreadable(fx) == []
+
+
+# ---- the review's push-backs (P1, P3, P4) ------------------------------------------------------------------------------
+# What a pass means: the streak is read from the runs sorted newest first, whatever order gh lists them in; the entry for
+# an unreadable CI names only the failure class and the exit status, never gh's stderr; a cancelled run between the last
+# red and the green neither extends the red nor counts as one; a gh that exits non-zero is unreadable even when its
+# stdout is a valid list.
+def test_an_oldest_first_list_is_read_newest_first(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [green(1, 200), red(2, 90)])
+    assert fx.run() == 0
+    (item,) = ace_reds(fx)
+    assert "1.5 h" in item["text"]
+
+
+def test_a_newest_green_run_is_green_whatever_the_list_order(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [red(3, 90), green(2, 10), red(1, 300)])
+    assert fx.run() == 0
+    assert fx.requests() == [] and fx.notified() == []
+
+
+def test_runs_with_equal_creation_times_are_ordered_by_run_id(fx, fake_gh_on_path):
+    a, b = red(5, 90), green(9, 90)
+    b["createdAt"] = a["createdAt"]  # same creation time: the higher id is the newer
+    set_ci(fake_gh_on_path, [a, b])
+    assert fx.run() == 0
+    assert fx.requests() == []  # run 9 (green) is the newest
+
+
+def test_a_cancelled_run_between_the_last_red_and_the_green_is_not_red(
+    fx, fake_gh_on_path
+):
+    set_ci(
+        fake_gh_on_path,
+        [red(4, 20), ci_run(3, SHA, "cancelled", at(40)), red(2, 95), green(1, 200)],
+    )
+    assert fx.run() == 0
+    (item,) = ace_reds(fx)
+    assert "2 run(s) red" in item["text"] and "1.6 h" in item["text"]
+
+
+def test_a_nonzero_exit_with_valid_green_json_is_ci_unreadable(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [green(1, 10)], code=1)
+    assert fx.run() == 0
+    assert len(ce_unreadable(fx)) == 1
+    assert ace_reds(fx) == []
+
+
+TOKEN = "ghp_" + "A1b2C3d4" * 5
+
+
+def test_gh_stderr_never_reaches_the_entry_or_the_notification(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [], code=4, err=f"bad credentials {TOKEN}")
+    assert fx.run() == 0
+    (item,) = ce_unreadable(fx)
+    assert "exit" in item["text"] and "4" in item["text"]  # the class and the status
+    blob = item["text"] + "".join(fx.notified())
+    assert TOKEN not in blob and "bad credentials" not in blob
+    for p in fx.spool.glob("*.json"):
+        assert TOKEN not in p.read_text()
+
+
+# ---- the classes of a run's conclusion (the ACE's ruling on P2) ---------------------------------------------------------
+# What a pass means: red is failure, timed_out, startup_failure and action_required; green is success alone; cancelled,
+# skipped, neutral, stale and any unknown value neither clear nor extend a red; an unknown value is named, by a fixed
+# phrase and never by its value, in the ci-unreadable entry.
+RED_VALUES = ["failure", "timed_out", "startup_failure", "action_required"]
+NEITHER_VALUES = ["cancelled", "skipped", "neutral", "stale"]
+UNKNOWN = "zz_new_github_value"
+
+
+def crun(run_id, conclusion, minutes_ago):
+    return ci_run(run_id, SHA, conclusion, at(minutes_ago))
+
+
+@pytest.mark.parametrize("value", RED_VALUES)
+def test_each_red_conclusion_raises(fx, fake_gh_on_path, value):
+    set_ci(fake_gh_on_path, [crun(2, value, 90), green(1, 200)])
+    assert fx.run() == 0
+    assert len(ace_reds(fx)) == 1
+
+
+def test_success_alone_clears_a_red(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [crun(3, "success", 10), red(2, 300), green(1, 400)])
+    assert fx.run() == 0
+    assert fx.requests() == []
+
+
+@pytest.mark.parametrize("value", NEITHER_VALUES)
+def test_a_neither_conclusion_does_not_clear_a_red(fx, fake_gh_on_path, value):
+    set_ci(fake_gh_on_path, [crun(3, value, 10), red(2, 90), green(1, 200)])
+    assert fx.run() == 0
+    (item,) = ace_reds(fx)
+    assert "1.5 h" in item["text"]
+
+
+@pytest.mark.parametrize("value", NEITHER_VALUES)
+def test_a_neither_conclusion_does_not_extend_a_red(fx, fake_gh_on_path, value):
+    set_ci(fake_gh_on_path, [red(3, 30), crun(2, value, 100), green(1, 200)])
+    assert fx.run() == 0
+    assert fx.requests() == []  # red for 30 minutes, not 100
+
+
+def test_an_unknown_conclusion_is_ignored_and_named_once_by_a_fixed_phrase(
+    fx, fake_gh_on_path
+):
+    set_ci(fake_gh_on_path, [crun(3, UNKNOWN, 10), red(2, 90), green(1, 200)])
+    assert fx.run() == 0
+    (item,) = ace_reds(fx)  # ignored for the streak: the red stands, from 90 minutes
+    assert "1.5 h" in item["text"]
+    (note,) = ce_unreadable(fx)  # and noticed, in the same entry as an unreadable CI
+    assert "unrecognised CI conclusion" in note["text"]
+    assert UNKNOWN not in note["text"] and UNKNOWN not in item["text"]
+    assert not any(UNKNOWN in n for n in fx.notified())
+    assert fx.run(now=NOW + 1 * MIN) == 0
+    assert len(ce_unreadable(fx)) == 1
+
+
+def test_an_unknown_conclusion_never_clears_a_red(fx, fake_gh_on_path):
+    set_ci(fake_gh_on_path, [crun(2, UNKNOWN, 10), green(1, 200)])
+    assert fx.run() == 0  # nothing red: unknown is not red either
+    assert ace_reds(fx) == [] and len(ce_unreadable(fx)) == 1
+
+
+def test_the_classification_is_one_disjoint_source_the_streak_reads(wd):
+    import inspect
+
+    red_set, green_set, neither = (
+        set(wd.CONCLUSION_RED),
+        set(wd.CONCLUSION_GREEN),
+        set(wd.CONCLUSION_NEITHER),
+    )
+    assert red_set == set(RED_VALUES) and green_set == {"success"}
+    assert neither == set(NEITHER_VALUES)
+    assert not (red_set & green_set or red_set & neither or green_set & neither)
+    src = inspect.getsource(wd.red_streak)
+    for value in red_set | green_set | neither:
+        assert f'"{value}"' not in src  # the streak code names no value itself
