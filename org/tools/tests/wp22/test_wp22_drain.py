@@ -60,6 +60,8 @@ class World:
             HOME=str(self.home), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null"
         )
         self.env.pop("GLASSBOX_SPOOL_DIR", None)
+        # A clean runner writes bytecode; a developer's shell may set this. The fixture must not depend on it.
+        self.env.pop("PYTHONDONTWRITEBYTECODE", None)
         self.home.mkdir()
         self.origin = base / "origin.git"
         self.work = base / "work"
@@ -83,6 +85,8 @@ class World:
         (self.work / CE).write_text("# fixture\nowner: chief-engineer\nitems: []\n")
         (self.work / ACE).write_text("owner: ACE\nitems: []\n")
         (self.work / "README").write_text("planted\n")
+        # as the real repository's .gitignore: the bytecode the watchdog's run writes is ignored, not a dirty tree
+        (self.work / ".gitignore").write_text("__pycache__/\n")
         self.git(self.work, "add", "-A")
         self.git(self.work, "commit", "-q", "-m", "base")
         self.git(self.work, "remote", "add", "origin", str(self.origin))
