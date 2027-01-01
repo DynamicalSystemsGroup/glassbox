@@ -20,9 +20,9 @@ APPEND_TESTS = ROOT / "org" / "tools" / "tests" / "append"
 if str(APPEND_TESTS) not in sys.path:
     sys.path.insert(0, str(APPEND_TESTS))
 
-from ahelpers import ALARMS, make_tree, put, run  # noqa: E402
-from recordslib.loader import SCHEMAS  # noqa: E402
-from recordslib.schemas import SchemaRegistry  # noqa: E402
+from ahelpers import ALARMS, make_tree, put, run
+from recordslib.loader import SCHEMAS
+from recordslib.schemas import SchemaRegistry
 
 INBOX = "ops/inbox/ACE.yaml"
 HEADER = (
@@ -77,7 +77,9 @@ def test_appending_an_alarm_writes_its_item_with_every_field(tree):
     code, _, err = run(tree, ALARMS, alarm(), "S0")
     assert code == 0, err
     after = (tree / INBOX).read_bytes()
-    assert after.startswith(before)  # no earlier byte moved: the item is text at the end
+    assert after.startswith(
+        before
+    )  # no earlier byte moved: the item is text at the end
     item = items(tree)[-1]
     assert item == {
         "id": "IN-ACE-5",
@@ -91,7 +93,7 @@ def test_appending_an_alarm_writes_its_item_with_every_field(tree):
     }
     doc = yaml.safe_load(after)
     registry = SchemaRegistry(tree / SCHEMAS)
-    assert registry.validate("inbox.schema.yaml", doc) == []
+    assert list(registry.validate("inbox.schema.yaml", doc)) == []
     assert len((tree / ALARMS).read_text().splitlines()) == 1
 
 
@@ -161,7 +163,9 @@ def test_an_item_that_cannot_be_written_leaves_the_alarm_and_exits_non_zero(tree
     code, _, err = run(tree, ALARMS, alarm(), "S3")
     assert code != 0
     assert "alarm was written" in err and "item was not" in err
-    assert len((tree / ALARMS).read_text().splitlines()) == 1  # an appended line is never taken back
+    assert (
+        len((tree / ALARMS).read_text().splitlines()) == 1
+    )  # an appended line is never taken back
 
 
 def test_a_line_the_check_refuses_writes_neither(tree):
@@ -180,4 +184,4 @@ def test_a_tree_with_no_inbox_file_gets_one_with_the_item(tmp_path):
     assert run(t, ALARMS, alarm(), "S3")[0] == 0
     doc = yaml.safe_load((t / INBOX).read_text())
     assert doc["owner"] == "ACE" and [i["id"] for i in doc["items"]] == ["IN-ACE-1"]
-    assert SchemaRegistry(t / SCHEMAS).validate("inbox.schema.yaml", doc) == []
+    assert list(SchemaRegistry(t / SCHEMAS).validate("inbox.schema.yaml", doc)) == []

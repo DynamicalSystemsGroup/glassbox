@@ -19,7 +19,7 @@ APPEND_TESTS = ROOT / "org" / "tools" / "tests" / "append"
 if str(APPEND_TESTS) not in sys.path:
     sys.path.insert(0, str(APPEND_TESTS))
 
-from ahelpers import ALARMS, make_tree, put, run  # noqa: E402
+from ahelpers import ALARMS, make_tree, put, run
 
 RAISED_BY_OF = {"S0-gate": "S0", "ACE": "ACE"}
 
@@ -28,9 +28,12 @@ def help_text(tree):
     from recordslib.cli import main
 
     out = io.StringIO()
-    with redirect_stdout(out), redirect_stderr(io.StringIO()):
-        with pytest.raises(SystemExit) as e:
-            main(["append", "--help", "--root", str(tree)])
+    with (
+        redirect_stdout(out),
+        redirect_stderr(io.StringIO()),
+        pytest.raises(SystemExit) as e,
+    ):
+        main(["append", "--help", "--root", str(tree)])
     assert e.value.code == 0
     return " ".join(out.getvalue().split())
 
@@ -71,7 +74,9 @@ def help_text_for(tree, trigger):
     text = help_text(tree)
     ids = [a["id"] for a in signals(tree)]
     start = text.index(trigger + ":")
-    ends = [text.index(i + ":", start + 1) for i in ids if text.find(i + ":", start + 1) > 0]
+    ends = [
+        text.index(i + ":", start + 1) for i in ids if text.find(i + ":", start + 1) > 0
+    ]
     return text[start : min(ends, default=len(text))]
 
 

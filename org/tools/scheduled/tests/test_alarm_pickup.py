@@ -53,7 +53,9 @@ def test_an_alarm_with_no_item_is_given_one_in_the_pile_of_its_triage(
 ):
     planted(tree, "A-S1-1", trigger, late_hours())
     assert tree.run() == 0
-    assert tree.ace()["items"] == []  # nothing tracked is written: the item is a request
+    assert (
+        tree.ace()["items"] == []
+    )  # nothing tracked is written: the item is a request
     (item,) = alarm_items(tree)
     assert item["refs"] == ["A-S1-1"]
     assert item["source"] == "watchdog" and item["state"] == "open"
