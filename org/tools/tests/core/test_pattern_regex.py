@@ -52,6 +52,27 @@ def test_file_patterns_are_unchanged():
     assert not matches("ops/records/<S>/WPn.yaml", "ops/records/<S>/WPn.yaml")
 
 
+@pytest.mark.parametrize(
+    ("pattern", "path", "expected"),
+    [
+        ("ops/a.b/", "ops/a.b/f.md", True),
+        ("ops/a.b/", "ops/aXb/f.md", False),
+        ("ops/a+b/", "ops/a+b/f.md", True),
+        ("ops/a+b/", "ops/aab/f.md", False),
+        ("ops/(x|y)/<S>/", "ops/(x|y)/S0/f.md", True),
+        ("ops/(x|y)/<S>/", "ops/x/S0/f.md", False),
+        ("ops/a.b/<id>.md", "ops/a.b/n.md", True),
+        ("ops/a.b/<id>.md", "ops/aXb/n.md", False),
+        ("ops/<id>.md", "ops/nXmd", False),
+        ("ops/(x|y)/<beat>.md", "ops/x/n.md", False),
+    ],
+)
+def test_a_literal_with_a_regex_metacharacter_is_matched_as_written(
+    pattern, path, expected
+):
+    assert matches(pattern, path) is expected
+
+
 def test_check_reports_no_record_unknown_for_a_debrief_file(tree):
     put(tree, "ops/debriefs/S0/a.md", "# a debrief\n")
     _, lines = run_check(tree)
