@@ -3,7 +3,7 @@ id: S0/WP5
 title: the outside watch, two standing scouts and their first pass
 type: T2
 subsystem: S0
-status: draft
+status: approved
 approval: the ACE (S0's own work package, org/gates.yaml work-package-approval, own_work); in the register
 acceptance: the ACE, in ops/records/S0/WP5.yaml and the register
 goals:
