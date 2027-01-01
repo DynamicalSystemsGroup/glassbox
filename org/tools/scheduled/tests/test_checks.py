@@ -33,7 +33,7 @@ def test_baseline_raises_nothing_and_stamps(fx):
 
 
 def test_written_inbox_validates_against_the_schema(fx):
-    fx.ace_items([fx.ace_item(1, 5, "queue")])
+    fx.ace_items([fx.ace_item(1, limit("gates", "queue_max_hours") + 1, "queue")])
     fx.commit("S0/records: ace inbox", hours_ago=47)
     assert fx.run() == 0
     assert fx.ce()["items"] == []  # the run itself writes no tracked file
