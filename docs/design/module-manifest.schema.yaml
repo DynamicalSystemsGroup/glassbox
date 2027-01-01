@@ -77,9 +77,12 @@ properties:
         required: [lean_namespace]
         properties:
           lean_namespace:
-            description: Refuses the reserved prefixes Lean and Mathlib.
+            description: >-
+              Refuses a closed list of reserved prefixes (Lean, Mathlib, Init, Std, Lake, Batteries, Core, Qq, Aesop) and
+              a trailing newline. The core's own root namespace is S5's rule and is added to the list then; a reserved
+              prefix not on the list is caught only by the load step's namespace check.
             type: string
-            pattern: '^(?!(Lean|Mathlib)(\.|$))[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$'
+            pattern: '^(?!.*\n)(?!(Lean|Mathlib|Init|Std|Lake|Batteries|Core|Qq|Aesop)(\.|$))[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$'
           files:
             type: array
             items:
