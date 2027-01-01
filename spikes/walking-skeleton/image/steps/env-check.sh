@@ -116,6 +116,13 @@ $(logical "$ROOT/$f")
 EOF
 done
 
+# A git clone in the Dockerfile must be pinned by a 40-digit commit ARG and checked out.
+for f in $docker_files; do
+  if grep -q 'git clone' "$ROOT/$f"; then
+    grep -Eq '^ARG [A-Z_]*COMMIT=[0-9a-f]{40}$' "$ROOT/$f" && grep -q 'git checkout' "$ROOT/$f" || err clone-unpinned "$f: a git clone with no 40-digit commit ARG and checkout"
+  fi
+done
+
 # ---- 3. the Lean and Mathlib pins agree with the repository's lean-toolchain ----
 if [ ! -f "$TOOLCHAIN" ]; then err no-toolchain "repository lean-toolchain not found at $TOOLCHAIN"; else
   want=$(sed -E 's|^leanprover/lean4:||' "$TOOLCHAIN" | tr -d ' \n')
