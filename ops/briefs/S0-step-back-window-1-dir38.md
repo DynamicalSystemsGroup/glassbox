@@ -80,3 +80,12 @@ incident, not by finding.
   existed.
 - If tiering is studied, the test layers can be told apart by path. Records-only diffs (ops/logs, ops/inbox, ops/briefs)
   touch only `records.py check`'s inputs. Diffs under org/tools, org/schemas, build or .github touch the suites.
+
+## 5. A limit question carried for the analyst (IN-ACE-39, IN-ACE-47)
+
+The ACE recorded a breach of `work_packages_in_flight_per_subsystem` (2) at register line 85 (2026-12-31T20:57:40Z). A
+temporary reading, under which a package waiting only on acceptance did not count, stayed in use after its end
+condition: WP2c, WP2b and WP15 each started while three packages counted. The ACE did not ratify it. The question for
+the analyst is whether the limit should count packages that are delivered and waiting only on acceptance, and at what
+value. Today's evidence is in sections 1 to 3 above: acceptance waits of 0.5 h to 10 h, because the acceptance
+evidence is bound to the clock. This section carries the question to the step-back, as register line 85 says.
