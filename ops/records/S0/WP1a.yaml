@@ -9,7 +9,7 @@ reviewed_at: "2026-12-31T08:05Z"
 # The merge commits on dev that delivered each unit: U1 a04a87a, U5 d03791b, U2 9d6672a, U3 650db96, and the ruff
 # follow-up of U3 4a63efc (the ruff defect that escaped U3's reviews, worklog 2026-12-31T03:50Z). U4 (the kill test and
 # this record) is the last unit; its merge commit is 4856d18. 7da47ee is the fix the fresh-session test found (R4).
-commits: [a04a87a, d03791b, 9d6672a, 650db96, 4a63efc, 4856d18, 7da47ee]
+commits: [a04a87a, d03791b, 9d6672a, 650db96, 4a63efc, 4856d18, 7da47ee, ad26863, 2f7a378]
 files:
   - org/schemas/_defs.schema.yaml
   - org/schemas/delivery.schema.yaml
@@ -362,7 +362,7 @@ items:
 # Of the three, the removal text stands as written in R6 (delete each task by name in the app's Scheduled list; the
 # watchdog's removal steps), and the fixture's notification times are in the transcript below (the entry at 02:49:19Z and its notification in
 # the same run); no time for the live run's notification is stated beyond the entry's expected time.
-recommendation: return
+recommendation: accept
 
 # =============================================================================================================
 # The fixture kill test transcript (S0/WP1a-D7). Comments only: the delivery schema has no field for prose, and the
