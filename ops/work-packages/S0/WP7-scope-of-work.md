@@ -371,7 +371,7 @@ it is raised and the total moves to 21, at the cap, not over it.
 - **architecture-reviewer**, additionally: the rows and the findings are about contracts (`org/PROTOCOL.md` §4); attends approval
   and reads U7.
 - **trust-reviewer**, additionally: B1 to B4, B6, B7, B9, B11 and B13 are exercised (status passes through, no status of the
-  skeleton's own, the planted floor items, reflection from the artefact); reads U2, U4 and U5 and takes part in acceptance.
+  skeleton's own, the planted floor items, reflection from the artefact); reads U2, U4 and U5 and takes part in acceptance. *Required reviewer of the reflection round-trip row* (the candidate input below, U5 with U6, and its row in the findings): the row is reviewed by the trust reviewer, as well as the architecture reviewer, before it is settled, because the rebuilt statement is a trust-boundary matter (the ACE, register line 137).
 
 ## Definition of good
 
@@ -526,7 +526,7 @@ derivative, its domains and casts. The hard requirement: no rebuild is written b
 One design rule of the ACE's travels with it: the rebuild is defined from the Python object's own semantics (a
 `sympy` `Integer` maps back to `Int`), never as the inverse of the reflection table; otherwise a reflection that drops
 the truncation of `Nat` subtraction would rebuild to `Nat` and pass. Defined independently, a wrong reflection fails to
-prove.
+prove. The rule is a trust-boundary matter (the ACE, register line 137), so it is a stated check and not only a design note: before the round-trip row is settled the trust reviewer reads it, with the architecture reviewer, and confirms that the rebuild takes no input from the reflection table (no import of, lookup in or generation from it, read in the rebuild's source), and that a planted reflection that drops the `Nat` subtraction truncation fails to prove equivalent. The row is not `holds` without that reading in the delivery record.
 
 Where it goes: (1) a candidate row for the real-number claim through reflection (U5, with U6's planted claims), settled
 by the PM and the ACE at the start of this package, and split out if it would push the package past
