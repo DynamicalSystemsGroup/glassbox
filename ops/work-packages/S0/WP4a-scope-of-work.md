@@ -104,21 +104,35 @@ requirements:
       output; the Rust layer may relay, route and store that output and may not compare, classify, aggregate, default or
       parse any of it as text. The library extracts and formats with Lean's own metaprograms and wraps Lean's own audit;
       it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings,
-      and the audit part of the label carries `export_check` (`accepted`, `rejected` or `no_result` with a cause): the
-      library runs, or consumes the result of, the export route (`lake check --paranoid` or the comparator), Rust reads
-      no exit status or text of it, and no status or audit result rests on `#print axioms` output, `collectAxioms` or
-      the exit status of the checked file, alone or together (ACE call on the audit floor, register line 120, and its
-      ruling on `export_check`, branch ace/export-check). On the interactive path `proved` may be emitted while
-      `export_check` is not yet `accepted`, shown as not confirmed by the export route; `verify`, any stored or
-      exported record and any release claim require `accepted`.
-      The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply, unparseable input),
+      and the audit part of the label carries `export_check` (`accepted`, `rejected` or `no_result` with a cause). The
+      library runs the export route (`lake check --paranoid` or the comparator) in the worker hosting it, or, where another
+      component runs it, that component hands the route's raw exit status and output to the library unread and the
+      library alone judges the outcome; no Rust actor (rust, transport, worker, surface, relay, reader, the Rust parts of
+      `verify`) reads, derives, chooses, defaults, fills in or compares an `export_check` value or the caption, or runs
+      the route other than as an opaque relay of the library's typed request. No status or audit result rests on
+      `#print axioms` output, `collectAxioms` or the exit status of the checked file, alone or together. Sources: the
+      ACE's call on the audit floor, register line 120, which says no status rests on `#print axioms` or the exit
+      status alone (its reading here, that `collectAxioms` is covered and that the rule holds alone or together, and
+      that it covers audit results, is the ACE's ruling as carried in the design record); the ACE's ruling on
+      `export_check`, register line 121, with its definition of `accepted` and the cause "not run" as corrected in the
+      design record. `accepted` means the route ended without rejecting and every declaration of the level is present
+      in the checked export. Before the route has run the library emits `export_check` as `no_result` with cause "not
+      run"; a transport timeout or crash of the export route yields the reply-level `no_result`, never an
+      `export_check` value. The surface shows `export_check` exactly as the library emitted it, and the library emits
+      the caption "not confirmed by the export route" for any value but `accepted`; every surface (status, label,
+      report, `verify` output) shows that caption beside the status, and for a `no_result` it also shows "no result"
+      and the cause, the caption never replacing them. On the interactive path `proved` may be emitted while
+      `export_check` is not yet `accepted`; `verify`, any stored or exported record and any release claim require
+      `accepted`, the library's typed output says whether they may proceed, and Rust relays that and never compares
+      `export_check`.
+      The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply, unparseable input, and for `export_check` also not run),
       that is emitted by the component that meets the failure and only relayed by the rest: the transport emits it for a timeout
       or crash, the reader that fails to parse a record file (S7's Rust reader, S8's Lean reader; cause unparseable input), or the Lean library for a typed request it cannot parse (ACE ruling on the U3 decomposition, register line 119). The Rust layer may check the library's reply
       against the typed schema and emit `no_result` for a reply that fails it (validating typed output, which is not
       parsing status text). That schema is the library's own, which Rust neither owns nor narrows, so Rust cannot decide
       a status: `no_result` is outside the status set and at worst Rust withholds a valid one. Nothing may render it as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
-      and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
-      set. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
+      and the cause. Neither the Rust layer nor the worker ever writes `unknown`, any member of the status
+      set, any `export_check` value or the caption. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
       the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record
       that cannot be parsed yields `no_result`, emitted by whichever reader fails to parse the record file (S7's Rust reader or S8's Lean reader; a Rust reader never emits a status, never unconfirmed and never confirmed) and relayed unchanged by whatever carries it (the transport for the Rust layer, the verify output for S8), never unconfirmed and never confirmed. The record states the negative tests the
       contracts must carry: a fake Lean emitter's verdict passes through Rust unchanged; no Rust crate parses status text;
@@ -127,7 +141,15 @@ requirements:
       `implemented_by`, `extern`, `opaque` and `native_decide`, beneath a component each appears in its label, B13);
       "no_result is never rendered as a status, as not proved or as failed"; "an unparseable record yields no_result,
       never unconfirmed or confirmed"; "a Rust reader's no_result for an unparseable record file is never a status"; "on a schema failure Rust emits only no_result, never a status, a partial status or
-      unknown, and never for a reply that passes the schema";
+      unknown, and never for a reply that passes the schema"; "a planted declaration whose elaboration is interrupted
+      (17691's interrupt case), absent from the checked export while `#print axioms` prints no axioms and the exit
+      status is 0, gets an `export_check` that is not `accepted` because the declaration is absent, and its audit is not
+      shown as confirmed by the export route"; "a planted pair of library modules (17089's two-module case) whose third
+      module proves `False` while `#print axioms` prints no axioms gets an `export_check` that is not `accepted`, and
+      its audit is not shown as confirmed by the export route" (both run against the real toolchain, a fake cannot stand
+      in for them, and a case that does not reproduce on the pinned toolchain is recorded as such and stays as a plant);
+      "a fake Lean emitter's `export_check` and caption pass through Rust unchanged, and no Rust crate writes, defaults
+      or compares an `export_check` value";
       a fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean
     traces_to: [R-1, R-7, R-17, R-42, MG3]
     verified_by: >-
