@@ -27,7 +27,7 @@
 #   projection           S4 to S1
 #   reflection           S5 to S1, S7
 #   context-bundle       S6 to S4
-#   interpretive-runtime S6 to S1, S5, S7
+#   interpretive-runtime S6 to S1, S5, S7 (names the glassbox-sandbox-supervisor crate interface that S1 uses; decomposition.md question 16)
 #   sandbox              S6 to S2
 #   persistence          S7 to S1
 #   repository-format    S7 to S8
@@ -110,7 +110,7 @@
   consumers: [S7, S8]
   build_units:
     - {kind: lean, name: GlassboxStatus}
-- capability: the audit of floor items beneath a component (wraps Lean's own axiom audit; checks implemented_by, extern, partial def, opaque and native_decide separately)
+- capability: the audit of floor items beneath a component (with the export route (lake check --paranoid or the comparator) run or consumed by the library, which emits export_check (accepted, rejected or no_result with a cause); no audit result rests on #print axioms or an exit status (LD1); checks implemented_by, extern, partial def, opaque and native_decide separately)
   owner: S2
   contract: lean-status
   consumers: [S7, S8]
@@ -270,7 +270,7 @@
   owner: S6
   contract: interpretive-runtime
   consumers: [S1, S5]
-- capability: experimentation (running the user's code in the sandbox, inputs returning as checks against a reflected claim, the active modules' checks)
+- capability: experimentation (running the user's code in the sandbox, inputs returning as checks against a reflected claim, the active modules' checks; names the glassbox-sandbox-supervisor crate interface that S1 uses; decomposition.md question 16)
   owner: S6
   contract: interpretive-runtime
   consumers: [S1]
@@ -324,7 +324,7 @@
 # ---------------------------------------------------------------- S8, verify and the trust ladder
 # Mission S8 'what': the user-side CLI that re-checks a commit with Lean and Lake only. docs/users.md section 4;
 # docs/tools-inventory.md section 9; R-18.
-- capability: the verify CLI (re-checks a commit on the trust ladder with Lean and Lake only, no Python), built as Lean executables for each architecture
+- capability: the verify CLI (re-checks a commit on the trust ladder with Lean and Lake only, no Python; verify fails a stored or exported record whose export_check is not accepted (LD1, LD3)), built as Lean executables for each architecture
   owner: S8
   contract: verify-cli
   consumers: [S7, S10]
