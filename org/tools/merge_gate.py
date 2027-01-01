@@ -23,7 +23,9 @@ watchdog queued in its per-user spool, oldest first; the gate commits the inbox 
 (the watchdog's identity), so the checks run on the tree that is pushed. The applied request files are deleted only after the
 push succeeded: a red, lost or refused merge leaves every request in the spool. A request that cannot be applied is moved
 to `rejected/` and reported; a drain that fails or is too slow is reported and the merge goes on with the spool untouched.
-The lock waits (S0/WP22-R5). Right after that drain, `fold_waits` writes one summary line of the local wait measure (the
+The lock waits (S0/WP22-R5), only with `--fold-lock-waits`, which the stand-up's records merge passes (every two hours;
+org/tools/scheduled/jobs/standup.yaml): an ordinary merge folds nothing, makes no summary commit and keeps the measure
+file growing for the next fold, so the per-merge path carries no extra work. Right after the drain, `fold_waits` writes one summary line of the local wait measure (the
 lock helper's `lock-waits.jsonl` in the per-user directory beside the spool) into `ops/logs/lock-waits.jsonl`: a `lock-wait-summary` request is made
 from the lines above the last folded `n` (the log's last line records it), queued in the spool and applied in process
 through the append tool's library path (`recordslib/append.py`) with this gate's lock token, and the gate commits the log as a commit of its
@@ -582,9 +584,10 @@ def gate(args, top, common, token):
     merged, drained = drain(
         top, merged
     )  # a commit of its own, before the checks: the tree checked is the tree pushed
-    merged, drained = fold(
-        top, common, token, merged, drained
-    )  # the lock waits, a commit of its own as well (S0/WP22-R5)
+    if (
+        args.fold_lock_waits
+    ):  # only the stand-up's records merge: never the per-merge path (S0/WP22-R5)
+        merged, drained = fold(top, common, token, merged, drained)
     for check in checks_for(args.checks_file):
         say(f"running {check['name']}: {' '.join(check['argv'])}")
         status, last = run_check(top, check)
@@ -647,6 +650,12 @@ def build_parser():
         "--checks-file",
         default=None,
         help="for the tests only; see the module docstring",
+    )
+    p.add_argument(
+        "--fold-lock-waits",
+        action="store_true",
+        help="also fold the local lock-wait measure into ops/logs/lock-waits.jsonl (the stand-up's records merge, every "
+        "two hours; a merge without it folds nothing and makes no summary commit)",
     )
     p.add_argument("branches", nargs="+", metavar="branch")
     return p
