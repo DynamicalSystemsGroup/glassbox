@@ -217,13 +217,25 @@ work_packages:
     claim with Mathlib real analysis, cold and warm, REPL and Beam together, peak memory); from phase 2 it continues
     as S10's running skeleton; a half-skeleton (the transport and the REPL pool) starts as soon as S0/WP4a lands; each
     client in the matrix checked for how it renders glassbox's structured content and tool surface; Loogle's memory measured
-    against the 8 GB bound (OD-27). Scoped in two: the client rendering check and Loogle's memory are proposed as S0/WP7b (not yet in this plan; the ACE decides, WP7-scope-of-work.md open decision 1), and this package keeps the rest
+    against the 8 GB bound (OD-27). Split by the ACE: the client rendering check and Loogle's memory moved to S0/WP7b, and this package keeps the rest
   phase: 1
   depends_on:
   - S0/WP4a
   state: proposed
   critical: true
   est: 21
+- id: S0/WP7b
+  type: T1
+  purpose: >-
+    the client rendering check and Loogle's memory, split from S0/WP7 (the ACE's call): each client in the matrix checked
+    for how it renders glassbox's structured content and tool surface against the walking skeleton's tools, with
+    human tasks and a fallback for clients that need an account; and Loogle's memory measured against the 8 GB bound
+    (OD-27); feeds LD2's residual check and the trade studies, and S0/WPn+1b's contracts for Loogle and the client matrix
+  phase: 1
+  depends_on:
+  - S0/WP7
+  state: proposed
+  est: 5
 - id: S0/WP8
   type: T8
   purpose: >-
@@ -341,7 +353,7 @@ work_packages:
   purpose: >-
     the trust-path interface contracts (the Lean status library, reflection, Confirm, verify), with fakes, each checked
     against the walking skeleton; a contract test in which a fake Lean emitter's verdict must pass through Rust unchanged,
-    and a check that no Rust crate parses status text (OD-27); the integration test plan
+    and a check that no Rust crate parses status text (OD-27); the integration test plan; adds its rows to docs/design/skeleton-checks.yaml and is not accepted without them (S0/WP7 scope)
   phase: 1
   depends_on:
   - S0/WP11..n
@@ -355,11 +367,12 @@ work_packages:
   type: T3
   purpose: >-
     the remaining interface contracts (sessions and persistence, modules, hosting, external interfaces), with fakes,
-    each checked against the walking skeleton; may be accepted contract by contract
+    each checked against the walking skeleton; may be accepted contract by contract; adds its rows to docs/design/skeleton-checks.yaml and is not accepted without them; the Loogle and client-matrix contracts wait for S0/WP7b (S0/WP7 scope)
   phase: 1
   depends_on:
   - S0/WP11..n
   - S0/WP7
+  - S0/WP7b
   - S0/WP19
   - S0/WP4b
   state: proposed

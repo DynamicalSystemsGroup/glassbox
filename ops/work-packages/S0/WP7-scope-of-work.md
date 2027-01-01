@@ -35,8 +35,8 @@ goals:
 non_goals:
   - "any kept service code (R-22): nothing here moves to `src/` or a crate, and S10's running skeleton (phase 2) reuses the findings and the test's shape, not this code"
   - "the decisions themselves: the reflection intermediate representation, the Rust-Python transport, the REPL pool keys, the shared Mathlib cache and the session lease are S0/WP4b's; this package builds a throwaway version of each and reports what it saw"
-  - "the interface contracts and their fakes (S0/WPn+1a, S0/WPn+1b): this package checks the decisions that exist and leaves the skeleton runnable until M1 so those packages check their contracts against it (open decision 3)"
-  - "the client matrix's rendering check and Loogle's memory measurement: proposed as S0/WP7b (open decision 1); the skeleton's tool surface is the fixed input they use"
+  - "the interface contracts and their fakes (S0/WPn+1a, S0/WPn+1b): this package checks the decisions that exist and leaves the skeleton runnable until M1 so those packages check their contracts against it (decided by the ACE; see Split: S0/WP7b)"
+  - "the client matrix's rendering check and Loogle's memory measurement: moved to S0/WP7b (decided by the ACE); the skeleton's tool surface is the fixed input they use"
   - "building or patching any Lean tool: the REPL, Lean Beam, Lean's own audit and Plausible are wrapped as shipped (B7); nothing here is a second implementation of S2's, S5's or S7's capability that is kept"
   - "building Mathlib, on the host or anywhere: it comes from its prebuilt cache into a pinned image (R-14)"
   - "the image definition that ships (S0/WP10), the sandbox (R-20), authentication, hosting, or a user-facing interface"
@@ -208,7 +208,7 @@ requirements:
       external-interface list as far as the skeleton touches them, and each of S0/WP4b's decisions that has landed. Each row names the
       decision, what the skeleton did, the verdict (`holds`, `contradicted` with the evidence, or `not exercised`
       with why), and the version the contract it feeds should start at (0.x). A `contradicted` row names the decision
-      to reopen. The file's form is the one S0/WPn+1a and WPn+1b add their contract rows to
+      to reopen. The file's form is the one S0/WPn+1a and WPn+1b add their contract rows to, and neither package is accepted without its rows
     traces_to: [R-26, R-1, R-4, MG2, MG3]
     verified_by: >-
       `UV_PYTHON_PREFERENCE=only-managed uv run spikes/walking-skeleton/checks/check_checks.py` exits 0: every LD and
@@ -314,35 +314,38 @@ package is three spikes, each in its own box of 4 agent hours (the half-skeleton
 benchmark and the checks U7 and U8). Over the box stops nothing (`spend`), but a box passed by half is said in the log and raised
 at the next stand-up.
 
-## Why this scope is larger than the plan's 13, and the split proposed
+## Split: S0/WP7b
 
-The plan's entry gives est 13 and lists, besides the skeleton and the benchmark, a rendering check of each client in the
-matrix and a memory measurement of Loogle. By the units below the skeleton, its widening, the benchmark and the contract
-checks are **19 points**, which the scale (1, 2, 3, 5, 8, 13, 21) records as 21; the two further items are **5 points**
-(U9 and U10 below), so one package would be 24 points by units, over the cap of 21 (`ops/limits.yaml` scope_caps). The gap from
-13 is the widened slice: five moving parts (a reflection over Mathlib reals, a module hook, session git, a Confirm, two
-sessions) each need their own test, and the benchmark needs the pool and Beam running together, which spike 4 measured only
-separately and without Mathlib real analysis.
+The ACE decided the split: the plan's entry asked for the client rendering check
+and Loogle's memory as well, which would make one package 24 points by units, over the cap of 21 (`ops/limits.yaml`
+scope_caps). They moved to **S0/WP7b** (T1, phase 1, est 5, depends on S0/WP7), held-back units U9 and U10 below. S0/WP7 keeps
+U1 to U8: **19 points by units, est 21 on the scale (1, 2, 3, 5, 8, 13, 21), at the cap**; the plan's 13 was the skeleton and the
+benchmark without a test of each part of the widened slice and without the unit reviews. The widened slice is five moving
+parts (a reflection over Mathlib reals, a module hook, session git, a Confirm, two sessions), and the benchmark needs the pool and
+Beam running together, which spike 4 measured only separately and without Mathlib real analysis.
 
-This scope therefore carries what gates other packages, the skeleton, the benchmark and the checks (19 points; est 21 on the
-scale), and proposes S0/WP7b (T1, est 5: U9 and U10, held back below) for the client matrix's rendering check and Loogle's memory
-(open decision 1). The split keeps acceptance of this package off the two items that need accounts and machines the spike
-cannot assume (each client of the matrix, R-36), and lets the critical contract packages start from the skeleton.
+Why: the critical contract packages (S0/WPn+1a, S0/WPn+1b) need the skeleton, not each client's account, and the client check
+needs the tool surface this package fixes. S0/WPn+1b's contracts for Loogle and the client matrix also depend on S0/WP7b.
+
+**A requirement on the contract packages** (the ACE's decision). This package checks the decisions of
+S0/WP4a and S0/WP4b that exist and leaves the skeleton runnable until M1. Each contract package, S0/WPn+1a and S0/WPn+1b, adds
+its own rows to `docs/design/skeleton-checks.yaml` (in the form R10 fixes) when it writes a contract, and is **not accepted
+without them**: that is a condition of their scopes, recorded here so the PM carries it into them. This package never consumes their contracts
+(`org/SCOPES.md` §2 rule 3).
 
 ## Which parts can run before the weekly reset (2027-01-04T01:00Z), and which wait
 
-Phase 1 begins with S0's two PMs only until the reset and at most two packages in flight per subsystem (`ops/limits.yaml`
+Phase 1 was started by OD-31 (`ops/decisions.yaml`, on branch `ace/od-31`): S0's two PMs only until the reset, then subsystem PMs, critical path first. The limits: at most two packages in flight per subsystem (`ops/limits.yaml`
 `work_packages_in_flight_per_subsystem`). This is S0's own work, so no subsystem PM is needed for any unit; the constraint is agent
 capacity, the in-flight limit and this package's dependence on S0/WP4a.
 
-- **Can start at approval of this scope (open decision 2):** U1, the pinned image and the Mathlib cache. It reads nothing from S0/WP4a
-  and is the longest wait (first fetch of the cache). If the ACE says the whole package waits for S0/WP4a, U1 waits too.
+- **U1 (the pinned image and the Mathlib cache) starts when the in-flight limit of 2 gives S0 a slot and the ACE has approved this scope** (the ACE decided there is no earlier start). The half-skeleton, U2 onward, still starts only after S0/WP4a is accepted.
 - **Starts when S0/WP4a lands (accepted), as the plan says:** the half-skeleton (U2 to U3, the transport and the REPL pool and the
   smoke claim), because it uses LD1's typed output and LD2's Confirm inputs and the manifest schema.
 - **Follows the half-skeleton:** the widened slice (U4 to U6) and then the benchmark and the checks (U7, U8). Each needs the pool and the transport
   working.
 - **Can finish before the reset** if S0/WP4a is accepted early in the window: the units total about 9.5 agent hours by the guess of
-  0.5 hours per point (`hours_per_point_guess`) on a critical path of U1 (parallel) then U2 and U3, then U4 to U6 in parallel
+  0.5 hours per point (`hours_per_point_guess`) on a critical path of U1 then U2 and U3, then U4 to U6 in parallel
   (within `agents_per_subsystem` of 4), then U7 and U8, each with a fresh review; about 12 hours end to end. *Not checked:* whether the
   window's remaining token budget covers this beside S0/WP4a, S0/WP3 and S0/WP5, and whether the host can run the benchmark
   (U7) alone: the Lean-heavy process cap is 4 and the benchmark wants the container's 8 GB to itself, so U7 runs with no other Lean-heavy
@@ -358,7 +361,7 @@ against the missing component, then the component. Blast zones are disjoint insi
 
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
-| U1 | lean-engineer | 2 | `spikes/walking-skeleton/image/**`, `spikes/walking-skeleton/lean/lakefile.toml`, `spikes/walking-skeleton/lean/lean-toolchain`, `spikes/walking-skeleton/run.sh` (env-check) | R1: the image pinned by digest, the Lean and Mathlib pins, the cache in a named volume, `run.sh env-check`, the first LOG entries | none (or S0/WP4a, open decision 2) |
+| U1 | lean-engineer | 2 | `spikes/walking-skeleton/image/**`, `spikes/walking-skeleton/lean/lakefile.toml`, `spikes/walking-skeleton/lean/lean-toolchain`, `spikes/walking-skeleton/run.sh` (env-check) | R1: the image pinned by digest, the Lean and Mathlib pins, the cache in a named volume, `run.sh env-check`, the first LOG entries | a free in-flight slot and the ACE's approval |
 | U2 | rust-developer | 3 | `spikes/walking-skeleton/server/**` | R2, R3: the MCP server, the supervised transport to the worker, streaming and cancellation; `run.sh smoke` up to the worker | U1, S0/WP4a |
 | U3 | lean-engineer | 2 | `spikes/walking-skeleton/pool/**`, `spikes/walking-skeleton/lean/Smoke.lean` | R2, R3: the keyed REPL pool, timeout kill and respawn, recycling, the smoke claim's Lean side, `run.sh pool`, `run.sh smoke-faults` | U1, S0/WP4a |
 | U4 | python-developer | 3 | `spikes/walking-skeleton/worker/**` (with its own `pyproject.toml` and `uv.lock`) | R4, R5, R7: the worker, the throwaway reflection, the stub module hook, the Confirm tool and its four refusals | U2, U3 |
@@ -401,21 +404,20 @@ The spike is obviously throwaway: the log is the deliverable and the code says s
 S0/WP7-R1 to R12 met on the repository; all eight units reviewed and merged; `run.sh all` exits 0 on linux/arm64 and the figures of
 R3 and R9 reproduce within the stated tolerance; `uv run org/tools/records.py check` exits 0; the architecture reviewer's and the
 trust reviewer's readings are recorded in the delivery record; every `contradicted` row is handed to the PM of the decision's work
-package; no Mathlib was built and no host Python was used (shown by the log). The client matrix and Loogle are not part of it if the ACE
-accepts the split.
+package; no Mathlib was built and no host Python was used (shown by the log). The client matrix and Loogle are S0/WP7b's, not part of it.
 
 ## Definition of done
 
 Good enough is met, no open item remains, and the gate holder has accepted it by the record above.
 
-## Held-back units (for S0/WP7b if the ACE splits, or to add here if not; open decision 1)
+## Units moved to S0/WP7b (U9 and U10)
 
 | Unit | Role | Pts | Blast zone | Delivers |
 |---|---|---|---|---|
 | U9 | researcher | 3 | `spikes/client-matrix/**`, `docs/design/client-matrix-findings.md` | R-36: for each client in the matrix (Claude, ChatGPT, Codex and at least one third-party model in an open harness), registered against the skeleton's tool surface: the number of tools and the length of their descriptions it accepts, whether it renders structured content (tables, ids, the reflection) or flattens it to text, whether it shows or hides a tool's `structuredContent`, and whether a tool reply is altered before a user reads it, each with a transcript; what LD2's residual check must therefore say. Clients that reach only remote servers are tried through a test-only bridge only with his yes (R-36) |
 | U10 | lean-engineer | 2 | `spikes/loogle-memory/**`, `docs/design/loogle-memory-findings.md` | Loogle built and indexed on the pinned toolchain and Mathlib in a container limited to 8 GB and then 16 GB: peak resident memory of the index build and of a query session, the time, and what `docs/tools-inventory.md` §13 reports (about 13 GiB for a local index); options if it does not fit (a prebuilt index shipped with the image, a narrower import set, the remote service's rate limit) with figures, for the trade studies (S0/WP11..n) |
 
-Total 5 points; S0/WP7b would be est 5. The clients that need an account, a subscription or the chief engineer's yes are human tasks
+Total 5 points; S0/WP7b is est 5. The clients that need an account, a subscription or the chief engineer's yes are human tasks
 (`org/PROTOCOL.md` §17), never blocking: the fallback is that client's published documentation and the open-harness result, with
 its row marked provisional.
 
@@ -432,7 +434,7 @@ its row marked provisional.
 - **Dependence direction.** S0/WPn+1a and WPn+1b consume this package's skeleton, so this package never consumes their contracts (`org/SCOPES.md` §2 rule 3); it checks the
   decisions of S0/WP4a and S0/WP4b, which are its inputs, and S0/WP4b may be in flight at the same time (this package builds a
   throwaway of each of its decisions and does not wait for it).
-- **The two in-flight packages.** S0/WP7 and S0/WP4a or S0/WP4b would each hold a slot; a third S0 package waits. The split in open decision 1 adds a third when it starts, after S0/WP4a is accepted.
+- **The two in-flight packages.** S0/WP7 and S0/WP4a or S0/WP4b would each hold a slot; a third S0 package waits. S0/WP7b adds a third when it starts, after S0/WP4a is accepted.
 - **Host memory for the benchmark.** Running it beside other Lean-heavy units distorts peak memory; U7 runs alone, and the container's limit, not the host's, is what is reported.
 - **Throwaway finding treated as decided.** A finding is evidence for S0/WP4b's decision, not a decision; the rows say `holds` or `contradicted`, and the decision's owner acts.
 
@@ -454,24 +456,11 @@ its row marked provisional.
 
 19 points by the units in the table above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21, the cap; `plan.yaml` carries `est: 21` for this entry, changed from 13. The plan's 13 was
 the skeleton and the benchmark without the test of each part of the widened slice and without the unit reviews; with the client matrix
-and Loogle (5 more) it would be 24, over the cap. If the ACE splits, S0/WP7b is est 5.
+and Loogle (5 more) it would be 24, over the cap. S0/WP7b is est 5.
 
 ## Open decisions
 
-1. **Split the client matrix and Loogle out as S0/WP7b?** *Problem:* the plan puts them in S0/WP7, which makes the package 24 points by units, over the cap, and
-   ties the critical contract packages' start to work that needs each client's account. *Options:* (a) split, as drafted: S0/WP7 is 19 points and est 21; S0/WP7b
-   (T1, est 5, depends on S0/WP7 for the tool surface) holds U9 and U10; S0/WPn+1b's contracts for Loogle and the client matrix
-   depend on it (the ACE or the PM adds the entry and that dependency). (b) keep one package and lift the cap for it, with every gated package
-   waiting for both. *Recommendation:* (a). *If (a):* this draft changes only S0/WP7's entry in plan.yaml (est and a sentence); the new entry and S0/WPn+1b's `depends_on` are for the ACE or
-   the PM. If (b), the held-back units move into this scope.
-2. **May U1 (the image and the Mathlib cache) start at approval, before S0/WP4a lands?** *Problem:* the plan says the half-skeleton starts when S0/WP4a
-   lands; U1 needs nothing from it and the cache's first fetch is the longest wait. *Options:* (a) yes, U1 starts at approval and the rest waits for S0/WP4a;
-   (b) the whole package waits. *Recommendation:* (a); it only sets up the environment and is throwaway.
-3. **Where the contract checks are made.** *Problem:* the plan says each contract is checked against the skeleton before M1, but S0/WPn+1a and
-   WPn+1b depend on this package, so this package cannot check contracts that do not exist yet. *Options:* (a) this package checks the decisions
-   that exist (S0/WP4a's logical decisions and S0/WP4b's) and leaves the skeleton runnable with `skeleton-checks.yaml` as the form; S0/WPn+1a and WPn+1b add each contract's row when they write it, and are
-   not accepted without it; (b) this package also waits for the contracts, which is a dependency cycle and is refused
-   (`org/SCOPES.md` §2 rule 3). *Recommendation:* (a); the PM makes the row a fixed check of those packages.
+None. The ACE decided the three questions of the first draft: the split (S0/WP7b), no early start for U1, and where the contract checks are made (above). The plan.yaml changes that follow are recorded in the commit.
 
 *Not verified by the drafter:* that the capability names above match `docs/design/capability-map.yaml` (it does not exist until S0/WP4a lands; the
 names follow `org/missions/1/mission.yaml`); the Debian digest, the Rust and MCP SDK versions and the cache's availability for the pinned Mathlib on
