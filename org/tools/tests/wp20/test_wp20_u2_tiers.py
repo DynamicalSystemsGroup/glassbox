@@ -63,15 +63,15 @@ def tier_block(records=None, scheduled=None, full=None, workers=1, names=NAMES):
         "unit_review": "touched",
         "merge_gate_tiers": {
             "records": {
-                "paths": RECORDS_PATHS if records is None else records,
-                "checks": RECORDS_CHECKS,
+                "paths": list(RECORDS_PATHS if records is None else records),
+                "checks": list(RECORDS_CHECKS),
             },
             "scheduled": {
-                "paths": SCHEDULED_PATHS if scheduled is None else scheduled,
-                "checks": SCHEDULED_CHECKS,
+                "paths": list(SCHEDULED_PATHS if scheduled is None else scheduled),
+                "checks": list(SCHEDULED_CHECKS),
             },
             "full": {
-                "paths": FULL_PATHS if full is None else full,
+                "paths": list(FULL_PATHS if full is None else full),
                 "checks": list(names),
             },
         },
@@ -539,7 +539,9 @@ def test_a_scheduled_diff_runs_the_scheduled_checks(gate):
     gate.branch("u", {"org/tools/scheduled/job.py": "x = 2\n"})
     r = gate.run(gate.checks(), "u")
     assert r.code == 0, r.text
-    assert gate.logged() == SCHEDULED_CHECKS
+    assert gate.logged() == [n for n in NAMES if n in SCHEDULED_CHECKS], (
+        "in the order of CHECKS, whatever the order the map lists them in"
+    )
     assert summary(r)[0] == "scheduled"
 
 
