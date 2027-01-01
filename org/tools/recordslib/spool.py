@@ -20,6 +20,7 @@ import os
 import re
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 VERSION = 1
@@ -113,6 +114,10 @@ def _shape_problem(doc):
         return "id and kind must be strings"
     if not isinstance(doc["ts"], str) or not TS_RE.match(doc["ts"]):
         return "ts is not a UTC time"
+    try:
+        datetime.strptime(doc["ts"], "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return "ts is not a real time"
     if not isinstance(doc["payload"], dict):
         return "payload is not an object"
     return None
@@ -129,7 +134,7 @@ def read_all(directory):
             continue
         try:
             doc = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, RecursionError) as e:
             problems.append((p.name, f"unreadable: {e}"))
             continue
         why = _shape_problem(doc)

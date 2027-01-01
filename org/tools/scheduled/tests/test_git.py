@@ -141,9 +141,9 @@ def test_a_hung_git_call_times_out_and_fails_the_run(tmp_path, wd, monkeypatch):
         return real(argv, *a, **kw)
 
     monkeypatch.setattr(wd.subprocess, "run", hung)
-    assert fx.run(extra=["--sync"]) != 0
-    assert any("timed out" in n for n in fx.notified())
-    assert not fx.state.exists()
+    # a hung fetch no longer fails the run: the heartbeat is stamped on the tree it has (S0/WP22-U2b)
+    assert fx.run(extra=["--sync"]) == 0
+    assert fx.state.read_text().strip() == iso(NOW)
 
 
 def test_no_failures_log_beside_a_heartbeat_inside_the_repository(fx):

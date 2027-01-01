@@ -918,9 +918,26 @@ def run(args, root, now, notices):
         raise WatchdogError(f"the records root {root} does not exist")
     state = check_state_file(root, args.state_file)
     sdir = checked_spool_dir(args, root, state)
-    if args.sync:
-        git(root, "fetch", "-q", "origin")
-        git(root, "merge", "-q", "--ff-only", "origin/" + args.branch)
+    if args.sync:  # a failed fetch must never stop the heartbeat: the run goes on with the tree it has
+        try:
+            fetched = git(root, "fetch", "-q", "origin", check=False)
+            why = fetched.stderr.strip() if fetched.returncode != 0 else None
+            if why is None:
+                git(
+                    root,
+                    "merge",
+                    "-q",
+                    "--ff-only",
+                    "origin/" + args.branch,
+                    check=False,
+                )
+        except WatchdogError as e:  # a hung fetch (timeout) too
+            why = str(e)
+        if why is not None:
+            print(
+                f"watchdog: git fetch failed, running on the current tree: {why}",
+                file=sys.stderr,
+            )
     limits = load_limits(args.limits or root / "ops" / "limits.yaml")
     steps = list(limits["gates"]["watchdog_notify_hours"])
     rec = Records(root, limits, now)

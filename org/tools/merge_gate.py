@@ -272,10 +272,11 @@ def drain(top, merged):
         )
         restore_tree(top, merged)
         return merged, None
-    except OSError as e:
+    except (OSError, ValueError) as e:  # ValueError: output that is not text
         say(
             f"the drain of the spool could not run ({e}); the spool is left for the next merge"
         )
+        restore_tree(top, merged)
         return merged, None
     try:
         if r.returncode != 0:
