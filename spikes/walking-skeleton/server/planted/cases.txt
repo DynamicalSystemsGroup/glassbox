@@ -1,0 +1,60 @@
+# THROWAWAY SPIKE (S0/WP7-U2): the planted inputs of `run.sh no-status-parse`, one per line: NAME@@PATH@@EXPECT@@CONTENT. The step writes
+# CONTENT as the one line of a file at PATH under a scratch root (never in the repository) and scans that root. EXPECT `flag`
+# means the scan must exit non-zero and name PATH; `pass` means it must exit 0. CONTENT `symlink:TARGET` plants a symbolic link
+# at PATH to TARGET (relative to PATH's directory) beside a clean file TARGET.
+#
+# Clean files in each language: no finding.
+clean-rust@@server/src/a.rs@@pass@@fn main() { let n = 1; if n == 2 { println!("no_result"); } }
+clean-python@@worker/a.py@@pass@@x = "no_result"; print(x == "no_result")
+clean-shell@@steps/a.sh@@pass@@[ "$cause" = timeout ] && echo no_result
+#
+# A comparison, match or parse of a status value, in each of the three languages.
+rust-eq@@server/src/p.rs@@flag@@fn f(s: &str) -> bool { s == "proved" }
+rust-ne-left@@server/src/p.rs@@flag@@fn f(s: &str) -> bool { "failed" != s }
+rust-match-arm@@server/src/p.rs@@flag@@fn f(s: &str) -> u8 { match s { "failed" => 1, _ => 0 } }
+rust-or-arm@@server/src/p.rs@@flag@@fn f(s: &str) -> u8 { match s { "a" | "open" => 1, _ => 0 } }
+rust-contains@@server/src/p.rs@@flag@@fn f(r: &str) -> bool { r.contains("proved") }
+rust-starts-with@@server/src/p.rs@@flag@@fn f(r: &str) -> bool { r.starts_with("not proved") }
+rust-matches@@server/src/p.rs@@flag@@fn f(s: &str) -> bool { matches!(s, "proved") }
+rust-unseen-value@@server/src/p.rs@@flag@@fn f(s: &str) -> bool { s == "status-xyz" }
+rust-ident@@server/src/p.rs@@flag@@fn f(status: &str, other: &str) -> bool { status == other }
+rust-match-ident@@server/src/p.rs@@flag@@fn f(verdict: u8) -> u8 { match verdict { _ => 0 } }
+rust-enum@@server/src/p.rs@@flag@@enum Status { A, B }
+rust-field-read@@server/src/p.rs@@flag@@fn f(v: &Json) { let _ = v.get("status"); }
+python-eq@@worker/p.py@@flag@@def f(s): return s == "proved"
+python-ne-left@@worker/p.py@@flag@@def f(s): return "failed" != s
+python-in@@worker/p.py@@flag@@def f(s): return s in ("proved", "open")
+python-case@@worker/p.py@@flag@@    case "proved": pass
+python-regex@@worker/p.py@@flag@@import re; re.search("proved", s)
+python-startswith@@worker/p.py@@flag@@def f(s): return s.startswith("not proved")
+python-field@@worker/p.py@@flag@@x = d["status"]
+python-get@@worker/p.py@@flag@@x = d.get("export_check")
+python-class@@worker/p.py@@flag@@class Status: pass
+shell-test@@steps/p.sh@@flag@@[ "$s" = proved ]
+shell-test-dbl@@steps/p.sh@@flag@@[[ $s == "failed" ]] && echo x
+shell-grep@@steps/p.sh@@flag@@grep -q proved reply.txt
+shell-case@@steps/p.sh@@flag@@proved) echo yes ;;
+shell-jq@@steps/p.sh@@flag@@jq -r .status reply.json
+shell-awk@@steps/p.sh@@flag@@awk '/unknown/' reply.txt
+shell-ident@@steps/p.sh@@flag@@if [ $status = $other ]; then echo same; fi
+#
+# Test code is exempt only in two exact places: lean-status/test/ (the emitter's own tests) and server/tests/ (this crate's tests).
+exempt-emitter-tests-python@@lean-status/test/p.py@@pass@@def f(s): return s == "proved"
+exempt-emitter-tests-shell@@lean-status/test/sub/p.sh@@pass@@grep -q proved reply.txt
+exempt-server-tests@@server/tests/p.rs@@pass@@fn f(s: &str) -> bool { s == "proved" }
+#
+# The exemption is narrow: every one of these comparisons is in a file that merely looks like test code, and must be flagged.
+narrow-emitter-src@@lean-status/src/p.py@@flag@@def f(s): return s == "proved"
+narrow-emitter-script@@lean-status/run.sh@@flag@@grep -q proved reply.txt
+narrow-testing-dir@@lean-status/testing/p.py@@flag@@def f(s): return s == "proved"
+narrow-tests-dir@@lean-status/tests/p.py@@flag@@def f(s): return s == "proved"
+narrow-test-prefix-file@@lean-status/test_helper.py@@flag@@def f(s): return s == "proved"
+narrow-test-file@@lean-status/test.py@@flag@@def f(s): return s == "proved"
+narrow-nested-test-dir@@lean-status/x/test/p.py@@flag@@def f(s): return s == "proved"
+narrow-space-in-name@@lean-status/test /p.py@@flag@@def f(s): return s == "proved"
+narrow-case-differs@@lean-status/Test/p.py@@flag@@def f(s): return s == "proved"
+narrow-server-src-tests@@server/src/tests/p.rs@@flag@@fn f(s: &str) -> bool { s == "proved" }
+narrow-server-test-dir@@server/test/p.rs@@flag@@fn f(s: &str) -> bool { s == "proved" }
+narrow-worker-tests@@worker/tests/p.py@@flag@@def f(s): return s == "proved"
+narrow-root-tests@@tests/p.rs@@flag@@fn f(s: &str) -> bool { s == "proved" }
+narrow-symlink-into-test@@lean-status/src/x.py@@flag@@symlink:../test/ok.py
