@@ -5,8 +5,19 @@
 Run it from the PM's own worktree. In order: refuse a bad command line (before any lock), take the merge lock
 (`records_lock.py take`, waiting at most `--wait` seconds), `git fetch <remote>`, detach on `<remote>/<base>`, require a
 clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
-checks of the tier it falls in (CHECKS holds the five the full tier runs), and if they are all green push the merged
-commit to `<base>`. The lock is released in every case, on normal exit, on an exception, and on SIGTERM and SIGINT (the
+checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green, and green again in a fresh checkout of the merged commit, push the merged
+commit to `<base>`.
+
+The checks are CI's (S0/WP24-R1). Each runs in an environment the gate builds, not the caller's (`scrubbed_env`: a fixed PATH,
+a fresh empty HOME made for the run and removed after it, no global git configuration, `PYTHONDONTWRITEBYTECODE` unset, and
+only uv's cache and Python directories and LANG passed through), so a defect the developer's shell hides is red here as it is
+in CI. The gate's own git calls keep the caller's environment. After the checks pass, they run again in a fresh checkout of the
+merged commit (`git worktree add --detach`, removed after the run), with the same clean-tree and unchanged-HEAD rules, so a
+file that is ignored or untracked in the merging worktree cannot make a check pass. What the gate does not run of CI, it
+names on stderr at every run (CI_ONLY, with why): the amd64 runner, the architecture echo, the checkout and uv setup, the
+markdown listing. The link check runs the pinned `lychee` when it is on PATH; else the gate says `link-check: not run (lychee
+absent)`, never a silent pass. A test compares the gate's steps with ci.yml's, so a step added to CI fails it until the gate
+runs the step or lists it in CI_ONLY. The lock is released in every case, on normal exit, on an exception, and on SIGTERM and SIGINT (the
 running check is stopped too), but only if the script still holds it.
 
 The tiers (S0/WP20, R2 and R3). `ops/limits.yaml`, `testing.merge_gate_tiers`, maps each of the tiers `records` <
@@ -73,8 +84,9 @@ HEAD or the tree (it is named, with its last lines); 6 the push was refused (fet
 stopped by SIGTERM or SIGINT.
 
 `--checks-file FILE` exists for the tests only. It replaces CHECKS by a JSON list of `{"name": ..., "argv": [...]}`, so
-that the tests need not run the real five, and it prints a loud `TEST MODE` line on stderr. Nothing sets it by accident:
-it is an option, there is no environment variable, and the real list is the module constant.
+that the tests need not run the real checks, and it prints a loud `TEST MODE` line on stderr. Nothing sets it by accident:
+it is an option, there is no environment variable, and the real list is the module constant. With it the fresh-checkout
+re-run is off unless `--with-fresh-checkout` is given (also for the tests only); a real run always makes it.
 
 Not registered in records.py: this is a standalone tool.
 """
@@ -87,6 +99,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -113,13 +126,42 @@ LOCK_WAITS_LOG = "ops/logs/lock-waits.jsonl"  # folded by `fold_waits` (S0/WP22-
 GATE_WRITER = "S0-gate"  # the writer org/records.yaml lists for that log
 FOLD_AUTHOR, FOLD_EMAIL = "glassbox-merge-gate", "glassbox-merge-gate@localhost"
 
-# The five checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. Each runs as its
-# own process, from the top of the worktree; its exit status alone decides.
+# The environment of a check is built, never inherited (S0/WP24-R1): `env -i` in effect. Fixed values, the few variables
+# passed through from the caller (the checks run without downloading), and a fresh HOME made for the run. Nothing else
+# reaches a check, PYTHONDONTWRITEBYTECODE least of all; a check that needs another variable is a defect of that check.
+CHECK_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"  # with the directories of `uv` and `lychee`, found on the caller's PATH
+CHECK_ENV_FIXED = {
+    "UV_PYTHON_PREFERENCE": "only-managed",  # ci.yml's job environment
+    "GIT_CONFIG_GLOBAL": "/dev/null",  # no global or system git configuration, so no identity
+    "GIT_CONFIG_SYSTEM": "/dev/null",
+}
+CHECK_ENV_PASSED = ("LANG", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR")
+UV_DIRS = {
+    "UV_CACHE_DIR": ["cache", "dir"],
+    "UV_PYTHON_INSTALL_DIR": ["python", "dir"],
+}  # asked of uv when unset
+GATE_ARCH = "arm64"  # the architecture the gate runs; the other architectures of ci.yml's matrix are in CI_ONLY
+LYCHEE_VERSION = (
+    "0.24.2"  # the version ci.yml pins (`lycheeVersion`); a test compares the two
+)
+LYCHEE_FLAGS = (
+    "--no-progress",
+    "--offline",
+    "--include-fragments",
+)  # ci.yml's args, less the file list
+LINK_CHECK = "link-check"
+
+# The checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. They are the steps of
+# `.github/workflows/ci.yml` that run here (S0/WP24-R1; a test compares the two), each written as CI writes it. Each runs
+# as its own process, from the top of the worktree, in the environment `scrubbed_env` builds; its exit status alone decides.
 CHECKS = [
-    {"name": "ruff-check", "argv": ["uv", "run", "ruff", "check", "org/tools"]},
+    {"name": "uv-lock", "argv": ["uv", "lock", "--check"]},
+    {"name": "ruff-check", "argv": ["uv", "run", "ruff", "check"]},
+    {"name": "ruff-format", "argv": ["uv", "run", "ruff", "format", "--check"]},
+    {"name": "pin-check", "argv": ["uv", "run", "build/ci/pin_check.py"]},
     {
-        "name": "ruff-format",
-        "argv": ["uv", "run", "ruff", "format", "--check", "org/tools"],
+        "name": "pin-tests",
+        "argv": ["uv", "run", "pytest", "build/ci/tests", "-q"],
     },
     {
         "name": "pytest",
@@ -132,6 +174,10 @@ CHECKS = [
             "org/tools/tests",
             "-q",
         ],
+    },
+    {
+        "name": "design-tests",
+        "argv": ["uv", "run", "pytest", "tests/design", "-q"],
     },
     {
         "name": "scheduled-pytest",
@@ -157,7 +203,26 @@ CHECKS = [
         ],
     },
     {"name": "records-check", "argv": ["uv", "run", "org/tools/records.py", "check"]},
+    {
+        "name": "link-check",
+        "argv": [
+            "sh",
+            "-c",
+            f"git ls-files '*.md' | lychee {' '.join(LYCHEE_FLAGS)} --files-from -",
+        ],
+    },
 ]
+
+# What CI runs that the gate does not, each with why (S0/WP24-R1). A key is a `run:` command of ci.yml as written, `uses:<action>`,
+# or `matrix:<arch>`; a test requires that every step and architecture of ci.yml is a CHECKS argv or a key here, and that no
+# key is stale. The gate names them on stderr at every run.
+CI_ONLY = {
+    "matrix:amd64": "CI runs amd64 on a hosted runner; the gate runs on the developer's arm64 machine, and CI's result is the only check of amd64",
+    "uname -m": "CI echoes the runner's architecture for its log; nothing to check here",
+    "uses:actions/checkout": "CI checks the tree out on its runner; the gate works in the merged worktree and then a fresh checkout of it",
+    "uses:astral-sh/setup-uv": "CI installs uv on its runner; the gate uses the uv already on the machine",
+    "git ls-files '*.md' > \"$RUNNER_TEMP/markdown-files.txt\"": "CI lists the tracked markdown for its link check; the gate pipes the same listing into lychee",
+}
 
 
 # The tiers (S0/WP20-R2, R3), lowest to highest. The map is data, `testing.merge_gate_tiers` of ops/limits.yaml, the ACE's;
@@ -481,13 +546,77 @@ def tail(text, n=TAIL_LINES):
     return "\n".join(text.splitlines()[-n:])
 
 
-def run_check(top, check):
-    """Run one check in its own process group; (exit status, last lines of its output). Never reads output for a verdict."""
+def _uv_dir(name, caller):
+    """The uv directory `name` of the caller: its own setting, else what `uv` says it is; None when neither answers."""
+    if caller.get(name):
+        return caller[name]
+    try:
+        r = subprocess.run(
+            ["uv", *UV_DIRS[name]],
+            capture_output=True,
+            text=True,
+            env=caller,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+
+
+def scrubbed_env(home, caller=None):
+    """The environment of every check (S0/WP24-R1): built from CHECK_PATH, CHECK_ENV_FIXED, the few variables of
+    CHECK_ENV_PASSED, uv's two directories (so that nothing is downloaded), and `home`. The gate's own git calls keep the
+    caller's environment; only the checks are scrubbed."""
+    caller = dict(os.environ if caller is None else caller)
+    path = CHECK_PATH.split(":")
+    for tool in (
+        "uv",
+        "lychee",
+    ):  # found where the caller has them, and only their directories are added
+        found = shutil.which(tool, path=caller.get("PATH"))
+        if found and str(Path(found).parent) not in path:
+            path.append(str(Path(found).parent))
+    env = {"PATH": ":".join(path), "HOME": str(home), **CHECK_ENV_FIXED}
+    for name in CHECK_ENV_PASSED:
+        value = _uv_dir(name, caller) if name in UV_DIRS else caller.get(name)
+        if value:
+            env[name] = value
+    return env
+
+
+def link_check_skip(env):
+    """Why the link check cannot run here, or None when the pinned lychee is on the checks' PATH."""
+    exe = shutil.which("lychee", path=env["PATH"])
+    if exe is None:
+        return "lychee absent"
+    try:
+        r = subprocess.run(
+            [exe, "--version"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"lychee cannot be run: {e}"
+    words = r.stdout.split()
+    found = words[-1] if r.returncode == 0 and words else "of unknown version"
+    if found != LYCHEE_VERSION:
+        return f"lychee {found} found, ci.yml pins {LYCHEE_VERSION}"
+    return None
+
+
+def run_check(top, check, env=None):
+    """Run one check in its own process group, in `env` (the caller's, when None); (exit status, last lines of its output).
+    Never reads output for a verdict."""
     with tempfile.TemporaryFile() as out:
         try:
             proc = subprocess.Popen(
                 check["argv"],
                 cwd=str(top),
+                env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=subprocess.STDOUT,
@@ -845,6 +974,77 @@ def _joined(drained, spool_dir, applied):
     return (drained[0] if drained else str(spool_dir)), names + applied
 
 
+def run_checks(top, checks, merged, env, skipped, where=""):
+    """Run `checks` one by one in `top`, each in `env`; EXIT_OK, or EXIT_RED at the first check that is red, moves HEAD off
+    `merged` or leaves the tree dirty. `skipped` maps a check name to why it is not run (already said on stderr); `where`
+    names the checkout when it is not the merging worktree."""
+    for check in checks:
+        name = f"{check['name']}{where}"
+        if check["name"] in skipped:
+            continue
+        say(f"running {name}: {' '.join(check['argv'])}")
+        status, last = run_check(top, check, env)
+        signame, shown = describe_exit(status)
+        if signame:
+            say(f"check {name} ended by {signame} (exit status {shown})")
+        else:
+            say(f"check {name} exited with status {shown}")
+        status = shown
+        if status != 0:
+            say(f"check {name} was red (exit status {status}); last lines:")
+            say(last or "(no output)")
+            return EXIT_RED
+        if git(top, "rev-parse", "HEAD")[1] != merged:
+            say(
+                f"check {name} moved HEAD off the merged commit {merged}; nothing is pushed"
+            )
+            return EXIT_RED
+        if (state := dirty(top)) != "":
+            say(f"check {name} left a dirty tree; nothing is pushed:\n{state}")
+            return EXIT_RED
+    return EXIT_OK
+
+
+def fresh_checkout_run(top, checks, merged, env, skipped):
+    """The checks again, in a new directory made with `git worktree add --detach` on `merged` and removed after the run
+    (S0/WP24-R1): a file that is ignored or untracked in the merging worktree cannot make a check pass here. The clean-tree
+    and unchanged-HEAD rules of `run_checks` apply to it too."""
+    parent = Path(tempfile.mkdtemp(prefix="glassbox-gate-fresh-"))
+    path = parent / "tree"
+    try:
+        rc, out = git(top, "worktree", "add", "--detach", str(path), merged)
+        if rc:
+            say(f"git worktree add failed for the fresh checkout:\n{out}")
+            return EXIT_USAGE
+        say(f"the checks again, in a fresh checkout of {merged}")
+        return run_checks(path, checks, merged, env, skipped, " (fresh checkout)")
+    finally:
+        git(top, "worktree", "remove", "--force", str(path))
+        shutil.rmtree(parent, ignore_errors=True)
+        git(top, "worktree", "prune")
+
+
+def verify(top, args, merged, checks):
+    """S0/WP24-R1: run `checks` in the merging worktree and then, as a real run always does (a test-mode run only when
+    `--with-fresh-checkout` is given), again in a fresh checkout of `merged`; each in a built environment with a HOME made
+    for the run and removed after it. Names on stderr what CI runs that this does not, and the link check when it cannot run."""
+    for key, why in CI_ONLY.items():
+        say(f"CI only, not run here: {key} ({why})")
+    home = tempfile.mkdtemp(prefix="glassbox-gate-home-")
+    try:
+        env = scrubbed_env(home)
+        skipped = {}
+        if why := link_check_skip(env):
+            skipped[LINK_CHECK] = why
+            say(f"{LINK_CHECK}: not run ({why})")
+        code = run_checks(top, checks, merged, env, skipped)
+        if code == EXIT_OK and (args.checks_file is None or args.with_fresh_checkout):
+            code = fresh_checkout_run(top, checks, merged, env, skipped)
+        return code
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
+
+
 def gate(args, top, common, token, run=None):
     """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
@@ -890,27 +1090,8 @@ def gate(args, top, common, token, run=None):
     tier, checks = choose_checks(top, remote, base, checks_for(args.checks_file), paths)
     if run is not None:
         run.tier = tier
-    for check in checks:
-        say(f"running {check['name']}: {' '.join(check['argv'])}")
-        status, last = run_check(top, check)
-        signame, shown = describe_exit(status)
-        if signame:
-            say(f"check {check['name']} ended by {signame} (exit status {shown})")
-        else:
-            say(f"check {check['name']} exited with status {shown}")
-        status = shown
-        if status != 0:
-            say(f"check {check['name']} was red (exit status {status}); last lines:")
-            say(last or "(no output)")
-            return EXIT_RED
-        if git(top, "rev-parse", "HEAD")[1] != merged:
-            say(
-                f"check {check['name']} moved HEAD off the merged commit {merged}; nothing is pushed"
-            )
-            return EXIT_RED
-        if (state := dirty(top)) != "":
-            say(f"check {check['name']} left a dirty tree; nothing is pushed:\n{state}")
-            return EXIT_RED
+    if (code := verify(top, args, merged, checks)) != EXIT_OK:
+        return code
     if not still_holds(common, token):
         say("the merge lock was lost (reclaimed by another taker); nothing is pushed")
         return EXIT_HELD
@@ -958,6 +1139,11 @@ def build_parser():
         action="store_true",
         help="also fold the local lock-wait measure into ops/logs/lock-waits.jsonl (the stand-up's records merge, every "
         "two hours; a merge without it folds nothing and makes no summary commit)",
+    )
+    p.add_argument(
+        "--with-fresh-checkout",
+        action="store_true",
+        help="for the tests only: a run with --checks-file skips the fresh-checkout re-run unless this is given; a real run always makes it",
     )
     p.add_argument("branches", nargs="+", metavar="branch")
     return p
