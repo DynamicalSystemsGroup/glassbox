@@ -104,23 +104,22 @@ requirements:
       output; the Rust layer may relay, route and store that output and may not compare, classify, aggregate, default or
       parse any of it as text. The library extracts and formats with Lean's own metaprograms and wraps Lean's own audit;
       it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings.
-      The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply),
+      The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply, unparseable input),
       that is emitted by the component that meets the failure and only relayed by the rest: the transport emits it for a timeout
-      or crash, the reader that fails to parse a record file (S7's Rust reader, S8's Lean reader), or the Lean library for a typed request it cannot parse (ACE ruling of 2027-01-01 on the U3 decomposition). The Rust layer may check the library's reply
+      or crash, the reader that fails to parse a record file (S7's Rust reader, S8's Lean reader; cause unparseable input), or the Lean library for a typed request it cannot parse (ACE ruling on the U3 decomposition, register line 119). The Rust layer may check the library's reply
       against the typed schema and emit `no_result` for a reply that fails it (validating typed output, which is not
       parsing status text). That schema is the library's own, which Rust neither owns nor narrows, so Rust cannot decide
       a status: `no_result` is outside the status set and at worst Rust withholds a valid one. Nothing may render it as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
       and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
       set. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
       the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record
-      that cannot be parsed yields `no_result`, emitted by whichever reader fails to parse the record file (S7's Rust reader or S8's Lean reader; a Rust reader never emits a status) and only relayed by
-      the transport, never unconfirmed and never confirmed. The record states the negative tests the
+      that cannot be parsed yields `no_result`, emitted by whichever reader fails to parse the record file (S7's Rust reader or S8's Lean reader; a Rust reader never emits a status, never unconfirmed and never confirmed) and relayed unchanged by whatever carries it (the transport for the Rust layer, the verify output for S8), never unconfirmed and never confirmed. The record states the negative tests the
       contracts must carry: a fake Lean emitter's verdict passes through Rust unchanged; no Rust crate parses status text;
       an LLM's text claiming a proof is never reported as a status; aggregation up the levels never drops a floor item (one
       planted declaration of each kind of floor item in the glossary, at least `sorry`, a user `axiom`, `partial def`,
       `implemented_by`, `extern`, `opaque` and `native_decide`, beneath a component each appears in its label, B13);
       "no_result is never rendered as a status, as not proved or as failed"; "an unparseable record yields no_result,
-      never unconfirmed or confirmed"; "on a schema failure Rust emits only no_result, never a status, a partial status or
+      never unconfirmed or confirmed"; "a Rust reader's no_result for an unparseable record file is never a status"; "on a schema failure Rust emits only no_result, never a status, a partial status or
       unknown, and never for a reply that passes the schema";
       a fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean
     traces_to: [R-1, R-7, R-17, R-42, MG3]
@@ -131,7 +130,7 @@ requirements:
       cause; the negative tests above are present by their stated titles. The same command run over the planted documents
       under tests/design/fixtures/record/ is shown red, each with its named message: an LD1 with an empty Does not
       guarantee, an LD1 missing one of the negative-test titles, an LD1 that lets Rust write `unknown` or compute
-      unconfirmed, an LD1 with no `no_result` variant, an LD1 that lets `no_result` render as "failed" or as "unconfirmed", an LD1 that names the transport as the emitter for an unparseable record, an LD1 that lets Rust emit a status or `unknown` on a schema failure. Each planted fixture carries the rendering table or rule text that the form test reads for the forbidden mapping (a `no_result` row mapped to "failed", "not proved" or "unconfirmed" fails it; the test keeps the phrase list, as for LD2). These tests prove the form; the trust reviewer's reading against B1,
+      unconfirmed, an LD1 with no `no_result` variant, an LD1 that lets `no_result` render as "failed" or as "unconfirmed", an LD1 that names the transport as the emitter for an unparseable record, an LD1 in which a Rust reader yields a status or unconfirmed for an unparseable record file, an LD1 that lets Rust emit a status or `unknown` on a schema failure. Each planted fixture carries the rendering table or rule text that the form test reads for the forbidden mapping (a `no_result` row mapped to "failed", "not proved" or "unconfirmed" fails it; the test keeps the phrase list, as for LD2). These tests prove the form; the trust reviewer's reading against B1,
       B7, B11, B13 and R-42 (yes/no questions in the brief, each answered in the review) proves the content
     validated_by: >-
       S0/WPn+1a can write the status contract and its fake's contract test straight from this section, without asking
@@ -185,7 +184,7 @@ requirements:
       the files are plain text that anyone with write access can edit and carry no signature; `verify` can re-derive the
       reflection and detect a Confirm whose hash does not match (tamper of content), and cannot detect a hand-written
       Confirm whose fields are consistent; the residual is git history and the user's review of the diff. The negative
-      tests the contracts must carry include a same-document test in both readers (S7's and S8's contracts)
+      tests the contracts must carry include a same-document test in both readers (S7's and S8's contracts) and, in both, that a file the reader cannot parse yields `no_result` from that reader, never a status (S8's Lean reader refuses a file outside the subset with `no_result`)
     traces_to: [R-11, R-13, R-4, R-18, MG4]
     verified_by: >-
       `uv run pytest tests/design/test_design_record.py -k LD3` exits 0: fixed sub-headings present; the two example
