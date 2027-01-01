@@ -926,3 +926,73 @@ items:
   - ops/logs/register.jsonl@2027-01-01T05:41:31Z
   pile: queue
   state: open
+- id: IN-ACE-58
+  ts: '2027-01-01T12:19:45Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T11:14:48Z copied by the watchdog: Register-audit run 2 of 2027-01-01, register
+    line 109: claimed a call recording WP15 open items as met-with-limits so no item is open under PROTOCOL section 8 step
+    4, closing IN-ACE-49. Found the cited evidence exists and the acceptance, limits and realized 6 against 8 are as stated,
+    but the call changes nothing the rule reads: the delivery record on dev still carries validation as unmet (13 open points),
+    met-with-limits is not a status the delivery schema allows, and the entry has no record field or record edit, so step
+    4 still finds an open item in the record. Lesser points of the original exception left unanswered: the scope had the code-reviewer
+    rerun the trials but the acceptance-reviewer did, and the record reviewers field is still [reviewer]; IN-ACE-49 was closed
+    over them. Lines 113 and 130 rely on line 109 as answering the WP15 open items without re-reading the record. Rule broken:
+    org/PROTOCOL.md section 8 steps 3 and 4 (the record must show no item unmet for acceptance) and org/schemas/delivery.schema.yaml
+    status enum. Remedy for the ACE: either amend the record (validation to met with the limits in its evidence, reviewers
+    corrected) by a records unit, or log a call that names the deviation from the scope good-enough clause and the record
+    as it stands, and add a record pointer.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T11:14:48Z
+  pile: queue
+  state: open
+- id: IN-ACE-59
+  ts: '2027-01-01T12:19:45Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T11:16:13Z copied by the watchdog: Register-audit run 2 of 2027-01-01, register
+    line 147: claimed WP20 scope revised to drop the watchdog lock wait (U5, R6, R7, R11, R12; U6 cut) after the WP22 approval;
+    found the scope file, plan and worklog-independent content match the entry exactly and it was committed before the entry,
+    the gate holder (ACE, own work) is right, but reviewers is empty with no stated reason and evidence cites only the WP22
+    approval, not the scope commit f1fa765. Rule: org/PROTOCOL.md section 4 (the type specialist reviewer attends a work package
+    scope approval; gates.yaml has no WP-level scope-revised gate, the point IN-ACE-37 left as a judgement call and the ACE
+    call at line 81 did not settle for revisions after WP15). Low severity: the change only removes scope and adds no requirement.
+    The ACE may record that a scope reduction needs no specialist, or cite the review, and cite f1fa765.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T11:16:13Z
+  pile: queue
+  state: open
+- id: IN-ACE-60
+  ts: '2027-01-01T12:19:45Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T11:16:34Z copied by the watchdog: Register-audit run 2 of 2027-01-01, register
+    line 143: claimed a scope-revised ACE entry adding R8 and U6 (2 to 4 points, units 20, est 21) after four trust reads
+    ending in PASS, reviewer trust-reviewer. Found the scope content, points arithmetic, cap, commits on dev and the line
+    141 ruling all hold, and the holder and reviewer are right (architecture review not required for a WP scope revision;
+    the scope text itself need not name it). Exception, record only: the trust reads the entry cites (d8589b5 to 157c3e9,
+    final PASS) are written down nowhere in the tree or the review brief, so the PASS cannot be re-read, and the commit 1457cba
+    that the reads must have covered is not named. Rule: org/PROTOCOL.md section 4 and section 8 (a decision rests on a review
+    that can be matched to a record; the approved WP7 entry, line 116, cites the review brief for the same kind of reads).
+    Suggested fix: the trust reviewer reads of R8 go into ops/briefs/S0-WP7-scope-review.md (pass 4 onward, head 157c3e9)
+    and the entry is amended by a corrects line naming 1457cba. The substance of R8 is not in doubt.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T11:16:34Z
+  pile: queue
+  state: open
+- id: IN-ACE-61
+  ts: '2027-01-01T12:19:45Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T11:17:00Z copied by the watchdog: Register-audit run 2 of 2027-01-01, register
+    line 149: claimed acceptance of S0/WP4a with architecture-reviewer and trust-reviewer and the delivery record as the basis;
+    found the record has no verdict (no decided_by or decided_at) and lists, as missing, the acceptance reviewer''s item-by-item
+    read and the vocabulary reviewer''s reading, neither done or recorded later, and the entry names no acceptance-reviewer;
+    the acceptance-time architecture and trust reads are not evidenced by a committed report. Rule broken: org/PROTOCOL.md
+    section 8 steps 2 and 4 (a fresh acceptance reviewer goes through the scope item by item; accepted only when no item is
+    open, with the verdict and who decided in the delivery record); also R10''s verified_by needs the vocabulary reading in
+    the record.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T11:17:00Z
+  pile: queue
+  state: open
