@@ -1,0 +1,13 @@
+# THROWAWAY SPIKE (S0/WP7-U1): the skeleton's Lake project. Mathlib is required at the tag that matches lean-toolchain
+# and comes from its prebuilt cache (`lake exe cache get`, run in the container), never from a build.
+# lake-manifest.json pins the commit; `run.sh cache-get` writes it on the first resolve.
+name = "glassbox_skeleton"
+defaultTargets = ["GlassboxProbe"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "GlassboxProbe"
