@@ -165,11 +165,7 @@ isolation stays in S6 as a Rust crate running in the orchestration runtime (ques
 11. **S2 has no Python package.** Item 17 settles that the Lean drivers are Rust and that there are no Python drivers, so
     none is listed; the fakes of S2's contracts are contract-test code (R-22), not a package.
 12. **Build-unit names** are defaults, as the scope says; a PM's rename is a change to the map.
-16. **A build dependency no contract names.** S1's `glassbox-orchestrator` links S6's `glassbox-sandbox-supervisor` (the
-    decided placement inside the orchestration runtime), yet the `interpretive-runtime` and `sandbox` contracts name no
-    S1 as consumer of the supervisor. S0/WP4a-U6 and the contract drafts should decide whether S1 is a consumer of
-    `sandbox` (it would be a second cell with S6 as provider, which the one-contract-per-pair rule allows only by
-    carrying `sandbox` in the S6 to S1 cell) or whether the link is a crate dependency outside the contracts.
+16. **A build dependency no contract names (decided by the ACE, register line 125).** No crate dependency runs outside the contracts; S1's use of S6's `glassbox-sandbox-supervisor` crate goes inside S6's contract to S1 (`interpretive-runtime`), which is widened to name the crate's interface; one contract per pair.
 17. **Export of a self-contained Lean project (S7, J8) has no source for directions and audit.** The export "with directions
     and audit" would need S3's `routes` and S2's audit, and S7 consumes neither; left open for S0/WP4c, which walks the
     journeys through the map.

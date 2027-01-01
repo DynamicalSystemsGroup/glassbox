@@ -233,8 +233,12 @@ reply that reached Rust on a channel that checked code can write to is not the l
   The route's rejection of 17089 rests on the non-standard-axiom policy or on a crash of nanoda, the checker this record
   does not count as independent. The interactive `proved` rests on the library's read of the environment, which 17623
   shows can hold the names of failed declarations; it carries the caption that it is not confirmed by the export route.
-  No negative test yet covers that the caption is library-emitted, that a surface never fills in `export_check`, or the
-  interactive "not run" case (a follow-up for the test author).
+  Sentence-level form tests (the `LD1X-` checks in `tests/design/test_design_record.py`) check that this record says:
+  `export_check` is a required field of the audit part; the caption is library-emitted; no surface fills in, derives
+  or defaults it; the interactive case before the route has run is `no_result` with the cause "not run"; and no
+  sentence has a Rust-side actor compare, fill in, derive, default or parse it (a fixed list of actors and verbs: a
+  phrasing outside the list passes). They test this record's sentences, not a running system: that a component obeys
+  them is for S1's and S2's contract tests, with a fake that emits `export_check` and the caption.
   Residual check: the two planted negative tests below, run again at each toolchain bump, and the tracker reports.
 - **That the audit finds every kind of trusted code.** It covers the seven kinds listed above. A kind that a later Lean
   adds, or one that the list omits, is absent from the label until the list changes. Residual check: the planted

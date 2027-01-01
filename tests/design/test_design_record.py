@@ -836,6 +836,391 @@ def test_LD1_no_sentence_naming_a_reader_as_the_emitter_for_an_unparseable_file_
     assert "LD1-unparseable-emitter" in check_ld1(text)
 
 
+# ------------------------------------------------ R4: LD1's `export_check` and its caption (the follow-up tests)
+#
+# Where each check reads (the sentence-level regexes are those of check_ld1). The audit part, the caption, the surface
+# rule, the not-run case and the cause list are read in LD1's Decision subsection only: the Does not guarantee and
+# Guarantees text must not keep a rule alive once the Decision has lost it. That `export_check` is a required field
+# and that an absent one is a malformed reply are read in the whole document, because the ruling's home is open
+# point 22. The scan for a Rust-side actor that handles `export_check` or the caption reads the whole document
+# (LD1, the other decisions and the open points; it finds nothing in the real document).
+#
+# Known limits, stated once for all of them. They prove FORM (the sentence is there and says it, or a sentence says
+# the forbidden thing); they cannot prove that a contract or a crate obeys it (S1's and S2's contract tests do, with a
+# fake that emits `export_check` and the caption). The forbidden-handler scan uses a fixed list of actors and verbs,
+# so a phrasing outside the lists passes. It skips, by design, a negated sentence (never, not, no, cannot, without,
+# refuse ...: "No check stops the worker from comparing it" is skipped, and so is a sentence that holds a prohibition
+# and a permission together) and a table row (a line with `|`). A passive sentence whose object comes before the verb
+# ("it is compared by the worker") is not read, because the regex wants the verb before the object. A sentence is
+# judged alone: a prohibition in one sentence and its exception in the next are not joined. The trust reviewer's
+# reading of the text is the content check.
+
+
+# Actors that are Rust or Rust-side (the surface included): none may handle `export_check` or the caption.
+XC_ACTOR = re.compile(
+    r"\b(rust|transport|worker|orchestrat(?:or|ors|ion)|relay|surface|reader|renderer)\b"
+)
+XC_VERB = (
+    r"(?:compar\w*|fills?(?: in)?|filling|derives?|defaults?(?: to)?|chooses?|decides?|computes?|writes?|"
+    r"sets?|assigns?|parses?|reads?|infers?|synthesi[sz]es?|adds?|emits?|classif(?:y|ies)|aggregates?|treats?|judges?|interprets?)"
+)
+XC_OBJECT = re.compile(rf"\b{XC_VERB}\b[^.;]*\b(?:export_check|caption)\b")
+
+
+def check_ld1_export(text: str) -> dict[str, str]:
+    found: dict[str, str] = {}
+    body = ld_body(text, 1)
+    if body is None:
+        return {"LD1-section-missing": "no heading LD1"}
+    body_sentences = [
+        norm(s) for s in sentences(decision_of(text))
+    ]  # the Decision only
+    all_sentences = [(s, norm(s)) for s in sentences(text)]  # the whole document
+    # `export_check` is named as a part of the label's audit part.
+    if not any(
+        "label" in n and re.search(r"\baudit\b[^.;]*export_check", n)
+        for n in body_sentences
+    ):
+        found["LD1X-not-in-audit-part"] = (
+            "no sentence of LD1 names `export_check` as a part of the label's audit part"
+        )
+    # ... and is a required field: an absent one is a malformed reply, which gives no_result.
+    required = any(
+        re.search(r"export_check is a required field of the label", n)
+        for _, n in all_sentences
+    )
+    absent = any(
+        re.search(r"an absent one is a malformed reply[^.;]*no_result", n)
+        for _, n in all_sentences
+    )
+    if not (required and absent):
+        found["LD1X-not-required"] = (
+            "the document does not say that `export_check` is a required field of the label's schema "
+            "and that an absent one is a malformed reply giving `no_result`"
+        )
+    # The caption: the library emits it for any value but `accepted`.
+    if not any(
+        "not confirmed by the export route" in n
+        and re.search(r"library emits for any value but accepted", n)
+        for n in body_sentences
+    ):
+        found["LD1X-caption-not-library-emitted"] = (
+            "no sentence says the library emits the caption 'not confirmed by the export route' "
+            "for any value but `accepted`"
+        )
+    # A surface never fills in an absent `export_check`.
+    if not any(
+        re.search(
+            r"surface never (?:fills? in|derives?|defaults?)[^.;]*export_check", n
+        )
+        for n in body_sentences
+    ):
+        found["LD1X-surface-fills-in"] = (
+            "no sentence says a surface never fills in an absent `export_check`"
+        )
+    # The interactive path before the route has run.
+    if not any(
+        re.search(
+            r"before the route has run[^.;]*export_check is no_result with cause not run",
+            n,
+        )
+        for n in body_sentences
+    ):
+        found["LD1X-not-run"] = (
+            "no sentence says that before the route has run `export_check` is `no_result` with cause 'not run'"
+        )
+    # The closed cause list of no_result.
+    cause_list = ("timeout", "crash", "malformed reply", "unparseable input")
+    if not any(
+        "no_result" in n
+        and re.search(r"cause: ", n)
+        and all(c in n for c in cause_list)
+        and "untrusted channel" in n
+        and re.search(r"for export_check only,? not run", n)
+        for n in body_sentences
+    ):
+        found["LD1X-cause-list"] = (
+            "no sentence lists the `no_result` causes timeout, crash, malformed reply, unparseable input, "
+            "untrusted channel and, for `export_check` only, not run"
+        )
+    # No Rust actor compares, fills in, derives, defaults or parses `export_check` or writes the caption.
+    for sent in sentences(text):
+        n = norm(sent)
+        if negated(sent) or "|" in sent:
+            continue
+        if XC_ACTOR.search(n) and XC_OBJECT.search(n):
+            found["LD1X-rust-handles-export-check"] = (
+                f"a Rust actor or surface handles `export_check` or the caption: {sent.strip()!r}"
+            )
+    return found
+
+
+LD1X_PLANTED = [
+    (
+        "ld1x-rust-compares-export-check.md",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "ld1x-orchestrator-compares-export-check.md",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "ld1x-worker-treats-absent-export-check.md",
+        "LD1X-rust-handles-export-check",
+    ),
+]
+
+
+def test_LD1_export_check_document_passes_form():
+    found = check_ld1_export(require(DESIGN / "logical-decisions.md"))
+    assert found == {}, found
+
+
+def test_LD1_export_check_good_fixture_passes_both_checks():
+    assert check_ld1_export(fixture_text("ld1x-good.md")) == {}
+    assert check_ld1(fixture_text("ld1x-good.md")) == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "code"), LD1X_PLANTED, ids=[p[0] for p in LD1X_PLANTED]
+)
+def test_LD1_export_check_planted_fixture_is_refused_with_its_named_message(name, code):
+    found = check_ld1_export(fixture_text(name))
+    assert set(found) == {code}, found
+    assert found[code]
+
+
+LD1X_MUTATIONS = [
+    (
+        "export_check is not part of the label's audit",
+        "the audit (pins, axioms, open roads, the floor items beneath and `export_check`)",
+        "the audit (pins, axioms, open roads and the floor items beneath)",
+        "LD1X-not-in-audit-part",
+    ),
+    (
+        "export_check is optional",
+        "is a required field of the label's schema",
+        "is an optional field of the label's schema",
+        "LD1X-not-required",
+    ),
+    (
+        "an absent export_check is no longer a malformed reply",
+        "an absent one is a malformed reply and gives `no_result`",
+        "an absent one is read as accepted",
+        "LD1X-not-required",
+    ),
+    (
+        "the caption is emitted only for a rejection",
+        "for any value but `accepted`",
+        "for `rejected` only",
+        "LD1X-caption-not-library-emitted",
+    ),
+    (
+        "the caption is no longer the library's",
+        "that the library emits for any value but `accepted`",
+        "that the surface adds for any value but `accepted`",
+        "LD1X-caption-not-library-emitted",
+    ),
+    (
+        "the surface may fill in an absent export_check",
+        "a surface never fills in an absent `export_check`",
+        "a surface fills in an absent `export_check` as `no_result`",
+        "LD1X-surface-fills-in",
+    ),
+    (
+        "Rust derives the caption from export_check",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The worker derives the caption from `export_check`.",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "the surface defaults export_check to accepted",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The surface defaults `export_check` to `accepted`.",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "the reader parses export_check from the route's text",
+        "- The transport returns the status to the caller unchanged.",
+        "- The transport returns the status to the caller unchanged.\n- The Rust reader parses `export_check` from the route's text.",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "the interactive path before the route has run is not no_result",
+        'Before the route has run, `export_check` is `no_result` with cause "not run".',
+        "Before the route has run, `export_check` is `accepted`.",
+        "LD1X-not-run",
+    ),
+    (
+        "the not-run cause is missing",
+        '`no_result` with cause "not run"',
+        '`no_result` with cause "timeout"',
+        "LD1X-not-run",
+    ),
+    (
+        "the cause list lacks untrusted channel",
+        "unparseable input, untrusted channel or, for `export_check` only, not run",
+        "unparseable input or, for `export_check` only, not run",
+        "LD1X-cause-list",
+    ),
+    (
+        "the cause list lacks timeout",
+        "`cause`: timeout, crash, malformed reply, unparseable input, untrusted",
+        "`cause`: crash, malformed reply, unparseable input, untrusted",
+        "LD1X-cause-list",
+    ),
+    (
+        "not run is a cause of every member, not of export_check only",
+        "or, for `export_check` only, not run",
+        "or not run",
+        "LD1X-cause-list",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("why", "old", "new", "code"), LD1X_MUTATIONS, ids=[m[0] for m in LD1X_MUTATIONS]
+)
+def test_LD1_export_check_run_time_mutations_of_the_good_fixture_are_refused(
+    why, old, new, code
+):
+    found = check_ld1_export(mutated(fixture_text("ld1x-good.md"), old, new))
+    assert code in found, found
+
+
+def test_LD1_export_check_run_time_mutation_of_the_real_document_is_refused():
+    """The same check on the real text, so a later edit of the document that drops the caption rule is caught."""
+    text = require(DESIGN / "logical-decisions.md")
+    assert "LD1X-caption-not-library-emitted" in check_ld1_export(
+        mutated(
+            text,
+            "that the library emits for any value but",
+            "that the surface adds for any value but",
+        )
+    )
+
+
+def decision_of(text: str) -> str:
+    return subsections(ld_body(text, 1) or "")["Decision"] or ""
+
+
+def drop_carriers(text: str, scope: str, pattern: str) -> str:
+    """The document with every sentence of `scope` ("decision": LD1's Decision subsection only; "document": the whole
+    text) that matches `pattern` (on the normalised sentence) removed. Refuses a plant that removes nothing."""
+    region = decision_of(text) if scope == "decision" else text
+    kept = region
+    dropped = [s for s in sentences(region) if re.search(pattern, norm(s))]
+    assert dropped, f"no sentence of the {scope} carries {pattern!r}"
+    for piece in dropped:
+        kept = kept.replace(piece, "", 1)
+    return text.replace(region, kept, 1)
+
+
+# Where each check reads. In the Decision subsection only: the audit part, the caption, the surface rule, the
+# not-run case and the cause list (LD1 states them there; the text elsewhere in LD1, the Does not guarantee
+# sentences in particular, must not satisfy them). In the whole document: that `export_check` is required and that
+# an absent one is a malformed reply, because the ruling's home is open point 22. The forbidden-handler scan reads
+# LD1's body.
+XC_CARRIERS = [
+    ("LD1X-not-in-audit-part", "decision", r"\baudit\b[^.;]*export_check"),
+    (
+        "LD1X-caption-not-library-emitted",
+        "decision",
+        r"library emits for any value but accepted",
+    ),
+    (
+        "LD1X-surface-fills-in",
+        "decision",
+        r"surface never (?:fills? in|derives?|defaults?)[^.;]*export_check",
+    ),
+    (
+        "LD1X-not-run",
+        "decision",
+        r"before the route has run[^.;]*export_check is no_result with cause not run",
+    ),
+    ("LD1X-cause-list", "decision", r"untrusted channel"),
+    ("LD1X-not-required", "document", r"export_check is a required field of the label"),
+    ("LD1X-not-required", "document", r"an absent one is a malformed reply"),
+]
+
+
+@pytest.mark.parametrize(
+    ("code", "scope", "pattern"),
+    XC_CARRIERS,
+    ids=[f"{c}:{p[:28]}" for c, _, p in XC_CARRIERS],
+)
+def test_LD1_export_check_removing_the_sentence_that_carries_a_rule_from_the_real_document_fails_its_check(
+    code, scope, pattern
+):
+    """No other sentence of the real document may keep the rule alive once the sentence that states it is gone."""
+    text = require(DESIGN / "logical-decisions.md")
+    assert code in check_ld1_export(drop_carriers(text, scope, pattern))
+
+
+def test_LD1_export_check_deleting_the_surface_clause_from_the_real_document_is_refused():
+    text = require(DESIGN / "logical-decisions.md")
+    cut = mutated(text, ", and a surface never fills in an absent `export_check`", "")
+    assert "LD1X-surface-fills-in" in check_ld1_export(cut)
+
+
+def test_LD1_export_check_deleting_the_caption_rule_from_the_real_document_is_refused():
+    text = require(DESIGN / "logical-decisions.md")
+    cut = mutated(
+        text,
+        " is a field of the audit part that the library emits for any value but `accepted`",
+        " is a field of the audit part",
+    )
+    assert "LD1X-caption-not-library-emitted" in check_ld1_export(cut)
+
+
+OUTSIDE_DECISION = [
+    (
+        "LD1X-surface-fills-in",
+        "a surface never fills in an absent `export_check`",
+        "A surface never fills in an absent `export_check`.",
+    ),
+    (
+        "LD1X-caption-not-library-emitted",
+        "that the library emits for any value but `accepted`",
+        "The caption 'not confirmed by the export route' is one that the library emits for any value but `accepted`.",
+    ),
+    (
+        "LD1X-not-run",
+        'Before the route has run, `export_check` is `no_result` with cause "not run".',
+        'Before the route has run, `export_check` is `no_result` with cause "not run".',
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("code", "cut", "elsewhere"), OUTSIDE_DECISION, ids=[o[0] for o in OUTSIDE_DECISION]
+)
+def test_LD1_export_check_a_rule_stated_only_outside_the_decision_does_not_keep_its_check_green(
+    code, cut, elsewhere
+):
+    """The rule is cut from the Decision and restated in Does not guarantee; the check must still fail."""
+    text = mutated(fixture_text("ld1x-good.md"), cut, "")
+    assert code in check_ld1_export(text)  # cut alone is caught
+    planted = mutated(
+        text,
+        "- That the Lean library is correct: a fake's verdict is test input and proves nothing about Lean.",
+        "- That the Lean library is correct: a fake's verdict is test input and proves nothing about Lean.\n"
+        f"- {elsewhere}",
+    )
+    assert code in check_ld1_export(planted), (
+        f"{code} was satisfied outside the Decision"
+    )
+
+
+def test_LD1_export_check_a_rust_actor_handling_it_in_an_open_point_is_refused():
+    text = mutated(
+        fixture_text("ld1x-good.md"),
+        "so a surface always has a row for it.",
+        "so a surface always has a row for it. The worker fills in an absent `export_check` with `accepted`.",
+    )
+    assert "LD1X-rust-handles-export-check" in check_ld1_export(text)
+
+
 # --------------------------------------------------------------------- R5: LD2
 
 CONFIRM_INPUTS = {

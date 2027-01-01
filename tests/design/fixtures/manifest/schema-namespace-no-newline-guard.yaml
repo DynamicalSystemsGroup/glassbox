@@ -1,0 +1,6 @@
+# planted: the list is complete but a trailing newline passes (`$` matches before a final newline only in the lookahead)
+type: object
+properties:
+  lean_namespace:
+    type: string
+    pattern: '^(?!(Lean|Mathlib|Init|Std|Lake|Batteries|Core|Qq|Aesop)(\.|$))[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$'

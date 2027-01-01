@@ -1,0 +1,7 @@
+# planted: closed by unevaluatedProperties, but patternProperties lets any key starting `x-` in
+type: object
+properties:
+  name: {type: string}
+patternProperties:
+  "^x-": {type: string}
+unevaluatedProperties: false
