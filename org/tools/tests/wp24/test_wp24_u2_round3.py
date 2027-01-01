@@ -12,7 +12,7 @@ import socket
 from pathlib import Path
 
 import pytest
-from wp24helpers import TOOLS, Gate, clean_env, dead_pid, mg
+from wp24helpers import TOOLS, Gate, clean_env, dead_pid, git, mg, plant_lock
 
 FRESH = "--with-fresh-checkout"
 
@@ -206,3 +206,104 @@ def test_the_link_check_skip_names_no_caller_path_and_no_system_error_text(
     for text in ("No such file", "Errno", "Permission denied", "Exec format"):
         assert text not in r.err, text
     assert gate.logged() == ["one"]
+
+
+# ------------------------------------------------------------------------- the early pass checks the unit's own content
+
+
+def test_the_early_pass_checks_the_merge_not_bare_dev(gate):
+    """Red in the early pass only if the unit's file is missing (review M8): an early pass that merged nothing would check
+    bare origin/dev, where `needed.txt` is absent, and refuse a unit that is fine."""
+    gate.branch("unit-a", {"needed.txt": "from the unit\n"})
+    src = (
+        "import os, sys; open(sys.argv[1], 'a').write(os.getcwd() + '\\n'); "
+        "sys.exit(0 if os.path.exists('needed.txt') else 1)"
+    )
+    r = gate.run(
+        [gate.script("needs-unit-file", src, gate.log)], "unit-a", extra=[FRESH]
+    )
+    assert r.code == 0, r.text
+    early, fresh = gate.log.read_text(encoding="utf-8").split()
+    assert "glassbox-gate-early-" in early and "glassbox-gate-fresh-" in fresh
+
+
+# --------------------------------------------------------------------------------------------------- the summary line
+
+
+def summary_fields(r):
+    import re
+
+    m = re.match(
+        r"^merge-gate: tier=(\w+) wait=([\d.]+) hold=([\d.]+) exit=(\d+)$",
+        r.err.rstrip("\n").splitlines()[-1],
+    )
+    assert m, r.err
+    return m.group(1), float(m.group(2)), float(m.group(3)), int(m.group(4))
+
+
+def test_wait_counts_only_the_time_to_hold_the_lock_not_the_early_pass(gate):
+    """A green early check that takes 1.5 s, a foreign lock and `--wait 2`: wait is about 2 s, not about 3.5 (review M13)."""
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    plant_lock(gate.repo, holder="other-pm")
+    slow = "import time; time.sleep(1.5)"
+    r = gate.run(
+        [gate.script("slow-early", slow)], "unit-a", extra=[FRESH, "--wait", "2"]
+    )
+    assert r.code == 3, r.text
+    _, wait, hold, _ = summary_fields(r)
+    assert 1.9 <= wait < 3.0, r.err
+    assert hold == 0.0
+
+
+def test_a_red_early_pass_reports_no_wait_and_no_hold(gate):
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    r = gate.run([gate.stub("red", code=1)], "unit-a", extra=[FRESH])
+    assert r.code == 5, r.text
+    assert summary_fields(r) == ("full", 0.0, 0.0, 5)
+
+
+def test_the_summary_line_keeps_the_form_its_readers_parse(gate):
+    """No `early=` field: the WP20 and WP22 tests parse the line with an exact form."""
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    r = gate.run([gate.stub("one")], "unit-a", extra=[FRESH])
+    assert r.code == 0
+    assert "early=" not in r.err.splitlines()[-1]
+
+
+# ---------------------------------------------------------------------------------------------------- the early pass's refs
+
+
+def refs_of(repo):
+    return git(repo, "for-each-ref", "--format=%(refname) %(objectname)")
+
+
+def test_the_early_pass_writes_no_ref_in_the_real_repository(gate, tmp_path):
+    """The early pass works from the local view and never fetches (review M17): with origin moved on, a fetch would
+    advance `refs/remotes/origin/dev`; here every ref, and HEAD, is as before."""
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    other = tmp_path / "other"
+    git(tmp_path, "clone", "-q", "-b", "dev", str(gate.origin), str(other))
+    git(other, "config", "user.name", "o")
+    git(other, "config", "user.email", "o@example.invalid")
+    (other / "moved.txt").write_text("m\n", encoding="utf-8")
+    git(other, "add", "-A")
+    git(other, "commit", "-qm", "dev moves")
+    git(other, "push", "-q", "origin", "dev")
+    before = refs_of(gate.work), git(gate.work, "rev-parse", "HEAD")
+    r = gate.run([gate.stub("red", code=1)], "unit-a", extra=[FRESH])
+    assert r.code == 5, r.text
+    assert (refs_of(gate.work), git(gate.work, "rev-parse", "HEAD")) == before
+
+
+def test_a_red_early_pass_names_the_origin_sha_it_used_and_the_fetch_advice(gate):
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    sha = git(gate.work, "rev-parse", "refs/remotes/origin/dev")
+    r = gate.run([gate.stub("red", code=1)], "unit-a", extra=[FRESH])
+    assert r.code == 5, r.text
+    assert f"early pass on origin/dev {sha}" in r.err, r.err
+    assert "git fetch first" in r.err
+
+
+def test_the_ci_only_text_and_the_docstring_describe_the_file_listing_not_a_pipe():
+    assert "pipes" not in " ".join(mg.CI_ONLY.values())
+    assert "pipes" not in mg.__doc__

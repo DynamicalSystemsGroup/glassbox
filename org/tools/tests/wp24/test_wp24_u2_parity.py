@@ -8,6 +8,8 @@ finding, `unparsed key X at <place>`, so no setting can change what a step does 
 is given the workflow as data so that the tests can plant a changed copy; the last tests plant a changed gate.
 
 An action's commit pin is not compared here: `build/ci/pin_check.py`, one of the gate's own checks, owns the pins.
+Also not compared: runner labels, `permissions`, `concurrency` and `timeout-minutes` (CI's own, S0/WP15's); the trigger is
+compared only for a push trigger that covers `dev` and a pull_request trigger, and the workflow files must be exactly ci.yml.
 """
 
 import copy
@@ -82,7 +84,7 @@ def unknown_keys(mapping, allowed, place):
 
 def parity_problems(ci, gate):
     """Every way `ci` and `gate` disagree; an empty list when each CI step is run by the gate or named in CI_ONLY."""
-    problems = unknown_keys(ci, WORKFLOW_KEYS, "the workflow")
+    problems = unknown_keys(ci, WORKFLOW_KEYS, "the workflow") + trigger_problems(ci)
     seen_keys = set()
     gate_argvs = {}
     jobs = ci.get("jobs")
@@ -173,6 +175,29 @@ def parity_problems(ci, gate):
                 f"CI_ONLY names {key!r}, which is no {what} of ci.yml (stale)"
             )
     return problems
+
+
+def trigger_problems(ci):
+    """`on:` must keep CI running on pushes to `dev` and on pull requests (as it does today); a workflow that stopped
+    running on `dev` would leave the gate's parity with a CI that never runs."""
+    on = ci.get("on", ci.get(True))
+    if not isinstance(on, dict):
+        return ["the trigger `on` is not a mapping with push and pull_request"]
+    problems = []
+    push = on.get("push")
+    branches = push.get("branches") if isinstance(push, dict) else None
+    if not isinstance(branches, list) or "dev" not in branches:
+        problems.append("the push trigger does not cover the branch dev")
+    if not isinstance(on.get("pull_request"), dict):
+        problems.append("there is no pull_request trigger")
+    return problems
+
+
+def workflow_file_problems(names):
+    """The reader opens ci.yml only, so ci.yml must be the only workflow file."""
+    if sorted(names) != ["ci.yml"]:
+        return [f"the workflow files are {sorted(names)}, not exactly ['ci.yml']"]
+    return []
 
 
 def action_problems(action, with_, label, gate):
@@ -413,6 +438,31 @@ PLANTS = {
 def test_a_setting_the_reader_does_not_understand_turns_the_test_red(shape):
     problems = parity_problems(ci_with(PLANTS[shape]), gate_of())
     assert problems, f"{shape}: parity stayed green"
+
+
+TRIGGER_PLANTS = {
+    "workflow_dispatch only": lambda d: d.update({True: {"workflow_dispatch": {}}}),
+    "push without dev": lambda d: d[True]["push"].update({"branches": ["ci-trial/**"]}),
+    "push removed": lambda d: d[True].pop("push"),
+    "no pull_request": lambda d: d[True].pop("pull_request"),
+    "on as a string": lambda d: d.update({True: "push"}),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(TRIGGER_PLANTS))
+def test_a_changed_trigger_turns_the_test_red(shape):
+    problems = parity_problems(ci_with(TRIGGER_PLANTS[shape]), gate_of())
+    assert problems, f"{shape}: parity stayed green"
+
+
+def test_a_second_workflow_file_turns_the_test_red():
+    assert workflow_file_problems(["ci.yml", "release.yml"])
+    assert workflow_file_problems([]) and workflow_file_problems(["other.yml"])
+
+
+def test_the_real_workflow_directory_holds_exactly_ci_yml():
+    names = [p.name for p in CI_YML.parent.iterdir()]
+    assert workflow_file_problems(names) == []
 
 
 def test_an_unknown_key_is_reported_as_unparsed_with_its_place():
