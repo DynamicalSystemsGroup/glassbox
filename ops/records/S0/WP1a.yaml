@@ -107,7 +107,8 @@ items:
       detached worktree and removed it, and reported only to its briefer; it cited no rule and opened no file, so the
       rules reached it through CLAUDE.md, which is the point of 47edfc0. Its tool list in that report: 8 Bash calls and
       a handback, no Reads. One slip: a probe script left in its session scratchpad, outside the repository. The
-      limit: the transcript of probe 4 is in that session, not in the repository; the ACE's call records its result.
+      limit: the transcript of probe 4 is in that session, not in the repository, and no register entry records its
+      result; the account here is the delivery PM's quotation of the ACE's report of that session's final report.
       Probes 1 to 3 stay as a finding: an agent does not open a file its instructions point to.
   - ref: S0/WP1a-R5
     status: met
@@ -268,7 +269,9 @@ items:
       commit to ops/inbox/ACE.yaml was at 15:17:25Z and it then went silent while work moved; the watchdog's next
       hourly run after the 2 h threshold, at 17:40:02Z, wrote IN-CE-6 (gate-pm-silent, 2.4 h) to the chief engineer's
       inbox (commit 43b2e0e): 2 h 23 min from last activity to the entry, bounded by the limit plus one hourly period.
-      Not shown here: the entry's closing (state done, closed_at, outcome naming the test) and the notifications. The
+      IN-CE-6 is state done, closed_at 2026-12-31T20:42:10Z, its outcome naming the test (the phase-0 gate's live kill
+      test at the real threshold, 2 h 23 min wall-clock; the ACE woke both PMs at 20:32Z). The notification for the
+      live entry is not evidenced in the repository. The
       fixture run, as first recorded: on a fixture
       with silent threshold 5 minutes, moving 10 minutes and a 1-minute interval, the gate PM's last stamp T0 was
       02:44:17Z and the gate-pm-silent entry (source watchdog, kind escalation, state open) appeared at 02:49:19Z, T0 plus
@@ -298,8 +301,8 @@ items:
       entry makes exactly one commit, pushed without force under the merge lock; a held lock fails the run; the heartbeat
       inside the repository is refused). Live: the dedicated worktree of dev is clean after the real run
       (git status --porcelain empty at ed09e4d), the heartbeat is in ~/.glassbox outside the repository and untracked,
-      and dev's history shows one watchdog commit, ed09e4d (watchdog entry for audit-missed), raised at an entry and not
-      at a run.
+      and dev's history shows seven watchdog commits (ed09e4d to 7595f6d, listed under R6), each at a raised or
+      escalated entry and not at a run.
   - ref: S0/WP1a-R14
     status: met
     evidence: >-
@@ -314,7 +317,11 @@ items:
       the four schemas and org/signals.yaml, the four front doors, ops/work-packages/S1 to S10, org/tools/scheduled/**;
       with this unit, only ops/records/S0/WP1a.yaml. The transcript is kept as comments at the end of that file because
       records.py check refuses any other file under ops/records/ (record-unknown: the catalogue lists only WPn.yaml); ops/state.md,
-      the watchdog code and its tests were not touched by U4.
+      the watchdog code and its tests were not touched by U4. One exception, stated: the five unit merges stayed in the
+      zone; the R4 follow-ups made under the ACE's calls at register lines 86 and 88 (c3ac0dc, 47edfc0) also touched
+      .claude/agents, org/PROTOCOL.md and tests under org/tools/tests, outside the zone; authorised and logged under
+      IN-ACE-9; no scope revision was written. The watchdog fix unit that followed (ad26863) and the merged ACE calls
+      touched org/tools/scheduled/watchdog.py and its tests, also outside the zone, under the ACE's call at register line 92.
   - ref: team
     status: met
     evidence: >-
@@ -324,23 +331,25 @@ items:
   - ref: worklog-closed
     status: unmet
     missing: >-
-      the package's own accepted line, which follows the ACE's decision, and the package's delivered line, which the PM
-      appends separately (not written here). The done lines of U1, U2, U3, U5 and U4 are in
+      the package's own accepted line, which follows the ACE's decision. The package's delivered line is written
+      (worklog line 280, realized 7 against the approved 7, on dev as 81237c4, 2026-12-31). The done lines of U1, U2, U3, U5 and U4 are in
       ops/logs/worklog.jsonl (U4's: 2026-12-31T05:40Z, corrected to the commit minute 03:01Z); U4 merged as 4856d18.
   - ref: verification
-    status: unmet
-    missing: >-
-      WP1a's own accepted state, and worklog-closed (the package's delivered line). R6 and R7 are met on the ACE's
-      findings (register call 2026-12-31T22:32:10Z).
+    status: met
+    evidence: >-
+      The type's verification, checks green from a clean clone: the acceptance review (ops/briefs/S0-WP1a-acceptance-review.md,
+      6d9ded9) reran on a fresh clone at ea3f1c5 records.py check (exit 0), the full suite (1513 passed), the scheduled
+      suite (70 passed), ruff check and ruff format --check (exit 0), and the pipeline on both architectures. R6 and R7
+      are met on the ACE's findings (register call 2026-12-31T22:32:10Z).
       The first runs of sync, reporting-window and watch are now in the records (13:42Z, 13:08Z, 13:46Z; see R6), as
       are standups 3 to 11 and register-audit runs 1 and 2. R4 is met by probe 4 and R10 by the real event of the ACE's
       call c7603e5. Run by hand on the exact commit for
       the earlier version of this record: records.py check exit 0; org/tools/tests 212
       passed; ruff check and ruff format --check on org/tools clean; the scheduled suite 60 passed.
   - ref: validation
-    status: unmet
-    missing: >-
-      nothing beyond the package's accepted state: R6 and R7 are met on the ACE's findings (register call
+    status: met
+    evidence: >-
+      Each validated_by is shown in the items above and in the acceptance review: R6 and R7 are met on the ACE's findings (register call
       2026-12-31T22:32:10Z: no stand-up gap, by-hand cadences ended 08:29Z, the audit task's gate condition met).
       R4 (probe 4) and R10 (the real event, c7603e5) are met. Met: R1 (a worklog line, register entry and
       delivery record for S0/WP1a validate), R2 (a unit landed on dev by the merge procedure), R5, R8 (the heartbeat
