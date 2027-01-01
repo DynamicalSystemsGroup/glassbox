@@ -1063,7 +1063,7 @@ records:
     the reset, and work in progress finishes its current unit. The ACE raises
     concurrency.work_packages_in_flight_per_subsystem from 2 to 3, since the weekly limit no longer paces the work.
 - id: OD-33
-  kind: directive
+  kind: direction
   title: Loosen the organisation's limits until real problems show
   asked_at: 2027-01-01T07:15Z
   asked: unprompted, after OD-32
