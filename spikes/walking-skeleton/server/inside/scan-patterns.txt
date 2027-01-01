@@ -5,7 +5,9 @@
 # A LANGUAGE may carry a path scope, `rs:server/src/`: the pattern then applies only to files under that prefix.
 # A status-set word in any string literal the server authors (an error message, a label), comparison or not. The word must sit after
 # an ODD number of double quotes on the line, so one in code after a closed literal (`"x"; File::open(p)`) is not taken for one. Known
-# limit: an escaped quote (`\"`) or a quote in a char literal shifts the count, and a literal that spans lines is not seen.
+# limit, which cuts BOTH ways: an escaped quote (`\"`) or a quote in a char literal shifts the count, so it can FLAG code
+# (`let a = "x\"y"; File::open(p);`) and it can MISS a word in a literal (`let a = "x\"y"; let b = "proved";`,
+# `let q = '"'; let b = "proved";`); a literal that spans two lines is also MISSED.
 rs:server/src/@@literal-word@@^([^"]*"[^"]*")*[^"]*"[^"]*\b@W@\b
 # Product code pulling in a file from an exempt directory: a path attribute or an include macro (none has a use in the server).
 rs@@path-attr@@#\[path[[:space:]]*=

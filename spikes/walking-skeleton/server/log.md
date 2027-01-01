@@ -305,6 +305,8 @@ of commit 41d891d; nothing else was written that way.
 - C. `literal-word` now requires the word after an odd number of double quotes on the line, so a word in code after a closed literal
   (`"x"; File::open(p)`, `"a".to_string(); File::open(p)`, `eprintln!("opening the pipe"); std::fs::File::open(p);`) is no longer flagged:
   three planted PASS cases, and the flag cases `"unknown tool"`, the `main.rs` one and a word in a SECOND literal on the line still flag. Known limit,
-  written in the pattern file: an escaped quote `\"` or a quote inside a char literal shifts the count, and a literal spanning lines is not seen.
+  written in the pattern file, and it cuts both ways: an escaped quote `\"` or a quote inside a char literal shifts the count, so the
+  pattern can FLAG code (`let a = "x\"y"; File::open(p);`) and can MISS a word in a literal (`let a = "x\"y"; let b = "proved";`,
+  `let q = '"'; let b = "proved";`); a literal spanning two lines is MISSED.
 - A process note: a `git checkout` to undo a mutation also undid my uncommitted tests once; I redid them from the record and committed the tests
   before running the next mutation.
