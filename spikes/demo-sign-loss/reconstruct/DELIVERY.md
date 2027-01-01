@@ -111,7 +111,9 @@ salvage stage runs) passes too, with `stage: salvage` present.
   the others stayed `accepted` (1 FAIL row; the rejection row passed). Green (after): exit 5 with all five `no result (version
   mismatch ...)`; and with the rejection, exit 1, `roundtrip` rejected, the others `no result (version mismatch ...)`. Unit tests
   (red: `AttributeError: module 'roundtrip' has no attribute 'expected_pins'` etc., 14 failed; green: pass) cover the check, the
-  non-masking rule and that the source holds neither pin.
+  non-masking rule and that the source holds neither pin. Limit (trust check of 4e984ff): the check catches a wrong
+  version, not a forger. Code in the container can write the pinned text itself, so a recorded version echoes the pin
+  rather than proving which toolchain ran. This is the labelled P2 class, closed only by U7's replay.
 - **Minors** (item 3). (a) `_safe_read` checks `st_size` (from `fstat` on the opened descriptor) against `READ_CAP` (64 MiB) before reading,
   else `Unsafe`. (b) `_publish` returns the refusal reason and `roundtrip.json` lists them under `refused_files`. (c) an unsafe
   `versions.txt` is treated as "no version text" and no longer sets the compile's cause, so it cannot hide a rejection. (d) `main`

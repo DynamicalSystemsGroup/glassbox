@@ -452,6 +452,14 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 
   PM checks: pytest 80, overall pass, only the `inside:ro` mount, no scratch, no host paths. Committed. The same narrow
   trust-reviewer will check the diff.
+- Narrow trust check of 4e984ff: PASS.
+  - Both fix-required items and the five low items are resolved.
+  - The pins in `lean/` are unreachable by any container. The version check runs before the verdict.
+  - The patch-script edit holds nothing unexpected.
+  - Tests: harness ALL PASS, pytest 80.
+
+  Low note: the version check catches mismatch, not forgery (a container can write the pinned text). The PM added
+  that sentence to DELIVERY.md and restored `out/roundtrip.json` (the reviewer's run had changed only timings).
 
 ## Learnings for the WP23 debrief (PM-kept)
 
