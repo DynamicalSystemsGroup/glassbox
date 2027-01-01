@@ -44,9 +44,10 @@ deliverables:
   - {id: S0/WP7-D1, path: spikes/walking-skeleton/, serves: [S0/WP7-G1, S0/WP7-G2, S0/WP7-G4]}
   - {id: S0/WP7-D2, path: spikes/walking-skeleton/LOG.md, serves: [S0/WP7-G1, S0/WP7-G2, S0/WP7-G4]}
   - {id: S0/WP7-D3, path: docs/design/skeleton-findings.md, serves: [S0/WP7-G1, S0/WP7-G3]}
-  - {id: S0/WP7-D4, path: docs/design/skeleton-checks/walking-skeleton.yaml, serves: [S0/WP7-G3]}
+  - {id: S0/WP7-D4, path: docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml, serves: [S0/WP7-G3]}
   - {id: S0/WP7-D5, path: docs/design/skeleton-checks/skeleton-checks.schema.yaml, serves: [S0/WP7-G3]}
   - {id: S0/WP7-D6, path: docs/design/skeleton-checks/check_rows.py, serves: [S0/WP7-G3]}
+  - {id: S0/WP7-D7, path: docs/design/skeleton-checks/landed.yaml, serves: [S0/WP7-G3]}
 requirements:
   - id: S0/WP7-R1
     text: >-
@@ -74,7 +75,7 @@ requirements:
       (one process, standard MCP only, its REPL pool in Rust, as `docs/users.md` §8 item 1 and S2's Rust drivers have it) relays
       the request over a supervised transport to a Python worker; the pool sends the claim to Lean and the worker receives
       the artefact for reflection. The status and its floor items are emitted by a Lean-side program (a wrapper over Lean's
-      own output and its `#print axioms` audit, allowed by B7) in a fixed typed form; the pool, the server and the worker only
+      own output and its `#print axioms` audit, allowed by B7) in a fixed typed form, the emitter including a further Lean-side check for `partial def`, `implemented_by` and `extern` dependencies, which `#print axioms` alone misses; the pool, the server and the worker only
       pass that reply through and never compare, map, classify, default or parse it. The reply shows the gap at n = 0 (Lean's
       own counterexample, from Plausible or `decide`, unchanged) and the claim proved with `0 < n`. Four planted claims each
       come out of Lean's emitter with the status and floor item Lean gives, never plain *proved*: one using `sorry`, one with a
@@ -83,7 +84,7 @@ requirements:
     verified_by: >-
       `run.sh smoke` exits 0: the status field equals the emitter's (by hash of the field), the gap at n = 0 and the proof
       with `0 < n` are present; `run.sh planted-claims` exits 0: each of the four claims reports its floor item from the
-      emitter and none reports plain proved. `run.sh no-status-parse` exits 0 over the Rust source, the Python worker and any
+      emitter and none reports plain proved, and the `partial def` claim fails the step when the emitter is swapped for one that runs only `#print axioms`. `run.sh no-status-parse` exits 0 over the Rust source, the Python worker and any
       glue script: no comparison, match or parse of a status value; a planted source file in each of the three languages that
       compares a status makes it exit non-zero. `run.sh passthrough` (behavioural, independent of the grep): a fake emitter
       sends a status value no component has seen (`status-xyz`) and a floor item likewise, and both arrive unchanged at the client
@@ -105,7 +106,7 @@ requirements:
       `run.sh pool` exits 0 and writes `results/pool.json`: cold and warm import seconds, respawn seconds, RSS and PSS per REPL
       for one and three REPLs on one header, and the outcome of a cancelled call (no orphan process, checked by `ps` in the
       container); rerun, each figure is within 25% of the log's *(default)*. `run.sh faults` exits 0: the four faults each give
-      `no_result` and no status, and a planted late reply (a REPL or worker that answers a cancelled request after the next
+      `no_result` and no status, the client's reply text for each shows `no_result` as neither proved, failed nor unknown (a planted renderer that maps it to one of them fails the step), the wrong-shape check is structural only and never reads the status value, and a planted late reply (a REPL or worker that answers a cancelled request after the next
       request has started) is never returned to the new call, which returns its own answer or `no_result`
     validated_by: >-
       S0/WP4b's author can choose the pool keys, the recycling rule, the request-id rule and the transport's cancellation from
@@ -118,7 +119,7 @@ requirements:
       LLM-free, derived from the Lean artefact and never from the source text, and lists everything the drafter chose that a
       reader might not see: the types, every ℕ to ℝ cast whether written or implicit, the quantifier order, and the junk-prone
       operations (division, real powers). It carries an id and the hash of the artefact it came from. Projection input and
-      reflection are separate modules (B9). No Confirm exists in this package, so every tool reply carries the meaning as
+      reflection are separate modules (B9), checked by `run.sh b9-separation`, which fails when the reflection module imports anything from projection (planted). No Confirm exists in this package, so every tool reply carries the meaning as
       unconfirmed (R-42). The form is throwaway, not S0/WP4b's representation. A reflected object feeding back into a proof
       (B6) is `not exercised`
     traces_to: [R-2, R-3, R-34, R-42, MG2, MG3]
@@ -136,18 +137,17 @@ requirements:
   - id: S0/WP7-R5
     text: >-
       Each decision that exists when this package ends is checked against the skeleton and recorded as a row in
-      `docs/design/skeleton-checks/walking-skeleton.yaml`, under the schema `skeleton-checks.schema.yaml` in the same folder: S0/WP4a's
+      `docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml`, under the schema `skeleton-checks.schema.yaml` in the same folder: S0/WP4a's
       LD1, LD2 and LD3, its module manifest and its external-interface list as far as the skeleton touches them, and each
       decision of S0/WP4b listed in `docs/design/skeleton-checks/landed.yaml` (written by the package's researcher from S0/WP4b's
       delivery record or, until there is one, its plan state, at the start of U7). A row names the decision, the scope
       (`throwaway-skeleton`), what the skeleton did and the verdict: `holds` (only for a planted case; it names the `run.sh`
       step and the log entry and cites the command, the date and the exit status), `contradicted` (with the evidence, naming the
       decision to reopen) or `not exercised` (with the reason); and the version (0.x) the contract it feeds should start at.
-      Rows about presentation unaltered (B3), who called (B5), a module's runtime (B8) and floor items beyond those planted
-      (B13) read `holds` only for planted cases; LD2's view-integrity row cannot read `holds` until S0/WP7b's rendering check has
-      run. **The rows are findings that inform the design and are never evidence that a trust property holds in the product; a
+      In `walking-skeleton.rows.yaml` this package claims only LD1 and the reflection half of LD2's view; the rows for LD2's Confirm half, LD3 and the module manifest read `not exercised (moved to S0/WP7c)`, and S0/WP7c writes their real rows in its own file. Rows about presentation unaltered (B3), who called (B5), a module's runtime (B8) and floor items beyond those planted
+      (B13) read `holds` only for planted cases; LD2's view-integrity row cannot read `holds` unless `docs/design/client-matrix-findings.md` (S0/WP7b's accepted findings) exists: default deny. **The rows are findings that inform the design and are never evidence that a trust property holds in the product; a
       throwaway skeleton result is never acceptance evidence under the spike rules.** Ownership of every row: each package
-      keeps its own rows file in that folder, one file per package (`<package>.yaml`). S0/WP7 holds the rows it can check;
+      keeps its own rows file in that folder, one file per package (`rows/<package>.rows.yaml`). S0/WP7 holds the rows it can check;
       S0/WP7c holds those of the Confirm, the module hook, sessions and the benchmark; S0/WPn+1a and S0/WPn+1b each record
       rows for the skeleton findings that bear on their contracts, and have at least one for each contract before it is sent
       for acceptance; S0/WP4b adds a row for each of its decisions that lands after this package is accepted, and so does each
@@ -155,13 +155,12 @@ requirements:
       on its own contract tests, fakes and adapter tests, and `contradicted` and `not exercised` stay allowed findings
     traces_to: [R-26, R-22, R-1, R-4, MG2, MG3]
     verified_by: >-
-      `UV_PYTHON_PREFERENCE=only-managed uv run docs/design/skeleton-checks/check_rows.py docs/design/skeleton-checks/*.yaml`
+      `UV_PYTHON_PREFERENCE=only-managed uv run docs/design/skeleton-checks/check_rows.py docs/design/skeleton-checks/rows/*.rows.yaml` (rows files are exactly those named `<package>.rows.yaml` in the `rows/` folder; the schema and `landed.yaml` are not rows files, and `landed.yaml` has its own section in the schema, checked by `check_rows.py --landed-form docs/design/skeleton-checks/landed.yaml`)
       exits 0: each rows file validates against the schema (scope field, verdict from the list, version `0.x`; a `holds` row has
-      step, log entry, command, date and exit status; a `not exercised` row has a reason; a `contradicted` row cites a log entry
-      that exists in `spikes/walking-skeleton/LOG.md`); in `walking-skeleton.yaml` every LD and every decision in `landed.yaml`
+      step, log entry, command, date and exit status, and its log entry exists in `LOG.md` with the same command and exit status 0; a `not exercised` row has a reason; a `contradicted` row cites a log entry
+      that exists in `spikes/walking-skeleton/LOG.md`); in `walking-skeleton.rows.yaml` every LD and every decision in `landed.yaml`
       has a row. Planted files each fail with a named message: a missing LD, a verdict outside the list, a `1.0` version, a row
-      without the scope field, a `holds` row with no command, a `holds` row for LD2's view-integrity half while S0/WP7b has not
-      run, and a B13 row reading `holds` for an unplanted case. The checker and schema are kept documents of `docs/design/`, not
+      without the scope field, a `holds` row with no command, a `holds` row for LD2's view-integrity half while `client-matrix-findings.md` does not exist, a `holds` row whose log entry has a different command or a non-zero exit, a `holds` LD3 row in this package's file, a malformed `landed.yaml`, and a B13 row reading `holds` for an unplanted case; contract packages run `check_rows.py --landed docs/design/skeleton-checks/landed.yaml <their rows file>` and it fails if a listed S0/WP4b decision has no row there. The checker and schema are kept documents of `docs/design/`, not
       spike code, so the contract packages run them from there
     validated_by: >-
       S0/WPn+1a's author takes the rows for LD1 and LD2 and writes the contract's negative tests from the findings, and the
@@ -203,7 +202,7 @@ requirements:
 blast_zone:
   - spikes/walking-skeleton/**
   - docs/design/skeleton-findings.md
-  - docs/design/skeleton-checks/walking-skeleton.yaml
+  - docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml
   - docs/design/skeleton-checks/landed.yaml
   - docs/design/skeleton-checks/skeleton-checks.schema.yaml
   - docs/design/skeleton-checks/check_rows.py
@@ -272,8 +271,8 @@ by half is said in the log and raised at the next stand-up.
 The plan's entry asked for more than one spike can hold. The ACE decided the first split: **S0/WP7b** (T1, est 5, depends on
 S0/WP7) holds the client rendering check and Loogle's memory, units U9 and U10 below. The trust and architecture reviews then
 added planted cases for the Confirm, the module's runtime, sessions and the tamper cases, and made the Rust pool a unit of its
-own; by units S0/WP7 would be 31 points, over the cap of 21 (`ops/limits.yaml` scope_caps). **Proposed here, for the ACE: a
-second split, S0/WP7c** (T1, est 13, depends on S0/WP7), which takes the rest of D-13's widened slice and the benchmark:
+own; by units S0/WP7 would be 31 points, over the cap of 21 (`ops/limits.yaml` scope_caps). **The ACE approved a
+second split, S0/WP7c** (T1, est 13, depends on S0/WP7; its own scope is approved later), which takes the rest of D-13's widened slice and the benchmark:
 the Confirm, the stub module hook, the session commit and fetch, two sessions at once, and the benchmark (units U11 to U15
 below, 13 points, with the requirements stated there). S0/WP7 keeps the half-skeleton, the status trust path and the reflection
 slice: U1 to U7, **18 points by units, est 21 on the scale (1, 2, 3, 5, 8, 13, 21)**, under the cap; the plan's 13 did not
@@ -281,9 +280,9 @@ include the planted cases or the unit reviews. The cap is not lifted.
 
 Dependencies follow: S0/WP7c depends on S0/WP7; S0/WPn+1a depends on S0/WP7 and S0/WP7c (status, reflection, Confirm);
 S0/WPn+1b depends on S0/WP7, S0/WP7b and S0/WP7c (sessions, modules, Loogle, the client matrix). S0/WP12 (standing simulated
-user tests on the running skeleton) needs the Confirm and the sessions, so it should depend on S0/WP7c as well; that is the PM's
-or the ACE's to add. If the ACE refuses S0/WP7c, the units move back and the package is 31 points, above the cap, which needs
-the ACE's ruling.
+user tests on the running skeleton) needs the Confirm and the sessions and also depends on S0/WP7c (plan.yaml). S0/WP7c
+edits files this package owns (`server/` for the Confirm recorder, the assembly of `LOG.md`, the `all` and `hygiene` steps) and runs
+after it, so no two packages in flight share a file; its scope lists them, and the hygiene check names both packages' zones.
 
 ## Which parts can run before the weekly reset (2027-01-04T01:00Z), and which wait
 
@@ -308,20 +307,24 @@ flight per subsystem (`ops/limits.yaml` `work_packages_in_flight_per_subsystem`)
 ## Units (indicative; the PM plans them, each at most 8 points and sized for `unit_target_hours`)
 
 Test first: each unit writes the check for its own requirement, shown failing against the missing component, then the component.
-**Each unit owns one directory and its steps.** `run.sh` (the dispatcher, owned by U7) runs the file
-`spikes/walking-skeleton/<dir>/steps/<step>.sh` that matches the step name; a step lives in the directory of the unit whose
-requirement it checks, so no two units share a file. The Rust server depends on the pool crate by path; there is no shared
-workspace manifest.
+**Each unit owns one directory and its steps.** `run.sh` (the dispatcher, owned by U1, the first unit) runs the one file
+`spikes/walking-skeleton/<dir>/steps/<step>.sh` that matches the step name, found by a glob, so a later unit adds a step by adding a
+file in its own directory and edits no other unit's file. Each unit keeps its log entries in its own `<dir>/log.md`; U7 assembles
+`LOG.md` from them. The Lean project (lakefile, toolchain, manifest) is U1's in `lean-project/`; U4 and U6 depend on it by path. The
+Rust server and the pool are separate crates with no shared workspace manifest: the server depends on `../pool` by path, and the
+server's `Cargo.lock` is the spike's one lock.
 
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
-| U1 | lean-engineer | 2 | `spikes/walking-skeleton/image/**` | R1: the image pinned by digest, the Lean and Mathlib pins, pinned installers, the cache in a named volume, `steps/env-check.sh` with its four planted failures, the first LOG lines | S0/WP4a |
+| U1 | lean-engineer | 2 | `spikes/walking-skeleton/run.sh`, `spikes/walking-skeleton/image/**`, `spikes/walking-skeleton/lean-project/**` | R1: the dispatcher, the image pinned by digest, the Lean and Mathlib pins, pinned installers, the cache in a named volume, `steps/env-check.sh` with its four planted failures, the first log lines | S0/WP4a |
 | U2 | rust-developer | 3 | `spikes/walking-skeleton/server/**` | R2, R3: the MCP server, the supervised transport, request ids, `no_result`, late-reply drop, streaming and cancellation; steps `faults`, `passthrough`, `no-status-parse` with its planted files | U1, S0/WP4a |
 | U3 | rust-developer | 2 | `spikes/walking-skeleton/pool/**` | R3: the keyed REPL pool (its own crate, in Rust), timeout kill and respawn, recycling; step `pool` | U1, S0/WP4a |
-| U4 | lean-engineer | 3 | `spikes/walking-skeleton/lean-status/**` | R2: the Lean-side typed emitter over Lean's output and audit, the smoke claim, the four planted claims; steps `smoke`, `planted-claims` | U1, S0/WP4a |
-| U5 | python-developer | 3 | `spikes/walking-skeleton/worker/**` (with its own `pyproject.toml` and `uv.lock`) | R4: the worker, the throwaway reflection from the artefact, the separation of projection input and reflection (B9); steps `real-claim`, `no-model`, `unconfirmed-walk` | U2, U3, U4, U6 |
+| U4 | lean-engineer | 3 | `spikes/walking-skeleton/lean-status/**` | R2: the Lean-side typed emitter over Lean's output and audit, with the extra check for `partial def`, `implemented_by` and `extern`, the smoke claim, the four planted claims; steps `smoke`, `planted-claims` | U1, S0/WP4a |
+| U5 | python-developer | 3 | `spikes/walking-skeleton/worker/**` (with its own `pyproject.toml` and `uv.lock`) | R4: the worker, the throwaway reflection from the artefact, the separation of projection input and reflection (B9); steps `real-claim`, `no-model`, `unconfirmed-walk`, `b9-separation` | U2, U3, U4, U6 |
 | U6 | lean-engineer | 2 | `spikes/walking-skeleton/lean-real/**` | R4: the real-number claim, the planted claims (two casts one implicit, swapped quantifiers, a real power, `x / 0`) and the explicit-cast twin of an implicit coercion | U4 |
-| U7 | researcher | 3 | `spikes/walking-skeleton/run.sh`, `spikes/walking-skeleton/LOG.md`, `spikes/walking-skeleton/hygiene/**`, `docs/design/skeleton-findings.md`, `docs/design/skeleton-checks/**` (the five files named in the blast radius) | R5, R6, R7: the dispatcher, the log, the findings, the rows, the schema and `check_rows.py` with their planted files, `landed.yaml`, steps `hygiene`, `findings-cite` and `all` | U2 to U6 (the log is kept from U1) |
+| U7 | researcher | 3 | `spikes/walking-skeleton/LOG.md`, `spikes/walking-skeleton/hygiene/**`, `docs/design/skeleton-findings.md`, `docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml`, `docs/design/skeleton-checks/landed.yaml`, `docs/design/skeleton-checks/skeleton-checks.schema.yaml`, `docs/design/skeleton-checks/check_rows.py` | R5, R6, R7: the log assembled, the findings, the rows, the schema and `check_rows.py` with their planted files, `landed.yaml`; steps `hygiene`, `findings-cite` and `all` | U2 to U6 (the log is kept from U1) |
+
+The other rows files in `docs/design/skeleton-checks/rows/` belong to the packages that write them, not to this package's units.
 
 Points: 2 + 3 + 2 + 3 + 3 + 2 + 3 = **18**. Front matter by role: rust-developer 5 (U2, U3), lean-engineer 7 (U1, U4, U6),
 python-developer 3 (U5), researcher 3 (U7). U2 is the riskiest (transport faults and the late reply); if it is above 3 at planning
@@ -361,10 +364,10 @@ benchmark are S0/WP7c's, the client matrix and Loogle S0/WP7b's.
 
 Good enough is met, no open item remains, and the gate holder has accepted it by the record above.
 
-## Units and requirements moved to S0/WP7c (proposed; est 13, depends on S0/WP7)
+## Units and requirements moved to S0/WP7c (approved as a split; est 13, depends on S0/WP7)
 
-The ACE may approve this split; if so, S0/WP7c's scope carries these as its requirements (ids renumbered there) and its rows
-file is `docs/design/skeleton-checks/walking-skeleton-c.yaml`. Blast zones are under `spikes/walking-skeleton/` in directories of
+S0/WP7c's scope, written later, carries these as its requirements (ids renumbered there) and its rows
+file is `docs/design/skeleton-checks/rows/walking-skeleton-c.rows.yaml`. Blast zones are under `spikes/walking-skeleton/` in directories of
 their own, plus the kept files named.
 
 | Unit | Role | Pts | Blast zone | Delivers |
@@ -374,7 +377,7 @@ their own, plus the kept files named.
 | U13 | python-developer | 2 | `spikes/walking-skeleton/module-hook/**` | the stub module hook at load and at call; step `module` |
 | U14 | lean-engineer | 1 | `spikes/walking-skeleton/lean-module/**` | the stub module's Lean definitions and the planted module Lean (an `axiom`, a `sorry`) |
 | U15 | lean-engineer | 3 | `spikes/walking-skeleton/bench/**` | the benchmark, Lean Beam up with the pool, cold and warm in an 8 GB container; step `bench` |
-| (rows) | researcher | 1 | `docs/design/skeleton-checks/walking-skeleton-c.yaml` | the rows of the Confirm, the module, sessions and the benchmark |
+| (rows) | researcher | 1 | `docs/design/skeleton-checks/rows/walking-skeleton-c.rows.yaml` | the rows of the Confirm, the module, sessions and the benchmark |
 
 Total 13. The requirements, with their checks:
 
@@ -388,6 +391,7 @@ Total 13. The requirements, with their checks:
   hostile client that alters the reflection text before showing it and then calls `confirm` with the true id and hash is accepted by
   the server, and the result file says nothing at run time detects it (LD2's residual check, S0/WP7b's rendering check); the stored
   copy shows only that the server stored what it issued, and the findings say so.
+  *Exit statuses:* `run.sh confirm` exits 0 with one accepted Confirm, six named refusals and the walk green; each planted case (an omitting surface, the hostile client) exits as stated and the result file `results/confirm.json` records it. *validated_by:* the trust reviewer, reading the transcript against B3, B4 and B5, answers three yes or no questions in the review (does any guarantee depend on client behaviour; is any agent inferred; can a commit or a module confirm), and the findings state what could not be guaranteed over plain MCP and the residual check left.
 - **Module hook (R-24, R-4; MG6, MG3).** B8 is checked at load and at call. The stub module's manifest validates under S0/WP4a's
   schema; its reflection entry appears labelled with the module's name and version and is absent without the module; the core's
   outputs for the smoke claim are byte-identical with and without it. Refused at load: a manifest with an `axiom` or a
@@ -395,6 +399,7 @@ Total 13. The requirements, with their checks:
   floor item. Refused at call: a hook that tries to write a status, a validation status or a Confirm. A module that fails to load
   leaves the core as it was. The hook runs in a different process from the Confirm recorder. The module row reads `holds` only for
   what was planted and `not exercised` for the rest.
+  *Exit statuses:* `run.sh module` exits 0 when every listed case gives its result, including the two refusals at load, the refusal at call and the core's byte-identical output. *validated_by:* the findings say, by lifecycle step, whether the manifest's hook kinds and lifecycle fit what a module had to do, so S0/WP4a's author can see which row to change.
 - **Session commit and fetch (R-10, R-11, R-13, R-18, MG4; B12, B13; the re-check is S8's capability, prototype only).** The
   server, in its own clone, writes only on `glassbox/<session>`, records the starting commit and leaves upstream's refs
   byte-identical; a client clone fetches the branch with `git` (wrapped) and a Lean-and-Lake-only re-check of the fetched tree (no
@@ -402,16 +407,17 @@ Total 13. The requirements, with their checks:
   changed by hand shows a mismatch and the label takes Lean's; a hand-written Confirm whose reflection hash does not match the
   re-derived reflection leaves the validation status unconfirmed; a hand-written Confirm consistent with the reflection is accepted
   and the finding records that the skeleton cannot detect it (provenance is `not exercised`).
+  *Exit statuses:* `run.sh session-git` and `run.sh tamper` exit 0 when every case gives its stated result; the Lean-and-Lake-only re-check runs with no Python on the path. *validated_by:* the findings say whether the session branch, the starting-commit record and the fetch are enough for S7's contract and what the skeleton had to store that the logical decision on `links/` and `record/` did not list.
 - **Two sessions (R-10, R-14; MG1, MG4).** Two sessions on one server, each with its branch, REPL lease and Confirm records, do not
   cross: a Confirm, reflection id or branch of one is refused in the other; a planted case has session A declare `axiom a : False`
   and a lemma and session B refer to both, which must give an unknown-identifier error and a status that is not *proved*, although
-  both use one import header; a kill of A's worker leaves B answering; memory for one and two sessions is recorded.
+  both use one import header; a kill of A's worker leaves B answering; two MCP client connections run interleaved; each session's lease and what the second cost in memory are logged; results in `results/two-sessions.json`; `run.sh two-sessions` exits 0. *validated_by:* S0/WP4b's author can state the session lease from what happened, including the cost of a second session on one header.
 - **Benchmark (R-14, R-26; MG1, MG2).** An optimization claim that needs Mathlib real analysis (for example that a convex quadratic over
   ℝ attains its minimum at a stated point) runs cold (a fresh container and volume mount, the method stated) and warm, with the
   pool and Lean Beam both up in one container limited to 8 GB with no swap; it reports wall time per step and peak RSS and PSS
   over every Lean process, exits non-zero if the limit was not 8 GB or swap was allowed, reproduces within 25% warm and 50% cold
   *(default)*, and says plainly whether the worked example fits R-14's bound. The Beam query serves parity's wrapping only as far
-  as the wrapper question (R-37 is not claimed).
+  as the wrapper question (R-37 is not claimed). Results in `results/bench.json` (cold and warm each: per-step seconds, peak RSS, peak PSS, swap used, the container's memory limit), written by `run.sh bench`. *validated_by:* the findings answer in one line each whether the thin optimization claim fits 8 GB, what dominates the time, and what S0/WP4b's pool keys and cache choice must therefore do, and a reviewer can compare with spike 2 and spike 4.
 
 ## Units moved to S0/WP7b (U9 and U10)
 
@@ -420,7 +426,7 @@ Total 13. The requirements, with their checks:
 | U9 | researcher | 3 | `spikes/client-matrix/**`, `docs/design/client-matrix-findings.md` | R-36: for each client in the matrix (Claude, ChatGPT, Codex and at least one third-party model in an open harness), registered against the skeleton's tool surface: the number of tools and the length of their descriptions it accepts, whether it renders structured content (tables, ids, the reflection) or flattens it to text, whether it shows or hides a tool's `structuredContent`, and whether a tool reply is altered before a user reads it, each with a transcript; what LD2's residual check must therefore say. Clients that reach only remote servers are tried through a test-only bridge only with his yes (R-36) |
 | U10 | lean-engineer | 2 | `spikes/loogle-memory/**`, `docs/design/loogle-memory-findings.md` | Loogle built and indexed on the pinned toolchain and Mathlib in a container limited to 8 GB and then 16 GB: peak resident memory of the index build and of a query session, the time, and what `docs/tools-inventory.md` §13 reports (about 13 GiB for a local index); options if it does not fit (a prebuilt index shipped with the image, a narrower import set, the remote service's rate limit) with figures, for the trade studies (S0/WP11..n) |
 
-Total 5 points; S0/WP7b is est 5. The clients that need an account, a subscription or the chief engineer's yes are human tasks
+Total 5 points; S0/WP7b is est 5. Its design documents (`client-matrix-findings.md`, `loogle-memory-findings.md`) say only "the client matrix" and name no client; the client names stay in this organisation scope. The clients that need an account, a subscription or the chief engineer's yes are human tasks
 (`org/PROTOCOL.md` §17), never blocking: the fallback is that client's published documentation and the open-harness result, with
 its row marked provisional.
 
@@ -458,7 +464,7 @@ its row marked provisional.
 
 **The skeleton's work grew from 13 planned points to 36 across three packages** (S0/WP7 18, S0/WP7c 13, S0/WP7b 5). Why: the trust review's planted cases (the Confirm recorder with its refusals, the unconfirmed walk over every surface, a hostile client, designation, replay, tamper, session environment mixing, module checks at load and at call, and the Lean plants `sorry`, `axiom`, `native_decide` and `partial def`), the REPL pool as a Rust unit of its own, and the rows schema and checker. The step-back needs this number.
 
-18 points by the units above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21; `plan.yaml` carries `est: 21` for this entry (changed from 13 in the first draft). The plan's 13 lacked a test for each part of the widened slice and the unit reviews. With the planted cases the trust and architecture reviews asked for, the whole of what the plan put in S0/WP7 is 36 points by units (18 here, 13 in the proposed S0/WP7c, 5 in S0/WP7b), against the plan's 13: the plan understated this work and the ACE should read the critical path accordingly.
+18 points by the units above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21; `plan.yaml` carries `est: 21` for this entry (changed from 13 in the first draft). The plan's 13 lacked a test for each part of the widened slice and the unit reviews. With the planted cases the trust and architecture reviews asked for, the whole of what the plan put in S0/WP7 is 36 points by units (18 here, 13 in S0/WP7c, 5 in S0/WP7b), against the plan's 13: the plan understated this work and the ACE should read the critical path accordingly.
 
 ## Open decisions
 
