@@ -67,7 +67,10 @@ def check(tree, now=NOW):
 
 
 def rule(lines, rule_id):
-    return [ln for ln in lines if ln.startswith(rule_id + " ")]
+    # a clock rule's finding is printed `warning <rule> ...` (S0/WP24-R5)
+    return [
+        ln for ln in lines if ln.startswith((rule_id + " ", "warning " + rule_id + " "))
+    ]
 
 
 def reg(**kw):

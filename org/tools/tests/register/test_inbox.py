@@ -43,7 +43,7 @@ def test_alarm_with_its_item_in_time_passes(tmp_path):
 def test_alarm_without_an_item_after_the_target_is_missing(tmp_path):
     t = tree_with(tmp_path, [alarm(ts="2027-01-05T09:00:00Z")])
     code, lines = check(t)  # NOW is 3 hours later; the target is 1 hour
-    assert code == 1
+    assert code == 0  # a clock rule: a warning (S0/WP24-R5)
     assert rule(lines, "inbox-missing")
 
 
