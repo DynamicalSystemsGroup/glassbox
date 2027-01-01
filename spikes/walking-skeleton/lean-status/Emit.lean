@@ -8,8 +8,17 @@
      3. it runs the export route, Lean's own `leanexport` then `lake check --from-export`, and reads the report into
         `export_check` (`accepted`, `rejected`, or `no_result` with a cause). `accepted` also needs the declaration to be present in
         the export (LD1, the ACE's ruling).
-   Nothing a model drafted sets a field: every value below is computed here from Lean's output, and the claim file is data.
-   usage: Emit [--skip-export] <claim.lean> <declaration>      (run inside the container with LEAN_PATH set; prints one JSON line) -/
+   Nothing a model drafted sets a field by this program's own logic: every value below is computed here from what Lean's processes
+   produced. KNOWN TRUST HOLE (trust review, claim A10, shown by the `HoleForge` row of the planted-claims step): the claim file is
+   NOT inert data. It is elaborated by `lean` unsandboxed, in the same container, at a predictable output path. A claim that contains
+   `elab`, `run_cmd` or `#eval` is code: it can write a forged `.olean` to that path and exit 0, or print a forged reply, and this
+   emitter then reports what the forged artefact says (it reported proved / accepted for a file whose text says `sorry`). No text
+   scan fixes that (an evading file passes it); only a sandbox for the elaboration and an artefact hash taken outside it would.
+   That goes to the ACE as a blocker for any shipped path.
+   usage: Emit [--skip-export] [--elab-timeout=SECONDS] <claim.lean> <declaration>   (run inside the container with LEAN_PATH set;
+          prints one JSON line)
+          Emit --make-export <claim.lean> <out.ndjson>     (test support: elaborate, then write the export)
+          Emit --list-export <export.ndjson>               (test support: the declaration names the presence read sees) -/
 import Lean
 open Lean
 
@@ -36,8 +45,14 @@ def isUser (env : Environment) (n : Name) : Bool :=
   | some idx => !(coreRoots.contains env.header.moduleNames[idx.toNat]!.getRoot)
   | none => true
 
+/-- The constants a declaration mentions. An inductive type also reaches its constructors (whose types carry the fields), and a
+    recursor its rules, so a `sorry` or an axiom inside a constructor type is not dropped (trust review P1). -/
 def usedConsts (ci : ConstantInfo) : List Name :=
-  ci.type.getUsedConstants.toList ++ ((ci.value? (allowOpaque := true)).map (·.getUsedConstants.toList)).getD []
+  let base := ci.type.getUsedConstants.toList ++ ((ci.value? (allowOpaque := true)).map (·.getUsedConstants.toList)).getD []
+  match ci with
+  | .inductInfo v => base ++ v.ctors ++ v.all
+  | .recInfo v => base ++ v.rules.flatMap (fun r => r.rhs.getUsedConstants.toList)
+  | _ => base
 
 /-- Every constant the declaration depends on, itself included. -/
 partial def closure (env : Environment) : List Name → NameSet → NameSet
@@ -72,6 +87,21 @@ def floorItems (env : Environment) (names : List Name) : Array Floor := Id.run d
     if isExtern env c then out := out.push { kind := "extern", decl := c }
   return out
 
+/-- The axioms `collectAxioms` reports for the claim that the walk did not account for become floor items too, so the audit cannot
+    silently disagree with itself (a walk that misses a holder is not allowed to clear a `sorry` or an axiom). -/
+def reconcile (decl : Name) (floors : Array Floor) (axs : Array Name) : Array Floor := Id.run do
+  let mut out := floors
+  for a in axs do
+    if [`propext, `Classical.choice, `Quot.sound].contains a then continue
+    let why := some "reported by collectAxioms; the walk found no holder"
+    if a == `sorryAx then
+      unless out.any (·.kind == "sorry") do out := out.push { kind := "sorry", decl := decl, detail := why }
+    else if isNativeAxiom a then
+      unless out.any (·.kind == "native_decide") do out := out.push { kind := "native_decide", decl := decl, detail := why }
+    else
+      unless out.any (fun f => f.kind == "axiom" && f.decl == a) do out := out.push { kind := "axiom", decl := a, detail := why }
+  return out
+
 def ppType (env : Environment) (ci : ConstantInfo) : IO String := do
   try
     let act : CoreM String := do pure (toString (← Meta.MetaM.run' (Meta.ppExpr ci.type)))
@@ -95,7 +125,9 @@ partial def exportedDecls (path : String) : IO (Array Name) := do
           | _, _ => go names decls
         | _, _ => go names decls
       | .error _ => go names decls
-    else if ["{\"thm\":", "{\"defn\":", "{\"axiom\":", "{\"opaque\":"].any (fun p => line.startsWith p) then
+    -- a declaration record is any line that is not a name, level or expression table entry or the meta line (the record keys are
+    -- `thm`, `def`, `axiom`, `opaque`, and others; an earlier list with `defn` missed every definition, trust review P4)
+    else if ["{\"il\":", "{\"ie\":", "{\"meta\":"].all (fun p => !line.startsWith p) && line.startsWith "{\"" then
       match Json.parse line with
       | .ok j =>
         match j.getObj? with
@@ -116,12 +148,17 @@ partial def exportedDecls (path : String) : IO (Array Name) := do
     | _, _ => Name.anonymous
   return decls.map (resolve 64 ·)
 
+/-- `leanexport` of the built `Claim` module into `outPath`; the exit code of the process (124 is a timeout). -/
+def exportTo (tmp : System.FilePath) (outPath : String) : IO UInt32 := do
+  let exp ← IO.Process.output {
+    cmd := "sh", cwd := some tmp, args := #["-c", s!"timeout 900 lake env leanexport Claim > '{outPath}'"] }
+  pure exp.exitCode
+
 def runExportRoute (tmp : System.FilePath) (decl : Name) : IO Json := do
   let crash (why : String) : IO Json := pure (noResult why "export_check")
-  let exp ← IO.Process.output {
-    cmd := "sh", cwd := some tmp, args := #["-c", "timeout 900 lake env leanexport Claim > export.ndjson"] }
-  if exp.exitCode == 124 then return ← crash "timeout"
-  if exp.exitCode != 0 then return ← crash "crash"
+  let code ← exportTo tmp (tmp / "export.ndjson").toString
+  if code == 124 then return ← crash "timeout"
+  if code != 0 then return ← crash "crash"
   let present := (← exportedDecls (tmp / "export.ndjson").toString).contains decl
   let chk ← IO.Process.output {
     cmd := "timeout", cwd := some tmp
@@ -139,19 +176,32 @@ def runExportRoute (tmp : System.FilePath) (decl : Name) : IO Json := do
     | some _ => pure (Json.mkObj (("value", Json.str "rejected") :: body))
     | none => crash "malformed reply"
 
-def run (skipExport : Bool) (claim declStr : String) : IO Json := do
-  let decl := declStr.toName
+/-- A scratch Lake project holding the claim as module `Claim`; returns its directory. -/
+def setupProject (claim : String) : IO System.FilePath := do
   let tmp ← IO.FS.createTempDir
-  let oleanDir := tmp / ".lake" / "build" / "lib" / "lean"
-  IO.FS.createDirAll oleanDir
+  IO.FS.createDirAll (tmp / ".lake" / "build" / "lib" / "lean")
   IO.FS.writeFile (tmp / "Claim.lean") (← IO.FS.readFile claim)
   IO.FS.writeFile (tmp / "lean-toolchain") "leanprover/lean4:v4.37.0\n"
   IO.FS.writeFile (tmp / "lakefile.toml") "name = \"claim\"\ndefaultTargets = [\"Claim\"]\n[[lean_lib]]\nname = \"Claim\"\n"
   IO.FS.writeFile (tmp / "lake-manifest.json")
     "{\"version\": \"1.3.0\", \"packagesDir\": \".lake/packages\", \"packages\": [], \"name\": \"claim\", \"lakeDir\": \".lake\", \"fixedToolchain\": false}\n"
+  pure tmp
+
+/-- Lean elaborates the claim in a process of its own, with a timeout of its own (exit 124 when it is hit). -/
+def elaborate (tmp : System.FilePath) (timeoutSecs : Nat) : IO IO.Process.Output :=
+  IO.Process.output {
+    cmd := "timeout", cwd := some tmp
+    args := #["-k", "5", toString timeoutSecs, "lean", "--json", "-o", (tmp / ".lake" / "build" / "lib" / "lean" / "Claim.olean").toString, "Claim.lean"] }
+
+structure Opts where
+  skipExport : Bool := false
+  elabTimeout : Nat := 600
+
+def runIn (tmp : System.FilePath) (opts : Opts) (declStr : String) : IO Json := do
+  let decl := declStr.toName
+  let oleanDir := tmp / ".lake" / "build" / "lib" / "lean"
   -- 1. Lean elaborates the claim in its own process; the messages are quoted as Lean printed them.
-  let out ← IO.Process.output {
-    cmd := "lean", cwd := some tmp, args := #["--json", "-o", (oleanDir / "Claim.olean").toString, "Claim.lean"] }
+  let out ← elaborate tmp opts.elabTimeout
   let lines := out.stdout.splitOn "\n" |>.filter (· != "")
   let msgs : Array Json := lines.toArray.map fun l => match Json.parse l with | .ok j => j | .error _ => Json.str l
   let hasError := msgs.any fun m => (m.getObjValD "severity").getStr?.toOption == some "error"
@@ -164,36 +214,83 @@ def run (skipExport : Bool) (claim declStr : String) : IO Json := do
         ("validation_status", val "unconfirmed")]),
       ("lean_exit_code", Json.num out.exitCode.toNat),
       ("lean_messages", Json.arr msgs)]
+  let noRoute := noResult "not run" "export_check"
+  -- `failed` only from a structured error message Lean printed. A timeout, a kill or any exit of 128 or more, a non-zero exit with no
+  -- error message, and a clean exit that left no artefact are `no_result` with a cause, never a status (trust review P3).
   let reply ←
-    if hasError || out.exitCode != 0 then
-      pure (mk (val "failed") #[] #[] "" (noResult "not run" "export_check"))
+    if out.exitCode == 124 then pure (mk (noResult "timeout" "status") #[] #[] "" noRoute)
+    else if out.exitCode ≥ 128 then pure (mk (noResult "crash" "status") #[] #[] "" noRoute)
+    else if hasError then pure (mk (val "failed") #[] #[] "" noRoute)
+    else if out.exitCode != 0 then pure (mk (noResult "crash" "status") #[] #[] "" noRoute)
+    else if !(← (oleanDir / "Claim.olean").pathExists) then pure (mk (noResult "crash" "status") #[] #[] "" noRoute)
     else do
       -- 2. read the built artefact with Lean's own environment API (the claim is not elaborated here)
       initSearchPath (← findSysroot) [oleanDir.toString]
       let env ← importModules #[{ module := `Claim }] {} 0
       match env.find? decl with
       | none => pure (mk (noResult "unparseable input" "status") #[] #[] "" (noResult "not run" "export_check"))
+      -- a definition, an instance or a structure is not a claim: there is nothing to prove, so no status (decision for P5)
+      | some (.defnInfo _) | some (.opaqueInfo _) | some (.axiomInfo _) | some (.inductInfo _) | some (.ctorInfo _)
+      | some (.recInfo _) | some (.quotInfo _) => pure (mk (noResult "not a claim" "status") #[] #[] "" noRoute)
       | some ci =>
         let names := (closure env [decl] {}).toList
-        let floors := floorItems env names
         let (axs, _) ← (collectAxioms decl : CoreM (Array Name)).toIO { fileName := "<emit>", fileMap := default } { env }
+        let floors := reconcile decl (floorItems env names) axs
         let status := if floors.any (·.kind == "sorry") then val "open" else val "proved"
         let statement ← ppType env ci
         -- 3. the export route
-        let exportJ ← if skipExport then pure (noResult "not run" "export_check") else runExportRoute tmp decl
+        let exportJ ← if opts.skipExport then pure noRoute else runExportRoute tmp decl
         pure (mk status floors (axs.map toString) statement exportJ)
-  IO.FS.removeDirAll tmp
   return reply
+
+/-- The reply when the emitter itself failed: a `no_result` with a cause, never a status, and no reply is never silent. -/
+def crashReply (declStr why : String) : Json :=
+  Json.mkObj [("claim", Json.str declStr), ("status", noResult "crash" "status"), ("floor_items", Json.arr #[]),
+    ("export_check", noResult "not run" "export_check"), ("lean_messages", Json.arr #[]), ("detail", Json.str why)]
+
+def run (opts : Opts) (claim declStr : String) : IO Json := do
+  let tmp ← setupProject claim
+  let r ← (runIn tmp opts declStr).toBaseIO
+  IO.FS.removeDirAll tmp
+  match r with
+  | .ok j => pure j
+  | .error e => pure (crashReply declStr (toString e))
+
+/-- Test support: elaborate the claim and write the export of it to `outPath`. -/
+def makeExport (claim outPath : String) : IO UInt32 := do
+  let tmp ← setupProject claim
+  try
+    let out ← elaborate tmp 600
+    if out.exitCode != 0 then
+      IO.eprintln out.stdout
+      return 1
+    exportTo tmp outPath
+  finally IO.FS.removeDirAll tmp
 
 end Emit
 
 def main (args : List String) : IO UInt32 := do
-  let (skip, rest) := if args.head? == some "--skip-export" then (true, args.tail) else (false, args)
-  match rest with
-  | [claim, decl] =>
-    let reply ← Emit.run skip claim decl
-    IO.println reply.compress
+  match args with
+  | ["--make-export", claim, outPath] => Emit.makeExport claim outPath
+  | ["--list-export", path] =>
+    for n in ← Emit.exportedDecls path do IO.println n
     pure 0
   | _ =>
-    IO.eprintln "usage: Emit [--skip-export] <claim.lean> <declaration>"
-    pure 2
+    let mut opts : Emit.Opts := {}
+    let mut rest := args
+    while true do
+      match rest with
+      | "--skip-export" :: r => opts := { opts with skipExport := true }; rest := r
+      | f :: r =>
+        if f.startsWith "--elab-timeout=" then
+          opts := { opts with elabTimeout := (f.drop 15).toString.toNat?.getD 600 }; rest := r
+        else break
+      | [] => break
+    match rest with
+    | [claim, decl] =>
+      let reply ← Emit.run opts claim decl
+      IO.println reply.compress
+      pure 0
+    | _ =>
+      IO.eprintln "usage: Emit [--skip-export] [--elab-timeout=N] <claim.lean> <declaration> | --make-export <claim> <out> | --list-export <file>"
+      pure 2
