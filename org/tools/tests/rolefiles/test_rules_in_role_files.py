@@ -1,22 +1,20 @@
 """Role-file rules of S0/WP3 R4 and R5, written before the role files change (S0/WP3-U2).
 
-R4: the roles that hold a shell tool and write files state, in their own body, the uv invocation, that no bare
-`python`, `python3` or `pip` is run, that a file is changed with the Edit or Write tool and not by a shell
-substitution or heredoc, and that a check is reported by its exit status. The pm.md states the first two. The text is
-the same wherever it appears. The ACE also asked that builders and the reviewer state: kill only by a pid you started,
-never pkill, killall or -f patterns.
+R4 (revised scope, with the ACE's call on rows C1 to C9 of D1 section 5, word for word):
+
+* Block B, two lines, in python-developer, test-engineer, build-engineer and pm: the uv invocation line (never bare
+  `python`, `python3` or `pip`) and the Edit or Write line (never a shell substitution or heredoc script).
+* reviewer.md carries Block B's first line only (the uv line), not the Edit or Write line.
+* Block K, one line, in python-developer, test-engineer, build-engineer and reviewer: kill only by a pid you started,
+  never `pkill`, `killall` or a `-f` pattern.
+* The exit-status line is left out: finding F12 is not found in the records, so the scope says it is left out.
 
 R5: every role file's front matter has `name` equal to its file name, a `model` and a `tools` line; pm.md's known
 shape (no `tools` line) is the one stated exception.
 
 ONE table, REQUIRED, maps a role file to the phrases its body must carry (matched case-insensitively, whitespace
-folded). Where the rows come from:
-
-* From the scope (R4 and the ACE's request), fixed now: the uv invocation line, the bare python3/pip ban, the
-  Edit or Write rule (`edit or write tool`, `heredoc`), the exit-status line, and the pid-kill rule.
-* Awaiting the ACE's call on D1's change table: the exact wording. The phrases below are the scope's key words. When
-  the call fixes different words, the PM or U3 edits this table (and only this table) to the approved words. The
-  exit-status rows are dropped for all files only if U1 finds the records do not support finding (f).
+folded). Every row is the approved text; no row awaits the call. A line carried by several files must be identical in
+each (`VERBATIM`).
 
 An empty table, a missing file, or a file with no phrases fails loudly rather than passing by having nothing to check.
 """
@@ -29,30 +27,36 @@ import pytest
 ROOT = Path(__file__).resolve().parents[4]
 AGENTS = ROOT / ".claude" / "agents"
 
-INVOCATION = "UV_PYTHON_PREFERENCE=only-managed uv run"
-KILL = "kill only by a pid you started"
+B_UV = (
+    "Run Python only as `UV_PYTHON_PREFERENCE=only-managed uv run ...`. "
+    "Never run bare `python`, `python3` or `pip`, not even with `--version`."
+)
+B_EDIT = (
+    "Change a file with the agent runtime's Edit or Write tool, "
+    "never by a shell substitution or a heredoc script."
+)
+K = "Kill a process only by a pid you started; never use `pkill`, `killall` or a `-f` pattern."
 
-_UV = [INVOCATION, "python3", "pip"]
-_BUILDER = _UV + [
-    "edit or write tool",
-    "heredoc",
-    "exit status",
-    KILL,
-    "pkill",
-    "killall",
-]
+_BLOCK_B = [B_UV, B_EDIT]
+_BUILDER = _BLOCK_B + [K]
 
-# role file -> phrases its body must carry. See the module docstring for which rows are fixed and which await the call.
+# role file -> phrases its body must carry (the ACE's approved text, D1 section 5 rows C1 to C9).
 REQUIRED = {
     "python-developer.md": _BUILDER,
     "test-engineer.md": _BUILDER,
     "build-engineer.md": _BUILDER,
-    "pm.md": _UV,  # the PM's own shell: the first two only
-    "reviewer.md": [KILL, "pkill", "killall"],
+    "pm.md": _BLOCK_B,
+    "reviewer.md": [
+        B_UV,
+        K,
+    ],  # block B's first line only, and block K; no Edit or Write line
 }
 
 # Phrases whose carrying line must be identical in every file that has it ("a change is made once and copied verbatim").
-VERBATIM = [INVOCATION, KILL]
+VERBATIM = [B_UV, B_EDIT, K]
+
+# Phrases a file must NOT carry (the reviewer holds no Edit or Write tool; the exit-status line is left out).
+FORBIDDEN = {"reviewer.md": [B_EDIT]}
 
 FRONT_KEYS = ("name", "model", "tools")
 FRONT_EXCEPTIONS = {"pm.md": {"tools"}}  # pm.md's known shape: no tools line
@@ -91,23 +95,42 @@ def check_phrases(directory, table):
 
 
 def check_verbatim(directory, table, phrases):
-    """One message per phrase whose carrying line differs between files."""
+    """One message per file that carries a phrase's opening words but not the whole phrase (drift), and one per
+    phrase no file carries. The sentence may share a line with other text (python-developer.md), so the phrase, not
+    the line, is compared."""
     problems = []
     for phrase in phrases:
-        seen = {}
+        anchor = fold(phrase)[:24]
+        carriers = 0
         for name in sorted(table):
             path = directory / name
             if not path.is_file():
                 continue
             _, body = split_role_file(path.read_text(encoding="utf-8"))
-            for line in body.splitlines():
-                if fold(phrase) in fold(line):
-                    seen.setdefault(line.strip(), []).append(name)
-                    break
-        if not seen:
+            folded = fold(body)
+            if anchor in folded:
+                carriers += 1
+                if fold(phrase) not in folded:
+                    problems.append(
+                        f"{name}: {phrase!r} has drifted from the shared text"
+                    )
+        if not carriers:
             problems.append(f"{phrase!r} is carried by no file, so nothing is verbatim")
-        if len(seen) > 1:
-            problems.append(f"{phrase!r} is not verbatim across files: {seen}")
+    return problems
+
+
+def check_forbidden(directory, forbidden):
+    """One message per (role file, phrase) that the file carries but must not."""
+    problems = []
+    for name, phrases in sorted(forbidden.items()):
+        path = directory / name
+        if not path.is_file():
+            problems.append(f"{name}: role file missing")
+            continue
+        _, body = split_role_file(path.read_text(encoding="utf-8"))
+        for phrase in phrases:
+            if fold(phrase) in fold(body):
+                problems.append(f"{name}: body must not carry {phrase!r}")
     return problems
 
 
@@ -180,21 +203,36 @@ def _write(directory, name, body):
 
 def test_planted_file_without_the_rules_is_named(tmp_path):
     _write(tmp_path, "planted.md", "Nothing about rules.")
-    problems = check_phrases(tmp_path, {"planted.md": [INVOCATION, KILL]})
+    problems = check_phrases(tmp_path, {"planted.md": [B_UV, K]})
     assert len(problems) == 2
     assert all(p.startswith("planted.md:") for p in problems)
 
 
 def test_clean_twin_carries_the_rules(tmp_path):
-    _write(tmp_path, "clean.md", f"Run {INVOCATION} ...\n{KILL}; never pkill.")
-    assert check_phrases(tmp_path, {"clean.md": [INVOCATION, KILL, "pkill"]}) == []
+    _write(tmp_path, "clean.md", f"{B_UV}\n{K}")
+    assert check_phrases(tmp_path, {"clean.md": [B_UV, K]}) == []
 
 
 def test_phrase_in_front_matter_only_does_not_count(tmp_path):
     (tmp_path / "fm.md").write_text(
-        f"---\nname: fm\ndescription: {KILL}\n---\n\nbody\n", encoding="utf-8"
+        f"---\nname: fm\ndescription: {K}\n---\n\nbody\n", encoding="utf-8"
     )
-    assert check_phrases(tmp_path, {"fm.md": [KILL]})
+    assert check_phrases(tmp_path, {"fm.md": [K]})
+
+
+def test_reviewer_must_not_carry_the_edit_line():
+    assert check_forbidden(AGENTS, FORBIDDEN) == []
+
+
+def test_planted_forbidden_phrase_is_named(tmp_path):
+    _write(tmp_path, "reviewer.md", f"{B_UV}\n{B_EDIT}")
+    problems = check_forbidden(tmp_path, FORBIDDEN)
+    assert len(problems) == 1 and problems[0].startswith("reviewer.md:")
+
+
+def test_clean_twin_has_no_forbidden_phrase(tmp_path):
+    _write(tmp_path, "reviewer.md", B_UV)
+    assert check_forbidden(tmp_path, FORBIDDEN) == []
 
 
 def test_missing_role_file_is_named(tmp_path):
@@ -202,17 +240,18 @@ def test_missing_role_file_is_named(tmp_path):
 
 
 def test_drifted_line_is_caught(tmp_path):
-    _write(tmp_path, "a.md", f"Use {INVOCATION} always.")
-    _write(tmp_path, "b.md", f"Use {INVOCATION} sometimes.")
-    table = {"a.md": [INVOCATION], "b.md": [INVOCATION]}
-    assert check_verbatim(tmp_path, table, [INVOCATION])
+    _write(tmp_path, "a.md", B_UV)
+    _write(tmp_path, "b.md", B_UV.replace(", not even with `--version`", ""))
+    table = {"a.md": [B_UV], "b.md": [B_UV]}
+    problems = check_verbatim(tmp_path, table, [B_UV])
+    assert len(problems) == 1 and problems[0].startswith("b.md:")
 
 
 def test_same_line_is_verbatim(tmp_path):
-    _write(tmp_path, "a.md", f"Use {INVOCATION} always.")
-    _write(tmp_path, "b.md", f"Use {INVOCATION} always.")
-    table = {"a.md": [INVOCATION], "b.md": [INVOCATION]}
-    assert check_verbatim(tmp_path, table, [INVOCATION]) == []
+    _write(tmp_path, "a.md", B_UV)
+    _write(tmp_path, "b.md", f"Tier 0: {B_UV} Then more text.")
+    table = {"a.md": [B_UV], "b.md": [B_UV]}
+    assert check_verbatim(tmp_path, table, [B_UV]) == []
 
 
 # --- R5: front matter shape ---
