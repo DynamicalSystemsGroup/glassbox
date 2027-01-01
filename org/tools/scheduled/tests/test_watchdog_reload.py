@@ -37,7 +37,15 @@ if [ "$name" = uv ]; then exit "${FAKE_UV_RC:-0}"; fi
 exit 0
 """
 
-GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+GIT = [
+    "git",
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+]
 
 
 @pytest.fixture
@@ -67,17 +75,26 @@ def world(tmp_path):
     w = W()
     w.home, w.wt, w.sched, w.log, w.fakes = home, wt, sched, log, fakes
     w.uv = str(fakes / "uv")
-    w.uid = subprocess.run(["id", "-u"], capture_output=True, text=True, check=True).stdout.strip()
+    w.uid = subprocess.run(
+        ["id", "-u"], capture_output=True, text=True, check=True
+    ).stdout.strip()
     w.target = home / "Library" / "LaunchAgents" / "glassbox-watchdog.plist"
-    w.trigger_target = home / "Library" / "LaunchAgents" / "glassbox-watchdog-reload.plist"
+    w.trigger_target = (
+        home / "Library" / "LaunchAgents" / "glassbox-watchdog-reload.plist"
+    )
     w.state = home / ".glassbox" / "watchdog-reload.state"
     w.failures = home / ".glassbox" / "watchdog-failures.log"
 
     def commit(on_dev=True):
         subprocess.run([*GIT, "-C", str(wt), "add", "-A"], check=True)
-        subprocess.run([*GIT, "-C", str(wt), "commit", "-qm", "x", "--allow-empty"], check=True)
+        subprocess.run(
+            [*GIT, "-C", str(wt), "commit", "-qm", "x", "--allow-empty"], check=True
+        )
         if on_dev:
-            subprocess.run([*GIT, "-C", str(wt), "update-ref", "refs/remotes/origin/dev", "HEAD"], check=True)
+            subprocess.run(
+                [*GIT, "-C", str(wt), "update-ref", "refs/remotes/origin/dev", "HEAD"],
+                check=True,
+            )
 
     def run(*args, **env):
         e = {
@@ -103,7 +120,11 @@ def world(tmp_path):
         )
 
     def calls():
-        return [line for line in log.read_text().splitlines() if line.startswith("launchctl")]
+        return [
+            line
+            for line in log.read_text().splitlines()
+            if line.startswith("launchctl")
+        ]
 
     def edit_template(old, new):
         t = sched / "launchd" / TEMPLATE.name
@@ -133,14 +154,19 @@ def test_first_run_installs_the_rendering_and_reloads_the_agent(world):
         f"launchctl bootstrap gui/{world.uid} {world.target}",
     ]
     assert world.state.exists()
-    assert "reloaded glassbox-watchdog" in (world.home / ".glassbox" / "watchdog-reload.log").read_text()
+    assert (
+        "reloaded glassbox-watchdog"
+        in (world.home / ".glassbox" / "watchdog-reload.log").read_text()
+    )
 
 
 def test_the_import_check_runs_before_the_load(world):
     world.run()
     lines = world.log.read_text().splitlines()
     uv = next(i for i, line in enumerate(lines) if line.startswith("uv "))
-    boot = next(i for i, line in enumerate(lines) if line.startswith("launchctl bootstrap"))
+    boot = next(
+        i for i, line in enumerate(lines) if line.startswith("launchctl bootstrap")
+    )
     assert uv < boot
     assert lines[uv].endswith("org/tools/scheduled/watchdog.py --help")
 
@@ -168,7 +194,10 @@ def test_a_change_to_the_script_or_lock_reloads(world, changed):
 def test_a_change_to_the_template_reloads(world):
     world.run()
     world.log.write_text("")
-    world.edit_template("</dict>\n</plist>", "  <key>Nice</key>\n  <integer>1</integer>\n</dict>\n</plist>")
+    world.edit_template(
+        "</dict>\n</plist>",
+        "  <key>Nice</key>\n  <integer>1</integer>\n</dict>\n</plist>",
+    )
     r = world.run()
     assert r.returncode == 0, r.stderr
     assert verbs(world) == ["bootout", "bootstrap"]
@@ -192,7 +221,9 @@ def test_a_transient_bootstrap_failure_is_retried_in_the_same_run(world):
     assert not world.failures.exists()
 
 
-def test_a_persistent_bootstrap_failure_is_recorded_and_retried_at_the_next_trigger(world):
+def test_a_persistent_bootstrap_failure_is_recorded_and_retried_at_the_next_trigger(
+    world,
+):
     r = world.run(FAKE_BOOTSTRAP_FAILS="99")
     assert r.returncode != 0
     assert verbs(world) == ["bootout"] + ["bootstrap"] * 5
@@ -230,20 +261,28 @@ def test_a_plist_that_fails_lint_is_refused_and_nothing_is_touched(world):
 
 
 def test_a_foreign_label_is_refused(world):
-    world.edit_template("<string>glassbox-watchdog</string>", "<string>com.example.other</string>")
+    world.edit_template(
+        "<string>glassbox-watchdog</string>", "<string>com.example.other</string>"
+    )
     _refused(world, world.run(), "Label")
     assert not world.target.exists()
 
 
 def test_a_program_key_is_refused(world):
-    world.edit_template("<key>ProgramArguments</key>", "<key>Program</key>\n  <string>/bin/sh</string>\n  <key>ProgramArguments</key>")
+    world.edit_template(
+        "<key>ProgramArguments</key>",
+        "<key>Program</key>\n  <string>/bin/sh</string>\n  <key>ProgramArguments</key>",
+    )
     _refused(world, world.run(), "Program key")
 
 
 @pytest.mark.parametrize(
     ("old", "new"),
     [
-        ("<string>--sync</string>", "<string>--sync</string>\n    <string>--evil</string>"),
+        (
+            "<string>--sync</string>",
+            "<string>--sync</string>\n    <string>--evil</string>",
+        ),
         ("<string>run</string>", "<string>tool</string>"),
         ("/org/tools/scheduled/watchdog.py</string>", "/other.py</string>"),
     ],
@@ -283,12 +322,22 @@ def test_missing_settings_are_refused_before_anything_runs(world, setting):
     assert not world.target.exists()
 
 
-def test_a_path_with_sed_specials_renders_literally(world, tmp_path):
-    odd = tmp_path / "a&b"
-    shutil.copytree(world.fakes, odd)
-    r = world.run(GLASSBOX_UV=str(odd / "uv"))
-    assert r.returncode == 0, r.stderr
-    assert plistlib.loads(world.target.read_bytes())["ProgramArguments"][0] == str(odd / "uv")
+@pytest.mark.parametrize(
+    "odd", ["/x/a&b/uv", "/x/a|b/uv", "/x/a<b/uv", "/x/a\\b/uv", "relative/uv"]
+)
+def test_a_setting_with_sed_or_xml_specials_is_refused(world, odd):
+    _refused(world, world.run(GLASSBOX_UV=odd), "nothing changed")
+    assert not world.target.exists()
+
+
+def test_a_failed_install_step_stops_before_launchctl(world):
+    """set -e: when the plist cannot be put in place, nothing is booted out or bootstrapped."""
+    (world.home / "Library").mkdir()
+    (world.home / "Library" / "LaunchAgents").write_text("not a directory\n")
+    r = world.run()
+    assert r.returncode != 0
+    assert world.calls() == []
+    assert not world.state.exists()
 
 
 def test_install_trigger_installs_and_loads_the_reload_agent(world):
@@ -304,7 +353,9 @@ def test_install_trigger_installs_and_loads_the_reload_agent(world):
 
 def test_install_trigger_refuses_a_foreign_trigger_command(world):
     t = world.sched / "launchd" / TRIGGER.name
-    t.write_text(t.read_text().replace("<string>/bin/sh</string>", "<string>/bin/bash</string>"))
+    t.write_text(
+        t.read_text().replace("<string>/bin/sh</string>", "<string>/bin/bash</string>")
+    )
     world.commit()
     _refused(world, world.run("--install-trigger"), "ProgramArguments")
 
@@ -319,12 +370,19 @@ def test_every_launchctl_call_is_bootout_or_bootstrap_of_the_two_labels(world):
             assert args[0].rsplit("/", 1)[1] in labels, call
         else:
             assert verb == "bootstrap", call
-            assert Path(args[-1]).name in tuple(f"{label}.plist" for label in labels), call
+            assert Path(args[-1]).name in tuple(f"{label}.plist" for label in labels), (
+                call
+            )
 
 
 def _render(path):
     text = path.read_text()
-    for k, v in {"__UV_DIR__": "/u", "__UV__": "/u/uv", "__HOME__": "/h", "__WORKTREE__": "/w"}.items():
+    for k, v in {
+        "__UV_DIR__": "/u",
+        "__UV__": "/u/uv",
+        "__HOME__": "/h",
+        "__WORKTREE__": "/w",
+    }.items():
         text = text.replace(k, v)
     return plistlib.loads(text.encode())
 
@@ -332,10 +390,21 @@ def _render(path):
 def test_trigger_template_watches_the_watchdog_files_and_runs_the_script():
     p = _render(TRIGGER)
     assert p["Label"] == "glassbox-watchdog-reload"
-    assert p["ProgramArguments"] == ["/bin/sh", "/w/org/tools/scheduled/reload_watchdog.sh"]
-    assert set(p["WatchPaths"]) == {"/w/org/tools/scheduled", "/w/org/tools/scheduled/launchd"}
+    assert p["ProgramArguments"] == [
+        "/bin/sh",
+        "/w/org/tools/scheduled/reload_watchdog.sh",
+    ]
+    assert set(p["WatchPaths"]) == {
+        "/w/org/tools/scheduled",
+        "/w/org/tools/scheduled/launchd",
+    }
     assert p["RunAtLoad"] is True
-    assert set(p["EnvironmentVariables"]) == {"HOME", "PATH", "GLASSBOX_UV", "GLASSBOX_WORKTREE"}
+    assert set(p["EnvironmentVariables"]) == {
+        "HOME",
+        "PATH",
+        "GLASSBOX_UV",
+        "GLASSBOX_WORKTREE",
+    }
     assert p["EnvironmentVariables"]["PATH"] == "/usr/bin:/bin"
     assert "StartInterval" not in p  # an event, not a timer
 
@@ -343,5 +412,13 @@ def test_trigger_template_watches_the_watchdog_files_and_runs_the_script():
 def test_the_allowed_watchdog_command_matches_the_template():
     """The script's allow-list and the committed template agree, so a real reload is never refused."""
     assert _render(TEMPLATE)["ProgramArguments"] == [
-        "/u/uv", "run", "--script", "--locked", "--offline", "/w/org/tools/scheduled/watchdog.py", "--root", "/w", "--sync",
+        "/u/uv",
+        "run",
+        "--script",
+        "--locked",
+        "--offline",
+        "/w/org/tools/scheduled/watchdog.py",
+        "--root",
+        "/w",
+        "--sync",
     ]
