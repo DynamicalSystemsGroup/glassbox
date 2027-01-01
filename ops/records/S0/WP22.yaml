@@ -13,8 +13,8 @@
 # (the PROTOCOL sentence in 4d5884b, the register correction at line 179); `worklog-closed` is n/a by the ACE's call at
 # register line 180 (no backfill; commits and register timestamps are the duration evidence); `team` is met on the ACE's
 # ruling (commit evidence, each unit with a review outcome against a named commit; the gaps are named in the item);
-# `validation` is unmet
-# (ops/logs/lock-waits.jsonl does not exist on dev yet, the first fold has not happened).
+# `validation` is met on the ACE's ruling (the first fold is on dev at 4c06494 and judged sane; the overnight replay and
+# R6's three reruns were not done and are named in the item). Recommendation: accept, set on the ACE's instruction.
 package: S0/WP22
 reviewed_at: "2027-01-01T19:55Z"
 # The merge commits on dev that delivered the package, in the order they landed (each confirmed with `git merge-base
@@ -341,9 +341,19 @@ items:
       are read, not run), the reviewers' own mutation runs (taken as stated in commit subjects only), and the real gate,
       watchdog and scheduled tasks.
   - ref: validation
-    status: unmet
-    missing: >-
-      Open: (1) R5's validation: "after the units have merged, one window of real merges shows, in
+    status: met
+    evidence: >-
+      UPDATED: met on the ACE's ruling that the fold is sane (its message to the delivery PM after the first fold). What
+      changed: (1) below is done: ops/logs/lock-waits.jsonl is on dev (4c06494) with two summary lines, LW-1-23 (append 16
+      takers, gave_up 0, max 209.1 s; merge-gate 7, gave_up 0) and LW-24-42 (22:03Z to 23:04Z: append 11, gave_up 1, max
+      404.2 s, median 9.3 s; merge-gate 8, gave_up 3, max 2.07 s). The ACE confirms gave_up counts a take without --wait
+      refused at once (a zero-wait line, test_wp22_waits.py:143), so merge-gate gave_up 3 at max 2 s is other takers. It keeps
+      the 404 s append wait behind 450 to 730 s gate holds as the number to watch: WP24-U2 moving the early pass out of the
+      lock should shrink it, and the next stand-up's figures go into U2's acceptance evidence. Items (2) and (3) below were
+      NOT done as written (the overnight load was not replayed on the real lock; R6's three reruns, once under load, were not
+      run): the ACE's ruling accepts validation without them, so they stay named here as not done. The text below is the
+      record as first written.
+      Open when first written: (1) R5's validation: "after the units have merged, one window of real merges shows, in
       ops/logs/lock-waits.jsonl, the waits per taker kind with their positions and gave-ups". The log does not exist on dev
       (`ls ops/logs/lock-waits.jsonl` fails at 87a21e8); the local measure file exists (its last line n 13 at 19:27:00Z)
       and the first fold runs on the stand-up's next flagged records merge. (2) R1's and R4's replays of the overnight load
@@ -358,4 +368,4 @@ items:
       place" and `stale_spool_notice` counts it (shown live in R3; watchdog.py was outside U3's zone: a follow-up); a dead
       ticket of another host costs up to the ttl (R2). Rule changes for the chief engineer's report: org/PROTOCOL.md
       section 12 and 13 text landed under the ACE's call at line 148, and no limit or schema key of limits was added.
-recommendation: return
+recommendation: accept
