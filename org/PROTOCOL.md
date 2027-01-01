@@ -3,7 +3,7 @@
 `org/missions/1/MISSION.md` says **what** is built and why. `org/ORG.md` says **who** builds it and who answers for what. `org/SCOPES.md`
 says how work is **cut**: the levels of scope, the factoring rules and the types of work package. This file says
 **how it moves**: how work is typed, scoped, approved, staffed, executed, reviewed and accepted, and what is recorded
-at each step. Every agent reads the parts that apply to it before working here (§6 says which).
+at each step. Every agent reads the parts that apply to it before working here (AGENTS.md item 3 says which; §6 points to it).
 
 Wherever this file gives a gate to the ACE, the office of the ACE (S0) exercises it on the ACE's authority, except
 for the office's own work, which goes to the ACE (`org/ORG.md`, Authority and escalation).
