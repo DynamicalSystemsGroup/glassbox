@@ -96,3 +96,12 @@ items:
   refs:
   - watchdog:watchdog-failed
   state: open
+- id: IN-CE-9
+  ts: '2027-01-01T04:53:15Z'
+  source: watchdog
+  kind: escalation
+  text: 'watchdog gate-pm-silent: work is moving and no commit has touched ops/inbox/ACE.yaml for 2.7 h (limit 2 h; last 2027-01-01T02:11:00Z);
+    age 2.7 h; count 1'
+  refs:
+  - watchdog:gate-pm-silent
+  state: open
