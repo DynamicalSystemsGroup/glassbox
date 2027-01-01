@@ -50,3 +50,13 @@ Run by the PM under the user's approval (OD-34), inside the container runtime, f
   - The first full `env-check` after the build gave one finding, `uname-unlogged`, because the log had no `uname -m:` line; this section supplies it. `env-check` reads the log for it, which makes a fresh `uname -m` record a manual step after each build.
   - The image is 4.94 GB, most of it the Lean toolchain (3.55 GB); the volume is 7.79 GB. Together they are about 12.7 GB of disk for one arch, to be weighed against the 8 GB container figure of the benchmark in S0/WP7c (that limit is memory, not disk).
   - No Mathlib module was compiled (zero build lines); I did not check whether `lake update`'s own cache hook, which spike 2 saw, fetched part of the 9,211 files.
+- 2027-01-01: cache fetch: no compilation (0 Mathlib build lines in the output of the cache fetch); volume glassbox-skeleton-mathlib kept after the run; clean to first Lean result on Mathlib: 44s (input to TC-5)
+  (This is the second `cache-get` run, about 13:28Z on the rebuilt image. The first figure, 105 s, was a cold cache; 44 s is a warm one after the rebuild. Neither is a benchmark.)
+
+## 2027-01-01: Limits of the checks
+
+- The `lake build` and `git clone` scans in `env-check` are text scans against our own agents, not a security boundary. They parse the phrasings we write (options and `-d DIR` before the subcommand, `cd` before a command, `git -C DIR` or `-c k=v` before `clone`). Phrasing gaps beyond those are known limits, not guarantees.
+- The real guarantees are the pins (every fetch checked against its pinned hash or digest, failing closed, shown by `install-pinned-planted`) and the results file's Mathlib compile count of 0, bound to the manifest's hash.
+- The results file `results/cache-get.txt` carries no run id and no time, so it is not tied to one run.
+- `docker volume inspect` shows that the cache volume exists, not what it contains.
+- elan and rustup fetch toolchains after they are installed, by their own logic, and `lake update` fetches sources: none of that is inside the pin guarantee.
