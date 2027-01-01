@@ -57,7 +57,8 @@ The typed output has these fields, at the level of names and meanings. The exact
   claim may carry the glossary's note that a counterexample was found.
 - `floor_items`: every floor item beneath the declaration, each with its kind and the declaration that holds it. The
   kinds are `sorry`, a user `axiom`, `partial def`, `implemented_by`, `extern`, `opaque` and `native_decide`. They come
-  from Lean's own audit and from separate checks for what `#print axioms` misses (B13).
+  from Lean's own audit and from Lean's own environment API for what `#print axioms` misses (`collectAxioms`,
+  `implementedByAttr`, `isExtern` and the like) (B13).
 - `label`: its parts are the statement, the status, the audit (pins, axioms, open roads and the floor items beneath) and
   the validation status.
 - `validation_status`: computed by the library from the record slice it is given, one value for each level, never
@@ -67,7 +68,13 @@ The typed output has these fields, at the level of names and meanings. The exact
   input.
 
 The library's typed request carries a record slice as data, not files (decomposition record, open question 9). A reader
-builds that slice from the files. It hands over what the files hold and does not judge it.
+builds that slice from the files. It puts in the slice every Confirm and refusal file for the level and the whole of each,
+and it neither selects nor drops one. A file that parses but does not fit the slice's typed shape yields `no_result` with
+cause unparseable input from that reader. The reader's hash-and-id consistency flag (LD3) is data handed to the library.
+It is not a validation status, and the reader does not turn it into one.
+
+One request to the library gets one reply. The transport does not retry, does not keep the better of two replies, and
+discards a reply that arrives after it has emitted `no_result`. It relays that `no_result`.
 
 The component that meets a failure emits `no_result`, and every other component relays it unchanged:
 
@@ -81,23 +88,35 @@ The component that meets a failure emits `no_result`, and every other component 
   cannot parse. Whichever reader fails to parse the file emits it; the transport and the verify output only relay it
   unchanged.
 - A Rust reader never emits a status, never unconfirmed and never confirmed for a file it cannot parse.
-- Neither the Rust layer nor the worker ever writes `unknown` or any member of the status set.
+- Nothing outside the library ever writes `unknown`, a member of the status set, or a validation status (confirmed,
+  refused or unconfirmed). That covers the Rust layer and any code of the worker that is not the library.
 
 What the surface shows:
 
 | typed output | the surface shows |
 |---|---|
 | a status | the status, exactly as the library emitted it |
+| a label | its parts, exactly as the library emitted them |
+| a report line | the status, label part or validation status it carries, exactly as the library emitted it |
 | a validation status | the validation status, exactly as the library emitted it |
 | `no_result` | "no result" and the cause |
 
+A surface that shows a status or a label part shows the validation status of the same level beside it. A proved claim
+with no recorded Confirm is shown as proved and unconfirmed (R-42).
+
 `no_result` is never rendered as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
 and the cause, and nothing else stands in for it. A claim whose `no_result` concerns its record is not shown as
-confirmed and is not shown as unconfirmed either. Which of these R-42 accepts is an open point (below).
+confirmed and is not shown as unconfirmed either. The Lean status does not depend on the record, so where only the record
+fails, the claim's Lean status is still shown beside "no result" and its cause for the validation status. Whether R-42
+accepts that is an open point (below).
 
 How the library is invoked inside the Lean worker (as a command through the REPL, or as a Lean program) is the contract's
 to choose. Whichever it is, what crosses to Rust is the library's typed output, and no message of the REPL or of the
-language server that carries a Lean status is read as text by Rust.
+language server that carries a Lean status is read as text by Rust. A REPL command's typed output is parsed by its
+schema, and that is not reading status text.
+
+The typed output reaches Rust on a channel that the code under check cannot write to. The contract fixes the channel. A
+reply that reached Rust on a channel that checked code can write to is not the library's output.
 
 ### Guarantees
 
@@ -127,6 +146,9 @@ language server that carries a Lean status is read as text by Rust.
 - **That a reply that passes the schema is right.** The schema check establishes form. A wrong status that fits the
   schema passes it, and Rust has no way to know. Residual check: the library's tests, and a reviewer's reading of where
   statuses are produced (R-1).
+- **That a schema-valid reply was written by the library.** Until the contract fixes a channel that checked code cannot
+  write to, a drafted `#eval` that prints a valid reply passes the schema. Residual check: the adapter test plants such a
+  declaration and must see `no_result`.
 - **That the audit finds every kind of trusted code.** It covers the seven kinds listed above. A kind that a later Lean
   adds, or one that the list omits, is absent from the label until the list changes. Residual check: the planted
   declarations of each kind in the adapter tests, and the toolchain-bump review.
@@ -195,6 +217,11 @@ where Lean is not available. The titles are fixed.
 - A timeout and a crash of the fake worker each yield `no_result`, emitted by the transport, with the right cause. A typed
   request that the library cannot parse yields `no_result` emitted by the library.
 - A planted assembly of confirmed parts, with one part left unconfirmed, is not confirmed as a whole (R-4).
+- A planted record of N files gives a slice of N files, each whole (no Confirm dropped).
+- A late valid reply after a timeout is discarded, and the surface shows the `no_result`.
+- A declaration that prints a schema-valid status reply does not reach the `status` field.
+- A planted proved-but-unconfirmed claim reads as unconfirmed on the status, the label, the report and the `verify`
+  output (R-42).
 
 ### Provisional until
 
@@ -239,14 +266,15 @@ B3 is split in two halves.
   over plain MCP, and is stated apart.
 
 The server guarantees what it does and can check. It records only a Confirm that cites a reflection it issued for that hash
-and revision, once, and it stores the reflection as issued beside the Confirm (S7 accepts and records it, LD3 gives the
+and revision, once, and it writes the reflection as issued beside the Confirm (S7 accepts and records it, LD3 gives the
 files). It does not guarantee what depends on a client or a caller: that the client presented the structured content
 unaltered; that the responsible agent read it; who the caller of `confirm` is; who put an agent in the designated set; and
 that a model between glassbox and the human passed the reflection on whole.
 
 Against a client that alters a reflection, glassbox detects nothing at run time. The id and hash are intact, and the
 stored copy is the issued one. A client that alters a reflection is therefore visible only to a person who later compares
-the stored copy with what the client showed.
+the stored copy with what the client showed. Glassbox holds no transcript of what the client showed; the comparison needs
+the person's own copy of it.
 
 Each gap below names its residual check. There are two kinds. One is a test-time check: the client matrix's rendering
 check (S0/WP7b); until it has run, the presentation rows read "not measured". The other is a later human comparison of the
@@ -257,13 +285,13 @@ acceptance evidence.
 
 - **Issued once.** The server records only a Confirm that cites a reflection it issued for that hash and revision, and only
   once. A second Confirm of the same id is refused.
-- **Stored as issued.** The server stores the reflection as issued, with its id and hash, beside the Confirm. Nothing on
-  the server edits the copy afterwards.
+- **Stored as issued, at write time.** The server writes the reflection as issued beside the Confirm. Once written it is a
+  file in the user's repository, and the server does not keep its own copy.
 - **Six refusals.** A Confirm is refused for an unknown reflection id, a hash that no longer matches the artefact, a
   reflection of an earlier revision, a replay, an agent the designation step did not name, and a call that is a commit.
 - **Deterministic derivation.** The reflection's content and its hash are derived from the Lean artefact by a
   deterministic, LLM-free derivation: the same artefact gives the same content and hash.
-- **A commit is not a Confirm.** A commit leaves every validation status unchanged, and the next commit only saves a
+- **A commit is not a Confirm.** A commit made through glassbox leaves every validation status unchanged, and the next commit only saves a
   Confirm that was already recorded through the API (R-11, B5).
 - **Designated-set check.** The server checks that the named responsible agent is in the set the user designated.
 - **Recorded as received.** The server records the Confirm's four inputs as they arrived and changes none of them.
@@ -279,15 +307,16 @@ acceptance evidence.
   copy, and asking the responsible agent.
 - **Caller identity.** Plain MCP does not authenticate who calls `confirm`. The drafting model in the same session
   receives the id and hash as tool output, so it can call `confirm`. The pin proves only that the caller held the issued
-  id and hash. It says nothing about whether the claim means what was intended. Residual check: a person's review of the
-  record and of git history for who confirmed and when; authentication is a Hosting addition (item 18 of `docs/users.md`
-  section 8).
+  id and hash. It says nothing about whether the claim means what was intended. Residual check: none at run time. A
+  person asks the responsible agent whether it confirmed. Git history shows that glassbox committed the file, not who
+  called `confirm`. Authentication of callers is item 18 of `docs/users.md` section 8 and is not built in v1 (item 21).
 - **Designation provenance.** The server can check the named agent is in the designated set, not who put it there; the
-  designation is a call like any other. Residual check: the designation as it stands in the record and in git history,
-  read by the user.
+  designation is a call like any other. Residual check: the designation as it stands in the record, read by the user.
+  Git history helps only against a hand-forged file, not against a designation made through the API.
 - **Relay through an assistant.** A model between glassbox and the human can paraphrase or omit the reflection, and the
   server cannot see it. An assistant's explanation is not a reflection (B3). Residual check: the human comparison of the
-  stored copy with what the assistant said, and the client matrix's check of how each client passes structured content
+  stored copy with what the assistant said (glassbox holds no transcript of what the assistant said, so the person needs
+  their own copy of it), and the client matrix's check of how each client passes structured content
   on (S0/WP7b, not measured).
 
 ### Alternatives refused
@@ -298,8 +327,10 @@ acceptance evidence.
   the sender held the issued content, and an altered presentation can return the issued digest. It would add a field and
   claim nothing more than the id and hash already do.
 - **Treating the id and hash as proof of who is calling.** Refused: the drafting model receives both as tool output.
-- **Hiding the id and hash from the drafting model.** Refused as a guarantee: over plain MCP a tool result goes to the
-  session that called the tool, so the server cannot route it past that session.
+- **Hiding the id and hash from the drafting model.** Refused as a guarantee: over plain MCP a tool result is returned
+  to the client that made the call, and a client decides what its model sees. The server cannot make a client withhold it
+  from the model (whether an `audience` annotation or elicitation narrows this is open point 11). This statement is
+  unverified against the MCP specification.
 - **An assistant's summary standing in for the reflection at Confirm.** Refused (B3): an assistant's explanations are not
   reflections.
 - **Inferring the responsible agent from context, or letting a commit carry the Confirm.** Refused (B5, R-4, R-11).
@@ -315,15 +346,17 @@ Written by S0/WPn+1a with the Confirm contract (S7, consumed by S1) and the refl
   matches.
 - A Confirm naming an undesignated agent is refused.
 - A Confirm with an unknown reflection id is refused, and so is one for a reflection of an earlier revision of the claim.
-- A commit that carries a Confirm is refused, and a plain commit leaves every validation status unchanged (R-11).
-- A Confirm is recorded with the reflection stored as issued, and the stored copy equals the issued copy byte for byte.
+- A commit that carries a Confirm is refused, and a plain commit made through glassbox leaves every validation status
+  unchanged (R-11).
+- A Confirm is recorded with the reflection written as issued, and the copy as written equals the issued copy at write
+  time.
 - The same artefact derives the same reflection content and hash twice.
-- Gap-pinning test, caller identity: a Confirm from the drafting model's session that holds the issued id and hash is
+- Gap pin (not a requirement; expected to change with hosted authentication), caller identity: a Confirm from the drafting model's session that holds the issued id and hash is
   accepted. The test exists so that the record is not read as saying otherwise, and so that a later change (hosted
   authentication) shows up as a deliberate change to this test and to this record.
-- Gap-pinning test, client alteration: after a reflection is altered on the client side, the Confirm that follows is
+- Gap pin (not a requirement; expected to change with hosted authentication), client alteration: after a reflection is altered on the client side, the Confirm that follows is
   accepted with the intact id and hash, and the stored copy is the issued one. The server's outputs show no difference.
-- Gap-pinning test, designation provenance: an agent designated by a call from the drafting model's session is accepted as
+- Gap pin (not a requirement; expected to change with hosted authentication), designation provenance: an agent designated by a call from the drafting model's session is accepted as
   designated.
 
 ### Provisional until
@@ -360,17 +393,18 @@ regenerated on rebuild; a value in a file that a person could edit would be a la
 and who made it: `reflection_id` (the reflection it cites), `hash` (the hash of the Lean artefact the reflection came
 from), `reflection` (the reflection stored as issued beside the Confirm, with its own `id` and `hash` and its `content`),
 `level` and `responsible_agent`. The Confirm's `hash` and `reflection_id` must equal the `hash` and `id` of the copy stored
-beside it, and a reader flags a file where they do not.
+beside it. Where they do not, the reader hands the library that fact as data (LD1); the flag is not a validation status.
 
 The restricted YAML subset is block mappings and sequences, with every value written as a quoted string, so that no plain
 value reads as another type. It has no anchors, aliases, tags or duplicate keys, no flow style (braces or brackets), no
 binary fields and no implicit typing such as `no` or `1e3`. Both readers refuse anything outside it: S7's Rust reader
 and S8's Lean reader. Because `verify` runs with Lean and Lake alone (R-18), the Lean reader is a second parser of these
-files, and the design tests' strict loader is the reference for the form, not a third reader. A file outside the subset
-yields `no_result` with cause unparseable input from the reader that fails to parse it, and never a status (LD1).
+files. The design tests' strict loader is a reference for the refusals listed, not for the quoting rule. It accepts an
+unquoted value that reads as a string, which this subset refuses, so the same-document test also plants an unquoted plain
+string and both readers must refuse it. A file outside the subset yields `no_result` with cause unparseable input from the reader that fails to parse it, and never a status (LD1).
 
-The subset's remaining edges are not settled here: block scalars, escape sequences inside a quoted string, key order,
-encoding and line endings. Until the contracts close them, each reader refuses what it does not implement, with
+The subset's remaining edges are not settled here: block scalars, escape sequences inside a quoted string, more than one
+YAML document in a file, key order, encoding and line endings. Until the contracts close them, each reader refuses what it does not implement, with
 `no_result`, and the same-document test shows any difference between the two readers.
 
 ```yaml
@@ -412,8 +446,8 @@ diff.
   whichever reader meets it; neither reader reads part of it or guesses at a value.
 - **A mismatched Confirm is flagged.** `verify` flags a Confirm whose hash does not match the Lean artefact, and one
   whose hash or reflection id differs from the copy stored beside it.
-- **The copy is kept as issued.** The Confirm's record holds the reflection as issued, so a person can compare it later
-  with what the client showed (LD2).
+- **The copy is written as issued.** A person can compare it later with what the client showed (LD2), as long as the file
+  is unedited. `verify` does not detect an edit of `content` (below).
 - **A commit never writes a Confirm.** No commit creates or changes a Confirm file by being a commit.
 
 ### Does not guarantee
@@ -425,6 +459,9 @@ diff.
   says that the named agent confirmed.
 - **That the responsible agent saw what the copy says.** The stored copy is what the server issued. Whether a client
   presented it unaltered is LD2's gap. Residual check: the human comparison of the copy with what the client showed.
+- **That the stored `content` is unedited.** The hash is of the Lean artefact, not of the reflection text, so an edit of
+  `content` that leaves `id` and `hash` alone is not flagged. Residual check: git history and the user's review of the
+  diff.
 - **That the files are complete.** A deleted file is a missing Confirm, and the claim is unconfirmed. That is the safe
   direction, but the loss does not announce itself. Residual check: git history.
 - **That the two readers agree beyond what the same-document test covers.** Two parsers of one subset can differ on an
@@ -457,8 +494,9 @@ Written by S7 and S8 with their contracts (`repository-format` and `verify-cli`)
 
 - A same-document test in both readers: the same document, taken from the planted files of
   `tests/design/fixtures/record/` (a duplicate key, an anchor and alias, a tag, an implicit-typed agent name (`no`), a
-  binary field and flow style), is given to both readers, and both refuse it with `no_result`. A reader that accepts one
-  of them fails the test.
+  binary field, flow style and an unquoted plain string), is given to both readers, and both refuse it with `no_result`. A
+  reader that accepts one of them fails the test.
+- A record file that carries a status, label or `validation_status` key is refused.
 - A file that the reader cannot parse yields `no_result` from that reader, never a status. S7's contract carries this
   test for the Rust reader, and S8's for the Lean reader, which refuses a file outside the subset with `no_result`. In
   both, the result is also not unconfirmed and not confirmed.
@@ -489,7 +527,7 @@ The scope and the context documents do not settle these. None is decided above.
    the reading or correct the wording of R-4 and the glossary.
 3. **A Confirm whose hash no longer matches.** `verify` flags it (scope, LD3). The validation status that the library
    emits for a flagged Confirm, and the typed field that carries the flag, are not in the scope. They are S2's and S8's
-   contract to fix with the ACE.
+   contract to fix with the ACE. Until the ACE rules, a flagged Confirm is not shown as confirmed.
 4. **What the client sees when glassbox itself fails.** Neither a status nor `no_result` (LD1). S1's tool contract states
    it.
 5. **The designation's record.** B5 says designation is recorded in the loop record. The scope's layout for LD3 fixes a
@@ -513,3 +551,11 @@ The scope and the context documents do not settle these. None is decided above.
 13. **The transport's name.** The scope says "the transport"; this record takes it to be S2's typed relay crate. The
     ACE should confirm, as the capability map's row for it is the one that names the emitting of `no_result` for a
     timeout, a crash or a failed schema.
+14. **What `verify` re-derives.** The scope says `verify` can re-derive the reflection. This record says it re-derives the
+    artefact's hash only, because the reflection's derivation is S5's and WP4b's. The ACE should confirm, or require
+    that `verify` re-derive the content.
+15. **A Confirm at another level.** The scope fixes six refusals. A Confirm whose level differs from the level the
+    reflection was issued for is not among them. The ACE should say whether it is a seventh refusal.
+16. **MG3 and the two halves that no test can close.** MG3 asks for a test for each boundary. For B3's presentation half
+    and for B5's "no other party issues it", this record offers only gap-pinning tests. The ACE records the accepted
+    residual risk or requires a mitigation.
