@@ -108,9 +108,12 @@ requirements:
       library runs, or consumes the result of, the export route (`lake check --paranoid` or the comparator), Rust reads
       no exit status or text of it, and no status or audit result rests on `#print axioms` output, `collectAxioms` or
       the exit status of the checked file, alone or together (ACE call on the audit floor, register line 120, and its
-      ruling on `export_check`, branch ace/export-check). On the interactive path `proved` may be emitted while
-      `export_check` is not yet `accepted`, shown as not confirmed by the export route; `verify`, any stored or
-      exported record and any release claim require `accepted`.
+      ruling on `export_check`, register line 121). `accepted` means the route ended without rejecting and every
+      declaration of the level is present in the checked export; before the route has run `export_check` is `no_result`
+      with cause "not run". The surface shows `export_check` exactly as the library emitted it, and the library emits
+      the caption "not confirmed by the export route" for any value but `accepted`. On the interactive path `proved`
+      may be emitted while `export_check` is not yet `accepted`; `verify`, any stored or exported record and any release
+      claim require `accepted`.
       The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply, unparseable input),
       that is emitted by the component that meets the failure and only relayed by the rest: the transport emits it for a timeout
       or crash, the reader that fails to parse a record file (S7's Rust reader, S8's Lean reader; cause unparseable input), or the Lean library for a typed request it cannot parse (ACE ruling on the U3 decomposition, register line 119). The Rust layer may check the library's reply
