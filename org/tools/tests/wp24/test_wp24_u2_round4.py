@@ -150,6 +150,19 @@ def test_a_symlink_marker_to_a_valid_dead_marker_leaves_the_directory(
     assert d.exists()
 
 
+def test_one_odd_directory_does_not_stop_the_sweep_of_the_next(tmp_path, monkeypatch):
+    """The sweep itself raises nothing and goes on past a directory whose marker is not JSON (the `_main` wrapper is not
+    what saves it here): the valid dead directory after it is still removed."""
+    tmp = tmpdir(tmp_path)
+    odd = plant(tmp, "glassbox-gate-early-a-odd")
+    (odd / mg.GATE_MARKER).write_text("{{{", encoding="utf-8")
+    dead = plant(tmp, "glassbox-gate-early-z-dead")
+    (dead / mg.GATE_MARKER).write_text(json.dumps(valid_doc()), encoding="utf-8")
+    monkeypatch.setattr(mg.tempfile, "gettempdir", lambda: str(tmp))
+    assert mg.sweep_stale(tmp_path) == ["glassbox-gate-early-z-dead"]
+    assert odd.exists() and not dead.exists()
+
+
 def test_a_regular_dead_marker_still_removes_the_directory(tmp_path, monkeypatch):
     tmp = tmpdir(tmp_path)
     d = plant(tmp, "glassbox-gate-fresh-dead")
