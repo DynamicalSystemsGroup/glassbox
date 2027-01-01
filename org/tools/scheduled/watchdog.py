@@ -575,6 +575,29 @@ def check_audit_missed(r):
     if not r.moving():
         return None
     interval = interval_hours(r.c["register_audit"], r.c)
+    # a PM approval older than the cadence that no audit entry cites in `corrects` (the register's own citation, S0/WP24-R5)
+    cited = {
+        e.get("corrects")
+        for e in r.register
+        if e.get("by") == "auditor"
+        or e.get("decision") in ("audit-exception", "audit-held")
+    }
+    unaudited = [
+        e
+        for e in r.register
+        if e.get("by") == "PM"
+        and e.get("decision") == "approved"
+        and e["ts"] not in cited
+        and hours(r.now - parse_ts(e["ts"])) > interval
+    ]
+    if unaudited:
+        oldest = min(unaudited, key=lambda e: e["ts"])
+        return Finding(
+            "audit-missed",
+            f"work is moving and {len(unaudited)} PM approval(s) older than {interval} h have no audit entry citing them; oldest {oldest['ts']}",
+            hours(r.now - parse_ts(oldest["ts"])),
+            len(unaudited),
+        )
     runs = [parse_ts(e["ts"]) for e in r.register if e.get("by") == "auditor"]
     if runs:
         a = hours(r.now - max(runs))

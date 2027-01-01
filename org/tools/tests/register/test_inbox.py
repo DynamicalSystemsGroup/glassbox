@@ -90,7 +90,9 @@ def test_item_of_the_wrong_kind_does_not_count(tmp_path):
         items=[item(kind="other", ts="2027-01-05T09:10:00Z")],
     )
     code, lines = check(t)
-    assert code == 1  # a present but wrong item is an error, not a clock warning (S0/WP24-R5)
+    assert (
+        code == 1
+    )  # a present but wrong item is an error, not a clock warning (S0/WP24-R5)
     assert rule(lines, "inbox-mismatch")
     assert not rule(lines, "inbox-missing")
 
