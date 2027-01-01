@@ -199,7 +199,7 @@ requirements:
       `unsupported` with the caveat as its reason
     traces_to: [R-34, MG8]
     verified_by: >-
-      `pytest spikes/demo-sign-loss/tests/test_semantics.py`: the record has non-empty attachments naming the three
+      `reflect/test_reflect.sh` and `reflect/tests/test_loader.py` (pytest): the record has non-empty attachments naming the three
       items; the reflector given `Real.sqrt (x - 1)` returns `unsupported` with the zero-on-negatives reason
     validated_by: >-
       a reader learns that "sqrt" in the record is a Lean convention, not the function of their Python library
