@@ -17,7 +17,7 @@ for extra in (TOOLS, TOOLS / "tests" / "wp2b"):
         sys.path.insert(0, str(extra))
 
 import merge_gate as mg  # noqa: F401 - the module under test, for the test files
-from wp2bhelpers import Result, clean_env, git
+from wp2bhelpers import Result, clean_env, git, plant_lock  # noqa: F401
 
 MG = TOOLS / "merge_gate.py"
 MSG = "S0/WP24-U2: test the gate's environment"
@@ -71,6 +71,16 @@ class Gate:
         git(self.work, "commit", "-q", "-m", "base")
         git(self.work, "remote", "add", "origin", str(self.origin))
         git(self.work, "push", "-q", "-u", "origin", "dev")
+
+    @property
+    def repo(self):
+        from wp2bhelpers import Repo
+
+        return Repo(self.work, self.work, self.work, self.work / ".git")
+
+    @property
+    def lock_file(self):
+        return self.work / ".git" / "glassbox-merge.lock"
 
     def branch(self, name, files):
         git(self.work, "checkout", "-q", "-b", name, "dev")

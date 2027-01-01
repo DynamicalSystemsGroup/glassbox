@@ -5,11 +5,13 @@ file that is ignored or untracked in the developer's worktree cannot have made a
 run, or cannot run here, are named on stderr, never skipped in silence.
 """
 
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
-from wp24helpers import Gate, git, mg
+from wp24helpers import MG, MSG, Gate, git, mg, plant_lock
 
 FRESH = "--with-fresh-checkout"
 
@@ -47,21 +49,196 @@ NEEDS_LOCAL = (
 # ---------------------------------------------------------------------------------------------------- fresh checkout
 
 
-def test_an_ignored_file_that_a_check_needs_makes_the_fresh_checkout_red(gate):
+def test_an_ignored_file_that_a_check_needs_is_refused_before_the_lock_is_taken(gate):
+    """The early pass runs in a scratch worktree of its own, which has no ignored file of the merging worktree's."""
     ignored_local_config(gate)
+    plant_lock(
+        gate.repo, holder="other-pm"
+    )  # a take would exit 3: a 5 proves it was never tried
+    planted = gate.lock_file.read_bytes()
     before = gate.origin_dev()
     r = gate.run(
         [gate.script("needs-local", NEEDS_LOCAL, gate.log)], "unit-a", extra=[FRESH]
     )
     assert r.code == 5, r.text
-    assert "fresh checkout" in r.err and "needs-local" in r.err, r.err
+    assert "needs-local (early pass)" in r.err, r.err
     ran = gate.log.read_text(encoding="utf-8").split()
-    assert len(ran) == 2, (
-        "once in the worktree (green), once in the fresh checkout (red)"
-    )
-    assert Path(ran[0]).resolve() == gate.work.resolve()
-    assert Path(ran[1]).resolve() != gate.work.resolve()
+    assert len(ran) == 1 and Path(ran[0]).resolve() != gate.work.resolve()
+    assert gate.lock_file.read_bytes() == planted, "the lock was never touched"
     assert gate.origin_dev() == before, "nothing is pushed"
+    assert "hold=0.0 exit=5" in r.err
+
+
+def test_a_check_that_passes_early_and_fails_in_the_fresh_checkout_is_refused_under_the_lock(
+    gate,
+):
+    """Green in the early pass (a different directory), red in the fresh checkout under the lock: exit 5."""
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    src = (
+        "import os, sys; open(sys.argv[1], 'a').write(os.getcwd() + '\\n'); "
+        "sys.exit(1 if 'glassbox-gate-fresh-' in os.getcwd() else 0)"
+    )
+    before = gate.origin_dev()
+    r = gate.run([gate.script("fresh-only", src, gate.log)], "unit-a", extra=[FRESH])
+    assert r.code == 5, r.text
+    assert "fresh-only (fresh checkout)" in r.err and "was red" in r.err, r.err
+    ran = gate.log.read_text(encoding="utf-8").split()
+    assert len(ran) == 2, "once early (green), once in the fresh checkout (red)"
+    assert "glassbox-gate-early-" in ran[0] and "glassbox-gate-fresh-" in ran[1]
+    assert not any(Path(p).exists() for p in ran), "both scratch trees are removed"
+    assert gate.origin_dev() == before
+    assert "hold=0.0" not in r.err.splitlines()[-1], (
+        "the lock was held for the fresh pass"
+    )
+
+
+def test_a_check_red_in_the_early_pass_only_is_refused_before_the_lock(gate):
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    plant_lock(gate.repo, holder="other-pm")
+    src = "import os, sys; sys.exit(1 if 'glassbox-gate-early-' in os.getcwd() else 0)"
+    r = gate.run([gate.script("early-only", src)], "unit-a", extra=[FRESH])
+    assert r.code == 5, r.text
+    assert "early-only (early pass)" in r.err and "was red" in r.err, r.err
+    assert "fresh checkout" not in r.err, "the fresh pass never started"
+
+
+def test_dev_moving_after_the_early_pass_still_runs_every_check_in_the_fresh_pass(
+    gate, tmp_path
+):
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    other = tmp_path / "other"
+    git(tmp_path, "clone", "-q", "-b", "dev", str(gate.origin), str(other))
+    git(other, "config", "user.name", "o")
+    git(other, "config", "user.email", "o@example.invalid")
+    src = (
+        "import os, subprocess, sys\n"
+        "open(sys.argv[1], 'a').write(sys.argv[2] + ' ' + ('early' if 'early-' in os.getcwd() else 'fresh') + '\\n')\n"
+        "if sys.argv[2] == 'one' and 'early-' in os.getcwd():\n"
+        "    open(sys.argv[3] + '/moved.txt', 'w').write('x')\n"
+        "    for c in (['add', '-A'], ['commit', '-qm', 'dev moves']):\n"
+        "        subprocess.run(['git', *c], cwd=sys.argv[3], check=True)\n"
+        "    subprocess.run(['git', 'push', '-q', 'origin', 'dev'], cwd=sys.argv[3], check=True)\n"
+    )
+    checks = [gate.script(n, src, gate.log, n, other) for n in ("one", "two")]
+    r = gate.run(checks, "unit-a", extra=[FRESH])
+    assert r.code == 0, r.text
+    assert gate.log.read_text(encoding="utf-8").splitlines() == [
+        "one early",
+        "two early",
+        "one fresh",
+        "two fresh",
+    ]
+    pushed = r.out.strip()
+    assert git(gate.origin, "show", f"{pushed}:moved.txt") == "x", (
+        "built on the moved dev"
+    )
+
+
+def test_the_early_scratch_worktree_is_removed_after_a_green_a_red_and_a_killed_run(
+    gate, tmp_path
+):
+    gate.branch("unit-a", {"a.txt": "a\n"})
+    r = gate.run([gate.envdump()], "unit-a", extra=[FRESH])
+    assert r.code == 0, r.text
+    early, fresh = gate.dumped()
+    assert "glassbox-gate-early-" in early["cwd"] and not Path(early["cwd"]).exists()
+    assert "glassbox-gate-fresh-" in fresh["cwd"]
+    assert git(gate.work, "worktree", "list", "--porcelain").count("worktree ") == 1
+    red = gate.run([gate.stub("red", code=1)], "unit-a", extra=[FRESH])
+    assert red.code == 5
+    assert git(gate.work, "worktree", "list", "--porcelain").count("worktree ") == 1
+    # killed while the early pass runs: the check announces itself, then waits for its own kill
+    marker = tmp_path / "started.txt"
+    src = (
+        "import os, sys, time\n"
+        "open(sys.argv[1], 'w').write(os.getcwd())\n"
+        "for _ in range(600):\n"
+        "    time.sleep(0.1)\n"
+    )
+    path = gate.write_checks([gate.script("hang", src, marker)])
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            str(MG),
+            "--checks-file",
+            str(path),
+            "--message",
+            MSG,
+            "--with-fresh-checkout",
+            "unit-a",
+        ],
+        cwd=str(gate.work),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        for _ in range(300):
+            if marker.exists() and marker.read_text():
+                break
+            time.sleep(0.1)
+        assert marker.exists(), "the early pass never started"
+        scratch = Path(marker.read_text())
+        assert "glassbox-gate-early-" in str(scratch)
+        proc.terminate()
+        _, err = proc.communicate(timeout=60)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    assert proc.returncode == 143, err
+    assert not scratch.exists()
+    assert git(gate.work, "worktree", "list", "--porcelain").count("worktree ") == 1
+
+
+# ------------------------------------------------------------------------------- a real run cannot skip the fresh pass
+
+
+def test_no_flag_combination_on_a_real_run_turns_the_fresh_pass_off():
+    """A real run is one with no --checks-file. Every flag of the gate, alone and together, and the test-only one absent
+    and present: the fresh pass is required. A flag added to the gate fails this test until it is listed here."""
+    import itertools
+
+    p = mg.build_parser()
+    options = {o for a in p._actions for o in a.option_strings} - {"-h", "--help"}
+    assert options == {
+        "--wait",
+        "--remote",
+        "--base",
+        "-m",
+        "--message",
+        "--checks-file",
+        "--fold-lock-waits",
+        "--with-fresh-checkout",
+    }
+    flags = [
+        ["--wait", "5"],
+        ["--remote", "upstream"],
+        ["--base", "other"],
+        ["--fold-lock-waits"],
+        ["--with-fresh-checkout"],
+    ]
+    for n in range(len(flags) + 1):
+        for combo in itertools.combinations(flags, n):
+            argv = ["-m", "S0/WP24-U2: x", *[x for f in combo for x in f], "unit-a"]
+            args = p.parse_args(argv)
+            assert args.checks_file is None
+            assert mg.fresh_pass_required(args), argv
+    test_mode = p.parse_args(
+        ["-m", "S0/WP24-U2: x", "--checks-file", "c.json", "unit-a"]
+    )
+    assert not mg.fresh_pass_required(test_mode), "the test door: off unless asked"
+    asked = p.parse_args(
+        [
+            "-m",
+            "S0/WP24-U2: x",
+            "--checks-file",
+            "c.json",
+            "--with-fresh-checkout",
+            "unit-a",
+        ]
+    )
+    assert mg.fresh_pass_required(asked)
 
 
 def test_the_same_check_is_green_in_the_worktree_alone(gate):
@@ -75,11 +252,10 @@ def test_the_same_check_is_green_in_the_worktree_alone(gate):
 def test_a_check_that_leaves_an_untracked_file_in_the_fresh_checkout_is_red(gate):
     gate.branch("unit-a", {"a.txt": "a\n"})
     src = (
-        "import os, sys; "
-        "os.path.realpath(os.getcwd()) != os.path.realpath(sys.argv[1]) "
+        "import os; 'glassbox-gate-fresh-' in os.getcwd() "
         "and open('junk.txt', 'w').write('x')"
     )
-    r = gate.run([gate.script("junk", src, gate.work)], "unit-a", extra=[FRESH])
+    r = gate.run([gate.script("junk", src)], "unit-a", extra=[FRESH])
     assert r.code == 5, r.text
     assert "fresh checkout" in r.err and "dirty tree" in r.err, r.err
     assert "junk.txt" in r.err
@@ -89,43 +265,25 @@ def test_a_check_that_moves_head_in_the_fresh_checkout_is_red(gate):
     gate.branch("unit-a", {"a.txt": "a\n"})
     src = (
         "import os, subprocess, sys\n"
-        "if os.path.realpath(os.getcwd()) != os.path.realpath(sys.argv[1]):\n"
+        "if 'glassbox-gate-fresh-' in os.getcwd():\n"
         "    subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.invalid',"
         " 'commit', '--allow-empty', '-qm', 'x'], check=True)\n"
     )
-    r = gate.run([gate.script("mover", src, gate.work)], "unit-a", extra=[FRESH])
+    r = gate.run([gate.script("mover", src)], "unit-a", extra=[FRESH])
     assert r.code == 5, r.text
     assert "fresh checkout" in r.err and "moved HEAD" in r.err, r.err
 
 
-def test_the_fresh_checkout_is_a_new_directory_removed_after_the_run_and_scrubbed(
-    gate, tmp_path
-):
+def test_the_fresh_checkout_is_scrubbed_like_the_first_pass(gate):
     gate.branch("unit-a", {"a.txt": "a\n"})
     r = gate.run([gate.envdump()], "unit-a", extra=[FRESH])
     assert r.code == 0, r.text
-    here, fresh = gate.dumped()
-    assert Path(here["cwd"]).resolve() == gate.work.resolve()
-    assert Path(fresh["cwd"]).resolve() != gate.work.resolve()
-    assert not Path(fresh["cwd"]).exists(), "removed after the run"
+    early, fresh = gate.dumped()
     assert "PYTHONDONTWRITEBYTECODE" not in fresh["env"]
-    listing = git(gate.work, "worktree", "list", "--porcelain")
-    assert listing.count("worktree ") == 1, "no worktree of the fresh checkout is left"
-
-
-def test_the_fresh_checkout_is_removed_after_a_red_run_too(gate):
-    gate.branch("unit-a", {"a.txt": "a\n"})
-    src = (
-        "import os, sys; open(sys.argv[1], 'a').write(os.getcwd() + '\\n'); "
-        "sys.exit(0 if os.path.realpath(os.getcwd()) == os.path.realpath(sys.argv[2]) else 1)"
+    assert (
+        not Path(fresh["env"]["HOME"]).exists()
+        and not Path(early["env"]["HOME"]).exists()
     )
-    r = gate.run(
-        [gate.script("second-red", src, gate.log, gate.work)], "unit-a", extra=[FRESH]
-    )
-    assert r.code == 5, r.text
-    fresh = gate.log.read_text(encoding="utf-8").split()[1]
-    assert not Path(fresh).exists()
-    assert git(gate.work, "worktree", "list", "--porcelain").count("worktree ") == 1
 
 
 def test_a_green_run_with_the_fresh_checkout_pushes_the_merged_commit(gate):
