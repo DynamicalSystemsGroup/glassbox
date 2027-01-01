@@ -454,3 +454,28 @@ work_packages:
   - S0/WP2b
   state: proposed
   est: 21
+- id: S0/WP22
+  type: T8
+  purpose: >-
+    the merge lock made fair and the watchdog taken off it (IN-ACE-53; DIR-39, event rules before clock rules): a
+    first-in first-out ticket queue in `records_lock` used through one helper by the merge gate and `append --wait`; the
+    watchdog no longer takes the merge lock, writes its heartbeat and alarms locally and notifies at once, and queues its
+    repository record as a request in a local spool that the merge gate drains under its own lock; the per-taker lock-wait
+    measure, a local file whose summary the gate folds into a tracked log by the same spool; runs ahead of the
+    remaining units of S0/WP20
+  phase: 1
+  depends_on: []
+  state: proposed
+  est: 8
+- id: S0/WP21
+  type: T8
+  purpose: >-
+    the future-dated `ts` rule for `records.py check` and `append`, on every file kind that carries a time (the logs, the
+    limits history, the inbox, the delivery records, the post board and `ops/decisions.yaml`, which the existing
+    `ts-in-future` rule missed in the OD-32 and OD-33 mistake), with the skew as `alarms.records_future_skew_minutes`
+    (5, for the logs too); built after S0/WP20's U4 has merged
+  phase: 1
+  depends_on:
+  - S0/WP20
+  state: proposed
+  est: 3
