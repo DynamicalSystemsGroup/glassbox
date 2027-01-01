@@ -20,6 +20,11 @@ The ids are PX-1 to PX-37. Each traces to `users.md` goals (G), practice require
 - **Intuition needs a home at every node.** Today the three-worlds view exists for one claim in one demonstrator.
   The explorer makes it available for any node the user reaches, so intuition stays bound to the Lean statement at
   that node (G9).
+- **Subjective, but situated.** Being at a node in Lean's space means standing among concepts that are proved. Then
+  you look around, get a feel for it, and try things. The Python layer is for that: experiments, samples, pictures,
+  made from a vantage (§5 H). It is subjective, but always situated. Every experiment is anchored to the node it
+  was made at and to the environment it was made in. It never asserts. What it teaches can return to Lean only as a
+  new statement to check (B6).
 - **This adds little.** Lean already records the network, and the route graph is already a capability
   (`capability-map.yaml`: "the route graph and legs, extracted from Lean's InfoTrees and proof terms"). The explorer is a way of
   navigating what glassbox already holds. Most of it is client rendering and assistant work, not core code.
