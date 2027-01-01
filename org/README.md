@@ -39,7 +39,7 @@ documents may not: glassbox is no more specific to one model vendor than to one 
 | **The chief engineer** | `MISSION.md` (what you approved and what stays yours), `ORG.md` (the chain), then `ops/state.md` and your weekly report; your decisions are in `ops/decisions.yaml` |
 | **The ACE** | everything here, then `ops/state.md`, `ops/driver-log.md`, `ops/decisions.yaml` |
 | **A PM** | `.claude/agents/pm.md`, `ORG.md`, `PROTOCOL.md`, `SCOPES.md`, your subsystem's entry in `mission.yaml`, then `ops/work-packages/<S>/`, `ops/limits.yaml`, `ops/teams/` |
-| **A unit agent or reviewer** | your role's file in `.claude/agents/`, `PROTOCOL.md` §6, and your brief |
+| **A unit agent or reviewer** | your role's file in `.claude/agents/`, `AGENTS.md` item 3 (`PROTOCOL.md` §6 points to it), and your brief |
 | **A consultant** | `.claude/agents/consultant.md`, `PROTOCOL.md` §18, and your brief |
 
 Who writes which record is the Records row of `PROTOCOL.md` §12.
