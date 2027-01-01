@@ -254,3 +254,15 @@ def test_a_young_spool_is_not_announced(fx, wd):
 @pytest.mark.parametrize("name", ["--commit", "--push"])
 def test_each_legacy_flag_alone_is_accepted(fx, name):
     assert fx.run(extra=[name]) == 0
+
+
+def test_a_failing_sync_fetch_does_not_stop_the_heartbeat_or_the_requests(
+    tmp_path, wd, capsys
+):
+    fx, _bare = remote_setup(tmp_path, wd)
+    silent_gate_pm(fx)
+    fx.git("remote", "set-url", "origin", str(tmp_path / "no-such-remote.git"))
+    assert fx.run(extra=["--sync"]) == 0
+    assert fx.state.read_text().strip() == iso(NOW)
+    assert len(fx.requests("watchdog-entry")) == 1
+    assert "fetch" in capsys.readouterr().err

@@ -179,3 +179,33 @@ def test_delete_removes_only_the_named_files_inside_the_spool(sp, tmp_path):
 def test_append_does_not_drain():
     text = APPEND_PY.read_text()
     assert "spool" not in text
+
+
+def test_a_deeply_nested_file_is_rejected_and_the_others_are_still_applied(
+    sp, tmp_path
+):
+    (tmp_path / "deep.json").write_text("[" * 100000)
+    sp.write(tmp_path, "watchdog-entry", "ok", "2027-01-10T12:00:00Z", {})
+    seen = []
+    res = sp.drain(tmp_path, {"watchdog-entry": lambda r: seen.append(r.doc["id"])})
+    assert seen == ["ok"]
+    assert [n for n, _ in res.rejected] == ["deep.json"]
+    assert (tmp_path / "rejected" / "deep.json").exists()
+    assert (tmp_path / "rejected" / "deep.json.reason").exists()
+
+
+def test_a_ts_that_is_not_a_real_time_is_rejected(sp, tmp_path):
+    (tmp_path / "bad.json").write_text(
+        json.dumps(
+            {
+                "v": 1,
+                "id": "x",
+                "kind": "watchdog-entry",
+                "ts": "2026-99-99T99:99:99Z",
+                "payload": {},
+            }
+        )
+    )
+    res = sp.drain(tmp_path, {"watchdog-entry": lambda r: None})
+    assert [n for n, _ in res.rejected] == ["bad.json"]
+    assert (tmp_path / "rejected" / "bad.json.reason").exists()

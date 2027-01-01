@@ -526,3 +526,19 @@ def test_an_entry_raised_while_the_lock_is_busy_reaches_dev_in_the_next_merge_on
     assert world.spool_bytes() == {}
     assert world.gate("unit-b").returncode == 0  # however often it runs: once
     assert len(world.origin_file(CE)["items"]) == 1
+
+
+def test_a_drain_whose_output_is_not_text_does_not_stop_the_merge(world):
+    world.request("inbox-stale", "2027-01-10T12:00:00Z")
+    (world.work / "org/tools/scheduled/watchdog.py").write_text(
+        "import sys\nsys.stdout.buffer.write(b'\\xff\\xfe')\n"
+    )
+    world.git(world.work, "add", "-A")
+    world.git(world.work, "commit", "-q", "-m", "a watchdog that prints bytes")
+    world.git(world.work, "push", "-q", "origin", "dev")
+    before = world.spool_bytes()
+    r = world.gate("unit-a")
+    assert r.returncode == 0, r.stderr
+    assert "Traceback" not in r.stderr
+    assert world.spool_bytes() == before
+    assert world.git(world.work, "status", "--porcelain") == ""
