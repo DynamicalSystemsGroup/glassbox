@@ -6,7 +6,7 @@
 set -eu
 mode=${1:-all}
 name="glassbox-pool-$$"
-exec docker run --rm --name "$name" \
+exec docker run --rm --init --name "$name" \
   -v "$CACHE_VOLUME:/cache:ro" -v "$REPO_ROOT:/work" -w /work \
   -e POOL_MODE="$mode" \
   "$IMAGE" bash /work/spikes/walking-skeleton/pool/inside/pool.sh

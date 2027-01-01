@@ -18,16 +18,25 @@ fn pool(max_uses: u32) -> Pool {
     Pool::new(Config::lean_repl(cwd(), max_uses))
 }
 
-/// True when no process is left in the process group `pid` (checked by `ps`, as R3 has it).
+/// True when no live process is left in the process group `pid` (checked by `ps`, as R3 has it). SIGKILL is asynchronous for
+/// the members of the group, so it polls for up to 3 s; a zombie (state Z, waiting to be reaped) is not a live process.
 fn group_gone(pid: u32) -> bool {
-    let out = Command::new("ps").args(["-e", "-o", "pgid="]).output().expect("ps");
-    !String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .any(|l| l.trim() == pid.to_string())
+    for _ in 0..30 {
+        let out = Command::new("ps").args(["-e", "-o", "pgid=,stat="]).output().expect("ps");
+        let alive = String::from_utf8_lossy(&out.stdout).lines().any(|l| {
+            let mut f = l.split_whitespace();
+            f.next() == Some(pid.to_string().as_str()) && !f.next().unwrap_or("").starts_with('Z')
+        });
+        if !alive {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    false
 }
 
 fn sleeping_eval(ms: u32, marker: &str) -> String {
-    format!("#eval do IO.sleep {ms}; IO.println \"{marker}\"")
+    format!("#eval show IO Unit from do IO.sleep {ms}; IO.println \"{marker}\"")
 }
 
 #[test]
