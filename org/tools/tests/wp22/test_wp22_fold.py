@@ -697,7 +697,7 @@ def test_an_undetected_reset_loses_the_new_eras_first_lines_a_documented_limit(
 
 
 def test_the_fold_docstring_documents_the_undetected_reset():
-    doc = gate_module().fold_waits.__doc__.lower()
+    doc = " ".join(gate_module().fold_waits.__doc__.lower().split())
     assert "undetected" in doc and "regrow" in doc and "measure, not a control" in doc
 
 
