@@ -82,3 +82,8 @@ cases:
   exit: 1
   message: "worklog-illegal-move ops/logs/worklog.jsonl:9: `started` is not a legal move for S0/WP90-U1 from done (legal: none, it is closed)"
   copy: {ops/logs/worklog.jsonl: org/tools/tests/worklog/fixtures/unit-after-done.jsonl}
+- id: third-package-started-with-two-in-flight
+  rule: worklog-in-flight-cap
+  exit: 1
+  message: "worklog-in-flight-cap ops/logs/worklog.jsonl:15: starting S0/WP92 puts 3 packages of S0 in flight (limit 2): S0/WP90, S0/WP91, S0/WP92"
+  copy: {ops/logs/worklog.jsonl: org/tools/tests/corpus/worklog/inflight-third-start.jsonl}
