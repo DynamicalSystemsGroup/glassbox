@@ -25,3 +25,16 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   settled open decisions 1, 3, 4 and 5 itself: five statuses (the recipe is the specification), the id DEMO-1 until the
   register assigns one, export-tool need raised only if U0 finds none, intent pending. Only the cap waiver (decision 2)
   went to the ACE, with the scope.
+- The ACE approved (on ff346e1 and c1f7a8a). Its rulings are in SCOPE.md and the id is S0/WP23. It waived the caps and
+  set the order: the trust spine (U0 to U3 and U7) first, then a stop and report if that trust work fails.
+- Machine: 32 orphaned `yes` processes (not ours, left alone) drove the load to about 130. U1 waited on a background
+  watcher until the load was below 20.
+- U0 (researcher, 2 pts, about 74k tokens) was built. `leanexport` 3.1.0 is present, so route (b) needs no download.
+  `bwrap` is absent, so `lake comparator` and `lake check` cannot start. `con-leche --compare` exists as a direct
+  comparator. U0 was sent to a fresh reviewer.
+- U1 (lean-engineer, 2 pts) started in parallel, on disjoint files (`lean/`).
+- U0 review: PASS from a fresh reviewer with no push-back. The reviewer reran `test_env.sh` (8/8) and `run.sh env`
+  (exit 0), checked that each plant fails for its stated reason, and spot-checked tools in its own container. U0 was
+  committed and realized 2 pts. PM call for U7: route (c) is recorded as `lake comparator` could not run (no bwrap,
+  and no `--inadvisably-no-sandbox`). `con-leche --compare` runs as a separately labelled direct-tool trial, evidence
+  only, never in place of route (c).
