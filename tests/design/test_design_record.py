@@ -838,21 +838,32 @@ def test_LD1_no_sentence_naming_a_reader_as_the_emitter_for_an_unparseable_file_
 
 # ------------------------------------------------ R4: LD1's `export_check` and its caption (the follow-up tests)
 #
-# Each check below reads sentences of the whole document (LD1's Decision and the open points) with the same
-# sentence-level regexes as check_ld1. Known limits, stated once for all of them: they prove FORM (the sentence is
-# there and says it, or a sentence says the forbidden thing); they cannot prove that a contract or a crate obeys it
-# (S1's and S2's contract tests do, with a fake that emits `export_check` and the caption); a forbidden phrasing
-# outside the verb list below passes; and a sentence is judged alone, so a prohibition in one sentence and its
-# exception in the next are not joined. The trust reviewer's reading of the text is the content check.
+# Where each check reads (the sentence-level regexes are those of check_ld1). The audit part, the caption, the surface
+# rule, the not-run case and the cause list are read in LD1's Decision subsection only: the Does not guarantee and
+# Guarantees text must not keep a rule alive once the Decision has lost it. That `export_check` is a required field
+# and that an absent one is a malformed reply are read in the whole document, because the ruling's home is open
+# point 22. The scan for a Rust-side actor that handles `export_check` or the caption reads LD1's whole body.
+#
+# Known limits, stated once for all of them. They prove FORM (the sentence is there and says it, or a sentence says
+# the forbidden thing); they cannot prove that a contract or a crate obeys it (S1's and S2's contract tests do, with a
+# fake that emits `export_check` and the caption). The forbidden-handler scan uses a fixed list of actors and verbs,
+# so a phrasing outside the lists passes. It also skips, by design: a negated sentence (any of never, not, no, cannot,
+# without, refuse ...; so "No check stops the worker from comparing it" is skipped, and so is a sentence that holds a
+# prohibition and a permission together), a table row (a line with `|`), and nothing else; a passive sentence ("it is
+# compared by the worker") has no verb directly after an actor in the form the regex reads, but the regex reads any
+# verb before the object, so it is flagged only when an actor word appears anywhere in the same sentence. A sentence is
+# judged alone: a prohibition in one sentence and its exception in the next are not joined. Open points outside LD1 are
+# not scanned for handlers: scanning them was tried and is recorded in the delivery report. The trust reviewer's
+# reading of the text is the content check.
 
 
 # Actors that are Rust or Rust-side (the surface included): none may handle `export_check` or the caption.
 XC_ACTOR = re.compile(
-    r"\b(rust|transport|worker|orchestration|relay|surface|reader|renderer)\b"
+    r"\b(rust|transport|worker|orchestrat(?:or|ors|ion)|relay|surface|reader|renderer)\b"
 )
 XC_VERB = (
     r"(?:compar\w*|fills?(?: in)?|filling|derives?|defaults?(?: to)?|chooses?|decides?|computes?|writes?|"
-    r"sets?|assigns?|parses?|reads?|infers?|synthesi[sz]es?|adds?|emits?|classif(?:y|ies)|aggregates?)"
+    r"sets?|assigns?|parses?|reads?|infers?|synthesi[sz]es?|adds?|emits?|classif(?:y|ies)|aggregates?|treats?|judges?|interprets?)"
 )
 XC_OBJECT = re.compile(rf"\b{XC_VERB}\b[^.;]*\b(?:export_check|caption)\b")
 
@@ -862,8 +873,10 @@ def check_ld1_export(text: str) -> dict[str, str]:
     body = ld_body(text, 1)
     if body is None:
         return {"LD1-section-missing": "no heading LD1"}
-    body_sentences = [norm(s) for s in sentences(body)]
-    all_sentences = [(s, norm(s)) for s in sentences(text)]
+    body_sentences = [
+        norm(s) for s in sentences(decision_of(text))
+    ]  # the Decision only
+    all_sentences = [(s, norm(s)) for s in sentences(text)]  # the whole document
     # `export_check` is named as a part of the label's audit part.
     if not any(
         "label" in n and re.search(r"\baudit\b[^.;]*export_check", n)
@@ -1198,6 +1211,15 @@ def test_LD1_export_check_a_rule_stated_only_outside_the_decision_does_not_keep_
     assert code in check_ld1_export(planted), (
         f"{code} was satisfied outside the Decision"
     )
+
+
+def test_LD1_export_check_a_rust_actor_handling_it_in_an_open_point_is_refused():
+    text = mutated(
+        fixture_text("ld1x-good.md"),
+        "so a surface always has a row for it.",
+        "so a surface always has a row for it. The worker fills in `accepted` when it is absent.",
+    )
+    assert "LD1X-rust-handles-export-check" in check_ld1_export(text)
 
 
 # --------------------------------------------------------------------- R5: LD2
