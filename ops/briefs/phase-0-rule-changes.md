@@ -26,6 +26,8 @@ cited by its worklog line (`ops/logs/worklog.jsonl`). Where none is recorded, th
 | 11 | Merge lock TTL 10 to 20; PROTOCOL §12, §7 step 4, line 26 and `pm.md` moved onto `merge_gate.py` | `ops/limits.yaml`, `org/PROTOCOL.md`, `.claude/agents/pm.md` | 58 | `6767846`, `5500d90`, `2ba1869` (switch merge `41b0d54`) | the text approved by the ACE; the gate itself reviewed in WP2b-U7 (worklog 243) |
 | 12 | `requires-python >=3.12` (root and `org/tools`), `uv.lock` regenerated; the limits schema gains the two keys of #10 | `pyproject.toml`, `org/tools/pyproject.toml`, `uv.lock`, `org/schemas/limits.schema.yaml` | 61, 62 | `124a158`; landed in the gate run that merged `eba1b07` | **not found** in the worklog. The delivery PM can name it |
 | 13 | Register auditors write `audit-exception` and the new `audit-held` (IN-ACE-34, option a) | `org/schemas/register.schema.yaml`, `org/tools/recordslib` | 63 | `cff72b9`, aligned by `d83a20e` | fresh reviewer, pass at `d83a20e` (IN-ACE-34 outcome) |
+| 13a | WP1a R4 follow-up: one line at the top of every role file pointing at the rules (ACE call, register line 86) | `.claude/agents/*.md` (24 files), a rolefiles test under `org/tools/tests` | 86 | `c3ac0dc` | **none recorded** in the worklog (register-audit run 3, IN-ACE-48) |
+| 13b | WP1a R4 follow-up: the rules of PROTOCOL section 6 move into AGENTS.md (ACE call, register line 88) | `AGENTS.md`, `org/PROTOCOL.md`, a rules test under `org/tools/tests` | 88 | `47edfc0` | the ACE's call; see WP1a's record, R4 |
 
 ## Rule behaviour in `org/tools` (from the delivery PM's draft)
 
@@ -44,7 +46,7 @@ listed because they change what `check`, `append` or a merge refuses.
 
 ## What the chief engineer should see
 
-- Five changes (#6, #7, #9, #10, #12) have no recorded fresh review. #6, #7 and #10 were small edits made at the ACE's
+- Six changes (#6, #7, #9, #10, #12, #13a) have no recorded fresh review. #13a and #13b were added after register-audit run 3 (IN-ACE-48). #6, #7 and #10 were small edits made at the ACE's
   direction on approved scopes. #9's late landing caused two red merges (IN-ACE-27, IN-ACE-41). No review has yet been
   traced for #12.
 - The limit breach in IN-ACE-39 (register line 85) is a reading of `ops/limits.yaml`, not a rule change. It is listed
