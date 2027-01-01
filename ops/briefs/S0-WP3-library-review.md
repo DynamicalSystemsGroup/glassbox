@@ -13,12 +13,13 @@ uv-only rule (`AGENTS.md` item 4: Python only through uv, never the host's Pytho
 ## 1. Summary
 
 - 20 findings. 16 are confirmed by the records and 4 are not found in them: (f), the shell splice other than host Python,
-  the process-kill finding (F19, cited when its worklog line lands), and the "library lacks a role" finding. The (g)
+  the process-kill finding (F19, not used as evidence for any change), and the "library lacks a role" finding. The (g)
   row is confirmed for phase 0 and says what the present state depends on.
 - Two corrections to the scope of work's starting list: the worklog holds six builder breaches, not four (four `pushback`
   lines and two more in `done` notes), and one reviewer typed a bare `python3` that was blocked before it ran (F5).
 - Nothing in the records supports a change to `.claude/agents/reviewer.md` for exit status (F12). The only change to
-  the reviewer file in the table is the process-kill rule the ACE asked for (F19).
+  the reviewer file in the table are block B's uv line (C9) and the process-kill rule (C8), both on the ACE's rulings
+  (section 5), not on a finding.
 - 14 of the 24 roles were used in phase 0; 10 were not (section 3).
 
 ## 2. Findings
@@ -38,14 +39,14 @@ Verdicts: "confirmed by the records" or "not found in the records". A row that r
 | F9 | (d) | A shell splice that is not host Python (`sed -i`, a redirect or `cat` heredoc into a file) by any builder: the records name none. F8 is the whole of (d). | `grep -n -iE 'sed -i\|splice' ops/logs/worklog.jsonl ops/logs/register.jsonl` finds no such line | not found in the records |
 | F10 | (e) | Builders' briefs carried the exact uv invocation by hand, and a brief that carried it did not prevent the breach. The S0/WP2a-U5 line says "every builder brief now carries the exact uv invocation"; the S0/WP2c-U2 line says its brief "carried the exact uv invocation and the no-bare-python line, so briefs alone did not prevent it". Breaches followed in S0/WP2c-U1, U4, S0/WP2b-U1 and U8. | worklog line 161 (ts 2026-12-31T05:59:16Z); line 178 (ts 2026-12-31T05:59:22Z); lines 192, 194, 225, 240 (see F5) | confirmed by the records |
 | F11 | (e) | No role file carries the invocation. `UV_PYTHON_PREFERENCE` is in no file under `.claude/agents/`. The rule in the role files is a bare sentence: `python-developer.md` line 18 and `scout.md` line 41 ("Python only through uv, never the host's Python"); `test-engineer.md`, `build-engineer.md`, `pm.md` and `reviewer.md` state no uv rule of their own. `AGENTS.md` line 37 states the principle. | `grep -rn UV_PYTHON_PREFERENCE .claude/agents` prints nothing; the lines named | confirmed by the records |
-| F12 | (f) | A reviewer's reading of a brief that did not name its checks by exit status: the records do not show one. The four phase-0 reviews of S0/WP1a and S0/WP15 state "exit codes read", and so does the review of the section-6 units. Three scope reviews fault a scope of work's requirement for not being runnable by exit status; that is a scope writer's fault caught by a scope reviewer, and is fixed in those scopes, not a reviewer's misreading of a unit brief. | `ops/briefs/S0-WP1a-acceptance-review.md` line 13, `ops/briefs/S0-WP1a-code-review.md` line 9, `ops/briefs/S0-WP15-acceptance-review.md` line 24, `ops/briefs/S0-WP15-code-review.md` line 5, `ops/briefs/S0-s6-units-review.md` line 27; the scope faults: `ops/briefs/S0-WP20-scope-review.md` lines 74 and 158, `ops/briefs/S0-WP7-scope-review.md` line 425 | not found in the records |
+| F12 | (f) | A reviewer's reading of a brief that did not name its checks by exit status: the records do not show one. The four phase-0 reviews of S0/WP1a and S0/WP15 state "exit codes read", and so does the review of the section-6 units. Three scope reviews fault a scope of work's requirement for not being runnable by exit status; that is a scope writer's fault caught by a scope reviewer, and is fixed in those scopes, not a reviewer's misreading of a unit brief. | `ops/briefs/S0-WP1a-acceptance-review.md` line 13, `ops/briefs/S0-WP1a-code-review.md` line 9, `ops/briefs/S0-WP15-acceptance-review.md` line 24, `ops/briefs/S0-WP15-code-review.md` line 5, `ops/briefs/S0-s6-units-review.md` line 27; the faults in scopes of work: `ops/briefs/S0-WP20-scope-review.md` lines 74 and 158, `ops/briefs/S0-WP7-scope-review.md` line 425 | not found in the records |
 | F13 | (g) | In phase 0 the Python guard and the allowlist were not live: worktree sessions read settings from the main checkout, and `main` had no `.claude/settings.json`. The phase-0 report was written before the main checkout was switched to `dev`. | `ops/briefs/phase-0-report.md` lines 26-27; the guard script and settings are on `dev` (`.claude/hooks/host_python_guard.py`, `.claude/settings.json`; the guard was built under OD-30 at 2d8bc78, the allowlist merged at 9cf9ad2) | confirmed by the records |
 | F14 | (g) | Live now, with a condition. The ACE's approval of the scope of work rules that the guard hook is live for new sessions while the main checkout stays on `dev`. The records do not show which branch the main checkout is on at any moment; that fact is outside the repository. So "live" depends on two things: the main checkout staying on `dev` (or `dev` reaching `main`), and the session being new. P5 records whether the guard was live in each probe session. | `ops/logs/register.jsonl` line 140, ts 2027-01-01T06:17:07Z, S0/WP3, approved ("The guard hook is live for new sessions while the main checkout stays on dev"); `ops/briefs/S0-WP3-scope-review.md` lines 20-24 | confirmed by the records (the ruling); the branch of the main checkout is not in the records |
-| F15 | R2 | 14 of 24 roles appear in phase-0 records as doing work or review; 10 do not (section 3). Phase 0 was records, a Python tool, CI and probes, so most of the unused roles had nothing to do yet. `technical-writer` and `vocabulary-reviewer` appear only as staffed for this very work package (worklog line 342, ts 2027-01-01T06:36:11Z; register line 140). `trade-analyst` matches only inside the name `org-trade-analyst` and in a scope review that lists the T2 team. The records say "a scope writer" applied the scope fixes (`ops/briefs/S0-WP3-scope-review.md` line 20) without naming the role file or logging an actor, so `scope-writer` is not recorded as used. | section 3; `grep -lw` over the records as R2 states it | confirmed by the records |
+| F15 | R2 | 14 of 24 roles appear in phase-0 records as doing work or review; 10 do not (section 3). Phase 0 was records, a Python tool, CI and probes, so most of the unused roles had nothing to do yet. `technical-writer` and `vocabulary-reviewer` appear only as staffed for this very work package (worklog line 342, ts 2027-01-01T06:36:11Z; register line 140). `trade-analyst` matches only inside the name `org-trade-analyst` and in a scope review that lists the T2 team. The records say "a scope writer" applied the fixes to the scope of work (`ops/briefs/S0-WP3-scope-review.md` line 20) without naming the role file or logging an actor, so `scope-writer` is not recorded as used. | section 3; `grep -lw` over the records as R2 states it | confirmed by the records |
 | F16 | R2 | The first-line rule, and the two tests that pin it, hold: every one of the 24 files has the same first body line (two added lines each, one hunk per file) and `AGENTS.md` item 3 holds the rule list word for word (194 words). Every role file's "Read:" line still says `org/PROTOCOL.md` §6, which resolves through one hop to `AGENTS.md` item 3. A fresh session kept the rules through it (F4), so it is recorded as considered and not revised. The two stale pointers the same review found (`org/README.md` line 42, `org/PROTOCOL.md` line 6) now say `AGENTS.md` item 3. | `ops/briefs/S0-s6-units-review.md` Unit A check 1, line 64 and push-backs 1 and 2; `org/README.md` line 42; `org/PROTOCOL.md` line 6 | confirmed by the records |
 | F17 | R2 | A role the work called for that the library lacks: none. The records show no request for a missing role. One role was added during phase 0 by the ACE's call (the scout, `ops/decisions.yaml` line 796). | `grep -n -iE 'no role\|new role\|missing role\|library lacks' ops/logs/*.jsonl ops/inbox/*.yaml ops/records/S0/*.yaml ops/briefs/*.md` finds no request | not found in the records |
 | F18 | R1 | Builders' own kills: the S0/WP2c-U2 builder "killed its own two PIDs" and the S0/WP2c-U4 builder's hung command was "ended by its PID only". Both kills were by a pid the builder started, and neither is a breach. This is the practice the kill rule in F19 names. | worklog line 121 (ts 2026-12-31T04:16Z) and line 194 (ts 2026-12-31T07:10:51Z) | confirmed by the records |
-| F19 | R3 (added at the ACE's request) | On 2027-01-01 a builder ran `pkill -f "pytest org/tools/scheduled"` from its worktree at 07:19:30Z. It killed the merge gate's scheduled-suite pytest, which ended with exit status 143. Recorded by the delivery PM; cited when its worklog line lands. The repository on `dev` at 110ebac holds no line for it: the newest worklog line is ts 2027-01-01T06:10:42Z, and no worklog, register or inbox line names `pkill`, `killall` or this kill. The only kill-related lines are F18's. The delivery PM's message to the ACE of that time is not in the repository. | none yet; to be cited as the S0/WP20-U5 `dropped` worklog line (its `ts`, about 2027-01-01T07:19Z to 07:30Z) once it is on `dev`, and the merge gate's exit-143 record with it | not found in the records |
+| F19 | R3 (added at the ACE's request) | On 2027-01-01 a builder ran `pkill -f "pytest org/tools/scheduled"` from its worktree at 07:19:30Z. It killed the merge gate's scheduled-suite pytest, which ended with exit status 143. Recorded by the delivery PM; cited when its worklog line lands. The repository on `dev` at 110ebac holds no line for it: the worklog has no line at or after 2027-01-01T07:19Z (its newest ts is 2027-01-01T07:02:41Z, line 338), and no worklog, register or inbox line names `pkill`, `killall` or this kill. The only kill-related lines are F18's. The delivery PM's message to the ACE of that time is not in the repository. | none yet; to be cited as the S0/WP20-U5 `dropped` worklog line (its `ts`, about 2027-01-01T07:19Z to 07:30Z) once it is on `dev`, and the merge gate's exit-143 record with it | not found in the records |
 | F20 | R3 | The reviewer agent type is not spared: one reviewer typed a bare `python3 -c 1` (F5), and the reviewer's role file has Bash and no uv line. One record, and the note says it was blocked, so it does not show a rule that failed to reach the agent. | worklog line 197 (ts 2026-12-31T07:38:01Z) | confirmed by the records (one record) |
 
 Which rows are one-record findings: F1, F4 and F20. F19 has no record yet.
@@ -76,7 +77,7 @@ or a name. Dispositions: "kept" (as it is), "revised (C1..)" (by the change tabl
 | python-developer | sonnet | Read, Grep, Glob, Edit, Write, Bash | T1, T3, T4, T5, T6 | used: worklog `actor` on S0/WP2a-U2..U8, U10, U11, S0/WP2b-U3, U5..U8, S0/WP2c-U1..U5, U7, S0/WP1a-U3 (five of the six builder breaches, F5) | revised (C1, C5) |
 | register-auditor | sonnet | Read, Grep, Glob, Bash | none | used: register line 65 (ts 2026-12-31T17:14:45Z) and the other `by: auditor` lines; worklog line 281 (ts 2026-12-31T23:48:34Z, audit run 3, "12 fresh register auditors dispatched") | kept |
 | researcher | sonnet | Read, Grep, Glob, Edit, Write, Bash | T1, T2 | not used: named only in scope reviews that discuss team templates (`ops/briefs/S0-WP5-scope-review.md`, `ops/briefs/S0-WP7-scope-review.md`); S0/WP5 used scouts instead | kept untried until the first T1 or T2 work package with a researcher |
-| reviewer | sonnet | Read, Grep, Glob, Bash | T1 to T11 | used: on every unit; register line 126 (ts 2027-01-01T05:29:47Z, S0/WP5 accepted, `reviewers: ["reviewer"]`); `ops/briefs/S0-s6-units-review.md` ("Reviewer role: reviewer") and the WP1a probes (F2, F4) | revised (C8: the kill rule only; no change for exit status, F12) |
+| reviewer | sonnet | Read, Grep, Glob, Bash | T1 to T11 | used: on every unit; register line 126 (ts 2027-01-01T05:29:47Z, S0/WP5 accepted, `reviewers: ["reviewer"]`); `ops/briefs/S0-s6-units-review.md` ("Reviewer role: reviewer") and the WP1a probes (F2, F4) | revised (C8, C9: the kill rule and the uv line; no change for exit status, F12) |
 | rust-developer | sonnet | Read, Grep, Glob, Edit, Write, Bash | T1, T3, T4, T5 | not used: no record (phase 0 wrote no Rust) | kept untried until the first Rust-touching work package |
 | scope-writer | sonnet | Read, Grep, Glob, Write, Edit, Bash | none | not used: no record names the role; the records say "a scope writer" (`ops/briefs/S0-WP3-scope-review.md` line 20) without naming it | kept |
 | scout | sonnet | Read, Grep, Glob, Edit, Write, Bash | none | used: worklog `actor` on S0/WP5-U1, U2, U3 (lines 289-312, ts 2027-01-01T02:58:00Z onward); register line 126 | kept |
@@ -87,7 +88,7 @@ or a name. Dispositions: "kept" (as it is), "revised (C1..)" (by the change tabl
 | trust-auditor | sonnet | Read, Grep, Glob, Edit, Write, Bash | T7 | not used: no record | kept untried until the first T7 work package |
 | trust-reviewer | sonnet | Read, Grep, Glob, Bash | T6 (s), T7 (s) | used: register lines 115, 120, 121, 123 (ts 2027-01-01T03:03:49Z, 04:19:55Z, 04:28:12Z, 04:42:35Z; S0/WP4a) | kept |
 | user-tester | sonnet | Read | T9, T11 | not used: no record | kept untried until the first T9 work package |
-| vocabulary-reviewer | sonnet | Read, Grep, Glob, Bash | T9 (s), T10 (s and roles) | not used in phase 0: the register names it as reviewer of the S0/WP3 scope (line 140, ts 2027-01-01T06:17:07Z); its first sweep is this work package's U5 | kept |
+| vocabulary-reviewer | sonnet | Read, Grep, Glob, Bash | T9 (s), T10 (s and roles) | not used in phase 0: the register names it as reviewer of the S0/WP3 scope of work (line 140, ts 2027-01-01T06:17:07Z); its first sweep is this work package's U5 | kept |
 
 Count: used 14 (acceptance-reviewer, architecture-reviewer, build-engineer, code-reviewer, consultant, org-trade-analyst, pm,
 python-developer, register-auditor, reviewer, scout, systems-architect, test-engineer, trust-reviewer); not used 10 (domain-modeller,
@@ -145,9 +146,15 @@ Block B (the builders' and the PM's own shell), two lines:
 > Run Python only as `UV_PYTHON_PREFERENCE=only-managed uv run ...`. Never run bare `python`, `python3` or `pip`, not even with `--version`.
 > Change a file with the agent runtime's Edit or Write tool, never by a shell substitution or a heredoc script.
 
-Block K (the process-kill rule, requested by the ACE), one line:
+Block K (the process-kill rule), one line. It is a standing ruling of the ACE (2027-01-01), not a finding: a revision of the
+scope of work records it as R4's block K (branch S0-scope-WP3-revise, 64c2d05, not yet on `dev`). F19 stays "not found in the
+records" and is not evidence for it:
 
 > Kill a process only by a pid you started; never use `pkill`, `killall` or a `-f` pattern.
+
+Block B goes in five files (python-developer, test-engineer, build-engineer, pm, reviewer) and block K in four
+(python-developer, test-engineer, build-engineer, reviewer). The reviewer holds no Edit or Write tool, so it gets block B's
+first line only (the uv line, word for word); the ACE ruled that reviewers rerun the stated checks through uv every time.
 
 | Row | File | Finding | Placement | Exact text |
 |---|---|---|---|---|
@@ -155,46 +162,48 @@ Block K (the process-kill rule, requested by the ACE), one line:
 | C2 | `.claude/agents/test-engineer.md` | F5, F8, F10, F11 | a new paragraph straight after the "Read:" paragraph (line 15) | block B |
 | C3 | `.claude/agents/build-engineer.md` | F10, F11 (no breach by this role is recorded; it takes the builders' rules, as the scope of work's defaults say) | a new paragraph straight after the "Read:" paragraph (line 14) | block B |
 | C4 | `.claude/agents/pm.md` | F6, F8 | a new paragraph straight after the paragraph that ends "and `ops/driver-log.md`." | block B |
-| C5 | `.claude/agents/python-developer.md` | F19 (F18 is the practice) | a new line after block B | block K |
-| C6 | `.claude/agents/test-engineer.md` | F19 | a new line after block B | block K |
-| C7 | `.claude/agents/build-engineer.md` | F19 | a new line after block B | block K |
-| C8 | `.claude/agents/reviewer.md` | F19 | a new paragraph after "You use Bash only to run checks and the thing under review: never to write files, commit or push." | block K |
+| C5 | `.claude/agents/python-developer.md` | the ACE's kill ruling (F18 is the practice) | a new line after block B | block K |
+| C6 | `.claude/agents/test-engineer.md` | the ACE's kill ruling | a new line after block B | block K |
+| C7 | `.claude/agents/build-engineer.md` | the ACE's kill ruling | a new line after block B | block K |
+| C8 | `.claude/agents/reviewer.md` | the ACE's kill ruling | a new paragraph after "You use Bash only to run checks and the thing under review: never to write files, commit or push." | block K |
+| C9 | `.claude/agents/reviewer.md` | F5, F11, F20 (one blocked bare `python3` by a reviewer; no uv line in the file) and the ACE's ruling that reviewers rerun checks through uv | a new paragraph straight after the "Read:" paragraph (line 13) | block B, first line only |
 
 Left out, because the records do not support it:
 - The exit-status line of the scope of work's R4, and any change to `reviewer.md` for exit status: F12 is not found. The
-  reviewer file is in the table for the kill rule only.
+  reviewer file is in the table for the uv line (C9) and the kill rule (C8) only.
 - A shell-splice rule beyond block B's second line: F9 is not found; the Edit or Write line answers F8.
 
-C5 to C8 rest on F19, which is not yet a record. The ACE decides whether to call them before the worklog line lands
-(request Q2).
+C5 to C8 rest on the ACE's standing kill ruling, recorded by a revision of the scope of work (branch S0-scope-WP3-revise,
+64c2d05, not yet on `dev`), and not on F19, which is not found in the records. C9 rests on F5, F11 and F20 and on the
+ACE's ruling on reviewers.
 
 ## 6. Requests to the ACE
 
 None of these is acted on here.
 
 - **Q1. The call on the change table.** One logged call (`decision: call`, `by: ACE`) naming the five files and the text of
-  blocks B and K, with evidence the five role files and this record's rows F5, F6, F8, F10, F11 (C1 to C4) and F19 (C5 to C8).
-  C1 to C4 rest on confirmed rows and can be called now.
-- **Q2. F19 and the kill rule.** The finding is "recorded by the delivery PM, cited when its worklog line lands", not yet a
-  record on `dev`. The scope of work says nothing is revised for a finding the records do not support. Either hold C5 to C8
-  until the S0/WP20-U5 `dropped` line (and the merge gate's exit-143 record) is on `dev`, and then cite its `ts` in this row, or call
-  them now on the delivery PM's account and say so in the call. Also: the scope's R4 lists the lines the tests pin and has
-  no kill line, and the scope's defaults name `reviewer.md` only for exit status. So C5 to C8 need a scope revision (R4's text, U2's
-  tests, and `reviewer.md`'s reason) before U2 and U3 act on them.
-- **Q3. The count in the scope of work.** The scope's starting list says four builder breaches; the worklog holds six (F5),
-  and one reviewer's blocked attempt. D1 states the records' count. No change to the scope is requested unless the ACE wants
-  the text corrected.
-- **Q4. The reviewer's uv line (optional).** `reviewer.md` holds Bash and no uv line (F11, F20). One reviewer typed a bare
-  `python3`, blocked before it ran. Adding block B's first line to `reviewer.md` is a widening of R4 (which names the
-  builders and the PM); it is not in the change table.
+  blocks B and K, with evidence the five role files and this record's rows F5, F6, F8, F10, F11, F20 (C1 to C4 and C9) and
+  the kill ruling (C5 to C8).
+- **Q2. The kill rule (settled).** C5 to C8 rest on the ACE's standing ruling of 2027-01-01, recorded by a revision of the
+  scope of work (R4's block K; branch S0-scope-WP3-revise, 64c2d05, not yet on `dev`), not on F19. F19 stays "not found in the
+  records" (the delivery PM's account; its worklog line, the S0/WP20-U5 `dropped` line, is not on `dev`) and is not used as
+  evidence. Asked of the ACE: the call names C5 to C8 and cites the revision once it is on `dev`.
+- **Q3. The count in the scope of work (settled: the records win).** The scope of work's starting list says four builder
+  breaches; the worklog holds six (F5), and one reviewer's blocked attempt. D1 states six. OD-30's "seven breaches of the
+  uv-only rule on day one (builders, reviewers and the delivery PM)" (`ops/decisions.yaml` line 979, asked at
+  2026-12-31T13:15Z) was counted differently on that day: it is one figure across three kinds of agent, while the worklog
+  lines give six builders, one reviewer and the delivery PM's own count (three lines, "a fifth time"); the decision does not
+  say which seven. No change to the scope of work is requested.
+- **Q4. The reviewer's uv line (settled: in the table).** `reviewer.md` holds Bash and no uv line (F11, F20); reviewers
+  rerun the stated checks through uv every time, so the ACE ruled it in as C9: block B's first line, word for word.
 - **Q5. Roles.** No role is added or removed (F17). The ten roles not used in phase 0 are kept, with the work package that
   will first use each named in section 3.
 - **Q6. Nothing is asked of `AGENTS.md`, `org/PROTOCOL.md`, `org/ORG.md`, `org/work-package-types.yaml` or `org/SCOPES.md`.**
   The "Read:" lines' one hop is recorded as considered, not revised (F16). The two stale pointers found by the section-6
   review are already fixed.
-- **Q7. The guard's liveness (F14).** Whether the guard hook is live in a session depends on the main checkout's branch,
-  which the records do not hold. P5 records it per probe session. If the main checkout leaves `dev`, the guard is not live
-  for new sessions, and the text in block B is the only reach.
+- **Q7. The guard's liveness (F14) (settled: per probe).** Whether the guard hook is live in a session depends on the main
+  checkout's branch, which the records do not hold. P5 records it per probe session, and nothing more is asked. If the
+  main checkout leaves `dev`, the guard is not live for new sessions, and the text in block B is the only reach.
 
 ## 7. What the records do not support
 
