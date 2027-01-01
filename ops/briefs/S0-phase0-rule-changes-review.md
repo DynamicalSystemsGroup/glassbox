@@ -62,7 +62,7 @@ There are no blocking push-backs. The notes are recorded for the chief engineer'
 | `f2fc8fd` archive | 0 | 0 findings; `warning: history-unavailable` |
 | `origin/dev` tip (`2544921`), worktree | 0 | `checked: 0 finding(s), 82 superseded` |
 | tip plus `ops/probes/P9.md` | (no finding for it) | accepted |
-| tip plus a file of the same name in a directory the catalogue does not list | 1 | `record-unknown ops/zzz/P9.md` |
+| tip plus a file of the same name in a directory the catalogue does not list | 1 | the finding `record-unknown` for that file |
 
 The two probe-path runs were on a scratch worktree, not the repository. The archive runs skip the history rules (`rule-change-unlogged` and the related rule-change checks), because an archive has no `.git`; the tool said so in the two warnings above and I did not run them at the commits.
 
