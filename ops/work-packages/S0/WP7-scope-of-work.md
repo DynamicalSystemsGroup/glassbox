@@ -199,6 +199,36 @@ requirements:
     validated_by: >-
       the log answers each question the calls asked: S0/WP4b's author, S0/WPn+1a's author and the ACE each find what they
       needed without running anything
+  - id: S0/WP7-R8
+    text: >-
+      The skeleton measures where the Lean status library runs (LD1; the ACE's ruling on open point 19 is that it runs as a
+      separate process on the built artefact unless S2's contract shows an in-process channel the checked code cannot write
+      to, and the skeleton measures what the separate process costs). The emitter of S0/WP7-R2 runs in two forms over the
+      same built artefact: in the worker's Lean process (the REPL, the in-process form) and as a separate Lean process that
+      reads the built artefact (the separate form), both wrapping Lean's own output and audit and building no Lean tool. For
+      the three claim shapes already in the skeleton (the smoke claim of R2, the real-number claim of R4, and the
+      `native_decide` claim of R2's planted set, *(default)*) the log records the latency of the status path in each form, on
+      the reference host (the linux/arm64 container of R1): the method (what is timed, from the request reaching the
+      emitter's form to the reply leaving it), one cold run and at most five warm runs per shape and form, read with the
+      container's clock, no benchmarking framework, the median and the range in `results/library-process.json`. The skeleton
+      also plants one attempt by the checked code, in the in-process form, to reach the library's reply channel and one to
+      interrupt the library (the Lean issue 17691 class: the checked code calls `Lean.throwInterruptException` or sets a
+      cancel token, and writes to the channel the library replies on), and records whether each succeeded. The attempts are
+      plain Lean in the checked file; nothing is patched
+    traces_to: [R-1, R-17, R-14, MG1, MG3]
+    verified_by: >-
+      `run.sh library-process` exits 0 and writes `results/library-process.json`: for each of the three shapes and each of the
+      two forms a cold figure and the warm median and range (a missing cell makes the step exit non-zero, shown by a planted
+      results file with one cell removed), the same three statuses and floor items in both forms (a planted emitter that
+      differs between forms makes it exit non-zero), and for each of the two planted attempts an outcome `reached` or
+      `blocked` with the output that shows it. The step also exits non-zero on a planted separate form that reads the source
+      text instead of the built artefact. Rerun, each figure is within the tolerance of R3 *(default)*; the attempt outcomes
+      reproduce exactly. The step is shown able to see a breach by a planted channel that the checked code can write to (a
+      stand-in for the in-process form, not a finding): a forged reply in it reads `reached`, and the same file against the
+      separate form reads `blocked`; if the stand-in reads `blocked` the step exits non-zero
+    validated_by: >-
+      the ACE can rule on whether the cost of the separate process is acceptable from the figures and the outcomes alone,
+      and S2's contract author can see whether an in-process channel the checked code cannot write to exists
 blast_zone:
   - spikes/walking-skeleton/**
   - docs/design/skeleton-findings.md
@@ -224,7 +254,7 @@ factoring:
     - "S0/WP4b and S0/WP4a: a finding that contradicts one of their decisions is handed to their PM, who reopens the decision (plan.yaml, S0/WP4b); this package edits neither"
 team:
   - {role: rust-developer, units: 2, points: 5}
-  - {role: lean-engineer, units: 3, points: 7}
+  - {role: lean-engineer, units: 3, points: 9}
   - {role: python-developer, units: 1, points: 3}
   - {role: researcher, units: 1, points: 3}
   - {role: reviewer}
@@ -275,7 +305,7 @@ own; by units S0/WP7 would be 31 points, over the cap of 21 (`ops/limits.yaml` s
 second split, S0/WP7c** (T1, est 13, depends on S0/WP7; its own scope is approved later), which takes the rest of D-13's widened slice and the benchmark:
 the Confirm, the stub module hook, the session commit and fetch, two sessions at once, and the benchmark (units U11 to U15
 below, 13 points, with the requirements stated there). S0/WP7 keeps the half-skeleton, the status trust path and the reflection
-slice: U1 to U7, **18 points by units, est 21 on the scale (1, 2, 3, 5, 8, 13, 21)**, under the cap; the plan's 13 did not
+slice: U1 to U7, **20 points by units, est 21 on the scale (1, 2, 3, 5, 8, 13, 21)**, under the cap; the plan's 13 did not
 include the planted cases or the unit reviews. The cap is not lifted.
 
 Dependencies follow: S0/WP7c depends on S0/WP7; S0/WPn+1a depends on S0/WP7 and S0/WP7c (status, reflection, Confirm);
@@ -299,7 +329,7 @@ flight per subsystem (`ops/limits.yaml` `work_packages_in_flight_per_subsystem`)
   (S0/WP4b first gives this package more rows to check).
 - **First:** U1 (image and cache) with U2 (server and transport) and U3 (pool), which need only the image's existence to run; then
   U4 (the Lean emitter and planted claims); **after the half-skeleton:** U5 and U6 (the reflection slice), then U7.
-- **Can finish before the reset** if S0/WP4a is accepted early: 18 points is about 9 agent hours by the guess of 0.5 hours per
+- **Can finish before the reset** if S0/WP4a is accepted early: 20 points is about 10 agent hours by the guess of 0.5 hours per
   point (`hours_per_point_guess`), on a critical path of about 11 hours with each unit reviewed. *Not checked:* whether the
   window's remaining token budget covers this beside S0/WP4a and the other S0 work.
 - **Waits after the reset:** S0/WP7b, S0/WP7c, the contract packages' own rows, and the running skeleton (phase 2).
@@ -321,14 +351,14 @@ server's `Cargo.lock` is the spike's one lock.
 | U3 | rust-developer | 2 | `spikes/walking-skeleton/pool/**` | R3: the keyed REPL pool (its own crate, in Rust), timeout kill and respawn, recycling; step `pool` | U1, S0/WP4a |
 | U4 | lean-engineer | 3 | `spikes/walking-skeleton/lean-status/**` | R2: the Lean-side typed emitter over Lean's output and audit, with the extra check for `partial def`, `implemented_by` and `extern`, the smoke claim, the four planted claims; steps `smoke`, `planted-claims` | U1, S0/WP4a |
 | U5 | python-developer | 3 | `spikes/walking-skeleton/worker/**` (with its own `pyproject.toml` and `uv.lock`) | R4: the worker, the throwaway reflection from the artefact, the separation of projection input and reflection (B9); steps `real-claim`, `no-model`, `unconfirmed-walk`, `b9-separation` | U2, U3, U4, U6 |
-| U6 | lean-engineer | 2 | `spikes/walking-skeleton/lean-real/**` | R4: the real-number claim, the planted claims (two casts one implicit, swapped quantifiers, a real power, `x / 0`) and the explicit-cast twin of an implicit coercion | U4 |
+| U6 | lean-engineer | 4 | `spikes/walking-skeleton/lean-real/**` | R4: the real-number claim, the planted claims (two casts one implicit, swapped quantifiers, a real power, `x / 0`) and the explicit-cast twin of an implicit coercion. R8: the emitter run in the worker's Lean process and as a separate process on the built artefact, the latency of each for the three claim shapes (the smoke and `native_decide` claims are U4's, read by path), the two planted attempts by the checked code (reply channel, interrupt) and their stand-in; step `library-process` | U4 |
 | U7 | researcher | 3 | `spikes/walking-skeleton/LOG.md`, `spikes/walking-skeleton/hygiene/**`, `docs/design/skeleton-findings.md`, `docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml`, `docs/design/skeleton-checks/landed.yaml`, `docs/design/skeleton-checks/skeleton-checks.schema.yaml`, `docs/design/skeleton-checks/check_rows.py` | R5, R6, R7: the log assembled, the findings, the rows, the schema and `check_rows.py` with their planted files, `landed.yaml`; steps `hygiene`, `findings-cite` and `all` (in `hygiene/steps/`) | U2 to U6 (the log is kept from U1) |
 
 The other rows files in `docs/design/skeleton-checks/rows/` belong to the packages that write them, not to this package's units.
 
-Points: 2 + 3 + 2 + 3 + 3 + 2 + 3 = **18**. Front matter by role: rust-developer 5 (U2, U3), lean-engineer 7 (U1, U4, U6),
+Points: 2 + 3 + 2 + 3 + 3 + 4 + 3 = **20**. Front matter by role: rust-developer 5 (U2, U3), lean-engineer 9 (U1, U4, U6),
 python-developer 3 (U5), researcher 3 (U7). U2 is the riskiest (transport faults and the late reply); if it is above 3 at planning
-it is raised and the total moves to 19, under the cap.
+it is raised and the total moves to 21, at the cap, not over it.
 
 ## Team (T1 template, with additions)
 
@@ -352,9 +382,15 @@ reading the transcript as an adversary, finds no place where Rust or Python deci
 where a late reply answered the wrong call, or where a row stands as evidence of a product guarantee. Anyone can rerun any row in
 one command. The spike is obviously throwaway.
 
+The ACE can rule on whether the cost of running the library as a separate process is acceptable (LD1, open point 19) from the
+log alone: for each of the three claim shapes, the latency of the status path in the worker's process and as a separate process,
+with the method, and whether the checked code reached the library's reply channel or interrupted it in the in-process form.
+The figures are a measurement on one host, not a benchmark; a reader sees which of the two forms the skeleton recommends and
+what would change the answer.
+
 ## Definition of good enough
 
-S0/WP7-R1 to R7 met on the repository; all seven units reviewed and merged; `run.sh all` exits 0 on linux/arm64 and the figures of
+S0/WP7-R1 to R8 met on the repository (R8: the library-process figures and attempt outcomes are in the log and the finding for LD1, and the ACE has what the ruling needs); all seven units reviewed and merged; `run.sh all` exits 0 on linux/arm64 and the figures of
 R3 reproduce within the tolerance; `check_rows.py` and `uv run org/tools/records.py check` exit 0; the architecture reviewer's and
 the trust reviewer's readings are recorded in the delivery record; every `contradicted` row is handed to the PM of the decision's
 package; no Mathlib was built and no host Python was used (shown by the log). The Confirm, the module hook, the sessions and the
@@ -447,6 +483,17 @@ its row marked provisional.
   at the same time (this package builds a throwaway of each of its decisions and does not wait for it).
 - **The two in-flight slots.** S0/WP7 competes with S0/WP4b, S0/WP5 and S0/WP3 for two slots; the order is in the window section.
 - **Throwaway finding treated as decided.** A finding is evidence for a decision, not the decision; the decision's owner acts.
+- **The measurement is read as a benchmark or as the ruling.** R8 is a few runs on one host with a stated method, and the log
+  says so; the finding for LD1 names the figures and the outcomes, and the ACE rules on whether the cost is acceptable. A
+  planted stand-in (R8) shows the attempt check can see a breach, since a `blocked` from a check that cannot see one would
+  read as safety.
+- **The attempt is taken for a proof.** `blocked` for one planted attempt shows that attempt failed, not that no channel
+  exists; the finding says so, and 17691 is open and unreviewed, so the result is for the pinned v4.37.0 only. The separate
+  process is the ruling's default whatever the attempt shows, unless S2's contract shows an in-process channel the checked
+  code cannot write to.
+- **The separate process costs a second Lean start.** It may add the import time of the artefact to each first call; R8 records
+  the cold and warm figures apart, so the cost of a warm, kept process is not hidden by the cold one. What the skeleton
+  cannot show (a pooled or kept separate process under load) is listed `not exercised`.
 
 ## Agent's defaults
 
@@ -462,9 +509,9 @@ its row marked provisional.
 
 ## Est
 
-**The skeleton's work grew from 13 planned points to 36 across three packages** (S0/WP7 18, S0/WP7c 13, S0/WP7b 5). Why: the trust review's planted cases (the Confirm recorder with its refusals, the unconfirmed walk over every surface, a hostile client, designation, replay, tamper, session environment mixing, module checks at load and at call, and the Lean plants `sorry`, `axiom`, `native_decide` and `partial def`), the REPL pool as a Rust unit of its own, and the rows schema and checker. The step-back needs this number.
+**The skeleton's work grew from 13 planned points to 38 across three packages** (S0/WP7 20, S0/WP7c 13, S0/WP7b 5). Why: the trust review's planted cases (the Confirm recorder with its refusals, the unconfirmed walk over every surface, a hostile client, designation, replay, tamper, session environment mixing, module checks at load and at call, and the Lean plants `sorry`, `axiom`, `native_decide` and `partial def`), the REPL pool as a Rust unit of its own, and the rows schema and checker. The step-back needs this number.
 
-18 points by the units above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21; `plan.yaml` carries `est: 21` for this entry (changed from 13 in the first draft). The plan's 13 lacked a test for each part of the widened slice and the unit reviews. With the planted cases the trust and architecture reviews asked for, the whole of what the plan put in S0/WP7 is 36 points by units (18 here, 13 in S0/WP7c, 5 in S0/WP7b), against the plan's 13: the plan understated this work and the ACE should read the critical path accordingly.
+20 points by the units above, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21; `plan.yaml` carries `est: 21` for this entry (changed from 13 in the first draft). The plan's 13 lacked a test for each part of the widened slice and the unit reviews. With the planted cases the trust and architecture reviews asked for, the whole of what the plan put in S0/WP7 is 38 points by units (20 here, 13 in S0/WP7c, 5 in S0/WP7b), against the plan's 13: the plan understated this work and the ACE should read the critical path accordingly.
 
 ## Candidate input to settle when S0/WP7 starts (a proposal, not a requirement; no point or blast zone changes here)
 
