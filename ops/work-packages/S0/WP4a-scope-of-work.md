@@ -106,14 +106,14 @@ requirements:
       it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings.
       The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply),
       that is emitted by the component that meets the failure and only relayed by the rest: the transport emits it for a timeout
-      or crash, the Lean library for a record or request it cannot parse. The Rust layer may check the library's reply
+      or crash, the reader that fails to parse a record file (S7's Rust reader, S8's Lean reader), or the Lean library for a typed request it cannot parse (ACE ruling of 2027-01-01 on the U3 decomposition). The Rust layer may check the library's reply
       against the typed schema and emit `no_result` for a reply that fails it (validating typed output, which is not
       parsing status text). That schema is the library's own, which Rust neither owns nor narrows, so Rust cannot decide
       a status: `no_result` is outside the status set and at worst Rust withholds a valid one. Nothing may render it as a status, as "not proved", as "failed" or as "unconfirmed": the surface shows "no result"
       and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
       set. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
       the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record
-      that cannot be parsed yields `no_result`, emitted by the Lean library (which parses the record) and only relayed by
+      that cannot be parsed yields `no_result`, emitted by whichever reader fails to parse the record file (S7's Rust reader or S8's Lean reader; a Rust reader never emits a status) and only relayed by
       the transport, never unconfirmed and never confirmed. The record states the negative tests the
       contracts must carry: a fake Lean emitter's verdict passes through Rust unchanged; no Rust crate parses status text;
       an LLM's text claiming a proof is never reported as a status; aggregation up the levels never drops a floor item (one
