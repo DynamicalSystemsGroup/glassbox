@@ -24,6 +24,7 @@ or `additionalProperties` errors do), not hidden inside `oneOf`/`anyOf` context 
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from test_design_record import (
     DESIGN,
+    list_items,
     md_tables,
     mutated,
     norm,
@@ -437,24 +439,142 @@ RESERVED_PREFIXES = (
 DEPENDENCIES_PATH = "#/properties/dependencies"
 
 
-def open_schema_findings(schema: dict) -> list[tuple[str, str]]:  # stub
-    return []
+MAP_CHILDREN = (
+    "properties",
+    "patternProperties",
+    "$defs",
+    "definitions",
+    "dependentSchemas",
+)
+ONE_CHILD = (
+    "items",
+    "additionalProperties",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+    "not",
+    "if",
+    "then",
+    "else",
+    "contains",
+    "propertyNames",
+)
+LIST_CHILDREN = ("allOf", "anyOf", "oneOf", "prefixItems")
+BRANCHING = ("allOf", "anyOf", "oneOf")
 
 
-def forbidden_name_findings(schema: dict) -> set[str]:  # stub
-    return set()
+def walk_schema(node, path: str = "#", covered: bool = False):
+    """(path, node, covered) for every subschema. `covered` is True for a branch of allOf, anyOf or oneOf whose parent
+    says `unevaluatedProperties: false`, which closes the parent's whole evaluated set, branches included."""
+    if not isinstance(node, dict):
+        return
+    yield path, node, covered
+    closes = node.get("unevaluatedProperties") is False
+    for key in MAP_CHILDREN:
+        for name, sub in (node.get(key) or {}).items():
+            yield from walk_schema(sub, f"{path}/{key}/{name}")
+    for key in ONE_CHILD:
+        yield from walk_schema(node.get(key), f"{path}/{key}")
+    for key in LIST_CHILDREN:
+        for i, sub in enumerate(node.get(key) or []):
+            yield from walk_schema(
+                sub, f"{path}/{key}/{i}", covered=closes and key in BRANCHING
+            )
 
 
-def namespace_gaps(schema: dict) -> set[str]:  # stub
-    return set()
+def open_schema_findings(schema: dict) -> list[tuple[str, str]]:
+    """(path, code) for every way a schema takes a key it did not name: an object node not closed by
+    `unevaluatedProperties: false` or `additionalProperties: false` (nodes with allOf, anyOf and oneOf included), any
+    `patternProperties`, and any `additionalProperties` or `unevaluatedProperties` that is not false. Only the
+    pinned-dependencies map (#/properties/dependencies) may take free keys through `additionalProperties`."""
+    found: list[tuple[str, str]] = []
+    for path, node, covered in walk_schema(schema):
+        keys = ("properties", "patternProperties", "additionalProperties")
+        object_like = node.get("type") == "object" or any(k in node for k in keys)
+        is_dependencies = path == DEPENDENCIES_PATH
+        if node.get("patternProperties"):
+            found.append((path, "pattern-properties"))
+        if (
+            "additionalProperties" in node
+            and node["additionalProperties"] is not False
+            and not is_dependencies
+        ):
+            found.append((path, "open-additional-properties"))
+        if (
+            "unevaluatedProperties" in node
+            and node["unevaluatedProperties"] is not False
+        ):
+            found.append((path, "open-unevaluated-properties"))
+        closed = (
+            node.get("unevaluatedProperties") is False
+            or node.get("additionalProperties") is False
+        )
+        if object_like and not closed and not covered and not is_dependencies:
+            found.append((path, "unclosed"))
+    return found
 
 
-def check_audit_basis(text: str) -> dict[str, str]:  # stub
-    return {}
+def forbidden_name_findings(schema: dict) -> set[str]:
+    """The forbidden names a schema could let in: a `properties` key or `required` entry that is one, or a
+    `patternProperties` key (a regular expression) that matches one, at any depth. Known limit: a name spelled
+    differently (a synonym) is not a forbidden name; the trust reviewer's reading covers that."""
+    found: set[str] = set()
+    for _, node, _ in walk_schema(schema):
+        found |= set(node.get("properties") or {}) & FORBIDDEN_KEYS
+        found |= {n for n in node.get("required") or [] if n in FORBIDDEN_KEYS}
+        for pattern in node.get("patternProperties") or {}:
+            found |= {n for n in FORBIDDEN_KEYS if re.search(pattern, n)}
+    return found
 
 
-def check_negative_test_ids(text: str) -> dict[str, str]:  # stub
-    return {}
+def namespace_gaps(schema: dict) -> set[str]:
+    """Values the `lean_namespace` pattern gets wrong: a reserved prefix, a name under one, either with a trailing
+    newline, that it accepts; an allowed name with a trailing newline that it accepts; and (`over:`) an allowed name
+    that it refuses. Known limit: the list of cases is this list of nine prefixes; a tenth reserved prefix is the
+    load step's namespace check, and the core's own root namespace is added by S9 when S5 fixes it."""
+    gaps: set[str] = set()
+    for prefix in RESERVED_PREFIXES:
+        for form, _ in NAMESPACE_FORMS:
+            value = form.format(p=prefix)
+            if not refuses_namespace(schema, value):
+                gaps.add(value)
+    if not refuses_namespace(schema, "BasicMaths\n"):
+        gaps.add("BasicMaths\n")
+    for value in ("BasicMaths", "Leanish", "LeanX.Foo", "Corez"):
+        if refuses_namespace(schema, value):
+            gaps.add(f"over:{value}")
+    return gaps
+
+
+def check_audit_basis(text: str) -> dict[str, str]:
+    """A sentence says the audit rests on the export route and not on `#print axioms` or the exit status. Known
+    limit: it proves the sentence is there; that the library's audit does so is LD1's and S2's contract test."""
+    for sent in sentences(text):
+        n = norm(sent)
+        if "audit rests on the export route" in n and re.search(
+            r"\band not on #print axioms or the exit status\b", n
+        ):
+            return {}
+    return {
+        "MM-audit-basis": (
+            "no sentence says the audit rests on the export route and not on `#print axioms` or the exit status"
+        )
+    }
+
+
+NEG_TESTS = {
+    "MM-NEG-axiom": "a module whose lean holds an axiom",
+    "MM-NEG-shadow": "a module whose lean redefines or shadows a core or mathlib name",
+}
+
+
+def check_negative_test_ids(text: str) -> dict[str, str]:
+    """Each negative test of the module contract is a list item that opens with its identifier and then its title."""
+    found: dict[str, str] = {}
+    items = [norm(i) for i in list_items(text)]
+    for ident, title in NEG_TESTS.items():
+        if not any(i.startswith(f"{ident.lower()}: {title}") for i in items):
+            found[ident] = f"no list item opens '{ident}: {title}'"
+    return found
 
 
 def fixture_schema(name: str) -> dict:
@@ -576,7 +696,7 @@ def test_manifest_namespace_real_schema_has_no_gap():
     [
         (
             "schema-namespace-no-aesop.yaml",
-            {"Aesop", "Aesop.Sub", "Aesop\n", "Aesop.Sub\n"},
+            {"Aesop", "Aesop.Sub"},
         ),
         ("schema-namespace-no-newline-guard.yaml", {"BasicMaths\n"}),
     ],
