@@ -215,7 +215,10 @@ CHECKS = [
         "argv": [
             "sh",
             "-c",
-            f"git ls-files '*.md' | lychee {' '.join(LYCHEE_FLAGS)} --files-from -",
+            # the listing goes to a file first, as in CI, and a failing `git ls-files` stops the `&&` (a pipe would hide it);
+            # the file is in the check's own HOME, which the gate removes after the pass
+            "git ls-files '*.md' > \"$HOME/markdown-files.txt\" && "
+            f'lychee {" ".join(LYCHEE_FLAGS)} --files-from "$HOME/markdown-files.txt"',
         ],
     },
 ]
