@@ -1,0 +1,5 @@
+# planted: a flow mapping, outside the block-only subset
+reflection_id: "r-0001"
+reflection: {id: "r-0001", hash: "9f2c"}
+level: "claim"
+responsible_agent: "alice"
