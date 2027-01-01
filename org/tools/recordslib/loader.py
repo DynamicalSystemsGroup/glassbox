@@ -44,8 +44,7 @@ class Record:
 
 def pattern_regex(pattern: str) -> re.Pattern:
     """The regular expression a catalogue path pattern stands for."""
-    if pattern.endswith("/"):
-        return re.compile(re.escape(pattern).replace("\\/", "/") + r".+")
+    directory = pattern.endswith("/")
     out, i = "", 0
     while i < len(pattern):
         for ph, rx in _PLACEHOLDERS.items():
@@ -56,7 +55,7 @@ def pattern_regex(pattern: str) -> re.Pattern:
         else:
             out += re.escape(pattern[i])
             i += 1
-    return re.compile(out)
+    return re.compile(out + (r".+" if directory else ""))
 
 
 def load_catalogue(root: Path) -> dict:
