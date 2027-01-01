@@ -670,8 +670,8 @@ the ACE.
     residual risk or requires a mitigation.
 17. **The audit floor and the scope's R4.** The approved scope (R4) fixes the audit floor as the seven kinds. The ACE's
     call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
-    on `#print axioms` or on the exit status alone or together; the ruling of line 121 adds `export_check`. The scope's R4 needs a
-    amendment, made in the scope's R4 (settled). Issue 17675 (an arm64 64 KiB-page item) is
+    on `#print axioms` or on the exit status alone or together; the ruling of line 121 adds `export_check`. The scope's R4 needed an
+    amendment, which has been made there (settled). Issue 17675 (an arm64 64 KiB-page item) is
     open. `docs/tools-inventory.md`'s lines on the audit are stale against LD1; S0/WP5 edits the inventory.
 18. **The basis of the audit, `proved` and the meaning of `accepted` (settled: the ACE's ruling of 2027-01-01, register
     line 121, corrected by the LD1 text).** The library runs or consumes a result that Lean code produced from the export
