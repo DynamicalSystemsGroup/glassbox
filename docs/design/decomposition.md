@@ -181,7 +181,7 @@ isolation stays in S6 as a Rust crate running in the orchestration runtime (ques
     (phase 2), so the pair runs one way in each phase (rule 3).
 15. **The boundaries B1 to B13, each to one subsystem that holds its test.** The mission names owners for some and not
     others (B6 is named only by example in B11, and B10's check is R-16's vocabulary review at each gate; B9 is a structure,
-    not a component). This record confirms those existing placements and places the rest; the ACE confirms.
+    not a component). This record confirms those existing placements and places the rest. The ACE has confirmed the placements of B6 (S1) and B10 (S0) in the call at register line 119 (2027-01-01).
 
 | boundary | held by | how |
 |---|---|---|
