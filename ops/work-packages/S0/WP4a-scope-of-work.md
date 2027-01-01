@@ -430,7 +430,7 @@ U4 is the one with the most reading; it is reviewed by the trust reviewer as wel
 - `capability-map.yaml`: the schema's entries; `build_units` entries are `{kind: lean|rust|python, name: <name>}`.
 - `logical-decisions.md`: sections headed `LD1`, `LD2`, `LD3`, each with the sub-headings Decision, Guarantees, Does not guarantee, Alternatives refused, Negative tests for the contracts, Provisional until.
 - `module-manifest.md`: the lifecycle as a table, one row per step, with columns step, what happens, failure mode, what the user sees.
-- `contract-matrix.yaml`: a list of `{provider, consumer, contract | none, reason}` for all N(N-1) ordered pairs of the subsystems that remain after the decomposition's merges (N read from decomposition.md; 90 when none is merged), and a `size` block with the count and derivation.
+- `contract-matrix.yaml`: under the key `pairs`, a list of `{provider, consumer, contract | none, reason, phase}` (`reason` on a `none` cell, `phase` the phase from which the consumer relies on the contract, default 2; no other key, no null value) for all N(N-1) ordered pairs of the subsystems that remain after the decomposition's merges (N read from decomposition.md; 90 when none is merged), and a `size` block with the count and derivation.
 - `external-interfaces.md`: eight sections, one per interface, each with the fields in R9.
 
 ## Team (T3 template, with additions)
