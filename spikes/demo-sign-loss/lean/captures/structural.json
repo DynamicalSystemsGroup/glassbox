@@ -1,0 +1,68 @@
+{
+  "comparer": "lean/compare/compare.py",
+  "rules": "mdata stripped; binder names and binder info ignored (lean4export interns up to Expr.eqv); constant names, universe levels and literals kept; hash-consed nested tuples; no pretty-printed string is compared. Inputs are re-hashed against the recorded SHA-256 first (tripwire only).",
+  "exports": [
+    {
+      "label": "trusted",
+      "file": "lean/.exports/trusted/trusted.ndjson",
+      "exit_code": 0,
+      "seconds": "8",
+      "sha256": "6ee29e0483b1ec4c8880fe6af6a13a4aa5ca28cec6ba5bfba3afeacb3803dd4c",
+      "bytes": "47128878",
+      "hash_verified": true,
+      "names": [
+        "magnitude",
+        "negative_counterexample",
+        "cancellation",
+        "unrestricted_false"
+      ],
+      "command": "cd /cache/project && LEAN_PATH=/work/out/build lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Statements --  stmt_magnitude stmt_negative_counterexample stmt_cancellation stmt_unrestricted_false"
+    },
+    {
+      "label": "Claims",
+      "file": "lean/.exports/Claims/Claims.ndjson",
+      "exit_code": 0,
+      "seconds": "7",
+      "sha256": "add8fe8144622bb56dc94e19f1d8ed1b9fda0f4bbfba3c218ed61a3c5203bd86",
+      "bytes": "47781931",
+      "hash_verified": true,
+      "names": [
+        "magnitude",
+        "negative_counterexample",
+        "cancellation"
+      ],
+      "command": "cd /cache/project && LEAN_PATH=/work/lean/.lake/build/lib/lean lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport SignLoss.Claims -- magnitude negative_counterexample cancellation"
+    },
+    {
+      "label": "Refutation",
+      "file": "lean/.exports/Refutation/Refutation.ndjson",
+      "exit_code": 0,
+      "seconds": "6",
+      "sha256": "415928f308404929c3565c27ca8bebddbba0c649bb07bd514e5ebf62ac808387",
+      "bytes": "47778979",
+      "hash_verified": true,
+      "names": [
+        "unrestricted_false"
+      ],
+      "command": "cd /cache/project && LEAN_PATH=/work/lean/.lake/build/lib/lean lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport SignLoss.Refutation -- unrestricted_false"
+    }
+  ],
+  "results": {
+    "cancellation": {
+      "structural_check": "equal",
+      "reason": ""
+    },
+    "magnitude": {
+      "structural_check": "equal",
+      "reason": ""
+    },
+    "negative_counterexample": {
+      "structural_check": "equal",
+      "reason": ""
+    },
+    "unrestricted_false": {
+      "structural_check": "equal",
+      "reason": ""
+    }
+  }
+}

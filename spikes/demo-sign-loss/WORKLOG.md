@@ -312,3 +312,13 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   PM checks: pytest 59, no `/Users/` paths, no file over 1 MB, no scratch left. `reconstruct/.gitignore` (`.build/`)
   was added by the PM. U3 committed; realized 5 points (estimate 5) over 2 trust rounds plus a closing edit. It was
   blocked about 1 h by the auto-mode write refusal.
+- U1's closing edit is done.
+  - The caveat names the residual: the gate, the allowlist and `.lake/gen` are in the claim container.
+  - The comparer refuses bad export rows (absolute paths, `..`, duplicate labels).
+  - The host refuses symlinks after stage 1 and writes its tsv files to a fresh `.hostgen/`.
+  - A symlink-escape plant was red, then green.
+  - test_lean: 135 pass. `run.sh lean` and `lean-negative` exit 0.
+
+  PM checks: Claims.lean hash 97ed5730 unchanged; no `/Users/` paths; nothing over 1 MB; `.exports`, `.hostgen` and
+  `.lake` ignored; no wp23 containers running. U1 committed; realized 5 points (estimate 3, taken in 6 review rounds:
+  3 returns, the ACE's stop, then the structural gate, the export fix and the closing edit).
