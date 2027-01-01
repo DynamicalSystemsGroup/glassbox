@@ -90,9 +90,9 @@ items:
   ts: '2026-12-31T23:44:19Z'
   source: watchdog
   kind: escalation
-  text: 'watchdog watchdog-failed: WatchdogError: the merge lock is held: merge-lock: refused, the lock is held by append
-    --as S0-delivery (worktree /Users/z/Documents/GitHub/glassbox-wt/S0-records-ace43, pid 62207, host MacBookPro.lan) took
-    it at 2026-12-31T23:45:19Z, expires 2027-01-01T00:05:19Z; age 0.0 h; count 1'
+  text: 'watchdog watchdog-failed: WatchdogError: the merge lock is held: merge-lock: refused, the lock is held by merge-gate
+    (worktree /Users/z/Documents/GitHub/glassbox-wt/S0-pm, pid 18937, host MacBookPro.lan) took it at 2027-01-01T06:19:27Z,
+    expires 2027-01-01T06:39:27Z; age 0.0 h; count 2'
   refs:
   - watchdog:watchdog-failed
   state: open
