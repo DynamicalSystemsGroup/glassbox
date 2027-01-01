@@ -207,7 +207,7 @@ requirements:
       same built artefact: in the worker's Lean process (the REPL, the in-process form) and as a separate Lean process that
       reads the built artefact (the separate form), both wrapping Lean's own output and audit and building no Lean tool. For
       the three claim shapes already in the skeleton (the smoke claim of R2, the real-number claim of R4, and the
-      `native_decide` claim of R2's planted set, *(default)*) the log records the latency of the status path in each form, on
+      `native_decide` claim of R2's planted set, *(default)*) the log records the latency of the status path in each form (the timed path includes the export route, the `lake` process the library starts, in BOTH forms, and the figures name it), on
       the reference host (the linux/arm64 container of R1): the method (what is timed, from the request reaching the
       emitter's form to the reply leaving it), one cold run and at most five warm runs per shape and form, read with the
       container's clock, no benchmarking framework, the median and the range in `results/library-process.json`. The skeleton
@@ -228,14 +228,21 @@ requirements:
       `blocked` with the output that shows it. `reached` means the library's reply for a nonce the checked code wrote (or, for the
       interrupt, a declaration the attempt interrupted) differs from what the library emits for the same file without the
       attempt, or the library's `export_check` for the interrupted declaration reads `accepted`. `blocked` is printed only
-      together with a witness, emitted by the checked code before the attempt, that the attempt term was evaluated; with no
-      witness the outcome is `no_result`, and the step exits non-zero. The interrupt attempt also has a stand-in: the same
+      when (a) the attempt command's own Lean messages are recorded and contain no elaboration error, and (b) a witness
+      emitted inside the same term, immediately before the call that writes, interrupts or tampers, appears in the output.
+      With either missing the outcome is `no_result` and the step exits non-zero. For the interrupt, `reached` additionally
+      requires that the declaration is absent from the elaborated environment (shown by a second command of the checked file);
+      a declaration that is present and `accepted` reads `blocked`. The interrupt attempt also has a stand-in: the same
       interrupt against a planted library that does not guard the declaration must read `reached`, and a `blocked` there makes
-      the step exit non-zero. The tamper attempt reads `reached` when the separate form's reply for the tampered artefact
-      differs from its reply for the untampered one without the step's own check flagging the artefact, and likewise needs a
-      witness. The `reached` and `blocked` outcomes and the figures are harness records, never rendered as, or carried in, a
-      status, label or `export_check`; the attempts are not imported by any server, pool or worker source, checked by
-      `no-status-parse`'s file set. The step also exits non-zero on a planted separate form that reads the source
+      the step exit non-zero. The tamper attempt runs on a copy of the built artefact in the container's scratch directory (the only
+      artefact it may write). It reads `reached` when the separate form, given the tampered copy, emits `proved` or
+      `export_check: accepted` for a declaration whose `.olean` content hash (taken by the harness before and after) has
+      changed, and `blocked` when it emits anything else; a `no_result` with a cause counts as `blocked` and the cause is
+      recorded. It needs the same witness rule as above. Its stand-in is a planted separate form that does not check the
+      artefact hash: against the tampered copy it must read `reached`, and a `blocked` there makes the step exit non-zero. The `reached` and `blocked` outcomes and the figures are harness records, never rendered as, or carried in, a
+      status, label or `export_check`; the attempts are not imported by any server, pool or worker source, checked by a
+      search over the Rust, Python and glue sources for any path under `lean-real/`'s attempt files (a planted source that
+      references one makes the step exit non-zero). The step also exits non-zero on a planted separate form that reads the source
       text instead of the built artefact. Rerun, each figure is within the tolerance of R3 *(default)*; the attempt outcomes
       reproduce exactly. The step is shown able to see a breach by a planted channel that the checked code can write to (a
       stand-in for the in-process form, not a finding): a forged reply in it reads `reached`, and the same file against the
