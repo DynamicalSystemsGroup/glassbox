@@ -402,3 +402,264 @@ def test_manifest_lifecycle_run_time_mutations_of_the_good_fixture_are_refused(
 ):
     found = check_lifecycle(mutated(fixture_lifecycle(), old, new))
     assert code in found, found
+
+
+# ------------------------------------------------------------ the U7 follow-ups: the loopholes of the form tests
+#
+# The walk above skips nodes with `allOf`, counts only `additionalProperties` maps and reads `properties` keys of the
+# nodes it reaches. The checks below close those loopholes. Each is run over small planted schemas under
+# fixtures/manifest/schema-*.yaml (red) and over the real schema (green). Known limit of all of them: they read the
+# schema's own keywords and do not follow `$ref` (the real schema has none); a schema that hides an open object behind
+# a `$ref` to another file is not seen.
+
+FORBIDDEN_KEYS = {
+    "axiom",
+    "skip_confirm",
+    "status",
+    "label",
+    "validation_status",
+    "export_check",
+    "network",
+    "model",
+    "verdict",
+}
+RESERVED_PREFIXES = (
+    "Lean",
+    "Mathlib",
+    "Init",
+    "Std",
+    "Lake",
+    "Batteries",
+    "Core",
+    "Qq",
+    "Aesop",
+)
+DEPENDENCIES_PATH = "#/properties/dependencies"
+
+
+def open_schema_findings(schema: dict) -> list[tuple[str, str]]:  # stub
+    return []
+
+
+def forbidden_name_findings(schema: dict) -> set[str]:  # stub
+    return set()
+
+
+def namespace_gaps(schema: dict) -> set[str]:  # stub
+    return set()
+
+
+def check_audit_basis(text: str) -> dict[str, str]:  # stub
+    return {}
+
+
+def check_negative_test_ids(text: str) -> dict[str, str]:  # stub
+    return {}
+
+
+def fixture_schema(name: str) -> dict:
+    return load(FIXTURES / name)
+
+
+def finding_paths(findings, code: str) -> set[str]:
+    return {path for path, c in findings if c == code}
+
+
+# ---- closure: allOf, anyOf and oneOf nodes are judged; patternProperties and open additionalProperties are counted
+
+
+def test_manifest_open_real_schema_is_closed_everywhere_but_the_dependencies_map():
+    assert open_schema_findings(real_schema()) == []
+
+
+def test_manifest_open_good_fixture_with_an_allof_node_and_the_dependencies_map_passes():
+    assert open_schema_findings(fixture_schema("schema-good-with-allof.yaml")) == []
+
+
+def test_manifest_open_a_node_carrying_allof_anyof_or_oneof_is_not_skipped():
+    found = open_schema_findings(fixture_schema("schema-composition-open.yaml"))
+    assert {
+        "#/properties/via_allof",
+        "#/properties/via_anyof",
+        "#/properties/via_oneof",
+    } <= finding_paths(found, "unclosed"), found
+
+
+def test_manifest_open_pattern_properties_are_counted_as_open():
+    found = open_schema_findings(fixture_schema("schema-pattern-properties.yaml"))
+    assert finding_paths(found, "pattern-properties") == {"#"}, found
+
+
+def test_manifest_open_additional_properties_other_than_false_are_counted_outside_dependencies():
+    found = open_schema_findings(
+        fixture_schema("schema-additional-properties-open.yaml")
+    )
+    assert finding_paths(found, "open-additional-properties") == {
+        "#/properties/extras",
+        "#/properties/hooks/properties/narration_vocabulary",
+    }, found
+
+
+# ---- forbidden names: every key at every depth, patternProperties included
+
+
+def test_manifest_forbidden_real_schema_has_no_forbidden_key_at_any_depth():
+    assert forbidden_name_findings(real_schema()) == set()
+
+
+def test_manifest_forbidden_names_deep_under_items_and_allof_are_found():
+    assert forbidden_name_findings(fixture_schema("schema-forbidden-deep.yaml")) == {
+        "verdict",
+        "export_check",
+        "model",
+    }
+
+
+def test_manifest_forbidden_names_matched_by_a_pattern_properties_key_are_found():
+    assert forbidden_name_findings(
+        fixture_schema("schema-forbidden-under-pattern.yaml")
+    ) == {"axiom", "skip_confirm"}
+
+
+# ---- the reserved namespace prefixes, each with a trailing newline
+
+
+def refuses_namespace(schema: dict, value: str) -> bool:
+    patterns = [
+        node["properties"]["lean_namespace"]["pattern"]
+        for node in subschemas(schema)
+        if "lean_namespace" in node.get("properties", {})
+    ]
+    assert patterns, "no `lean_namespace` pattern"
+    return all(
+        any(Draft202012Validator({"type": "string", "pattern": p}).iter_errors(value))
+        for p in patterns
+    )
+
+
+NAMESPACE_FORMS = [
+    ("{p}", "the bare prefix"),
+    ("{p}.Sub", "a name under the prefix"),
+    ("{p}\n", "the prefix with a trailing newline"),
+    ("{p}.Sub\n", "a name under the prefix with a trailing newline"),
+]
+
+
+@pytest.mark.parametrize("prefix", RESERVED_PREFIXES)
+@pytest.mark.parametrize(
+    "form", [f for f, _ in NAMESPACE_FORMS], ids=[w for _, w in NAMESPACE_FORMS]
+)
+def test_manifest_namespace_every_reserved_prefix_is_refused_by_the_real_schema(
+    prefix, form
+):
+    value = form.format(p=prefix)
+    assert refuses_namespace(real_schema(), value), f"{value!r} was accepted"
+
+
+@pytest.mark.parametrize("value", ["BasicMaths", "Leanish", "LeanX.Foo", "Corez"])
+def test_manifest_namespace_a_name_that_only_starts_like_a_reserved_prefix_is_accepted(
+    value,
+):
+    assert not refuses_namespace(real_schema(), value)
+
+
+def test_manifest_namespace_a_trailing_newline_on_an_allowed_name_is_refused():
+    assert refuses_namespace(real_schema(), "BasicMaths\n")
+
+
+def test_manifest_namespace_real_schema_has_no_gap():
+    assert namespace_gaps(real_schema()) == set()
+
+
+@pytest.mark.parametrize(
+    ("name", "gaps"),
+    [
+        (
+            "schema-namespace-no-aesop.yaml",
+            {"Aesop", "Aesop.Sub", "Aesop\n", "Aesop.Sub\n"},
+        ),
+        ("schema-namespace-no-newline-guard.yaml", {"BasicMaths\n"}),
+    ],
+    ids=["a reserved prefix missing from the list", "no trailing-newline guard"],
+)
+def test_manifest_namespace_planted_schema_shows_its_gap(name, gaps):
+    assert namespace_gaps(fixture_schema(name)) == gaps
+
+
+# ---- module-manifest.md: the audit rests on the export route; the negative tests carry their identifiers
+
+
+def fixture_ids_document() -> str:
+    return (FIXTURES / "good-module-manifest-ids.md").read_text(encoding="utf-8")
+
+
+def test_manifest_audit_basis_real_document_says_the_audit_rests_on_the_export_route():
+    assert check_audit_basis(require(LIFECYCLE_PATH)) == {}
+
+
+def test_manifest_audit_basis_good_fixture_passes_and_still_passes_the_lifecycle_check():
+    assert check_audit_basis(fixture_ids_document()) == {}
+    assert check_lifecycle(fixture_ids_document()) == {}
+
+
+AUDIT_BASIS_MUTATIONS = [
+    (
+        "the audit rests on print axioms",
+        "That audit rests on the export route",
+        "That audit rests on `#print axioms`",
+    ),
+    (
+        "the audit rests on the exit status",
+        "That audit rests on the export route",
+        "That audit rests on the exit status of the checked file",
+    ),
+    (
+        "the refusal of print axioms and the exit status is dropped",
+        ", and not on `#print axioms` or the exit status of the checked file",
+        "",
+    ),
+    (
+        "the refusal names only print axioms",
+        "`#print axioms` or the exit status of the checked file",
+        "`#print axioms`",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("why", "old", "new"),
+    AUDIT_BASIS_MUTATIONS,
+    ids=[m[0] for m in AUDIT_BASIS_MUTATIONS],
+)
+@pytest.mark.parametrize("source", ["fixture", "real"])
+def test_manifest_audit_basis_mutations_are_refused(why, old, new, source):
+    text = fixture_ids_document() if source == "fixture" else require(LIFECYCLE_PATH)
+    assert "MM-audit-basis" in check_audit_basis(mutated(text, old, new))
+
+
+def test_manifest_negative_test_ids_real_document_and_fixture_carry_both():
+    assert check_negative_test_ids(require(LIFECYCLE_PATH)) == {}
+    assert check_negative_test_ids(fixture_ids_document()) == {}
+
+
+NEG_PLANTED = [
+    ("MM-NEG-axiom", "- MM-NEG-axiom: A module whose Lean", "- A module whose Lean"),
+    (
+        "MM-NEG-shadow",
+        "- MM-NEG-shadow: A module whose Lean",
+        "- A module whose Lean",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("ident", "old", "new"), NEG_PLANTED, ids=[p[0] for p in NEG_PLANTED]
+)
+@pytest.mark.parametrize("source", ["fixture", "real"])
+def test_manifest_negative_test_without_its_identifier_is_refused(
+    ident, old, new, source
+):
+    text = fixture_ids_document() if source == "fixture" else require(LIFECYCLE_PATH)
+    found = check_negative_test_ids(mutated(text, old, new))
+    assert set(found) == {ident}, found
+    assert found[ident]

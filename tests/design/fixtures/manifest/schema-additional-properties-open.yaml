@@ -1,0 +1,15 @@
+# planted: two maps that take free keys outside `dependencies` (one a schema, one `true`)
+type: object
+properties:
+  dependencies:
+    type: object
+    additionalProperties: {type: string}
+  extras:
+    type: object
+    additionalProperties: {type: string}
+  hooks:
+    type: object
+    properties:
+      narration_vocabulary: {type: object, additionalProperties: true}
+    unevaluatedProperties: false
+unevaluatedProperties: false
