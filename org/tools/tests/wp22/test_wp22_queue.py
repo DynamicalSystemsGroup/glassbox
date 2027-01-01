@@ -65,6 +65,21 @@ def start_take(repo, name, *extra):
     )
 
 
+def ticket_docs(repo):
+    docs = []
+    for n in ticket_names(repo):
+        try:
+            docs.append(json.loads((repo.common / n).read_text("utf-8")))
+        except (OSError, ValueError):
+            pass  # between the listing and the read, or not yet whole
+    return docs
+
+
+def ticket_refreshed(repo):
+    """True when a ticket's `seen_at` has moved off its `arrived_at`: its owner polled at least once, holding it."""
+    return any(d.get("seen_at") != d.get("arrived_at") for d in ticket_docs(repo))
+
+
 def reap(*procs):
     for p in procs:
         if p.poll() is None:
@@ -217,6 +232,12 @@ def test_a_head_interrupted_by_a_signal_removes_its_ticket(tmp_path, sig):
     try:
         assert wait_for(lambda: len(ticket_names(repo)) == 1, 20), (
             "the waiting taker must hold a ticket"
+        )
+        # The ticket exists from the rename in `_new_ticket`, a few bytecodes before the taker has it in hand to
+        # remove: a signal in that gap (a loaded machine stalls the taker there) leaves it. The first refresh of
+        # the ticket (`seen_at` moves off `arrived_at`) is written only once the taker holds it: wait for that.
+        assert wait_for(lambda: ticket_refreshed(repo), 20), (
+            f"the waiting taker never refreshed its ticket: {ticket_docs(repo)}"
         )
         p.send_signal(sig)
         p.communicate(timeout=HANG_GUARD)
