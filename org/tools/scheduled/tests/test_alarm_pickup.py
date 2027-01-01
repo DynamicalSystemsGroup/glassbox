@@ -67,9 +67,19 @@ def test_an_alarm_with_no_item_is_given_one_in_the_pile_of_its_triage(
 def test_the_pickup_is_once_and_not_twice(tree):
     planted(tree, "A-S1-1", "dev-red", late_hours())
     assert tree.run() == 0
-    first = len(tree.requests("watchdog-entry"))
-    assert tree.run() == 0
-    assert len(tree.requests("watchdog-entry")) == first
+
+    def mine():
+        return [
+            r
+            for r in tree.requests("watchdog-entry")
+            if r["payload"]["ref"] == "A-S1-1"
+        ]
+
+    first = mine()
+    assert len(first) == 1
+    assert tree.run(now=NOW + timedelta(minutes=10)) == 0
+    assert mine() == first  # the same request, not written again at the later time
+    assert len(tree.requests("watchdog-entry")) == 2  # the entry and the item, one each
     assert len(alarm_items(tree)) == 1
 
 

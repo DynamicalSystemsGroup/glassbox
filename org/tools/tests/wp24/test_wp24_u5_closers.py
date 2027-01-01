@@ -54,8 +54,7 @@ def test_help_lists_every_trigger_of_the_real_file_with_its_closers_in_both_spel
     for a in signals(ROOT):
         assert a["id"] in text
         for closer in a["closers"]:
-            assert f"--as {closer}" in text
-            assert f"raised_by: {RAISED_BY_OF[closer]}" in text
+            assert f"--as {closer} (raised_by: {RAISED_BY_OF[closer]})" in text
 
 
 def test_help_follows_a_changed_closer_in_the_tree_it_is_asked_about(tree):
@@ -114,10 +113,8 @@ def test_the_raiser_closing_its_own_alarm_is_told_who_may(tree):
     assert code == 3
     for needle in (
         "dev-red",
-        "--as S0-gate",
-        "raised_by: S0",
-        "--as ACE",
-        "raised_by: ACE",
+        "--as S0-gate (raised_by: S0)",
+        "--as ACE (raised_by: ACE)",
         "raiser is not a closer unless listed",
     ):
         assert needle in err, (needle, err)
@@ -128,4 +125,5 @@ def test_a_mismatched_raised_by_is_told_the_right_pair(tree):
     put(tree, ALARMS, json.dumps(raised()) + "\n")
     code, _, err = run(tree, ALARMS, close(raised_by="ACE"), "S0-gate")
     assert code == 3
-    assert "--as S0-gate" in err and "raised_by: S0" in err, err
+    # the pair: S0-gate is typed after --as and its close carries raised_by: S0 (not S0-gate)
+    assert "--as S0-gate" in err and err.rstrip().endswith("carries raised_by: S0"), err
