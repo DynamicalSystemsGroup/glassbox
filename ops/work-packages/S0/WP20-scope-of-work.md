@@ -109,7 +109,7 @@ requirements:
       caught on 2026-12-31 stay caught: their paths are full); a diff mixing a records path and a full path runs every
       check; an empty diff and a repository where `git diff` fails run every check; the planted case of a branch that
       edits the map on its own branch to move `org/tools/` into the records tier and also changes `org/tools/records.py`
-      runs every check; a base without a `testing` block runs every check; a diff of
+      runs every check; a base without a `testing` block runs every check; a base whose map is present but fails R2's validation (two tiers share a prefix, or `scheduled` has a check `full` lacks) runs every check with one worker and a stderr line; a diff of
       `ops/work-packages/S0/WP2a-scope-of-work.md` alone runs every check (the known escape of R4) and one of
       `ops/work-packages/S0/plan.yaml` alone runs the records tier; a red check in the records tier exits 5 and the
       remote has not moved
@@ -128,7 +128,7 @@ requirements:
       moved, by the ACE's value, before the map is approved; none is left in a lower tier on a hope. The known escape
       is the first row: `ops/work-packages/` is in the records tier but the main suite reads
       `ops/work-packages/S0/WP2a-scope-of-work.md` (`test_workspace.py`), which `records.py check` does not catch, so that
-      one file is a `full` path in the tier map. A second planned escape is `org/tools/scheduled/watchdog.py`: U5 and U7 put tests in the main suite's `org/tools/tests/wp20/` that load or run it (R7's parser-agreement test, R8's gate tests), so a watchdog-only diff would skip them in the `scheduled` tier; it is a `full` path from the start, and U3's data lists it as a planned row naming those two tests, which U5 and U7 flip to existing in their own hunks of the data file (U3's test allows a planned row only if it names a file that U5 or U7 will add, and a later unit's test fails if the row still says planned once its file exists). The gate also prints, as its last line on stderr, after the lock is
+      one file is a `full` path in the tier map. A second planned escape is `org/tools/scheduled/watchdog.py`: U5 and U7 put tests in the main suite's `org/tools/tests/wp20/` that load or run it (R7's parser-agreement test, R8's gate tests), so a watchdog-only diff would skip them in the `scheduled` tier; it is a `full` path from the start, and U3's data lists it as two planned rows, one per test file (R7's parser-agreement test file and R8's gate-test file, each named by a literal path), which U5 and U7 each flip to existing in their own hunk of the data file, so no row is ever half true. U3's test allows a planned row only if it names one of those two literal paths (a test cannot know the future), and U3's test fails, at U5's or U7's merge, if a row still says planned once its file exists. The gate also prints, as its last line on stderr, after the lock is
       released, `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait is the time from the start to holding the lock
       (to the refusal when it is never held), hold the time from holding it to the end (0 when never held), and tier is
       `none` for a run that ends before it classifies (exit 2, 3 or a signal), so that window 2's waits and holds per
@@ -138,7 +138,8 @@ requirements:
       a test loads `tier_escapes.yaml` and requires that its prefixes equal the real map's non-full prefixes plus its
       carved-out `full` paths, that every row has a verdict, and that no prefix whose row says the full suite caught what
       the tier's checks missed is in a lower tier without a longer `full` path over the escaping file; a planted escape
-      (the row edited to an uncarved prefix) turns it red; the table is quoted in the unit's report; a test reads the
+      (the row edited to an uncarved prefix) turns it red; a planted row that says planned but names a file no unit will add is red, and so is
+      one that says planned while its file exists; the table is quoted in the unit's report; a test reads the
       summary line from a stub run in each tier, from a refused run (exit 2, `tier=none`) and from a run whose lock is
       held (exit 3), and requires it to be the last line of stderr
     validated_by: "the report's one unknown (whether a records-only diff can break a `test_real_*` test) is answered by a run and one file is carved out, not hoped away; window 2 can count wait and hold per tier"
@@ -250,7 +251,7 @@ requirements:
       reaches the watchdog on the run after it lands, not the one after that. If the inline script metadata (the
       `# /// script` block) changed in that fast-forward, the run does not re-execute, because the environment `uv` built
       was for the old one: it carries on as today and the next launchd run, which starts `uv` afresh, takes the change. The fast-forward stays one implementation, a helper that `run()` already calls for the in-process tests; `__main__` calls the same helper first and `run()`'s call then finds nothing to do. A
-      fetch or fast-forward that fails fails the run as today, with the alarm; a worktree that is not clean is still
+      fetch or fast-forward that fails in `__main__`, which runs before `main()` has its alarm machinery, is left to `run()`'s own call of the helper, which then fails the run through `fail()` with the alarm as today; a worktree that is not clean is still
       refused before any of it
     traces_to: [R-31, MG9]
     verified_by: >-
@@ -350,7 +351,7 @@ blast_zone:
   - "org/tools/scheduled/jobs/sync.yaml"
   - "org/schemas/limits.schema.yaml"
   - "ops/limits.yaml"   # the ACE's hunks only (R14)
-  - "org/PROTOCOL.md"   # §7 item 4, §12 and §14 only
+  - "org/PROTOCOL.md"   # §7 item 4 and the Tier 1 paragraph, §12 and §14 only
   - "pyproject.toml"   # the root dev group only
   - "uv.lock"
   - "ops/briefs/S0-WP20-workers-measurement.md"
@@ -482,12 +483,12 @@ S0/WP2b's was). That is the honest size: the ACE ruled one package rather than a
 | S0/WP20-U2 | 3 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**`, `org/schemas/limits.schema.yaml` (the `testing` section), `ops/limits.yaml` (the ACE's `testing` hunk with empty `records` and `scheduled` paths) | R2, R3, and R4's summary line (and the module docstring's five-checks text): the map validated before the lock from the worktree and read for classification from the base tree, classification by diff, a change to the map running full, the named checks, the workers argument, exit 2 on a bad map, the summary line; the records-tier, full-tier and self-narrowing stub tests | U1's brief is merged |
 | S0/WP20-U3 | 2 | `org/tools/tests/wp20/**` (new files, `tier_escapes.yaml` among them), `ops/limits.yaml` (the ACE's hunk with the `records`, `scheduled` and `full` paths), `org/PROTOCOL.md` §7 item 4, §7 Tier 1 and §12 | R4's data file: plant a defect per prefix of the records and scheduled tiers; run the tier's checks and the full suite; report escapes to the ACE for a carve-out to `full`; the planned row for `watchdog.py`; the test over the file and the real map, green because the carve-outs land in this merge; the §7 and §12 sentences | U2 |
 | S0/WP20-U4 | 3 | `org/tools/recordslib/worklog_flight.py`, `org/tools/recordslib/rules/inflight.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/worklog/**`, `org/schemas/limits.schema.yaml` (the concurrency key), `ops/limits.yaml` (the ACE's hunk), `org/PROTOCOL.md` §14 | R5: the counting function, the rule, the planted sequences, the corpus case | nothing (its schema merge goes after U2's) |
-| S0/WP20-U5 | 2 | `org/tools/recordslib/rules/limits_order.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/**`, `org/tools/scheduled/watchdog.py` (the limits reading and the constant only), `org/tools/scheduled/tests/**`, `org/schemas/limits.schema.yaml` (the time box), `ops/limits.yaml` (the ACE's hunk) | R6, R7: the key, the watchdog reading it, the ordering rule, the parser-agreement test (and the flip of its row in `tier_escapes.yaml`) | U4's schema merge |
+| S0/WP20-U5 | 2 | `org/tools/recordslib/rules/limits_order.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/**`, `org/tools/scheduled/watchdog.py` (the limits reading and the constant only), `org/tools/scheduled/tests/**`, `org/schemas/limits.schema.yaml` (the time box), `ops/limits.yaml` (the ACE's hunk) | R6, R7: the key, the watchdog reading it, the ordering rule, the parser-agreement test (and the flip of its row in `tier_escapes.yaml`) | U3 (it creates that file) and U4's schema merge |
 | S0/WP20-U6 | 3 | `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, the five job files' `note:` lines | R9 (fast-forward first, the re-exec in `__main__`, one shared helper), R10 (future-dated), R11 (the failure path's total bound), R12 (the test's bound), R13 (the job notes) | U5 |
-| S0/WP20-U7 | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**` (new file), `org/tools/scheduled/watchdog.py` (`--check-heartbeat` only: the `--report-unreadable` flag and its exit 3) | R8 (and the flip of its row in `tier_escapes.yaml`): the heartbeat check under the lock, the alarm commit and the re-read of the merged head, the never-refuses rules | U2 and U6 |
+| S0/WP20-U7 | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**` (new file), `org/tools/scheduled/watchdog.py` (`--check-heartbeat` only: the `--report-unreadable` flag and its exit 3) | R8 (and the flip of its row in `tier_escapes.yaml`): the heartbeat check under the lock, the alarm commit and the re-read of the merged head, the never-refuses rules | U2, U3 and U6 |
 
 U2 and U6 are the dense units (about two hours each at 3 points); if the PM re-cuts, R10 and R13 move to U7 or U5 (2 points each) and keep `watchdog.py` in the order U5, U6, U7; `org/PROTOCOL.md` is touched by U3 (§7, §12) and U4 (§14), different sections. U1 and U4 run in parallel, and U3 beside U4; U2 waits for U1's brief. The merges are serial on shared files: `ops/limits.yaml` and
-`org/schemas/limits.schema.yaml` (each unit adds a `history` entry at the same end of the list and a block of its own) go in the order U2, U4, U5,
+`org/schemas/limits.schema.yaml` (each unit adds a `history` entry at the same end of the list and a block of its own) go in the order U2, U3 (its `ops/limits.yaml` hunk), U4, U5,
 each rebased by its author on the one before; `watchdog.py` is touched by U5, U6 and U7 in that order; `merge_gate.py` by U2 and U7 only. The chain
 U1, U2, U4, U5, U6, U7 is serial at the merges (15 points), so the package's length is that chain, not its 20 points.
 
