@@ -1,0 +1,14 @@
+# a small schema with no loophole: an allOf node closed by unevaluatedProperties, and the one open map (dependencies)
+type: object
+properties:
+  name: {type: string}
+  dependencies:
+    type: object
+    additionalProperties: {type: string}
+  hooks:
+    type: object
+    allOf:
+      - properties:
+          narration_vocabulary: {type: object, unevaluatedProperties: false}
+    unevaluatedProperties: false
+unevaluatedProperties: false

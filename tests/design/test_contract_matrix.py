@@ -220,3 +220,151 @@ def test_matrix_a_map_contract_missing_from_every_cell_is_refused():
         load_fixture("good.yaml"), FIXTURE_IDS, FIXTURE_CONTRACTS | {"c-31"}
     )
     assert set(found) == {"MATRIX-contract-not-in-matrix:c-31"}, found
+
+
+# ------------------------------------------- the U7 follow-ups: closed cells and pair-level agreement with the map
+
+CELL_KEYS = {"provider", "consumer", "contract", "reason", "phase"}
+
+
+def check_matrix_cells(doc) -> dict[str, str]:
+    """Every cell has only the five keys and no null value. A flow mapping whose `reason` holds a comma reads the
+    rest of the text as extra keys with null values, so both findings fire for it. Known limit: it cannot tell a
+    mistyped key from an intended one beyond this list; the list is the layout the scope fixes."""
+    found: dict[str, str] = {}
+    cells = doc.get("pairs") if isinstance(doc, dict) else None
+    if not isinstance(cells, list):
+        return {"MATRIX-pairs-missing": "the matrix has no `pairs` list"}
+    for cell in cells:
+        if not isinstance(cell, dict):
+            found[f"MATRIX-cell-not-a-mapping:{cell!r}"] = "a cell is not a mapping"
+            continue
+        pair = f"{cell.get('provider')}->{cell.get('consumer')}"
+        for key, value in cell.items():
+            if key not in CELL_KEYS:
+                found[f"MATRIX-cell-unknown-key:{pair}:{key}"] = (
+                    f"the cell {pair} has the key {key!r}, outside {sorted(CELL_KEYS)} "
+                    "(a comma in a flow-mapping `reason` makes the rest of the text a key)"
+                )
+            if value is None:
+                found[f"MATRIX-cell-null-value:{pair}:{key}"] = (
+                    f"the cell {pair} has a null value for {key!r}"
+                )
+    return found
+
+
+def check_pair_agreement(doc, map_entries) -> dict[str, str]:
+    """The (owner, consumer, contract) triples the map names and the cells that hold a contract are the same set.
+    Known limit: it reads the map's `consumers` lists, so a consumer the map omits is a consumer the matrix may not
+    hold; the architecture reviewer's reading of the map is what proves the consumers are right."""
+    found: dict[str, str] = {}
+    held = {
+        (c["provider"], c["consumer"], c["contract"])
+        for c in doc["pairs"]
+        if c.get("contract") not in (None, "none")
+    }
+    named = map_triples(map_entries)
+    for p, c, k in sorted(held - named):
+        found[f"MATRIX-pair-not-in-map:{p}->{c}:{k}"] = (
+            f"the matrix holds {k!r} for {p} to {c}, a pair the map does not name for that contract"
+        )
+    for p, c, k in sorted(named - held):
+        found[f"MATRIX-map-pair-not-in-matrix:{p}->{c}:{k}"] = (
+            f"the map names {k!r} from {p} to {c}; the matrix cell is `none`, another contract or absent"
+        )
+    return found
+
+
+def map_triples(entries) -> set[tuple[str, str, str]]:
+    """(owner, consumer, contract) for every consumer the map names under a contract."""
+    return {
+        (e["owner"], consumer, e["contract"])
+        for e in entries
+        if e.get("contract")
+        for consumer in e.get("consumers") or []
+    }
+
+
+def read_map_entries() -> list[dict]:
+    return yaml.safe_load(require(DESIGN / "capability-map.yaml"))
+
+
+CELL_PLANTED = [
+    ("unknown-key.yaml", "MATRIX-cell-unknown-key:S2->S3:owner_note"),
+    ("null-value.yaml", "MATRIX-cell-null-value:S1->S2:phase"),
+    ("flow-comma-reason.yaml", "MATRIX-cell-unknown-key:S1->S3:so none is right"),
+]
+
+
+def test_matrix_cells_real_document_has_only_the_five_keys_and_no_null():
+    doc = yaml.safe_load(require(DESIGN / "contract-matrix.yaml"))
+    assert check_matrix_cells(doc) == {}
+
+
+def test_matrix_cells_good_fixture_passes():
+    assert check_matrix_cells(load_fixture("good.yaml")) == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "code"), CELL_PLANTED, ids=[p[0] for p in CELL_PLANTED]
+)
+def test_matrix_cells_planted_fixture_is_refused_with_its_named_message(name, code):
+    found = check_matrix_cells(load_fixture(name))
+    assert code in found, found
+    assert found[code]
+
+
+def test_matrix_the_flow_mapping_with_a_comma_is_invisible_to_the_older_check():
+    """Why the cell check exists: the older check finds nothing wrong with a cell that silently gained a null key."""
+    doc = load_fixture("flow-comma-reason.yaml")
+    assert run_fixture("flow-comma-reason.yaml") == {}
+    assert "so none is right" in doc["pairs"][3]
+    assert check_matrix_cells(doc) != {}
+
+
+def test_matrix_agreement_real_matrix_and_map_name_the_same_triples_in_both_directions():
+    doc = yaml.safe_load(require(DESIGN / "contract-matrix.yaml"))
+    entries = read_map_entries()
+    assert check_pair_agreement(doc, entries) == {}
+    held = {
+        (c["provider"], c["consumer"], c["contract"])
+        for c in doc["pairs"]
+        if c["contract"] != "none"
+    }
+    assert held == map_triples(entries) and len(held) == doc["size"]["count"]
+
+
+def test_matrix_agreement_good_fixture_passes():
+    assert (
+        check_pair_agreement(load_fixture("good.yaml"), load_fixture("good-map.yaml"))
+        == {}
+    )
+
+
+AGREEMENT_PLANTED = [
+    ("pair-not-in-map.yaml", "MATRIX-pair-not-in-map:S3->S1:c-12"),
+    ("none-for-named-pair.yaml", "MATRIX-map-pair-not-in-matrix:S2->S3:c-23"),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "code"), AGREEMENT_PLANTED, ids=[p[0] for p in AGREEMENT_PLANTED]
+)
+def test_matrix_agreement_planted_fixture_is_refused_with_its_named_message(name, code):
+    found = check_pair_agreement(load_fixture(name), load_fixture("good-map.yaml"))
+    assert set(found) == {code}, found
+    assert found[code]
+
+
+def test_matrix_agreement_two_contract_names_swapped_between_pairs_are_refused():
+    """Every name is in the map and in a cell, so the name check is silent; the pairs are wrong."""
+    doc = load_fixture("good.yaml")
+    doc["pairs"][0]["contract"], doc["pairs"][1]["contract"] = "c-21", "c-12"
+    assert check_matrix(doc, FIXTURE_IDS, FIXTURE_CONTRACTS) == {}
+    found = check_pair_agreement(doc, load_fixture("good-map.yaml"))
+    assert set(found) == {
+        "MATRIX-pair-not-in-map:S1->S2:c-21",
+        "MATRIX-pair-not-in-map:S2->S1:c-12",
+        "MATRIX-map-pair-not-in-matrix:S1->S2:c-12",
+        "MATRIX-map-pair-not-in-matrix:S2->S1:c-21",
+    }, found

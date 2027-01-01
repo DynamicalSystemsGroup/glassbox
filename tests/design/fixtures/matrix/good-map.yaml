@@ -1,0 +1,16 @@
+# A capability map that agrees with good.yaml: the contract triples it names are (S1, S2, c-12), (S2, S1, c-21)
+# and (S2, S3, c-23). Only the fields the pair check reads are given.
+- capability: the first thing S1 owns
+  owner: S1
+  contract: c-12
+  consumers: [S2]
+- capability: the second thing S2 owns
+  owner: S2
+  contract: c-21
+  consumers: [S1]
+- capability: the third thing S2 owns, consumed by S3
+  owner: S2
+  contract: c-23
+  consumers: [S3]
+- capability: a capability nobody consumes
+  owner: S3
