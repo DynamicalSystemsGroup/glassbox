@@ -11,8 +11,9 @@
 # is met with a limit, the item is `met` and the limit is in its evidence text. What is open is `unmet`, with a `missing`
 # field. Read these first (details in the items): D7 and R7 were unmet when this record was written and have since landed
 # (the PROTOCOL sentence in 4d5884b, the register correction at line 179); `worklog-closed` is n/a by the ACE's call at
-# register line 180 (no backfill; commits and register timestamps are the duration evidence); `team` is unmet (no unit or
-# review brief for WP22 is under ops/briefs/, so the team is read from the commits only); `validation` is unmet
+# register line 180 (no backfill; commits and register timestamps are the duration evidence); `team` is met on the ACE's
+# ruling (commit evidence, each unit with a review outcome against a named commit; the gaps are named in the item);
+# `validation` is unmet
 # (ops/logs/lock-waits.jsonl does not exist on dev yet, the first fold has not happened).
 package: S0/WP22
 reviewed_at: "2027-01-01T19:55Z"
@@ -273,9 +274,25 @@ items:
       the requirement's own place, but the zone text says otherwise. The per-check signal log of U2 is covered by register
       line 148. ops/limits.yaml and org/schemas/limits.schema.yaml are in no WP22 merge.
   - ref: team
-    status: unmet
-    missing: >-
-      The scope's team is a build-engineer (3 units, 7 points) and a fresh reviewer (1 unit, 1 point) with the code-reviewer
+    status: met
+    evidence: >-
+      UPDATED after this record was first written, on the ACE's ruling (commit evidence is enough when each unit cites the
+      builder's commits and a review outcome against a named commit; gaps are named, not hidden). The review outcomes come
+      from the delivery PM's session transcript (each by a fresh code-reviewer subagent, a different agent from the
+      builder; time stamps are the transcript's, 2027-01-01 UTC). U1 (builder commits 8879af5 red and 6f9eeb1 green, review
+      fix 2c25b90 on efa5a22): RETURN on 8879af5/6f9eeb1 (one blocker, two test gaps; the queue sound under five mutants,
+      13:27Z), then PASS on 2c25b90 (all four findings closed, 14:22Z; reported to the ACE 14:33Z). U1's two test fixes
+      (4303b03 landed as 7fcee7f; 27db706 then d7147ba landed as bc60893): 27db706 reviewed 16:41Z, the queue-file half
+      approved and the fairness half RETURNed, then a narrow review of d7147ba PASS (17:04Z; reported to the ACE 17:05Z). U2
+      (builder commits 0b2a403 and b38efb6 red, 040752f green; fix round c44283e red, a2dcc70 green, 5273b4d merge, c8d4a37
+      head): PASS on 040752f with no blocker and four follow-up notes (07:58Z; reported to the ACE 07:58Z). U3 (builder commits
+      0394a33 red and b2a38a8, a817eb5 and 869b481, fac6ffe red and 34c07e8, d69d0cb 7c8afca 14e5a1f 3eb2cc9 fc1f91b 337e419,
+      ecbc977 a37cead 3d15828, fb3e676 and 8cca8a0): RETURN on 869b481 (six defects, 16:06Z), RETURN on 34c07e8 (one defect
+      and two smaller, 16:31Z), RETURN on 337e419 (small items, 18:09Z), then PASS on the merge resolution fb3e676 with 8cca8a0
+      against origin/dev 99ed8ef (19:11Z). Gaps, named: no verdict names U2's fix round (a2dcc70, c8d4a37) or U3's head
+      3d15828 or the dev gate merges (8ef2a40, 4f5f876, eaa88f5, 7fcee7f, bc60893); the approval of 4303b03 is by the content
+      of the reviewed 27db706; the roles are read from the commits and the register calls, not from a brief. The original
+      text of this item follows. The scope's team is a build-engineer (3 units, 7 points) and a fresh reviewer (1 unit, 1 point) with the code-reviewer
       as the specialist at approval and acceptance (no trust reviewer). Since the ACE's call at register line 180 this item is
       checked against the briefs under ops/briefs/, the unit commits and the review reports, not the worklog; and there is
       no review brief or report for WP22 in ops/briefs/ (`ls ops/briefs | grep -i wp22` is empty), so the units' roles and
