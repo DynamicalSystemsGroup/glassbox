@@ -1,0 +1,6 @@
+# planted: the reserved list stops short of Aesop
+type: object
+properties:
+  lean_namespace:
+    type: string
+    pattern: '^(?!.*\n)(?!(Lean|Mathlib|Init|Std|Lake|Batteries|Core|Qq)(\.|$))[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$'
