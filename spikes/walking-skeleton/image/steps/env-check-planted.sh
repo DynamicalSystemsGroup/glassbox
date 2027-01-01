@@ -48,5 +48,30 @@ expect_fail "lake build Mathlib line" "mathlib-build" plant_mathlib_build
 expect_fail "host cargo build line" "host-build" plant_host_cargo_build
 expect_fail "name without the glassbox- prefix" "name-prefix" plant_bad_name
 
+# The manifest is made by cache-get, after the image exists: image-build's gate must not need it, the full check must.
+# A fake docker first on PATH makes sure no case can reach a real docker call.
+plant_no_manifest() { rm -f "$1/lean-project/lake-manifest.json"; }
+mkdir -p "$scratch/shim" && printf '#!/bin/sh\necho DOCKER-CALLED\nexit 97\n' > "$scratch/shim/docker" && chmod +x "$scratch/shim/docker"
+
+gate() { # root -> output in $out, status in $rc: image-build's gate only
+  out=$(SPIKE_DIR="$1" REPO_ROOT="$1" PATH="$scratch/shim:$PATH" bash "$SPIKE_DIR/image/steps/image-build.sh" --check-only 2>&1)
+  rc=$?
+}
+
+rm -rf "$scratch/t"; cp -R "$GOOD" "$scratch/t"; plant_no_manifest "$scratch/t"
+gate "$scratch/t"
+if [ "$rc" -eq 0 ] && ! printf '%s' "$out" | grep -q DOCKER-CALLED; then echo "PASS image-build gate without a manifest: exit 0"
+else echo "FAIL image-build gate without a manifest: exit $rc"; echo "$out"; fails=$((fails + 1)); fi
+
+rm -rf "$scratch/t"; cp -R "$GOOD" "$scratch/t"; plant_no_manifest "$scratch/t"; plant_tag_only_from "$scratch/t"
+gate "$scratch/t"
+if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q tag-only-from && ! printf '%s' "$out" | grep -q DOCKER-CALLED; then echo "PASS image-build gate still refuses a tag-only FROM: exit $rc"
+else echo "FAIL image-build gate still refuses a tag-only FROM: exit $rc"; echo "$out"; fails=$((fails + 1)); fi
+
+rm -rf "$scratch/t"; cp -R "$GOOD" "$scratch/t"; plant_no_manifest "$scratch/t"
+out=$(SPIKE_DIR="$scratch/t" REPO_ROOT="$scratch/t" PATH="$scratch/shim:$PATH" bash "$CHECK" --root "$scratch/t" --toolchain "$scratch/t/lean-toolchain" 2>&1); rc=$?
+if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q mathlib-manifest-missing; then echo "PASS full env-check without a manifest: exit $rc, mathlib-manifest-missing"
+else echo "FAIL full env-check without a manifest: exit $rc"; echo "$out"; fails=$((fails + 1)); fi
+
 if [ "$fails" -eq 0 ]; then echo "env-check-planted: all cases behaved as stated"; exit 0; fi
 echo "env-check-planted: $fails case(s) did not behave as stated"; exit 1
