@@ -110,14 +110,22 @@ requirements:
   - id: S0/WP23-R3
     text: >-
       Unrestricted cancellation `∀ x : ℝ, Real.sqrt (x ^ 2) = x` is never proved, never labelled proved and never given a
-      proved status. A test file states it and Lean rejects it (an expected failure recorded with Lean's own error); the
-      checked refutation is the `negative_counterexample` instance at -3, which is not a failure of the magnitude theorem.
-      The only cancellation claim that checks carries `0 ≤ x`
+      proved status. Its evidence is a checked proof of the negation,
+      `theorem unrestricted_false : ¬ ∀ x : ℝ, Real.sqrt (x ^ 2) = x`, by the -3 counterexample, with the same shape as
+      `negative_counterexample`. It is accepted through route (a), replayed through route (b) in U7, contains no `sorry`,
+      and carries an axiom inventory. A failed proof attempt shows only that the attempt failed, never that the claim is
+      false, so it is not the refutation. A fixed one-declaration attempt (no `sorry`, the step writes it from a
+      template) is kept as a secondary display only, labelled "Lean rejects an attempted proof of cancellation". The status
+      the demonstrator shows for unrestricted cancellation is "refuted (negation checked)", with its route. The
+      `negative_counterexample` instance at -3 is not a failure of the magnitude theorem. The only cancellation claim
+      that checks carries `0 ≤ x`. (Amended by the ACE's ruling after the second U1 push-back.)
     traces_to: [R-1, R-7, MG3]
     verified_by: >-
-      `run.sh lean-negative` exits 0 only if Lean exits non-zero on the unrestricted statement with an error that is not
-      a timeout or a crash; a grep of every generated page, record and the runner's output finds no "proved" next to the
-      unrestricted claim (the test reads structured fields, not prose)
+      `run.sh lean` exits 0 with `unrestricted_false` accepted through route (a), with no `sorryAx` in its axioms. A
+      planted weakened negation that is false, or one proved by `sorry`, makes the check exit non-zero. The secondary
+      attempt display is labelled as an attempt and is never counted as the refutation. A test over the structured
+      records (not prose) finds no proved status for the unrestricted claim, and finds the status
+      "refuted (negation checked)" with a route
     validated_by: >-
       the -3 surprise ends in a checked refutation of the user's expectation while the theorem it came from stays intact
   - id: S0/WP23-R4

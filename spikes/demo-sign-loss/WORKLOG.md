@@ -38,3 +38,21 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   committed and realized 2 pts. PM call for U7: route (c) is recorded as `lake comparator` could not run (no bwrap,
   and no `--inadvisably-no-sandbox`). `con-leche --compare` runs as a separately labelled direct-tool trial, evidence
   only, never in place of route (c).
+- U1 (about 73k tokens) was built and `test_lean.sh` passed 30 checks. Route (a) accepted all three claims in 3 s.
+  The unrestricted claim was rejected with Lean's type mismatch error. The captured type is
+  `∀ (x : ℝ), √(x ^ 2) = |x|`, with axioms propext, Classical.choice and Quot.sound. One P2-flagged read-only
+  `#eval` captures the constants. U1 was sent to a fresh reviewer.
+- U2 (lean-engineer covering the Python half, 5 pts) was started in parallel. The reflector sits at
+  `reflect/lean/Reflect.lean`, not under `lean/`, so U2 and U1 have disjoint files (the PM's layout call).
+- U1 review: PUSH-BACK 1 of 2. Blocking: `lean-negative` accepted an import error as the rejection of the claim, so the
+  error must sit in the claim's span. Also: coded `error(...)` lines were misread as a crash (it failed safe), and the
+  pin capture had a hard-coded exit code and no route. Sent back to the builder.
+- U1 fixes (41 checks passing, about 93k tokens cumulative). Re-review by a new fresh reviewer: PUSH-BACK 2 of 2, same
+  class. The span ended only at the next `theorem`, so `sorry` plus a failing trailing `example` gave a false
+  "rejected". It went to the ACE under protocol §7, with the recommended structural fix: a fixed template for the
+  negative check, and per-declaration verdicts from Lean's own `--json` positions and declaration ranges, not text
+  spans. That fix started as a PM-directed defect fix. A third push-back stops U1.
+- ACE ruling on U1: do (b). (a) answered the wrong question: a failed proof never shows the claim false. R3 now rests on
+  a checked proof of the negation, `unrestricted_false` (route a, replayed in U7), with status "refuted (negation
+  checked)". The template attempt stays as a labelled secondary display. R3 in SCOPE.md was amended within the
+  approval, and the builder redirected.
