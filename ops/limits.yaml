@@ -50,6 +50,22 @@ spend:                           # guidance, not caps (DIR-35): heavy spikes are
   extra_usage_lookback_days: 7     # ...within this many days raises the spend alarm; one such window does not
 scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
+testing:                          # the testing layers (S0/WP20-R2); the gate reads merge_gate_tiers and merge_gate_pytest_workers
+  unit_review: touched            # the unit's tests and ruff on touched paths; run by the builder, rerun by the fresh reviewer
+  merge_gate_tiers:               # by the paths a merge touches; highest tier touched wins; a path with no prefix is full; read from <remote>/<base> (R3)
+    records:                      # the paths of `records`, `scheduled` and `full` arrive in S0/WP20-U3's hunk, with the evidence (R4): until then every merge is full
+      paths: []
+      checks: [ruff-check, ruff-format, records-check]
+    scheduled:
+      paths: []
+      checks: [ruff-check, ruff-format, records-check, scheduled-pytest]
+    full:
+      paths: []
+      checks: [ruff-check, ruff-format, pytest, scheduled-pytest, records-check]
+  merge_gate_pytest_workers: 4    # the ACE's, from S0/WP20-U1's measurement (470 s with one process, 135 to 166 s with four); below half of the 10 cores
+  ci_on_dev: full, both architectures, every push   # unchanged; the backstop for the gate's narrowing
+  full_suite_schedule: cadence.clean_rebuild        # the 6-hourly full run on dev's head; names the cadence, does not restate it
+  pre_release: full, clean rebuild, pin and link checks, acceptance reports
 time_boxes:
   unit_target_hours: 4
   scout_hours: 2                  # a scout's try: thin and fast (DIR-28)
@@ -186,3 +202,10 @@ history:
     that breaches either cap, from this ts
   reason: IN-ACE-39, the limit on work packages in flight was read off notes and breached (S0/WP1b's start of 2026-12-31); S0/WP20-R5 computes both counts from the worklog
   call: register entry 2027-01-01T03:23:43Z
+- ts: "2027-01-01T15:25Z"
+  change: >-
+    testing block added (S0/WP20-R2): merge_gate_tiers with the tiers records, scheduled and full, the first two with empty
+    path lists so that every merge is full until S0/WP20-U3's hunk; merge_gate_pytest_workers 4; unit_review, ci_on_dev,
+    full_suite_schedule and pre_release carried as current practice
+  reason: the merge gate holds the lock about 7.7 minutes on every merge, a records-only one included (the step-back report, section 1); workers 4 from S0/WP20-U1's measurement (470 s with one process, about 140 s with four, every run 1513 passed)
+  call: register line 163 (ACE, S0/WP20-U2 limits hunk)

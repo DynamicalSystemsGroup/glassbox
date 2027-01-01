@@ -4,9 +4,28 @@
 
 Run it from the PM's own worktree. In order: refuse a bad command line (before any lock), take the merge lock
 (`records_lock.py take`, waiting at most `--wait` seconds), `git fetch <remote>`, detach on `<remote>/<base>`, require a
-clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, run the five checks in
-CHECKS, and if all five are green push the merged commit to `<base>`. The lock is released in every case, on normal exit,
-on an exception, and on SIGTERM and SIGINT (the running check is stopped too), but only if the script still holds it.
+clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
+checks of the tier it falls in (CHECKS holds the five the full tier runs), and if they are all green push the merged
+commit to `<base>`. The lock is released in every case, on normal exit, on an exception, and on SIGTERM and SIGINT (the
+running check is stopped too), but only if the script still holds it.
+
+The tiers (S0/WP20, R2 and R3). `ops/limits.yaml`, `testing.merge_gate_tiers`, maps each of the tiers `records` <
+`scheduled` < `full` to the path prefixes it owns (a directory ends in `/`, a file is a whole name) and the names of the
+checks it runs; `testing.merge_gate_pytest_workers` is the `pytest` check's `-n` count. The merged head's diff against
+`<remote>/<base>` (`git diff --name-only --no-renames -z`: a rename is a delete and an add) is classified path by path by
+the longest prefix, the highest tier touched wins, a path with no prefix is `full`, and so are an empty diff and a diff
+git cannot produce. The gate then runs exactly the checks of the tier, in the order of CHECKS; a red one in any tier is
+exit 5. The map that classifies is read from the base tree (`git show <remote>/<base>:ops/limits.yaml`), never from the
+branches being merged, so a merge cannot narrow its own checks; a map that is absent, unreadable or invalid there runs
+every check with one worker and says so on stderr. A merge that touches any path of FORCED_FULL (the map, its schema and
+this file) is `full` whatever the map says. Before it takes the lock the gate validates the map in its own worktree's
+`ops/limits.yaml` and refuses a bad one (a tier naming a check that does not exist, a `full` tier that lacks one, a
+prefix in two tiers, a tier running checks the next higher one lacks, a tier that does not run `records-check`) with
+exit 2. The workers argument is put on a copy of the `pytest` check's argv; CHECKS itself is never changed.
+
+The last line of stderr, printed after the lock is released, is `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait
+is the time from the start to holding the lock (to the refusal when it is never held), hold the time from holding it to
+the end (0 when never held), tier is `none` for a run that ends before it classifies (exit 2, 3, 4 or a signal).
 
 `--message` (`-m`) is required and is never defaulted: it is the merge commit subject, `S<n>/WP<id>-U<k>: <summary>` for a
 unit, `S<n>/WP<id>: <summary>` for a package or `S<n>/records: <summary>` for a records merge, checked against MESSAGE_RE (the one place the form is written). With
@@ -55,6 +74,7 @@ Not registered in records.py: this is a standalone tool.
 import argparse
 import contextlib
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -63,6 +83,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -124,6 +146,270 @@ CHECKS = [
     },
     {"name": "records-check", "argv": ["uv", "run", "org/tools/records.py", "check"]},
 ]
+
+
+# The tiers (S0/WP20-R2, R3), lowest to highest. The map is data, `testing.merge_gate_tiers` of ops/limits.yaml, the ACE's;
+# the names of the checks are those of CHECKS; this file holds only what the ACE's map cannot lower.
+TIERS = ("records", "scheduled", "full")
+LIMITS_FILE = "ops/limits.yaml"
+# A merge that touches any of these paths is `full` whatever the map says: the map, its schema and the gate itself.
+FORCED_FULL = (
+    "ops/limits.yaml",
+    "org/schemas/limits.schema.yaml",
+    "org/tools/merge_gate.py",
+)
+# No tier may skip this check: a map whose tier does not run it is refused (it is the one that keeps the records whole).
+NEVER_SKIPPED = "records-check"
+FAILSAFE = "running every check with one worker"
+
+
+class MapError(ValueError):
+    """The tier map is unusable. `refuse` is True for a map that is there and wrong (a typo that would skip a check):
+    the gate exits 2 on it before the lock; False for one that is absent or unreadable, or a bad workers count, which
+    only makes the gate run every check with one worker."""
+
+    def __init__(self, message, refuse=False, unreadable=False):
+        super().__init__(message)
+        self.refuse = refuse
+        self.unreadable = unreadable  # the file is there but is not YAML: the worktree's is refused, the base's runs full
+
+
+@dataclass(frozen=True)
+class TierMap:
+    tiers: dict  # tier name -> (tuple of path prefixes, tuple of check names)
+    workers: int
+
+
+def _names_list(value, what):
+    ok = isinstance(value, list) and all(isinstance(v, str) and v for v in value)
+    if not ok:
+        raise MapError(f"{what} must be a list of non-empty strings", refuse=True)
+    return value
+
+
+def _validate_tiers(raw, names):
+    """The tiers of `raw` checked against the check names `names`; returns {tier: (paths, checks)} or raises MapError."""
+    unknown = sorted(set(raw) - set(TIERS), key=str)
+    if unknown:
+        raise MapError(f"merge_gate_tiers names unknown tiers {unknown}", refuse=True)
+    for tier in TIERS:
+        if tier not in raw:
+            raise MapError(f"merge_gate_tiers has no `{tier}` tier", refuse=True)
+    tiers, owner = {}, {}
+    for tier in TIERS:
+        entry = raw[tier]
+        if not isinstance(entry, dict):
+            raise MapError(
+                f"tier {tier} must be a mapping of paths and checks", refuse=True
+            )
+        paths = _names_list(entry.get("paths"), f"tier {tier}: paths")
+        checks = _names_list(entry.get("checks"), f"tier {tier}: checks")
+        for p in paths:
+            if p.startswith("/") or ".." in p.split("/"):
+                raise MapError(
+                    f"tier {tier}: path {p!r} is not inside the repository", refuse=True
+                )
+            if p in owner:
+                raise MapError(
+                    f"the prefix {p!r} is listed in tiers {owner[p]} and {tier}",
+                    refuse=True,
+                )
+            owner[p] = tier
+        if not checks or len(set(checks)) != len(checks):
+            raise MapError(
+                f"tier {tier}: checks must be a non-empty list without repeats",
+                refuse=True,
+            )
+        missing = [c for c in checks if c not in names]
+        if missing:
+            raise MapError(
+                f"tier {tier} names checks that do not exist: {missing}", refuse=True
+            )
+        if NEVER_SKIPPED in names and NEVER_SKIPPED not in checks:
+            raise MapError(
+                f"tier {tier} does not run {NEVER_SKIPPED}, which no tier may skip",
+                refuse=True,
+            )
+        tiers[tier] = (tuple(paths), tuple(checks))
+    lacking = [n for n in names if n not in tiers["full"][1]]
+    if lacking:
+        raise MapError(
+            f"tier full lacks the checks {lacking}: it runs every check", refuse=True
+        )
+    for lower, higher in itertools.pairwise(TIERS):
+        extra = [c for c in tiers[lower][1] if c not in tiers[higher][1]]
+        if extra:
+            raise MapError(
+                f"tier {lower} runs {extra}, which tier {higher} lacks: a lower tier's checks must be a subset of the next higher tier's",
+                refuse=True,
+            )
+    return tiers
+
+
+def load_map(text, names):
+    """The tier map and workers count of the limits file `text`, validated against the check names `names`.
+
+    Raises MapError: with `refuse` for a tier map that is present and wrong; without it for a `testing` block that is
+    absent or unreadable, or a `merge_gate_pytest_workers` that is not a whole number of one or more (a YAML `true` is
+    not one): the caller then runs every check with one worker."""
+    import yaml
+
+    try:
+        doc = yaml.safe_load(text)
+    except (
+        yaml.YAMLError,
+        ValueError,
+        RecursionError,
+    ) as e:  # an impossible date is a ValueError
+        raise MapError(
+            f"{LIMITS_FILE} is not readable YAML ({e})", unreadable=True
+        ) from e
+    block = doc.get("testing") if isinstance(doc, dict) else None
+    if not isinstance(block, dict):
+        raise MapError(f"{LIMITS_FILE} has no `testing` block")
+    raw = block.get("merge_gate_tiers")
+    if not isinstance(raw, dict):
+        raise MapError("testing.merge_gate_tiers is absent or not a mapping")
+    tiers = _validate_tiers(raw, list(names))
+    workers = block.get("merge_gate_pytest_workers", 1)
+    if type(workers) is not int or workers < 1:
+        raise MapError(
+            f"testing.merge_gate_pytest_workers must be a whole number of one or more, not {workers!r}"
+        )
+    return TierMap(tiers, workers)
+
+
+def tier_of(path, tier_map):
+    """The tier of one path: that of the longest prefix it starts with, `full` when there is none."""
+    best, best_len = "full", -1
+    for tier in TIERS:
+        for prefix in tier_map.tiers[tier][0]:
+            hit = path.startswith(prefix) if prefix.endswith("/") else path == prefix
+            if hit and len(prefix) > best_len:
+                best, best_len = tier, len(prefix)
+    return best
+
+
+def classify(paths, tier_map):
+    """The tier of a merge's paths: the highest tier any path falls in. `full` for no paths (an empty diff, or a diff
+    git could not produce: None) and for any path of FORCED_FULL, which the map cannot lower."""
+    if not paths or any(p in FORCED_FULL for p in paths):
+        return "full"
+    return max((tier_of(p, tier_map) for p in paths), key=TIERS.index)
+
+
+def checks_for_tier(checks, tier_map, tier):
+    """The checks of `tier` out of `checks`, in the order of `checks`."""
+    wanted = set(tier_map.tiers[tier][1])
+    return [c for c in checks if c["name"] in wanted]
+
+
+def with_workers(checks, workers):
+    """`checks` with `-n <workers>` on a copy of the `pytest` check's argv when workers is above one; nothing else
+    changes and `checks` itself (CHECKS, in the real run) is never modified."""
+    if workers <= 1:
+        return checks
+    return [
+        {**c, "argv": [*c["argv"], "-n", str(workers)]} if c["name"] == "pytest" else c
+        for c in checks
+    ]
+
+
+def diff_paths(top, remote, base, head="HEAD"):
+    """The paths `head` changed against `<remote>/<base>`, renames counted as a delete and an add; None when git cannot
+    produce the diff."""
+    r = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--name-only",
+            "--no-renames",
+            "-z",
+            f"{remote}/{base}..{head}",
+        ],
+        cwd=str(top),
+        capture_output=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        return None
+    return [p.decode("utf-8", "surrogateescape") for p in r.stdout.split(b"\0") if p]
+
+
+def validate_worktree_map(top, names):
+    """Refuse (MapError with `refuse`) a tier map in this worktree's ops/limits.yaml that is present and wrong, before the
+    lock; an absent file or block, or a bad workers count, is left to the run (fail safe), as `records_lock` reads the ttl."""
+    path = Path(top) / LIMITS_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    try:
+        load_map(text, names)
+    except MapError as e:
+        if (
+            e.refuse or e.unreadable
+        ):  # a present-but-wrong file is refused early, as it always was
+            raise MapError(f"{LIMITS_FILE} in this worktree: {e}", refuse=True) from e
+
+
+def choose_checks(top, remote, base, all_checks, paths):
+    """(tier, checks to run) for a merge whose paths are `paths` (None: no diff could be produced; [] none changed).
+
+    The map is read from `<remote>/<base>`, never from the merged tree. An absent or invalid map runs every check with one
+    worker, and the stderr line says why."""
+    names = [c["name"] for c in all_checks]
+    try:
+        r = subprocess.run(
+            ["git", "show", f"{remote}/{base}:{LIMITS_FILE}"],
+            cwd=str(top),
+            capture_output=True,
+            check=False,
+        )
+        if r.returncode:
+            why = r.stderr.decode("utf-8", "replace").strip()
+            raise MapError(
+                f"{remote}/{base} has no readable {LIMITS_FILE}: {tail(why, 2)}"
+            )
+        try:
+            text = r.stdout.decode("utf-8")
+        except UnicodeDecodeError as e:
+            raise MapError(f"{LIMITS_FILE} is not UTF-8 text ({e})") from e
+        tier_map = load_map(text, names)
+    except (
+        MapError,
+        OSError,
+        ValueError,
+        RecursionError,
+    ) as e:  # never a crash: the fail-safe is a full run
+        say(f"the tier map of {remote}/{base} is unusable ({e}); {FAILSAFE}")
+        return "full", all_checks
+    tier = classify(paths, tier_map)
+    if paths is None:
+        say("git could not produce the diff of the merge; it is full")
+    elif not paths:
+        say("the merge changes no path; it is full")
+    say(f"tier {tier}: {len(paths or [])} path(s) changed, workers {tier_map.workers}")
+    return tier, with_workers(
+        checks_for_tier(all_checks, tier_map, tier), tier_map.workers
+    )
+
+
+class Run:
+    """The clock of one run, for the summary line (S0/WP20-R4)."""
+
+    def __init__(self):
+        self.started = time.monotonic()
+        self.locked = None
+        self.tier = "none"
+
+    def line(self, code):
+        end = time.monotonic()
+        wait = (self.locked if self.locked is not None else end) - self.started
+        hold = 0.0 if self.locked is None else end - self.locked
+        return (
+            f"merge-gate: tier={self.tier} wait={wait:.1f} hold={hold:.1f} exit={code}"
+        )
 
 
 class Stopped(BaseException):
@@ -326,8 +612,8 @@ def drain(top, merged):
         return base, None
 
 
-def gate(args, top, common, token):
-    """Everything between take and release; returns the exit status."""
+def gate(args, top, common, token, run=None):
+    """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
     for step in (["fetch", remote], ["checkout", "--detach", f"{remote}/{base}"]):
         rc, out = git(top, *step)
@@ -354,10 +640,20 @@ def gate(args, top, common, token):
     if (state := dirty(top)) != "":
         say(f"dirty tree after the merges, nothing was checked:\n{state}")
         return EXIT_USAGE
+    # the merge's own diff, taken before the drain's commit: an otherwise empty merge stays empty, so it stays `full`
+    paths = diff_paths(top, remote, base, merged)
+    drained_from = merged
     merged, drained = drain(
         top, merged
     )  # a commit of its own, before the checks: the tree checked is the tree pushed
-    for check in checks_for(args.checks_file):
+    if (
+        paths and merged != drained_from
+    ):  # the drain's paths (inbox files) are classified with the merge's
+        paths = diff_paths(top, remote, base, merged)
+    tier, checks = choose_checks(top, remote, base, checks_for(args.checks_file), paths)
+    if run is not None:
+        run.tier = tier
+    for check in checks:
         say(f"running {check['name']}: {' '.join(check['argv'])}")
         status, last = run_check(top, check)
         signame, shown = describe_exit(status)
@@ -443,7 +739,28 @@ def own_lock_token(common):
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    run = Run()
+    code = 1  # what Python's own exit status is for an exception nobody handled
+    report = True
+    try:
+        try:
+            args = build_parser().parse_args(argv)
+        except SystemExit as e:  # argparse's usage error (2) still ends with the summary line; --help (0) does not
+            if not e.code:
+                report = False
+                raise
+            code = e.code if isinstance(e.code, int) else EXIT_USAGE
+            return code
+        code = _main(args, run)
+    finally:
+        if report:
+            print(
+                run.line(code), file=sys.stderr, flush=True
+            )  # the last line, after the lock is released
+    return code
+
+
+def _main(args, run):
     if args.wait < 0:
         say("--wait must be 0 or more seconds")
         return EXIT_USAGE
@@ -456,8 +773,9 @@ def main(argv=None):
         say("--base main is refused: merges to main are the chief engineer's")
         return EXIT_USAGE
     try:
-        checks_for(args.checks_file)
+        names = [c["name"] for c in checks_for(args.checks_file)]
         top, common = records_lock.locate(Path.cwd())
+        validate_worktree_map(top, names)  # a bad map is refused here, before the lock
     except (ValueError, OSError, records_lock.ConfigError) as e:
         say(str(e))
         return EXIT_USAGE
@@ -474,12 +792,13 @@ def main(argv=None):
             taking = False
             sys.stderr.write(r.stderr)
             return EXIT_HELD if r.returncode == 3 else EXIT_USAGE
+        run.locked = time.monotonic()
         try:
             token = json.loads(r.stdout)["token"]
         except (ValueError, KeyError, TypeError):
             say(f"the lock tool's take printed no readable token: {r.stdout!r}")
             return EXIT_USAGE
-        return gate(args, top, common, token)
+        return gate(args, top, common, token, run)
     except Stopped as s:
         say("stopped by a signal")
         code = s.code

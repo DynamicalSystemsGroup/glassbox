@@ -2,6 +2,14 @@ $schema: https://json-schema.org/draft/2020-12/schema
 $id: limits.schema.yaml
 title: ops/limits.yaml, every tunable limit (org/PROTOCOL.md §14)
 type: object
+$defs:
+  tier:
+    type: object
+    required: [paths, checks]
+    properties:
+      paths: {type: array, items: {type: string, minLength: 1}, uniqueItems: true}
+      checks: {type: array, items: {type: string, minLength: 1}, minItems: 1, uniqueItems: true}
+    additionalProperties: false
 required: [concurrency, gates, audit, cadence, alarms, time_boxes, models, lateral, history]
 properties:
   concurrency:
@@ -47,6 +55,26 @@ properties:
     properties:
       merge_lock_ttl_minutes: {type: number, exclusiveMinimum: 0}
     additionalProperties: {type: number, minimum: 0}
+  testing:
+    type: object
+    description: "the testing layers (S0/WP20-R2); only merge_gate_tiers and merge_gate_pytest_workers are read by code (org/tools/merge_gate.py), the rest is carried for the ACE to see and tune (DIR-38)"
+    required: [merge_gate_tiers, merge_gate_pytest_workers]
+    properties:
+      unit_review: {type: string}
+      merge_gate_tiers:
+        type: object
+        description: "a tier name to the path prefixes it owns (a directory ends in /, a file is a whole name) and the check names it runs; lowest to highest: records, scheduled, full"
+        required: [records, scheduled, full]
+        properties:
+          records: {$ref: "#/$defs/tier"}
+          scheduled: {$ref: "#/$defs/tier"}
+          full: {$ref: "#/$defs/tier"}
+        additionalProperties: false
+      merge_gate_pytest_workers: {type: integer, minimum: 1}
+      ci_on_dev: {type: string}
+      full_suite_schedule: {type: string}
+      pre_release: {type: string}
+    additionalProperties: false
   spend:
     type: object
     required: [tokens_per_window_guide, session_hours_per_window_guide, extra_usage_windows, extra_usage_lookback_days]
