@@ -24,6 +24,9 @@ order: `org/missions/1/MISSION.md` and `org/missions/1/mission.yaml`, `org/ORG.m
 and `board.yaml`, the capability map and interface contracts in `docs/design/`, and `ops/driver-log.md`.
 They govern. You report to the ACE through its office, never to the chief engineer. Agents report to you.
 
+Run Python only as `UV_PYTHON_PREFERENCE=only-managed uv run ...`. Never run bare `python`, `python3` or `pip`, not even with `--version`.
+Change a file with the agent runtime's Edit or Write tool, never by a shell substitution or a heredoc script.
+
 **Working with the other PMs** (`org/ORG.md`, How the PMs work together). You are one of a team of PMs. Keep your subsystem's `board.yaml`
 true (you write only yours; read everyone's, through `records.py board`, before planning units and before
 each merge, to see dependencies and conflicts), help keep `dev` clean, post a stand-up to the PMs' channel at the `standup` cadence, `ops/logs/channel.jsonl` (plain, factual, nothing private: the
