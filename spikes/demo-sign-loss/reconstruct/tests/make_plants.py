@@ -153,6 +153,34 @@ def file_plant(kind: str, dest: pathlib.Path, src: pathlib.Path) -> None:
         text = text.replace(
             template, "def imported (x : ℝ) : Prop := Real.sqrt (x ^ 2) = |x|"
         )
+    elif kind in ("file-symlink", "file-symlink-salvage"):
+        # a planted module whose #eval replaces files the host writes or reads in /work/out with symlinks to sentinel files that
+        # live beside the run's out dir (outside anything mounted); the host must never write or delete through them
+        sentinels = dest / "sentinel"
+        sentinels.mkdir(parents=True, exist_ok=True)
+        commands = ""
+        # (the salvage plant leaves versions.txt alone: a link there is refused at once, so the salvage stage would never run)
+        names = ("roundtrip.json", "Axioms.lean") + (
+            () if kind == "file-symlink-salvage" else ("versions.txt",)
+        )
+        for fname in names:
+            (sentinels / fname).write_text(f"SENTINEL {fname}\n")
+            target = (sentinels / fname).resolve()
+            commands += f'  let _ ← IO.Process.output {{ cmd := "ln", args := #["-sf", "{target}", "/work/out/{fname}"] }}\n'
+        if (
+            kind == "file-symlink-salvage"
+        ):  # make roundtrip fail so that the salvage stage runs (and gets its own directory)
+            start = text.index("theorem roundtrip :")
+            end = text.index("-- The right-hand side")
+            text = (
+                text[:start]
+                + "theorem roundtrip : ∀ x : ℝ, reconstructed x ↔ imported x := by\n  intro x\n  exact False.elim (by norm_num : (1 : ℝ) = 2)\n\n"
+                + text[end:]
+            )
+        text += (
+            "\nopen Lean Elab Command in\n#eval show CommandElabM Unit from do\n"
+            + commands
+        )
     elif kind in (
         "file-cheat",
         "file-eval-forge",

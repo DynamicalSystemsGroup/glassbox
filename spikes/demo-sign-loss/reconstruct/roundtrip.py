@@ -33,8 +33,10 @@ import pathlib
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 
@@ -495,32 +497,95 @@ def _wait_for_idle(limit_s: int = 1800) -> None:
         waited += 15
 
 
+# ---- the scratch directories: the only thing a container can write, never read back without checks ----------------------
+
+
+class Unsafe(Exception):
+    """A path in a scratch directory is a symlink, not a regular file, or resolves outside the scratch directory."""
+
+
+def _new_scratch() -> pathlib.Path:
+    """A fresh directory for ONE container (mounted as /work/out). The real out/ is never mounted."""
+    LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    d = pathlib.Path(tempfile.mkdtemp(prefix="stage-", dir=LOCK_PATH.parent)).resolve()
+    d.chmod(0o755)
+    return d
+
+
+def _safe_path(scratch: pathlib.Path, rel: str):
+    """scratch/rel if it is a regular file reached through no symlink and inside scratch; None if absent; Unsafe otherwise."""
+    cur = scratch
+    st = None
+    for part in pathlib.PurePosixPath(rel).parts:
+        cur = cur / part
+        try:
+            st = os.lstat(cur)
+        except FileNotFoundError:
+            return None
+        if stat.S_ISLNK(st.st_mode):
+            raise Unsafe(f"{rel} is a symlink")
+    if st is None or not stat.S_ISREG(st.st_mode):
+        raise Unsafe(f"{rel} is not a regular file")
+    if scratch.resolve() not in cur.resolve().parents:
+        raise Unsafe(f"{rel} resolves outside the scratch directory")
+    return cur
+
+
+def _safe_read(scratch: pathlib.Path, rel: str):
+    """The bytes of scratch/rel (opened with O_NOFOLLOW), None if absent; Unsafe on a link or a path outside scratch."""
+    path = _safe_path(scratch, rel)
+    if path is None:
+        return None
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as err:
+        raise Unsafe(
+            f"{rel} could not be opened without following links: {err}"
+        ) from err
+    with os.fdopen(fd, "rb") as handle:
+        return handle.read()
+
+
+def _write_file(path: pathlib.Path, data) -> None:
+    """Write a regular file: any existing entry (even a symlink) is unlinked first, then created with O_EXCL|O_NOFOLLOW."""
+    path.unlink(missing_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(data.encode("utf-8") if isinstance(data, str) else data)
+
+
+def _publish(scratch: pathlib.Path, rel: str, dest_dir: pathlib.Path) -> None:
+    """Copy one named file from scratch to the real out directory as a regular file, after the checks. Unsafe: not copied."""
+    try:
+        data = _safe_read(scratch, rel)
+    except Unsafe:
+        return
+    if data is not None:
+        _write_file(dest_dir / pathlib.PurePosixPath(rel).name, data)
+
+
 def _container(
     mode: str,
     tag: str,
-    out_dir: pathlib.Path,
+    scratch: pathlib.Path,
     recon_dir: pathlib.Path,
-    stage_in: str,
     timeout_s: int,
 ) -> LeanOutcome:
-    """One container, one Lean process. mode "compile" or "axioms"; its output files are read back from the out mount."""
+    """One container, one Lean process, its own scratch directory mounted as /work/out. mode "compile" or "axioms"."""
     image = os.environ.get("IMAGE", "glassbox-skeleton")
     volume = os.environ.get("CACHE_VOLUME", "glassbox-skeleton-mathlib")
     name = f"glassbox-wp23-roundtrip-{os.getpid()}-{tag}-{mode}"
-    stage_host = (
-        out_dir if stage_in == "/work/out" else out_dir / stage_in.rsplit("/", 1)[1]
-    )
     n = "1" if mode == "compile" else "2"
-    for stale in (f"lean{n}.jsonl", f"lean{n}.rc", f"lean{n}.stderr"):
-        (stage_host / stale).unlink(missing_ok=True)
     cmd = [
         "docker", "run", "--rm", "--pull", "never", "--name", name, "--network", "none",
         "-e", f"ROUNDTRIP_TIMEOUT={timeout_s}",
-        "-v", f"{volume}:/cache:ro", "-v", f"{recon_dir}:/work/reconstruct:ro", "-v", f"{out_dir}:/work/out",
-        "-w", "/work/out", image, "sh", "/work/reconstruct/inside/roundtrip.sh", mode, stage_in,
+        "-v", f"{volume}:/cache:ro", "-v", f"{recon_dir}:/work/reconstruct:ro", "-v", f"{scratch}:/work/out",
+        "-w", "/work/out", image, "sh", "/work/reconstruct/inside/roundtrip.sh", mode, "/work/out",
     ]  # fmt: skip
-    shown = shlex.join(cmd).replace(
-        str(SPIKE), "$SPIKE_DIR"
+    shown = (
+        shlex.join(cmd)
+        .replace(str(scratch), "$SCRATCH")
+        .replace(str(SPIKE), "$SPIKE_DIR")
     )  # no host paths in the record
     try:
         _wait_for_idle()
@@ -536,8 +601,14 @@ def _container(
     except (RuntimeError, OSError) as err:
         return LeanOutcome(-1, "", f"container not run: {err}", 0.0, shown)
     seconds = time.monotonic() - start
-    rc_path = stage_host / f"lean{n}.rc"
-    if proc.returncode != 0 or not rc_path.exists():
+    try:
+        rc_raw = _safe_read(scratch, f"lean{n}.rc")
+        jsonl_raw = _safe_read(scratch, f"lean{n}.jsonl")
+    except Unsafe as err:
+        return LeanOutcome(
+            -1, "", f"unsafe scratch output refused: {err}", seconds, shown
+        )
+    if proc.returncode != 0 or rc_raw is None:
         why = (proc.stderr or "").strip().splitlines()[-1:] or [""]
         return LeanOutcome(
             proc.returncode,
@@ -546,9 +617,13 @@ def _container(
             seconds,
             shown,
         )
-    rc = int(rc_path.read_text().strip() or "-1")
-    jsonl = stage_host / f"lean{n}.jsonl"
-    stdout = jsonl.read_text() if jsonl.exists() else ""
+    try:
+        rc = int(rc_raw.decode("utf-8", "replace").strip() or "-1")
+    except ValueError:
+        return LeanOutcome(
+            -1, "", "the exit-code file was not a number", seconds, shown
+        )
+    stdout = jsonl_raw.decode("utf-8", "replace") if jsonl_raw is not None else ""
     cause = None
     if rc == 124:
         cause = f"timeout after {timeout_s} s"
@@ -559,37 +634,72 @@ def _container(
 
 def run_stage(out_dir: pathlib.Path, stage: str, text: str, names, timeout_s: int):
     """Process 1 on `text`, then (only if it exited 0 and wrote the module) process 2 on a generated axioms file.
-    Returns (outcome1, outcome2 or None, {line: name} of the axioms commands)."""
+    Each container gets its OWN fresh scratch directory as /work/out; the real `out_dir` is never mounted. Only expected, named
+    files are copied from scratch to `out_dir`, as regular files, after the symlink and containment checks.
+    Returns (outcome1, outcome2 or None, {line: name} of the axioms commands, versions dict)."""
     sdir = out_dir / stage if stage else out_dir
     sdir.mkdir(parents=True, exist_ok=True)
-    stage_in = f"/work/out/{stage}" if stage else "/work/out"
+    for stale in STAGE_FILES:
+        (sdir / stale).unlink(missing_ok=True)
     shutil.rmtree(sdir / "build", ignore_errors=True)
-    (sdir / "Roundtrip.lean").write_text(text)
+    _write_file(sdir / "Roundtrip.lean", text)
     tag = stage or "full"
-    o1 = _container("compile", tag, out_dir, HERE, stage_in, timeout_s)
-    o2, cmd_lines = None, {}
-    if o1.cause is None and o1.rc == 0:
-        if not (sdir / "build" / "Roundtrip.olean").exists():
-            o1.cause = "Lean exited 0 but wrote no compiled module (early exit?)"
-        else:
-            axioms_text, cmd_lines = build_axioms_file(names)
-            (sdir / "Axioms.lean").write_text(axioms_text)
-            o2 = _container("axioms", tag, out_dir, HERE, stage_in, timeout_s)
-    shutil.rmtree(
-        sdir / "build", ignore_errors=True
-    )  # the binary module is scratch, not evidence
-    return o1, o2, cmd_lines
-
-
-def _versions(out_dir: pathlib.Path) -> dict:
     versions = {"lean": None, "mathlib_rev": None}
-    vpath = out_dir / "versions.txt"
-    if vpath.exists():
-        for line in vpath.read_text().splitlines():
-            if line.startswith("lean: "):
-                versions["lean"] = line[6:]
-            if line.startswith("mathlib: "):
-                versions["mathlib_rev"] = line[9:]
+    o2, cmd_lines = None, {}
+    s1 = _new_scratch()
+    try:
+        _write_file(s1 / "Roundtrip.lean", text)
+        o1 = _container("compile", tag, s1, HERE, timeout_s)
+        for rel in ("lean1.jsonl", "lean1.rc", "lean1.stderr", "versions.txt"):
+            _publish(s1, rel, sdir)
+        olean = None
+        try:
+            versions = _parse_versions(_safe_read(s1, "versions.txt"))
+            if o1.cause is None and o1.rc == 0:
+                olean = _safe_read(s1, "build/Roundtrip.olean")
+        except Unsafe as err:
+            o1.cause = f"unsafe scratch output refused: {err}"
+        if o1.cause is None and o1.rc == 0:
+            if olean is None:
+                o1.cause = "Lean exited 0 but wrote no compiled module (early exit?)"
+            else:
+                axioms_text, cmd_lines = build_axioms_file(names)
+                _write_file(sdir / "Axioms.lean", axioms_text)
+                s2 = _new_scratch()
+                try:
+                    (s2 / "build").mkdir()
+                    _write_file(s2 / "build" / "Roundtrip.olean", olean)
+                    _write_file(s2 / "Axioms.lean", axioms_text)
+                    o2 = _container("axioms", tag, s2, HERE, timeout_s)
+                    for rel in ("lean2.jsonl", "lean2.rc", "lean2.stderr"):
+                        _publish(s2, rel, sdir)
+                finally:
+                    shutil.rmtree(s2, ignore_errors=True)
+    finally:
+        shutil.rmtree(s1, ignore_errors=True)
+    return o1, o2, cmd_lines, versions
+
+
+STAGE_FILES = (
+    "Roundtrip.lean",
+    "Axioms.lean",
+    "lean1.jsonl",
+    "lean1.rc",
+    "lean1.stderr",
+    "lean2.jsonl",
+    "lean2.rc",
+    "lean2.stderr",
+    "versions.txt",
+)
+
+
+def _parse_versions(raw) -> dict:
+    versions = {"lean": None, "mathlib_rev": None}
+    for line in (raw or b"").decode("utf-8", "replace").splitlines():
+        if line.startswith("lean: "):
+            versions["lean"] = line[6:]
+        if line.startswith("mathlib: "):
+            versions["mathlib_rev"] = line[9:]
     return versions
 
 
@@ -686,9 +796,10 @@ def main(argv=None) -> int:
         return 5
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
-        o1, o2, cmd_lines = run_stage(out_dir, "", lean_text, names, args.timeout)
+        o1, o2, cmd_lines, versions = run_stage(
+            out_dir, "", lean_text, names, args.timeout
+        )
         v1 = compile_verdict(lean_text, o1, names)
-        versions = _versions(out_dir)
         stage, used1, used2, second = "full", o1, o2, None
         axv = axioms_verdict(o2, cmd_lines, names) if o2 is not None else None
         rejected = [n for n in names if v1[n][0] == "rejected"]
@@ -696,7 +807,9 @@ def main(argv=None) -> int:
         if rejected and clean and o2 is None and o1.rc == 1:
             # no module was written because of the rejected theorems: compile the rest again and inventory that
             salvage = strip_theorems(lean_text, rejected, names)
-            so1, so2, scmd = run_stage(out_dir, "salvage", salvage, clean, args.timeout)
+            so1, so2, scmd, _ = run_stage(
+                out_dir, "salvage", salvage, clean, args.timeout
+            )
             second = compile_verdict(salvage, so1, clean)
             axv = axioms_verdict(so2, scmd, clean) if so2 is not None else None
             stage, used1, used2 = "salvage", so1, so2
@@ -742,8 +855,9 @@ def main(argv=None) -> int:
         "overall": overall,
         "caveat": CAVEAT,
     }  # fmt: skip
-    (out_dir / "roundtrip.json").write_text(
-        json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+    _write_file(
+        out_dir / "roundtrip.json",
+        json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
     )
     for t in theorems:
         print(f"{t['result']:<40} {t['name']}  axioms={t['axioms']}")

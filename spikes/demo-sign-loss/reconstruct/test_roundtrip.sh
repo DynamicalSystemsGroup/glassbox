@@ -185,6 +185,25 @@ for kind in record-decl:declaration-not-sqrt-sq-eq-abs record-hyp:hypotheses-not
 done
 fi
 
+# ---- hardening: a planted module cannot make the host write or delete through a symlink in the mounted directory
+if want hardening; then
+echo "== hardening"
+SRC=$(source_lean)
+sent_state() { (cd "$W/$1/sentinel" && shasum -a 256 * | shasum -a 256 && ls -A | wc -l | tr -d ' ') 2>&1; }
+for k in symlink symlink-salvage; do
+  mk "file-$k" "$W/$k" "$SRC"
+  before=$(sent_state "$k")
+  touch "$W/$k.stamp"; sleep 1
+  rt "$k" "$SPIKE_DIR/reconstruct/roundtrip.py" --lean-file "$W/$k/Planted.lean"
+  after=$(sent_state "$k")
+  expect "symlink plant ($k): the sentinel files beside the run are byte-identical after the run (nothing written through a link)" "$(eq "$before" "$after")"
+  leaked=$(find "$HERE" \( -path "$HERE/.build" -o -name __pycache__ \) -prune -o -newer "$W/$k.stamp" -type f -print | head -3)
+  expect "symlink plant ($k): nothing outside reconstruct/.build changed during the run" "$([ -z "$leaked" ] && echo yes || echo no)"
+  expect "symlink plant ($k): the run is not a verdict (overall 'planted (not a verdict)')" "$(eq "$(pj "$W/$k/out/roundtrip.json" "r['overall']")" "planted (not a verdict)")"
+done
+expect "symlink plant (symlink-salvage): the salvage stage really ran (some theorem has stage salvage)" "$(eq "$(pj "$W/symlink-salvage/out/roundtrip.json" "any(t['stage']=='salvage' for t in r['theorems'])")" True)"
+fi
+
 # ---- P2 demonstration: a planted file is never a verdict
 if want demo; then
 echo "== demo"

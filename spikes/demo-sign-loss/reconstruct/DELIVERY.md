@@ -77,6 +77,23 @@ runs are pasted.
   there was no red run for them; the unit test `test_a_salvage_that_is_all_ok_...` was red (`AttributeError: verdict_of`) and is green.
 - **Final harness**: `ALL PASS`, 58 PASS rows, 0 FAIL rows. pytest: 59 passed.
 
+## Scratch directories and symlinks (hardening after the security review)
+
+A container can write its mounted `/work/out`, so code in a planted module could leave a symlink there for the host to follow. Now:
+each container (process 1, process 2, and the same for the salvage stage) gets its own fresh `tempfile.mkdtemp` directory under
+`reconstruct/.build` as `/work/out`; the real `out/` is never mounted. Before any host read of a scratch path, it must be a regular file
+reached through no symlink and resolving inside that scratch directory (else "no result (unsafe scratch output refused: ...)"), and it is
+opened with `O_NOFOLLOW`. Only the named files (`lean1.*`, `lean2.*`, `versions.txt`, `build/Roundtrip.olean`) are read; the host copies the
+log files to `out/` as regular files and writes `Roundtrip.lean`, `Axioms.lean` and `roundtrip.json` itself with `O_EXCL|O_NOFOLLOW` after
+unlinking any existing entry. The module handed to process 2 is copied into process 2's own fresh scratch directory.
+
+Evidence (section `hardening`): a planted file whose `#eval` replaces `/work/out/roundtrip.json`, `Axioms.lean` and `versions.txt` with
+symlinks to sentinel files beside the run directory. Red (before): `FAIL ... the sentinel files beside the run are byte-identical after the
+run` for both the plain plant and the salvage plant (the host wrote through the links). Green (after): both PASS; the sentinel hashes and
+file count are unchanged, no file outside `reconstruct/.build` is newer than the run's start, and the plain plant ends
+`no result (unsafe scratch output refused: versions.txt is a symlink)`. The salvage plant (links only to the host-written names, so the
+salvage stage runs) passes too, with `stage: salvage` present.
+
 ## The honest order of work
 
 1. pytest red first (no driver existed: `ModuleNotFoundError: No module named 'roundtrip'`), then the compiler, then the driver.

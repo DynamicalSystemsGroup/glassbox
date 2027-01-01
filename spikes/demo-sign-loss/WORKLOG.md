@@ -341,3 +341,67 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
     rule. Nothing failed. U7's reviewer should treat any U7 timing taken in that window as unreliable.
 
   Committed.
+- An automated security review of U3 flagged that the host writes its outputs into `/work/out`, which the Lean
+  process can write, so a planted module could leave symlinks there for the host to follow. Valid (reachable through
+  `--lean-file` / `initialize`). It was sent to the U3 builder as a small follow-up: fresh per-run scratch
+  directories, final outputs only in the never-mounted `out/`, symlink and resolve checks, `O_NOFOLLOW`, and a
+  symlink plant shown red first.
+- U7 is built. `test_audit` passes.
+  - Route b passes for all 11 declarations, with three replays each in its own container and one hashed export of
+    10,928 declarations. Membership and axioms are exactly the three standard ones, the structural type is equal, and
+    the check is fresh.
+  - Route c: the Lake attempt could not run (no bwrap). The con-leche trial accepted, as evidence only.
+    `formal_checked` is false.
+  - Isolation: per-stage scratch directories, named-file harvest with `O_NOFOLLOW`, and a symlink plant that is
+    refused.
+  - Red: 23 failures before the implementation, then 6 more once isolation was added.
+
+  Builder findings:
+  - F1: leanchecker exits 0 on garbage or empty files, so the verdict needs membership in the hashed file and
+    lean4lean's count.
+  - F2: exit 1 is labelled rejected.
+  - F3: U3's structural reference is a recompile of the same source.
+  - F4: the plants are core-only.
+
+  PM checks: no file over 1 MB is committable; the only `/Users/` hit is the test's own pattern. It went to a fresh
+  reviewer and the trust-reviewer (final) in parallel. The key attack: does the skipKernelTC bogus proof get
+  rejected by all three kernels?
+- An automated security review of U7 flagged the U1 pattern again. The reference container compiles
+  `Roundtrip.lean` (artefact code) and writes the trusted Statements export in the same container. This was relayed
+  to the trust-reviewer to confirm and fold into its verdict. The likely fix: separate trusted-export and
+  source-recompile containers.
+- ACE standing isolation rule, the third occurrence of the same gap (U1's export writer, U3's symlink, U7's reference
+  container):
+  1. No container that runs artefact code may write, or writably mount, anything trusted. Trusted outputs come only
+     from containers that mount the recipe's inputs read-only plus their own empty output folder.
+  2. The host copies out only named regular files and refuses symlinks.
+  3. U7's split is required whatever the plant shows.
+  4. The rule goes into every remaining brief (U4, U5, U6, U8, U9). Each of their trust reviews runs one planted
+     overwrite against every trusted output.
+  5. It is recorded as a debrief learning.
+
+  Relayed to the U7 trust-reviewer. U7's fixes will go to the builder in one pass after both reviews.
+- U3's symlink follow-up is done.
+  - Each container gets fresh per-run scratch directories, and the real `out/` is never mounted.
+  - Only named files are read, as regular files with `O_NOFOLLOW`. Host writes use `O_EXCL|O_NOFOLLOW`.
+  - The plain and salvage symlink plants were red (the host wrote through the links), then green.
+  - Harness 65 PASS; pytest 66.
+
+  PM checks: pytest 66, no scratch, no host paths, overall pass. Committed. Open item: the 204-line `roundtrip.py`
+  change has no independent review yet; the acceptance reviewer must cover it, along with the planted overwrite the
+  new isolation rule requires.
+
+## Learnings for the WP23 debrief (PM-kept)
+
+- **Isolation (ACE rule).** The same trust gap appeared three times: U1's export writer, U3's symlink, U7's reference
+  container. In each, a container that ran artefact code could write something trusted. The fix each time was a
+  separate container. The lesson is to state the isolation rule in the brief, not rediscover it per unit. From now
+  on it is a brief line, and each trust review runs a planted overwrite against every trusted output.
+- **Build the trusted side where the claim can't reach.** U1's statement gate (returns 3 and 4) and U2's instance
+  check (push-back 2) failed the same way: the trusted side was elaborated with claim code loaded. The pattern
+  that worked is to elaborate the trusted statement in a Mathlib-only process and compare structurally.
+- **Shell writes.** Heredoc edits happened in both U1-era and U3 builders. Briefs now say "file tools only".
+- **One Lean at a time.** This slipped once (U1's follow-up overlapped a U7 replay). Step scripts should enforce the
+  wait themselves; U7's do.
+- **Exit 0 proves nothing.** leanchecker exits 0 on garbage. A replay verdict needs membership in the hashed file
+  and matching counts.
