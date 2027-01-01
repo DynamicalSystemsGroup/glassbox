@@ -5,59 +5,83 @@
 # ///
 """The watchdog: a mechanical check, run at all times, so that silence is never read as health.
 
-It reads the records and the limits file, writes only its own entries (and copies a missing register-auditor exception
-into the ACE's inbox), and stamps its last run only when every check completed. Specification: org/signals.yaml
-(`watchdog`), org/PROTOCOL.md section 13, ops/work-packages/S0/WP1a-scope-of-work.md (R8, R9, R12, R13).
+It reads the records and the limits file, and stamps its last run only when every check completed. It takes no merge lock
+and commits nothing (S0/WP22-R4): its heartbeat, its local failure line and its notification are local and immediate, and
+its record for the repository is a request in a spool (org/tools/recordslib/spool.py) that the merge gate commits at its
+next merge (`--drain-spool`, run by the gate on the merged tree). Specification: org/signals.yaml (`watchdog`),
+org/PROTOCOL.md section 13, ops/work-packages/S0/WP1a-scope-of-work.md (R8, R9, R12, R13),
+ops/work-packages/S0/WP22-scope-of-work.md (R3, R4).
 
-Run by a launchd user agent as `uv run --script --locked --offline watchdog.py --sync --commit --push` from a dedicated
-clean worktree of dev. Without --sync/--commit/--push it only reads and (when an entry is due) edits the files on disk,
-which is how the fixtures and the tests run it.
+Run by a launchd user agent as `uv run --script --locked --offline watchdog.py --sync` from a dedicated clean worktree of
+dev (`--sync` fetches and fast-forwards that worktree, a git call that needs no lock). `--commit` and `--push` are still
+accepted, as no-ops with a note on stderr, because an installed agent may pass them.
 
-Entries: one per check in ops/inbox/chief-engineer.yaml (source watchdog, kind escalation, refs ["watchdog:<check>"]),
-updated in place, never a second one for the same check while it is open. The entry's text carries the check, the
-age of the oldest offender and `count N`, N being the notification steps (gates.watchdog_notify_hours) reached. The
-file is written, committed and pushed only when an entry is raised or reaches its next step; between steps a run
-changes nothing, so the worktree stays clean and dev takes no commit to record a run.
+Order of a run: read the records and run the checks; the moment they finish stamp the heartbeat, queue each entry raised or
+escalated as a `watchdog-entry` request, and notify (nothing in between can wait on another party). A failed run writes
+its failure the same way (the local watchdog-failures.log line, the `watchdog-failed` request) and notifies at once.
 
-Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watchdog did not make; a stamp committed by
-someone else is indistinguishable from the gate PM's (the known limitation of the kill test). Work is moving if any
-commit other than the watchdog's, or any worklog line, is newer than gates.moving_hours.
+Entries: one per check (source watchdog, kind escalation, refs ["watchdog:<check>"]), updated in place, never a second
+one for the same check while it is open. For that the run reads the open entries of ops/inbox/chief-engineer.yaml in its
+worktree and the requests already queued. The entry's text carries the check, the age of the oldest offender and `count N`,
+N being the notification steps (gates.watchdog_notify_hours) reached. A request is written only when an entry is raised or
+reaches its next step; between steps a run changes nothing. A missing register-auditor exception is copied the same way,
+as a request for the ACE's inbox. The drain applies a request by its check ref: an open item with that ref is updated in
+place only when the request's count is greater, else nothing changes, so applying twice is one entry.
 
-The merge lock is taken and released through org/tools/records_lock.py (a token): a SIGKILL (or power loss) while the
-run holds it leaves a lock that records the watchdog's pid, so the next taker reclaims it as soon as that process is
-dead, or after the time to live. Only a legacy mkdir directory at the lock name still needs a person to remove it
-(after checking that no merge is in progress); until then every run fails closed on the lock wait, with the alarm and
-the notification of any failed run.
-A run that has an entry to commit waits for a lock another party holds (a merge-gate hold) up to LOCK_WAIT_SECONDS,
-25 minutes, retrying; the wait is not the hold (the run takes the lock only to commit and push). Past the wait it fails
-as any failed run does (the failure entry waits once more, so a run is bounded well inside the launchd interval).
+The spool is a per-user directory beside the heartbeat (`--spool-dir`, else GLASSBOX_SPOOL_DIR, else `spool/` next to
+`--state-file`), never inside the repository. When its oldest request is older than gates.gate_pm_silent_hours (nobody is
+merging) the run says so locally, once per notification step, with the count and the age; it writes nothing to the
+repository.
+
+Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watchdog did not make (the gate's drain commit
+carries the watchdog's identity, AUTHOR); a stamp committed by someone else is indistinguishable from the gate PM's (the
+known limitation of the kill test). Work is moving if any commit other than the watchdog's, or any worklog line, is newer
+than gates.moving_hours.
+
 `--check-heartbeat` is the stand-up's check, not a watchdog run: it prints whether the heartbeat is fresh, stale or
 missing (older than HEARTBEAT_PERIODS periods of cadence.watchdog) and appends one alarm (source watchdog, kind alarm, ref
 watchdog:heartbeat-stale, pile now) to ops/inbox/ACE.yaml, never a second while one is open; it edits the file on disk and
-leaves the commit to the round.
-Every git call has a timeout (GIT_TIMEOUT), so a hung fetch or push fails the run loudly instead of holding the lock.
+leaves the commit to the round. It reads the local heartbeat file, never the spool.
+Every git call has a timeout (GIT_TIMEOUT), so a hung fetch fails the run loudly.
 """
 
 import argparse
 import contextlib
+import importlib.util
 import json
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
-import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 
+
+def _load_spool():
+    """The one spool module (org/tools/recordslib/spool.py), loaded by path: this file runs as a `uv run --script`."""
+    path = Path(__file__).resolve().parent.parent / "recordslib" / "spool.py"
+    spec = importlib.util.spec_from_file_location("glassbox_spool", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("glassbox_spool", mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+spool = _load_spool()
+
 AUTHOR = "glassbox-watchdog"
 AUTHOR_EMAIL = "glassbox-watchdog@localhost"
-LOCK_WAIT_SECONDS = 1500  # how long a run waits for a merge-gate hold: 25 min, inside the hourly period (docstring)
-COMMIT_DATE = None  # set from --now: the date of the commits the run makes (the tests); unset in real runs
+ENTRY = "watchdog-entry"  # the kind of request this file writes and applies
+SPOOL_NOTICE = (
+    "spool-stale"  # the check name of the local notice for a spool nobody has drained
+)
+NOTICE_STATE = (
+    "watchdog-spool-notified"  # beside the heartbeat: the step of the last spool notice
+)
 HEARTBEAT_STALE = "heartbeat-stale"
 HEARTBEAT_PERIODS = 2  # the stand-up check: a heartbeat older than this many watchdog periods is an alarm
 DEFAULT_STEPS = [0, 4, 24]
@@ -165,31 +189,13 @@ def load_limits(path):
 
 
 # ---------------------------------------------------------------- git -----------------------------------------------
-def git(root, *args, check=True, ident=False):
-    cmd = [GIT]
-    if ident:
-        cmd += [
-            "-c",
-            "user.name=" + AUTHOR,
-            "-c",
-            "user.email=" + AUTHOR_EMAIL,
-            "-c",
-            "commit.gpgsign=false",
-            "-c",
-            "core.hooksPath=/dev/null",
-        ]
-    env = None
-    if ident and COMMIT_DATE:
-        env = dict(
-            os.environ, GIT_AUTHOR_DATE=COMMIT_DATE, GIT_COMMITTER_DATE=COMMIT_DATE
-        )
+def git(root, *args, check=True):
     try:
         r = subprocess.run(
-            cmd + list(args),
+            [GIT, *args],
             cwd=str(root),
             capture_output=True,
             text=True,
-            env=env,
             timeout=GIT_TIMEOUT,
             check=False,
         )
@@ -197,6 +203,8 @@ def git(root, *args, check=True, ident=False):
         raise WatchdogError(
             "git {} timed out after {} s".format(" ".join(args[:2]), GIT_TIMEOUT)
         ) from None
+    except OSError as e:
+        raise WatchdogError(f"git could not run: {e}") from e
     if check and r.returncode != 0:
         raise WatchdogError(
             "git {} failed: {}".format(
@@ -224,97 +232,6 @@ def last_not_ours(root, *paths):
         if a != AUTHOR:
             return t
     return None
-
-
-RECORDS_LOCK = (
-    Path(__file__).resolve().parent.parent / "records_lock.py"
-)  # the same worktree's, never another's
-LOCK_HELD = 3  # records_lock's exit status for a lock held by another
-
-
-def tool_path():
-    """The PATH for the lock tool: absolute entries only, never "." or an empty entry (which mean the repository).
-
-    The directory of the git the watchdog uses (resolved now, only when absolute), then /usr/bin and /bin as fallbacks,
-    then the inherited PATH's absolute entries."""
-    entries = []
-    found = shutil.which(GIT)
-    if found and os.path.isabs(found):
-        entries.append(str(Path(found).parent))
-    entries += ["/usr/bin", "/bin"]
-    entries += [
-        e
-        for e in os.environ.get("PATH", "").split(os.pathsep)
-        if e and os.path.isabs(e)
-    ]
-    return os.pathsep.join(dict.fromkeys(entries))
-
-
-def lock_tool(root, *args):
-    """Run `records_lock.py <args>` in `root`, with the interpreter that runs the watchdog.
-
-    The launchd agent's PATH is the uv directory alone, so the tool is given the git and ps it needs (it runs bare `git`
-    and `ps`); a hung tool fails the run on the timeout like any git call."""
-    env = dict(os.environ)
-    env["PATH"] = tool_path()
-    try:
-        return subprocess.run(
-            [sys.executable, str(RECORDS_LOCK), *args],
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            timeout=GIT_TIMEOUT,
-            env=env,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as e:
-        raise WatchdogError(f"the merge lock tool could not run: {e}") from e
-
-
-@contextlib.contextmanager
-def merge_lock(root, timeout):
-    """Take the merge lock through records_lock (a token), keep it for the block, release it by that token.
-
-    A lock held by anyone else, a legacy directory included, is waited for (retrying every 0.25 s) until the timeout.
-    If the lock was reclaimed meanwhile (held past the time to live), the release is refused by the tool and nothing
-    is deleted: the new holder's lock stays."""
-    deadline = time.monotonic() + timeout
-    while True:
-        r = lock_tool(root, "take", "--as", f"watchdog pid {os.getpid()}")
-        if r.returncode == 0:
-            try:
-                # (if the tool took the lock but printed no token, the run fails with the lock held until its ttl)
-                token = json.loads(r.stdout)["token"]
-            except (ValueError, KeyError, TypeError) as e:
-                raise WatchdogError(
-                    f"the merge lock tool printed no token: {r.stdout!r}"
-                ) from e
-            break
-        if r.returncode != LOCK_HELD:
-            raise WatchdogError(
-                f"the merge lock could not be taken (exit {r.returncode}): {r.stderr.strip()}"
-            )
-        if time.monotonic() >= deadline:
-            raise WatchdogError(f"the merge lock is held: {r.stderr.strip()}")
-        time.sleep(0.25)
-    try:
-        yield
-    finally:
-        # a failed release is a warning, never an exception that masks the block's own
-        try:
-            rel = lock_tool(root, "release", "--token", token)
-            problem = (
-                None
-                if rel.returncode == 0
-                else f"exit {rel.returncode}: {rel.stderr.strip()}"
-            )
-        except WatchdogError as e:
-            problem = str(e)
-        if problem:
-            print(
-                f"watchdog: the merge lock was not released by this run ({problem})",
-                file=sys.stderr,
-            )
 
 
 # ---------------------------------------------------------------- notification --------------------------------------
@@ -681,109 +598,264 @@ def entry_text(check, detail, age_h, count):
     return f"watchdog {check}: {detail}; age {age_h:.1f} h; count {count}"
 
 
-def upsert(pending, now, steps, check, detail, age_h):
-    """Raise the check's entry, or move it to its next notification step. Returns the notification text or None."""
+def count_of(text):
+    m = re.search(r"count (\d+)", str(text))
+    return int(m.group(1)) if m else 1
+
+
+def open_item(items, ref):
+    return next(
+        (
+            i
+            for i in items
+            if ref in (i.get("refs") or []) and i.get("state") not in ("done", "moved")
+        ),
+        None,
+    )
+
+
+def entry_request(ref, count, text, file=CE, extra=None):
+    """The payload of a `watchdog-entry` request: the inbox file, the check ref, the count and the item to create."""
+    item = {
+        "source": "watchdog",
+        "kind": "escalation",
+        "text": text,
+        "refs": [ref],
+        "state": "open",
+    }
+    item.update(extra or {})
+    return {"file": file, "ref": ref, "count": count, "item": item}
+
+
+def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
+    """Queue the check's entry, or its next notification step, as a request. Returns the notification text or None.
+
+    An entry already open in the inbox (as this worktree has it) or already queued is not raised again: it is escalated,
+    in place, only when a notification step was reached since."""
     ref = "watchdog:" + check
-    existing = [
-        i
-        for i in pending.items(CE)
-        if i.get("source") == "watchdog"
-        and ref in (i.get("refs") or [])
-        and i.get("state") != "done"
-    ]
-    if not existing:
-        item = {
-            "id": next_id(pending.items(CE), "IN-CE"),
-            "ts": iso(now),
-            "source": "watchdog",
-            "kind": "escalation",
-            "text": entry_text(check, detail, age_h, 1),
-            "refs": [ref],
-            "state": "open",
-        }
-        pending.write_item(CE, item)
+    item = open_item([i for i in ce_items if i.get("source") == "watchdog"], ref)
+    queued = spool.find(sdir, ENTRY, check)
+    seen, first = 0, None
+    if item:
+        seen, first = count_of(item.get("text")), parse_ts(item["ts"])
+    if queued:
+        seen = max(seen, int(queued.doc["payload"].get("count", 1)))
+        first = first or parse_ts(queued.doc["ts"])
+    if first is None:
+        spool.write(
+            sdir,
+            ENTRY,
+            check,
+            iso(now),
+            entry_request(ref, 1, entry_text(check, detail, age_h, 1)),
+        )
         return f"raised {check}: {detail}"
-    item = dict(existing[0])
-    m = re.search(r"count (\d+)", str(item.get("text", "")))
-    count = int(m.group(1)) if m else 1
-    open_h = hours(now - parse_ts(item["ts"]))
+    open_h = hours(now - first)
     due = sum(1 for s in steps if s <= open_h)
-    if due <= count:
+    if due <= seen:
         return None
-    item["text"] = entry_text(check, detail, age_h, due)
-    pending.write_item(CE, item)
+    spool.write(
+        sdir,
+        ENTRY,
+        check,
+        iso(now),
+        entry_request(ref, due, entry_text(check, detail, age_h, due)),
+    )
     return f"{check} still open after {open_h:.0f} h (step {due}): {detail}"
 
 
-def copy_exceptions(pending, now, missing):
-    for kind, key, text, rec in missing:
+def queue_exceptions(sdir, now, missing):
+    """Queue the copy of each missing auditor exception into the ACE's inbox, once."""
+    for kind, key, _text, rec in missing:
         if kind != "audit-exception":
             continue
-        item = {
-            "id": next_id(pending.items(ACE), "IN-ACE"),
-            "ts": iso(now),
-            "source": "watchdog",
-            "kind": "audit-exception",
-            "text": "register auditor exception of {} copied by the watchdog: {}".format(
-                key, rec.get("note", "")
-            ),
-            "refs": ["ops/logs/register.jsonl@" + key],
-            "pile": "queue",
-            "state": "open",
-        }
-        pending.write_item(ACE, item)
+        ref = "ops/logs/register.jsonl@" + key
+        if spool.find(sdir, ENTRY, "audit-exception-" + key):
+            continue
+        text = "register auditor exception of {} copied by the watchdog: {}".format(
+            key, rec.get("note", "")
+        )
+        payload = entry_request(
+            ref,
+            1,
+            text,
+            ACE,
+            {"kind": "audit-exception", "pile": "queue"},
+        )
+        spool.write(sdir, ENTRY, "audit-exception-" + key, iso(now), payload)
+
+
+def queued_refs(sdir):
+    reqs, _ = spool.read_all(sdir)
+    return {
+        r.doc["payload"].get("ref")
+        for r in reqs
+        if r.doc["kind"] == ENTRY and r.doc["v"] == spool.VERSION
+    }
+
+
+# ---- the drain: what the merge gate runs on the merged tree ------------------------------------------------------------
+ITEM_KINDS = ("escalation", "audit-exception", "alarm")
+
+
+def check_request(payload):
+    """Refuse a request the inbox could not take (the schema's required keys, the kinds this tool writes)."""
+    bad = None
+    item = payload.get("item") if isinstance(payload, dict) else None
+    if not isinstance(item, dict):
+        bad = "no item"
+    elif payload.get("file") not in (CE, ACE):
+        bad = f"file {payload.get('file')!r} is not an inbox this tool writes"
+    elif not isinstance(payload.get("ref"), str) or not isinstance(
+        payload.get("count"), int
+    ):
+        bad = "ref must be a string and count an integer"
+    elif item.get("source") != "watchdog" or item.get("state") != "open":
+        bad = "the item must be an open item of source watchdog"
+    elif item.get("kind") not in ITEM_KINDS:
+        bad = f"item kind {item.get('kind')!r} is not one of {ITEM_KINDS}"
+    elif not isinstance(item.get("text"), str) or not item["text"]:
+        bad = "the item has no text"
+    elif not isinstance(item.get("refs"), list) or payload["ref"] not in item["refs"]:
+        bad = "the item's refs do not carry the request's ref"
+    elif payload["file"] == ACE and item.get("pile") not in ("office", "queue", "now"):
+        bad = "an ACE inbox item needs a pile"
+    if bad:
+        raise spool.Reject(bad)
+
+
+def apply_entry(pending, req):
+    """Apply one `watchdog-entry` request to the inbox files in `pending`; applying it again changes nothing."""
+    p = req.doc["payload"]
+    check_request(p)
+    rel, ref, item = p["file"], p["ref"], p["item"]
+    items = pending.items(rel)
+    existing = open_item(items, ref)
+    if existing:
+        if p["count"] <= count_of(existing.get("text")):
+            return
+        new = dict(existing)
+        new["text"] = item["text"]
+        pending.write_item(rel, new)
+        return
+    if any(
+        ref in (i.get("refs") or []) and i.get("ts") == req.doc["ts"] for i in items
+    ):
+        return  # this very request was applied before and its item has since been closed
+    new = {
+        "id": next_id(items, "IN-CE" if rel == CE else "IN-ACE"),
+        "ts": req.doc["ts"],
+        "source": item["source"],
+        "kind": item["kind"],
+        "text": item["text"],
+        "refs": list(item["refs"]),
+    }
+    if "pile" in item:
+        new["pile"] = item["pile"]
+    new["state"] = "open"
+    pending.write_item(rel, new)
+
+
+def drain_spool(args, root):
+    """Apply every queued request, oldest first, to the inbox files of `root` (on disk only) and print what was done as
+    JSON: the applied files (the caller deletes them after its push), the repository paths changed, the rest."""
+    state = heartbeat_path(args.state_file)
+    sdir = spool_dir(args, state)
+    spool.refuse_inside(sdir, root)
+    reqs, problems = spool.read_all(sdir)
+    pending = Pending(root)
+    if reqs or problems:
+        pending.text(
+            CE
+        )  # a tree whose inboxes cannot be read fails the drain, and every request stays
+        pending.text(ACE)
+
+    def applier(req):
+        before = dict(pending.texts)
+        try:
+            apply_entry(pending, req)
+        except Exception:
+            pending.texts = before  # one refused request leaves no half-applied edit
+            raise
+
+    res = spool.drain(sdir, {ENTRY: applier})
+    changed = sorted(pending.dirty())
+    pending.write()
+    print(
+        json.dumps(
+            {
+                "spool_dir": str(sdir),
+                "applied": res.applied,
+                "changed": changed,
+                "rejected": res.rejected,
+                "left": res.left,
+                "author": AUTHOR,
+                "email": AUTHOR_EMAIL,
+            }
+        )
+    )
+    return 0
+
+
+def stale_spool_notice(sdir, state, now, limits, steps):
+    """The local notice for a spool nobody has drained (no merge): the text, once per notification step, else None.
+
+    The repository record is a mirror; the heartbeat and the notification are the immediate record, so this only says
+    the mirror is late. The step last announced is kept beside the heartbeat and forgotten when the spool empties."""
+    marker = state.parent / NOTICE_STATE
+    reqs, _ = spool.read_all(sdir)
+    limit = limits["gates"]["gate_pm_silent_hours"]
+    oldest = max((hours(now - parse_ts(r.doc["ts"])) for r in reqs), default=0.0)
+    if not reqs or oldest <= limit:
+        with contextlib.suppress(OSError):
+            marker.unlink()
+        return None
+    due = sum(1 for s in steps if s <= oldest - limit)
+    try:
+        last = int(marker.read_text().strip())
+    except (OSError, ValueError):
+        last = 0
+    if due <= last:
+        return None
+    marker.write_text(f"{due}\n")
+    return (
+        f"{len(reqs)} queued request(s) not yet in the repository; the oldest is {oldest:.1f} h old "
+        f"(nobody has merged for longer than {limit} h; the heartbeat and this notice are the record meanwhile)"
+    )
 
 
 # ---------------------------------------------------------------- the run -------------------------------------------
-def publish(args, root, pending, message):
-    """Write the pending files; with --commit, under the merge lock, commit them (and with --push push, never forced)."""
-    if not pending.dirty():
-        return False
-    if not args.commit:
-        pending.write()
-        return True
-    files = sorted(pending.dirty())
-    own = None  # the SHA of the commit this run made
-    try:
-        wait = LOCK_WAIT_SECONDS if args.lock_timeout is None else args.lock_timeout
-        with merge_lock(root, wait):
-            pending.write()
-            git(root, "add", "--", *files)
-            git(root, "commit", "-q", "-m", message, "--", *files, ident=True)
-            own = git(root, "rev-parse", "HEAD")
-            if args.push:
-                push(root, args.branch)
-    except BaseException:
-        if own:
-            git(
-                root, "rebase", "--abort", check=False
-            )  # a conflicted rebase leaves HEAD at the upstream commit
-            if git(root, "rev-parse", "HEAD", check=False).stdout.strip() == own:
-                git(root, "reset", "-q", "--hard", "HEAD~1", check=False)
-        pending.restore()
-        git(root, "checkout", "-q", "--", *files, check=False)
-        raise
-    return True
+def heartbeat_path(state):
+    """Where the heartbeat is: the one function that locates it, and the spool's default place is computed from it."""
+    s = Path(os.path.abspath(os.path.expanduser(str(state))))
+    return s.parent.resolve() / s.name
 
 
-def push(root, branch):
-    r = git(root, "push", "-q", "origin", "HEAD:" + branch, check=False)
-    if r.returncode == 0:
-        return
-    git(root, "fetch", "-q", "origin")
-    git(
-        root, "rebase", "-q", "origin/" + branch
-    )  # on conflict publish() aborts it; only its own unpushed commit moves; dev is never rewritten
-    git(root, "push", "-q", "origin", "HEAD:" + branch)
+def spool_dir(args, state):
+    """The spool: `--spool-dir`, else GLASSBOX_SPOOL_DIR, else `spool/` beside the heartbeat `state`."""
+    return spool.resolve_dir(args.spool_dir, os.environ, state)
 
 
 def check_state_file(root, state):
     top = Path(git(root, "rev-parse", "--show-toplevel")).resolve()
-    s = Path(os.path.abspath(os.path.expanduser(str(state))))
-    s = s.parent.resolve() / s.name
+    s = heartbeat_path(state)
     if s == top or top in s.parents:
         raise WatchdogError(f"the heartbeat file {s} is inside the repository {top}")
     return s
+
+
+def checked_spool_dir(args, root, state):
+    """The spool directory, refused if it is inside the repository (the worktree or its git toplevel)."""
+    sdir = spool_dir(args, state)
+    tops = {Path(root).resolve()}
+    with contextlib.suppress(WatchdogError):
+        tops.add(Path(git(root, "rev-parse", "--show-toplevel")).resolve())
+    try:
+        for top in tops:
+            spool.refuse_inside(sdir, top)
+    except spool.SpoolError as e:
+        raise WatchdogError(str(e)) from e
+    return sdir
 
 
 def stamp(state_path, now):
@@ -845,8 +917,7 @@ def run(args, root, now, notices):
     if not root.is_dir():
         raise WatchdogError(f"the records root {root} does not exist")
     state = check_state_file(root, args.state_file)
-    if args.commit and git(root, "status", "--porcelain"):
-        raise WatchdogError(f"the worktree {root} is not clean")
+    sdir = checked_spool_dir(args, root, state)
     if args.sync:
         git(root, "fetch", "-q", "origin")
         git(root, "merge", "-q", "--ff-only", "origin/" + args.branch)
@@ -854,31 +925,32 @@ def run(args, root, now, notices):
     steps = list(limits["gates"]["watchdog_notify_hours"])
     rec = Records(root, limits, now)
     findings = [f for f in (c(rec) for c in CHECKS) if f]
-    pending = Pending(root)
+    # the checks are done: the heartbeat first, then the requests, then (in main) the notification, nothing in between
+    # that can wait on another party
+    stamp(state, now)
     notes = []
     for f in findings:
-        n = upsert(pending, now, steps, f.check, f.detail, f.age_h)
+        n = queue_entry(sdir, rec.ce, now, steps, f.check, f.detail, f.age_h)
         if n:
             notes.append((f.check, n))
-    copied = missing_from_ace(rec)
+    queued = queued_refs(sdir)
+    copied = [
+        m
+        for m in missing_from_ace(rec)
+        if "ops/logs/register.jsonl@" + m[1] not in queued
+    ]
     if copied:
-        copy_exceptions(pending, now, copied)
-    if pending.dirty():
-        what = ", ".join(c for c, _ in notes) or "auditor exception copied"
-        publish(
-            args,
-            root,
-            pending,
-            f"S0/records: watchdog entry for {what}\n\nraised or escalated by the watchdog",
-        )
+        queue_exceptions(sdir, now, copied)
     notices.extend(notes)
-    stamp(state, now)
+    late = stale_spool_notice(sdir, state, now, limits, steps)
+    if late:
+        notices.append((SPOOL_NOTICE, late))
 
 
 def fail(args, root, now, exc, notices):
     msg = f"{type(exc).__name__}: {exc}"
     print("watchdog failed: " + msg, file=sys.stderr)
-    state = Path(os.path.expanduser(str(args.state_file)))
+    state = heartbeat_path(args.state_file)
     inside = False
     with contextlib.suppress(
         Exception
@@ -891,13 +963,7 @@ def fail(args, root, now, exc, notices):
                 f.write(f"{iso(now)} {msg}\n")
     persisted = False
     try:
-        if not root.is_dir():
-            raise WatchdogError("no records root")
-        if args.commit and git(root, "status", "--porcelain"):
-            raise WatchdogError("worktree not clean")
-        if args.push:  # catch up with upstream (fast-forward only) so that the entry is written on its latest text
-            git(root, "fetch", "-q", "origin", check=False)
-            git(root, "merge", "-q", "--ff-only", "origin/" + args.branch, check=False)
+        sdir = checked_spool_dir(args, root, state)
         try:
             steps = list(
                 load_limits(args.limits or root / "ops" / "limits.yaml")["gates"][
@@ -906,16 +972,17 @@ def fail(args, root, now, exc, notices):
             )
         except WatchdogError:
             steps = DEFAULT_STEPS
-        pending = Pending(root)
-        pending.items(CE)
-        note = upsert(pending, now, steps, FAILED, msg, 0.0)
-        publish(args, root, pending, f"S0/records: watchdog entry for {FAILED}")
+        try:  # the open entries of this worktree, for the deduplication; unreadable means none to see
+            ce_items = items_of(read_yaml(root / CE), CE)
+        except WatchdogError:
+            ce_items = []
+        note = queue_entry(sdir, ce_items, now, steps, FAILED, msg, 0.0)
         persisted = True
         if note:
             notices.append((FAILED, "run failed: " + msg))
-    except Exception as e:  # noqa: BLE001 - the inbox is not writable: the log above and the notification are what is left
+    except Exception as e:  # noqa: BLE001 - the request cannot be queued: the log above and the notification are what is left
         print(
-            f"the failure could not be entered in the inbox: {e}",
+            f"the failure could not be queued for the repository: {e}",
             file=sys.stderr,
         )
     if not persisted:
@@ -954,18 +1021,22 @@ def main(argv=None):
     p.add_argument(
         "--commit",
         action="store_true",
-        help="commit an entry that is raised or escalated, under the merge lock",
+        help="accepted and ignored (a no-op): the run commits nothing, its record is a queued request",
     )
     p.add_argument(
         "--push",
         action="store_true",
-        help="push the commit to origin/<branch> (never forced)",
+        help="accepted and ignored (a no-op): the run pushes nothing",
     )
     p.add_argument(
-        "--lock-timeout",
-        type=float,
-        default=None,
-        help="seconds to wait for the merge lock (default: LOCK_WAIT_SECONDS)",
+        "--spool-dir",
+        help="the spool of queued requests (default: GLASSBOX_SPOOL_DIR, else spool/ beside --state-file); never inside the repository",
+    )
+    p.add_argument(
+        "--drain-spool",
+        action="store_true",
+        help="the merge gate's step, not a run: apply the queued requests, oldest first, to the inbox files of --root "
+        "(on disk) and print what was applied as JSON; deletes nothing",
     )
     p.add_argument(
         "--check-heartbeat",
@@ -978,8 +1049,18 @@ def main(argv=None):
     root = args.root.resolve() if args.root.exists() else args.root
     prefix = shlex.split(args.notify_cmd) if args.notify_cmd else None
     notices = []
-    global COMMIT_DATE
-    COMMIT_DATE = iso(now) if args.now else None
+    if args.commit or args.push:
+        print(
+            "watchdog: --commit and --push are accepted and are no-ops: the record for the repository is a queued "
+            "request that the merge gate commits",
+            file=sys.stderr,
+        )
+    if args.drain_spool:
+        try:
+            return drain_spool(args, root)
+        except Exception as e:  # noqa: BLE001 - the gate goes on without a drain: say what failed, leave the spool
+            print(f"drain failed: {type(e).__name__}: {e}", file=sys.stderr)
+            return 1
     if args.check_heartbeat:
         try:
             return check_heartbeat(args, root, now)

@@ -24,8 +24,6 @@
     <string>--root</string>
     <string>__WORKTREE__</string>
     <string>--sync</string>
-    <string>--commit</string>
-    <string>--push</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>

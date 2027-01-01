@@ -66,7 +66,8 @@ def test_second_run_updates_the_request_in_place_at_a_notify_step_only(fx):
     assert reqs[0]["id"] == first[0]["id"] and reqs[0]["ts"] == first[0]["ts"]
     assert reqs[0]["payload"]["count"] == 2
     assert reqs[0]["payload"]["item"]["text"] != first[0]["payload"]["item"]["text"]
-    assert len(fx.notified()) == 2
+    # (the queued request is 5 h old by now, so the spool notice is also due: a third, separate notification)
+    assert len([n for n in fx.notified() if "spool-stale" not in n]) == 2
     items = fx.ce_items("gate-pm-silent")  # the drained view: one item, count 2
     assert len(items) == 1 and "count 2" in items[0]["text"]
 
