@@ -105,7 +105,7 @@ requirements:
       parse any of it as text. The library extracts and formats with Lean's own metaprograms and wraps Lean's own audit;
       it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings,
       and the audit part of the label carries `export_check` (`accepted`, `rejected` or `no_result` with a cause). The
-      library runs the export route (`lake check --paranoid` or the comparator) in the worker, or, where another
+      library runs the export route (`lake check --paranoid` or the comparator) in the worker hosting it, or, where another
       component runs it, that component hands the route's raw exit status and output to the library unread and the
       library alone judges the outcome; no Rust actor (rust, transport, worker, surface, relay, reader, the Rust parts of
       `verify`) reads, derives, chooses, defaults, fills in or compares an `export_check` value or the caption, or runs
