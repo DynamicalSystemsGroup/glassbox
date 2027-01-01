@@ -52,6 +52,23 @@ FULL_PATHS = [
     "ops/work-packages/S0/WP2a-scope-of-work.md",
     "org/tools/scheduled/watchdog.py",
 ]
+DRAIN_STUB = """\
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[sys.argv.index("--root") + 1])
+plan = root.parent / "drain.json"
+cfg = json.loads(plan.read_text()) if plan.exists() else {}
+for rel, text in cfg.get("write", {}).items():
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text)
+if cfg.get("fail"):
+    sys.exit(3)
+print(json.dumps({"changed": list(cfg.get("write", {})), "rejected": [], "left": [],
+                  "author": "wd", "email": "wd@example.invalid", "applied": [],
+                  "spool_dir": str(root.parent / "spool")}))
+"""
 SUMMARY = re.compile(
     r"^merge-gate: tier=(none|records|scheduled|full) wait=(\d+(?:\.\d+)?) hold=(\d+(?:\.\d+)?) exit=(\d+)$"
 )
@@ -84,6 +101,15 @@ def limits(mutate=None, **kw):
     if mutate:
         mutate(doc)
     return yaml.safe_dump(doc, sort_keys=False)
+
+
+def unreadable_maps():
+    return {
+        # yaml.safe_load raises ValueError
+        "impossible-date": limits() + "extra: 2027-13-45\n",
+        # git show's bytes do not decode as UTF-8
+        "not-utf8": limits().encode() + b"\n# \xff\xfe\n",
+    }
 
 
 def tiers_of(doc):
@@ -409,7 +435,7 @@ class Gate:
                 "org/tools/records.py": "x = 1\n",
                 "org/tools/merge_gate.py": "# the gate\n",
                 "org/tools/scheduled/job.py": "x = 1\n",
-                "org/tools/scheduled/watchdog.py": "x = 1\n",
+                "org/tools/scheduled/watchdog.py": DRAIN_STUB,
                 "org/schemas/limits.schema.yaml": "a: 1\n",
                 ".claude/settings.json": "{}\n",
                 "ops/logs/worklog.jsonl": '{"a": 1}\n',
@@ -428,7 +454,10 @@ class Gate:
         for f, text in files.items():
             p = self.work / f
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(text, encoding="utf-8")
+            if isinstance(text, bytes):
+                p.write_bytes(text)
+            else:
+                p.write_text(text, encoding="utf-8")
 
     @property
     def repo(self):
@@ -490,18 +519,24 @@ class Gate:
         (line,) = [ln for ln in self.lines() if ln.split()[0] == name]
         return line.split()[1:]
 
+    def drain_plan(self, **plan):
+        """What the stub `watchdog.py --drain-spool` does: `write` {path: text} into the tree, `fail` to exit 3 after."""
+        (self.base / "drain.json").write_text(json.dumps(plan), encoding="utf-8")
+
     def run(self, checks, *branches, extra=(), timeout=60, message=MSG):
         msg = [] if message is None else ["--message", message]
+        return self.raw(
+            "--checks-file",
+            str(checks),
+            *msg,
+            *extra,
+            *branches,
+            timeout=timeout,
+        )
+
+    def raw(self, *argv, timeout=60):
         r = subprocess.run(
-            [
-                sys.executable,
-                str(MG),
-                "--checks-file",
-                str(checks),
-                *msg,
-                *extra,
-                *branches,
-            ],
+            [sys.executable, str(MG), *argv],
             cwd=str(self.work),
             env=clean_env(),
             capture_output=True,
@@ -863,6 +898,95 @@ def test_a_run_that_pushes_has_a_positive_hold_and_a_wait(gate):
     r = gate.run(gate.checks(**{"records-check": slow}), "u")
     assert r.code == 0, r.text
     assert summary(r)[2] >= 0.6
+
+
+@pytest.mark.parametrize("kind", ["impossible-date", "not-utf8"])
+def test_an_unreadable_base_map_runs_every_check_and_the_summary_is_last(gate, kind):
+    gate.branch("u", {"ops/logs/worklog.jsonl": "{}\n"})
+    gate.set_map(unreadable_maps()[kind], base=True, worktree=False)
+    r = gate.run(gate.checks(), "u")
+    assert r.code == 0, r.text
+    assert "Traceback" not in r.err
+    assert gate.logged() == NAMES
+    assert "every check" in r.err and "one worker" in r.err
+    assert summary(r)[0] == "full"
+
+
+@pytest.mark.parametrize("kind", ["impossible-date", "not-utf8"])
+def test_an_unreadable_worktree_map_exits_2_before_the_lock(gate, kind):
+    gate.branch("u", {"ops/logs/worklog.jsonl": "{}\n"})
+    before = gate.origin_dev()
+    gate.set_map(unreadable_maps()[kind], base=False, worktree=True)
+    plant_lock(gate.repo, holder="other-pm")
+    r = gate.run(gate.checks(), "u")
+    assert r.code == 2, r.text
+    assert "Traceback" not in r.err
+    assert gate.origin_dev() == before and gate.logged() == []
+    assert summary(r)[0] == "none" and summary(r)[3] == 2
+
+
+def test_no_arguments_ends_with_the_summary_line(gate):
+    r = gate.raw()
+    assert r.code == 2, r.text
+    assert "usage" in r.err
+    assert summary(r) == ("none", 0.0, 0.0, 2)
+
+
+def test_a_missing_message_ends_with_the_summary_line(gate):
+    gate.branch("u", {"ops/logs/worklog.jsonl": "{}\n"})
+    r = gate.raw("--checks-file", str(gate.checks()), "u")
+    assert r.code == 2, r.text
+    assert summary(r)[0] == "none" and summary(r)[3] == 2
+
+
+def test_help_is_not_a_failure_and_prints_no_summary(gate):
+    r = gate.raw("--help")
+    assert r.code == 0 and "usage" in r.out
+    assert "tier=" not in r.err
+
+
+# ------------------------------------------------------ the drain's commit is classified (R3, with S0/WP22's drain)
+
+
+def test_a_drain_commit_is_classified_by_the_map(gate):
+    """The merge is a records diff; the drain commits a path the map calls full: the run is full."""
+    gate.branch("u", {"ops/logs/worklog.jsonl": "{}\n"})
+    gate.drain_plan(write={"newdir/x.txt": "from the drain\n"})
+    r = gate.run(gate.checks(), "u")
+    assert r.code == 0, r.text
+    assert git(gate.origin, "show", "dev:newdir/x.txt") == "from the drain"
+    assert gate.logged() == NAMES
+    assert summary(r)[0] == "full"
+
+
+def test_a_drain_commit_of_a_records_path_stays_records(gate):
+    gate.branch("u", {"ops/logs/worklog.jsonl": "{}\n"})
+    gate.drain_plan(write={"ops/inbox/ACE.yaml": "- drained\n"})
+    r = gate.run(gate.checks(), "u")
+    assert r.code == 0, r.text
+    assert gate.logged() == RECORDS_CHECKS
+    assert summary(r)[0] == "records"
+
+
+def test_an_empty_merge_stays_full_even_when_the_drain_commits_a_records_path(gate):
+    git(gate.work, "branch", "u", "dev")
+    gate.drain_plan(write={"ops/inbox/ACE.yaml": "- drained\n"})
+    r = gate.run(gate.checks(), "u")
+    assert r.code == 0, r.text
+    assert git(gate.origin, "show", "dev:ops/inbox/ACE.yaml") == "- drained"
+    assert gate.logged() == NAMES
+    assert summary(r)[0] == "full"
+
+
+def test_a_failed_drain_keeps_the_merged_head_and_its_tier(gate):
+    gate.branch("u", {"ops/logs/worklog.jsonl": "{}\n"})
+    gate.drain_plan(write={"newdir/x.txt": "half written\n"}, fail=True)
+    r = gate.run(gate.checks(), "u")
+    assert r.code == 0, r.text
+    tracked = git(gate.origin, "ls-tree", "-r", "--name-only", "dev")
+    assert "newdir/x.txt" not in tracked.split()
+    assert gate.logged() == RECORDS_CHECKS
+    assert summary(r)[0] == "records"
 
 
 def test_the_module_docstring_describes_the_tiers_and_the_summary_line():
