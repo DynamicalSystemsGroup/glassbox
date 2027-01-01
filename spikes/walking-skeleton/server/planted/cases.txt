@@ -61,6 +61,11 @@ shell-refused@@steps/p.sh@@flag:tool-on-word@@grep -q refused reply.txt
 rust-literal-word@@server/src/p.rs@@flag:literal-word@@fn f() -> &'static str { "unknown tool" }
 rust-literal-word-main@@server/src/main.rs@@flag:literal-word@@fn f() { eprintln!("the command failed"); }
 rust-literal-word-other-crate@@pool/src/p.rs@@pass@@fn f() -> &'static str { "header import failed" }
+rust-literal-word-second-literal@@server/src/p.rs@@flag:literal-word@@fn f() { let a = "x"; let b = "unknown"; }
+# A status word in CODE after a string literal on the same line is not in a literal: these three must pass.
+rust-code-after-literal-1@@server/src/p.rs@@pass@@fn f(p: &str) { let a = "x"; File::open(p); }
+rust-code-after-literal-2@@server/src/p.rs@@pass@@fn f(p: &str) { "a".to_string(); File::open(p); }
+rust-code-after-literal-3@@server/src/p.rs@@pass@@fn f(p: &str) { eprintln!("opening the pipe"); std::fs::File::open(p); }
 #
 # A file of exempt test code pulled into product code (a laundering of the exemption): a path attribute and the include macros.
 rust-path-attr@@server/src/lib.rs@@flag:path-attr@@#[path = "../tests/h.rs"] mod h;

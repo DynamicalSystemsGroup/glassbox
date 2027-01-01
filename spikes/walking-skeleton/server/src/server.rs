@@ -348,7 +348,145 @@ mod tests {
     /// An output that, the moment a reply for client id 5 is written, looks at the cancellation table.
     struct Probe {
         srv: Arc<Mutex<Option<Arc<Server>>>>,
-        seen: Arc<Mutex<Vec<bool>>>,
+        seen: Arc<Mutex<Vec<(bool, String)>>>,
+    }
+
+    type Cell = Arc<Mutex<Option<Arc<Server>>>>;
+    type Seen = Arc<Mutex<Vec<(bool, String)>>>;
+
+    fn repl_config(program: &str, args: &[&str]) -> PoolConfig {
+        PoolConfig {
+            program: program.into(),
+            args: args.iter().map(|a| a.to_string()).collect(),
+            cwd: None,
+            max_uses: 100,
+            startup_timeout: Duration::from_secs(10),
+        }
+    }
+
+    /// A server whose output is a `Probe`, over the REPL described by `repl`.
+    fn probe_server(repl: PoolConfig) -> (Arc<Server>, Cell, Seen) {
+        let cell: Cell = Arc::new(Mutex::new(None));
+        let seen: Seen = Arc::new(Mutex::new(Vec::new()));
+        let cfg = Config {
+            repl,
+            worker: None,
+            repl_timeout: Duration::from_secs(60),
+            worker_timeout: Duration::from_secs(60),
+            default_header: "h".into(),
+        };
+        let events = Events::new(false);
+        let srv = Arc::new(Server {
+            pools: KeyedPools::new(cfg.repl.clone(), events.clone()),
+            transport: None,
+            events,
+            inflight: Mutex::new(HashMap::new()),
+            out: Arc::new(Mutex::new(Box::new(Probe { srv: cell.clone(), seen: seen.clone() }))),
+            cfg,
+        });
+        *lock(&cell) = Some(srv.clone());
+        (srv, cell, seen)
+    }
+
+    /// A shell REPL that speaks the pinned REPL's framing: it answers the header, then reads one request and either answers it
+    /// or never does. A stand-in for the pool's provider, in a unit test, where the stub binaries do not exist.
+    const SH_REPL_ANSWERS: &str = "read a; read b; echo '{\"env\": 0}'; echo; read c; read d; echo 'REPL-REPLY'; echo; sleep 3600";
+    const SH_REPL_HANGS: &str = "read a; read b; echo '{\"env\": 0}'; echo; read c; read d; sleep 3600";
+
+    /// Pids of the shell REPLs that are direct children of this test process, by `ps`.
+    fn my_children() -> Vec<u32> {
+        let out = std::process::Command::new("ps").args(["-e", "-o", "pid=,ppid=,comm="]).output().expect("ps");
+        let me = std::process::id();
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter_map(|l| {
+                let f: Vec<&str> = l.split_whitespace().collect();
+                // `ps` itself is a child of this process while it runs, so only the shells count
+                match (f.first().and_then(|x| x.parse::<u32>().ok()), f.get(1).and_then(|x| x.parse::<u32>().ok()), f.get(2)) {
+                    (Some(p), Some(pp), Some(&"sh")) if pp == me => Some(p),
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+
+    fn gone(pid: u32) -> bool {
+        for _ in 0..50 {
+            let out = std::process::Command::new("ps").args(["-o", "stat=", "-p", &pid.to_string()]).output().expect("ps");
+            let stat = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if stat.is_empty() || stat.starts_with('Z') {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        false
+    }
+
+    /// A reader that gives one line and then, after a pause (so the call it carried is in flight), a read error.
+    struct ErrAfter {
+        data: Vec<u8>,
+        pos: usize,
+        children_at_error: Arc<Mutex<Vec<u32>>>,
+    }
+
+    impl io::Read for ErrAfter {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            let avail = self.fill_buf()?;
+            let n = avail.len().min(buf.len());
+            buf[..n].copy_from_slice(&avail[..n]);
+            self.consume(n);
+            Ok(n)
+        }
+    }
+
+    impl BufRead for ErrAfter {
+        fn fill_buf(&mut self) -> io::Result<&[u8]> {
+            if self.pos < self.data.len() {
+                return Ok(&self.data[self.pos..]);
+            }
+            std::thread::sleep(Duration::from_millis(1500));
+            *lock(&self.children_at_error) = my_children();
+            Err(io::Error::other("the client's pipe broke"))
+        }
+        fn consume(&mut self, n: usize) {
+            self.pos += n;
+        }
+    }
+
+    struct Sink(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Sink {
+        fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+            lock(&self.0).extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// A: F1's read-error path. The connection breaks while a call is in flight on a REPL that never answers: `serve` must still
+    /// cancel it, end the REPL (by its pid) and then return the error.
+    #[test]
+    fn a_read_error_still_cancels_the_call_and_ends_the_repl() {
+        let children = Arc::new(Mutex::new(Vec::new()));
+        let line = "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"check\",\"arguments\":{\"claim\":\"x\"}}}\n";
+        let input = ErrAfter { data: line.as_bytes().to_vec(), pos: 0, children_at_error: children.clone() };
+        let sink = Arc::new(Mutex::new(Vec::<u8>::new()));
+        let cfg = Config {
+            repl: repl_config("sh", &["-c", SH_REPL_HANGS]),
+            worker: None,
+            repl_timeout: Duration::from_secs(60),
+            worker_timeout: Duration::from_secs(60),
+            default_header: "h".into(),
+        };
+        let r = serve(cfg, Events::new(false), input, Box::new(Sink(sink.clone())));
+        assert!(r.is_err(), "a read error is returned");
+        let pids = lock(&children).clone();
+        assert_eq!(pids.len(), 1, "one REPL was running for the hung call when the read broke: {pids:?}");
+        assert!(gone(pids[0]), "the REPL (pid {}) outlived `serve`: the read-error path skipped the cleanup", pids[0]);
+        let out = String::from_utf8_lossy(&lock(&sink)).to_string();
+        assert!(out.contains("\"cause\":\"cancelled\""), "the call in flight was cancelled and answered: {out}");
     }
 
     impl Write for Probe {
@@ -357,7 +495,7 @@ mod tests {
             if s.contains("\"id\":5") {
                 if let Some(srv) = lock(&self.srv).as_ref() {
                     let present = lock(&srv.inflight).contains_key("5");
-                    lock(&self.seen).push(present);
+                    lock(&self.seen).push((present, s.to_string()));
                 }
             }
             Ok(b.len())
@@ -371,31 +509,7 @@ mod tests {
     /// that reuses the id on seeing the reply cannot have its new call's token removed by the old call's cleanup.
     #[test]
     fn the_cancellation_entry_is_released_before_the_reply_is_written() {
-        let srv_cell = Arc::new(Mutex::new(None));
-        let seen = Arc::new(Mutex::new(Vec::new()));
-        let cfg = Config {
-            repl: PoolConfig {
-                program: "/nonexistent/repl".into(),
-                args: vec![],
-                cwd: None,
-                max_uses: 1,
-                startup_timeout: Duration::from_secs(1),
-            },
-            worker: None,
-            repl_timeout: Duration::from_secs(1),
-            worker_timeout: Duration::from_secs(1),
-            default_header: "h".into(),
-        };
-        let events = Events::new(false);
-        let srv = Arc::new(Server {
-            pools: KeyedPools::new(cfg.repl.clone(), events.clone()),
-            transport: None,
-            events,
-            inflight: Mutex::new(HashMap::new()),
-            out: Arc::new(Mutex::new(Box::new(Probe { srv: srv_cell.clone(), seen: seen.clone() }))),
-            cfg,
-        });
-        *lock(&srv_cell) = Some(srv.clone());
+        let (srv, srv_cell, seen) = probe_server(repl_config("/nonexistent/repl", &[]));
         let mut handlers = Vec::new();
         let mut rid = 1;
         // a call that ends in an error (no `claim`) and one that ends in a no_result (the REPL cannot be started)
@@ -410,8 +524,29 @@ mod tests {
         }
         let seen = lock(&seen).clone();
         assert!(!seen.is_empty(), "no reply for id 5 was written");
-        assert!(seen.iter().all(|present| !present), "a reply was written while its id was still in the cancellation table: {seen:?}");
+        assert!(seen.iter().all(|(present, _)| !present), "a reply was written while its id was still in the cancellation table: {seen:?}");
         *lock(&srv_cell) = None; // break the cycle
+        srv.pools.shutdown();
+    }
+
+    /// B. The same for a call that SUCCEEDS, over a shell REPL that answers: the success path releases the id before it replies.
+    #[test]
+    fn the_cancellation_entry_is_released_before_a_success_reply_is_written() {
+        let (srv, srv_cell, seen) = probe_server(repl_config("sh", &["-c", SH_REPL_ANSWERS]));
+        let mut handlers = Vec::new();
+        let mut rid = 1;
+        srv.dispatch(
+            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"check","arguments":{"claim":"x"}}}"#,
+            &mut rid,
+            &mut handlers,
+        );
+        for h in handlers.drain(..) {
+            h.join().unwrap();
+        }
+        let seen = lock(&seen).clone();
+        assert!(seen.iter().any(|(_, text)| text.contains("\"isError\":false") && text.contains("REPL-REPLY")), "no success reply for id 5: {seen:?}");
+        assert!(seen.iter().all(|(present, _)| !present), "a success reply was written while its id was still in the table: {seen:?}");
+        *lock(&srv_cell) = None;
         srv.pools.shutdown();
     }
 }
