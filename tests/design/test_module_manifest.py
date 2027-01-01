@@ -783,3 +783,24 @@ def test_manifest_negative_test_without_its_identifier_is_refused(
     found = check_negative_test_ids(mutated(text, old, new))
     assert set(found) == {ident}, found
     assert found[ident]
+
+
+CONTRADICTIONS = [
+    "The audit also rests on the exit status of the checked file.",
+    "The audit rests on `#print axioms` output and on the export route.",
+    "The audit relies on `collectAxioms` and the exit status together.",
+]
+
+
+@pytest.mark.parametrize("sentence", CONTRADICTIONS)
+@pytest.mark.parametrize("source", ["fixture", "real"])
+def test_manifest_audit_basis_a_sentence_resting_the_audit_on_the_exit_status_or_print_axioms_is_refused(
+    sentence, source
+):
+    text = fixture_ids_document() if source == "fixture" else require(LIFECYCLE_PATH)
+    planted = mutated(
+        text,
+        "## What the schema guarantees\n\n",
+        f"## What the schema guarantees\n\n{sentence}\n\n",
+    )
+    assert "MM-audit-basis-contradicted" in check_audit_basis(planted)

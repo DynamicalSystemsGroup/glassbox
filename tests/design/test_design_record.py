@@ -948,6 +948,14 @@ LD1X_PLANTED = [
         "ld1x-rust-compares-export-check.md",
         "LD1X-rust-handles-export-check",
     ),
+    (
+        "ld1x-orchestrator-compares-export-check.md",
+        "LD1X-rust-handles-export-check",
+    ),
+    (
+        "ld1x-worker-treats-absent-export-check.md",
+        "LD1X-rust-handles-export-check",
+    ),
 ]
 
 
@@ -1077,6 +1085,118 @@ def test_LD1_export_check_run_time_mutation_of_the_real_document_is_refused():
             "that the library emits for any value but",
             "that the surface adds for any value but",
         )
+    )
+
+
+def decision_of(text: str) -> str:
+    return subsections(ld_body(text, 1) or "")["Decision"] or ""
+
+
+def drop_carriers(text: str, scope: str, pattern: str) -> str:
+    """The document with every sentence of `scope` ("decision": LD1's Decision subsection only; "document": the whole
+    text) that matches `pattern` (on the normalised sentence) removed. Refuses a plant that removes nothing."""
+    region = decision_of(text) if scope == "decision" else text
+    kept = region
+    dropped = [s for s in sentences(region) if re.search(pattern, norm(s))]
+    assert dropped, f"no sentence of the {scope} carries {pattern!r}"
+    for piece in dropped:
+        kept = kept.replace(piece, "", 1)
+    return text.replace(region, kept, 1)
+
+
+# Where each check reads. In the Decision subsection only: the audit part, the caption, the surface rule, the
+# not-run case and the cause list (LD1 states them there; the text elsewhere in LD1, the Does not guarantee
+# sentences in particular, must not satisfy them). In the whole document: that `export_check` is required and that
+# an absent one is a malformed reply, because the ruling's home is open point 22. The forbidden-handler scan reads
+# LD1's body.
+XC_CARRIERS = [
+    ("LD1X-not-in-audit-part", "decision", r"\baudit\b[^.;]*export_check"),
+    (
+        "LD1X-caption-not-library-emitted",
+        "decision",
+        r"library emits for any value but accepted",
+    ),
+    (
+        "LD1X-surface-fills-in",
+        "decision",
+        r"surface never (?:fills? in|derives?|defaults?)[^.;]*export_check",
+    ),
+    (
+        "LD1X-not-run",
+        "decision",
+        r"before the route has run[^.;]*export_check is no_result with cause not run",
+    ),
+    ("LD1X-cause-list", "decision", r"untrusted channel"),
+    ("LD1X-not-required", "document", r"export_check is a required field of the label"),
+    ("LD1X-not-required", "document", r"an absent one is a malformed reply"),
+]
+
+
+@pytest.mark.parametrize(
+    ("code", "scope", "pattern"),
+    XC_CARRIERS,
+    ids=[f"{c}:{p[:28]}" for c, _, p in XC_CARRIERS],
+)
+def test_LD1_export_check_removing_the_sentence_that_carries_a_rule_from_the_real_document_fails_its_check(
+    code, scope, pattern
+):
+    """No other sentence of the real document may keep the rule alive once the sentence that states it is gone."""
+    text = require(DESIGN / "logical-decisions.md")
+    assert code in check_ld1_export(drop_carriers(text, scope, pattern))
+
+
+def test_LD1_export_check_deleting_the_surface_clause_from_the_real_document_is_refused():
+    text = require(DESIGN / "logical-decisions.md")
+    cut = mutated(text, ", and a surface never fills in an absent `export_check`", "")
+    assert "LD1X-surface-fills-in" in check_ld1_export(cut)
+
+
+def test_LD1_export_check_deleting_the_caption_rule_from_the_real_document_is_refused():
+    text = require(DESIGN / "logical-decisions.md")
+    cut = mutated(
+        text,
+        " is a field of the audit part that the library emits for any value but `accepted`",
+        " is a field of the audit part",
+    )
+    assert "LD1X-caption-not-library-emitted" in check_ld1_export(cut)
+
+
+OUTSIDE_DECISION = [
+    (
+        "LD1X-surface-fills-in",
+        "a surface never fills in an absent `export_check`",
+        "A surface never fills in an absent `export_check`.",
+    ),
+    (
+        "LD1X-caption-not-library-emitted",
+        "that the library emits for any value but `accepted`",
+        "The caption 'not confirmed by the export route' is one that the library emits for any value but `accepted`.",
+    ),
+    (
+        "LD1X-not-run",
+        'Before the route has run, `export_check` is `no_result` with cause "not run".',
+        'Before the route has run, `export_check` is `no_result` with cause "not run".',
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("code", "cut", "elsewhere"), OUTSIDE_DECISION, ids=[o[0] for o in OUTSIDE_DECISION]
+)
+def test_LD1_export_check_a_rule_stated_only_outside_the_decision_does_not_keep_its_check_green(
+    code, cut, elsewhere
+):
+    """The rule is cut from the Decision and restated in Does not guarantee; the check must still fail."""
+    text = mutated(fixture_text("ld1x-good.md"), cut, "")
+    assert code in check_ld1_export(text)  # cut alone is caught
+    planted = mutated(
+        text,
+        "- That the Lean library is correct: a fake's verdict is test input and proves nothing about Lean.",
+        "- That the Lean library is correct: a fake's verdict is test input and proves nothing about Lean.\n"
+        f"- {elsewhere}",
+    )
+    assert code in check_ld1_export(planted), (
+        f"{code} was satisfied outside the Decision"
     )
 
 
