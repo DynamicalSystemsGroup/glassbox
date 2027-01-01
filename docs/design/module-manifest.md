@@ -19,8 +19,13 @@ and `experiment_checks`. Every object is closed: a key the schema does not name 
 The schema has no field for an `axiom`, for skipping a Confirm, or for a status, a label or a validation status, and none
 for any effect on one (B1, B13). A reflection hook has no field that declares a network or model dependency. The schema
 does not stop a module pinning a network or model package in `dependencies` or naming one in a `python` string: that is
-S9's loader and S5's reflection sandbox, and the manifest does not decide it (B3). An experiment check has no field by
+S9's loader and S6's sandbox, and the manifest does not decide it (B3). An experiment check has no field by
 which it declares a verdict that feeds a status.
+
+Residual risk, S9's loader contract: the load step's closed list (notation, syntax, macro, instance, attribute, simp) does
+not name `elab`, `elab_rules`, `initialize`, `run_cmd` or `unsafe`, which can run code in the worker a module shares with
+the library (LD1 open point 19); and the schema's reserved-prefix list lacks the core's own root namespace until S5 fixes
+it, so until then the load-time shadow check carries it.
 
 The list of reserved prefixes is closed: a reserved prefix not on it is caught only by the load step's namespace check. The
 schema also accepts `hooks: {}` (a module with no hook) and `../` inside a `path` string; a load-step check by S9 names the
