@@ -378,11 +378,18 @@ def red_streak(runs):
     unknown conclusion neither clear nor extend a red. The streak is empty when the newest classified run is green."""
     streak, unknown = [], False
     for run in runs:
-        if run["status"] != "completed" or run["conclusion"] in CONCLUSION_NEITHER:
+        if run["status"] != "completed":
             continue
-        if run["conclusion"] in CONCLUSION_GREEN:
+        conclusion = run["conclusion"]
+        # from outside: a value that is not a string is unknown, never a crash
+        if not isinstance(conclusion, str):
+            unknown = True
+            continue
+        if conclusion in CONCLUSION_NEITHER:
+            continue
+        if conclusion in CONCLUSION_GREEN:
             break
-        if run["conclusion"] in CONCLUSION_RED:
+        if conclusion in CONCLUSION_RED:
             streak.append(run)
         else:
             unknown = True

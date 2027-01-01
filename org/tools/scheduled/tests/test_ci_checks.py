@@ -406,9 +406,7 @@ def test_an_unknown_conclusion_does_not_extend_a_red(fx, fake_gh_on_path):
     set_ci(fake_gh_on_path, [red(3, 30), crun(2, UNKNOWN, 100), green(1, 200)])
     assert fx.run() == 0
     # only 30 minutes are red: the unknown run neither extends the streak nor raises a ci-red alarm
-    assert [
-        r for r in fx.requests() if r["payload"]["ref"] == "watchdog:ci-red"
-    ] == []
+    assert [r for r in fx.requests() if r["payload"]["ref"] == "watchdog:ci-red"] == []
     assert ace_reds(fx) == []
     (note,) = ce_unreadable(fx)
     assert note["text"].count("unrecognised CI conclusion") == 1
@@ -431,7 +429,8 @@ def test_a_conclusion_that_is_not_a_string_is_unknown_not_a_crash(
 def test_updated_before_created_is_accepted_and_order_follows_created_at(
     fx, fake_gh_on_path
 ):
-    newest = red(2, 100)  # created 108 minutes ago, completed 110 minutes ago: odd, but read
+    # created 100 minutes ago, completed 110 minutes ago: odd, but read
+    newest = red(2, 100)
     newest["createdAt"], newest["updatedAt"] = iso(at(100)), iso(at(110))
     older = green(1, 140)
     older["createdAt"], older["updatedAt"] = iso(at(150)), iso(at(140))
