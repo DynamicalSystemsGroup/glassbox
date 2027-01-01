@@ -10,28 +10,29 @@ goals:
   - {id: S0/WP24-G1, text: "what passes the merge gate passes CI: the gate runs every step CI runs, in an environment that carries nothing from the developer's shell, and it refuses a merge while the latest completed CI run on `dev` is red, apart from a merge marked as the CI fix (the incident: `dev` was red on CI for about 8.5 hours and 34 runs while the local gate stayed green)"}
   - {id: S0/WP24-G2, text: "no red CI on `dev` goes unnoticed for more than `alarms.dev_red_hours`: the watchdog reads CI on `dev`'s head and reaches the ACE, so the dev-red trigger no longer depends on the gate's exit codes alone"}
   - {id: S0/WP24-G3, text: "an alarm reaches the ACE's inbox when it is raised, whoever raises it, and no check or merge is blocked by elapsed time alone: `dev` never goes red with nothing changed (the incident: a hand-raised alarm wrote no inbox item, and the one-hour rule turned the records check red with no new commit)"}
-  - {id: S0/WP24-G4, text: "the hand-overs of a record cannot collide unseen: the closers of an alarm are shown where a writer looks, a second record with an id that exists on another branch being merged is refused before the merge, and a freeze is a flag the watchdog and the gate's automatic commits respect"}
-  - {id: S0/WP24-G5, text: "the timing tests of the merge lock fail only when the product is wrong: no fixed wait stands in for an event, the test environment carries no ambient variable that hides a defect, and a test change that excuses an observed event is shown to fail against a mutant that plants that event"}
+  - {id: S0/WP24-G4, text: "the hand-overs of a record cannot collide unseen: the closers of an alarm are shown where a writer looks, a second record with an id that exists on another branch being merged is refused before the merge"}
+  - {id: S0/WP24-G6, text: "the merge lock is held for seconds, not for the checks' minutes, when a merge cannot interact with the merges that land while it runs: optimistic concurrency, falling back to the lock as today whenever there is doubt (the ACE's addition at approval, 2027-01-01: stop locking everything up)"}
+  - {id: S0/WP24-G5, text: "the timing tests of the merge lock fail only when the product is wrong: no fixed wait stands in for an event, and the test environment carries no ambient variable that hides a defect (the light form the ACE approved: a scan and a fixture)"}
 non_goals:
   - "role files, briefs and the ACE's own practice: the changes to `.claude/agents/pm.md` (report by message only, settle what a spec answers, the check-and-status and environment and load lines of a unit brief, CI checked on `dev`'s head after each merge, no force-push of a handed-off branch, a hand-raised alarm told to the gate PM in the same turn, named closers and one author per record), a freeze order that names what it covers, a limits change that sweeps every document stating the limit, the once-only report of a blocked item to the chief engineer, and the ACE's default for pull requests from `dev` to `main` are the ACE's own (its debrief, section Calibration: what the ACE changes now) and are not units here"
   - "the chief engineer's acts, each named in the delivery record and not done by an agent: reloading the watchdog's launchd agent (moving it to fixed clock minutes with `StartCalendarInterval`), the guard hook that enforces the Edit and Write rule (a permission change), merging to `main`, release tags and repository settings"
   - "any change to CI itself (`.github/workflows/**`, S0/WP15's): CI stays full, on both architectures, on every push to `dev`; this package makes the gate agree with it and reads its result, and changes neither its steps nor its pins"
   - "the amd64 run in the gate: the gate runs on the developer's machine, which is arm64; the amd64 runner is CI-only, named as such (R1), and its result reaches the gate through the CI read (R2)"
   - "the merge gate's test tiers and the worker count (S0/WP20), the lock's queue and the spool (S0/WP22): this package adds checks and steps to the gate beside them and changes none of their rules, files' meanings or limits"
-  - "a gate that refuses merges during a freeze, or any enforcement of an alarm's block of merges in its scope (`org/PROTOCOL.md` §13 says an open alarm blocks merges; the gate does not read alarms today and this package does not make it): open decision 5"
-  - "a change to who may write or close a record, to the alarm triggers or to their closers: R6 shows the closers as they are in `org/signals.yaml`; whether the raiser may close its own alarm is open decision 4"
-  - "a mutation-testing framework: R9's mutants are a short list the unit writes by hand for the WP22 lock tests, each with the test that must kill it"
-  - "a stamp tool for the gate PM: the stamp is still committed by the gate PM's own session; R8 only says where the watchdog reads it during a freeze"
+  - "a freeze flag (the debrief's item: a flag the watchdog and the gate PM's stamp respect) and a gate that refuses merges during a freeze: out, the ACE's ruling at approval. Pull requests from `dev` to `main` now open only on green CI, so a freeze is rarer; it becomes a package of its own only if a freeze recurs. R8 is therefore not used, and there is no unit for it. Nor does this package make the gate read open alarms to enforce `org/PROTOCOL.md` §13's block of merges (the gate does not read alarms today)"
+  - "a change to who may write or close a record, to the alarm triggers or to their closers: R6 shows the closers as they are in `org/signals.yaml` (ruling d)"
+  - "a mutation-testing framework, hand-written mutants for the WP22 lock tests, and a repeated run of the timing tests in CI: out, the ACE's ruling at approval (R9 is the scan and the fixture only)"
+  - "a stamp tool for the gate PM: the stamp is still committed by the gate PM's own session"
   - "the demonstrator's package (S0/WP23) and its check that exited 0 for the wrong reason: a lesson for briefs (the ACE's), and the rule of this package's R1 to R9 is that each check states what a pass certifies"
 deliverables:
-  - {id: S0/WP24-D1, path: "org/tools/merge_gate.py (the scrubbed environment, the added CI steps, the fresh checkout, the CI read and the mark, the id refusal, the freeze) and org/tools/tests/wp24/ (new)", serves: [S0/WP24-G1, S0/WP24-G4]}
-  - {id: S0/WP24-D2, path: "org/tools/recordslib/ci_status.py (new: the one reader of CI's result on `dev`, used by the gate and the watchdog) and org/tools/recordslib/freeze.py and org/tools/freeze.py (new: the flag and its three commands)", serves: [S0/WP24-G1, S0/WP24-G2, S0/WP24-G4]}
-  - {id: S0/WP24-D3, path: "org/tools/scheduled/watchdog.py and org/tools/scheduled/tests/ (the `ci-red` check, the missing alarm item copied, the freeze)", serves: [S0/WP24-G2, S0/WP24-G3, S0/WP24-G4]}
+  - {id: S0/WP24-D1, path: "org/tools/merge_gate.py (the scrubbed environment, the added CI steps, the fresh checkout, the CI read and the mark, the id refusal, the optimistic merge) and org/tools/tests/wp24/ (new)", serves: [S0/WP24-G1, S0/WP24-G4, S0/WP24-G6]}
+  - {id: S0/WP24-D2, path: "org/tools/recordslib/ci_status.py (new: the one reader of CI's result on `dev`, used by the gate and the watchdog)", serves: [S0/WP24-G1, S0/WP24-G2]}
+  - {id: S0/WP24-D3, path: "org/tools/scheduled/watchdog.py and org/tools/scheduled/tests/ (the `ci-red` and `ci-unreadable` checks, the missing alarm item copied)", serves: [S0/WP24-G2, S0/WP24-G3]}
   - {id: S0/WP24-D4, path: "org/tools/recordslib/append.py (the alarm's inbox item, the closers in the help and in the refusal)", serves: [S0/WP24-G3, S0/WP24-G4]}
   - {id: S0/WP24-D5, path: "org/tools/recordslib/check.py, org/tools/recordslib/findings.py, org/tools/recordslib/rules/inbox.py, org/tools/recordslib/rules/register.py (time-only findings are warnings), org/tools/recordslib/rules/ids.py (new: one id on one record) and their planted cases under org/tools/tests/corpus/", serves: [S0/WP24-G3, S0/WP24-G4]}
-  - {id: S0/WP24-D6, path: "org/tools/tests/ (the test environment, the scan for fixed waits, the lock tests' mutants, the polling helper) and org/tools/scheduled/tests/conftest.py", serves: [S0/WP24-G5]}
+  - {id: S0/WP24-D6, path: "org/tools/tests/ (the test environment, the scan for fixed waits, the polling helper) and org/tools/scheduled/tests/conftest.py", serves: [S0/WP24-G5]}
   - {id: S0/WP24-D7, path: "org/tools/recordslib/loader.py (`pattern_regex`) and org/tools/tests/core/test_pattern_regex.py (S0/WP24-U1, in progress)", serves: [S0/WP24-G4]}
-  - {id: S0/WP24-D8, path: "the ACE's hunks in org/signals.yaml, org/records.yaml, org/schemas/inbox.schema.yaml (its description), ops/limits.yaml (the gate's check names in the tier map) and org/PROTOCOL.md (§12 and §13, a few sentences), under one logged call (R11)", serves: [S0/WP24-G1, S0/WP24-G2, S0/WP24-G3, S0/WP24-G4]}
+  - {id: S0/WP24-D8, path: "the ACE's hunks in org/signals.yaml, org/records.yaml, org/schemas/inbox.schema.yaml (its description), ops/limits.yaml (the gate's check names in the tier map; the checks' inputs for R12) and org/PROTOCOL.md (§12 and §13, a few sentences), under one logged call (R11)", serves: [S0/WP24-G1, S0/WP24-G2, S0/WP24-G3, S0/WP24-G4, S0/WP24-G6]}
 requirements:
   - id: S0/WP24-R1
     text: >-
@@ -92,8 +93,8 @@ requirements:
       commit's message. A merge that is not marked is never let through by the mark's existence. The gate prints a line
       `merge-gate-ci: result=<green|red|pending|unreadable> run=<id> commit=<sha> fix=<id|none>` on stderr before its own
       summary line (S0/WP20-R4's line is not edited). A CI result that cannot be read (no `gh`, no network, an error)
-      does not block and is printed loudly as `result=unreadable`, and R3's check reports it after `alarms.dev_red_hours`
-      (open decision 2)
+      does not block and is printed loudly as `result=unreadable` (decision b: warn and merge), and R3's check reports it at
+      the watchdog's next run
     traces_to: [R-31, MG9]
     verified_by: >-
       **What a pass means: while the latest completed CI run on `dev` is red, no unmarked merge reaches `dev`, and a
@@ -121,8 +122,12 @@ requirements:
       text carrying the commit, the run and the age. It is one entry however many runs are red, updated at the
       notification steps of `gates.watchdog_notify_hours`, and not written when an open alarm of trigger `dev-red` already
       exists. It is not written to the chief engineer's inbox: the dev-red trigger reports to him in the weekly report
-      (`org/signals.yaml`). A CI result the watchdog cannot read for longer than `alarms.dev_red_hours` is its own entry
-      with ref `watchdog:ci-unreadable`: the check fails loudly and is never green. The watchdog still takes no merge
+      (`org/signals.yaml`). A CI result the watchdog cannot read is its own entry at its next run
+      (decision b), with ref `watchdog:ci-unreadable`: the check fails loudly and is never green. **The unit first checks whether
+      the `gh` credentials reach the launchd agent**: it runs the read in an `env -i` process with only the variables the plist
+      template gives the agent (agents never run `launchctl`); if that cannot be shown to work, the check is still built and
+      tested against the fake, and the delivery record says that only the gate reads CI until the chief engineer has reloaded
+      the agent and seen the entry clear. The watchdog still takes no merge
       lock and commits nothing; because a red CI makes the gate refuse unmarked merges (R2), the request may reach the
       repository only at the marked merge, and the local notification is the immediate record, as for every check
     traces_to: [R-31, MG9]
@@ -133,7 +138,7 @@ requirements:
       green; red for 30 minutes (no entry); red for 90 minutes (notification and one queued request with the three facts
       in its text); red across 34 runs (one entry, streak counted from the first failing run); red with a green run in
       the middle of the list (the streak is the newer one); an open dev-red alarm present (no entry); a second run
-      at the same age writes no second request; `gh` absent for two hours gives `ci-unreadable`; the check writes to no
+      at the same age writes no second request; `gh` absent gives `ci-unreadable` at the very next run, once (not after a wait); the check writes to no
       file of the repository and takes no lock; `records.py check` accepts the edited `org/signals.yaml`; the scheduled
       suite green with the installed plist unchanged
     validated_by: >-
@@ -232,58 +237,24 @@ requirements:
     validated_by: >-
       the incident replayed: the closing record A-S0-4 written on two branches (the gate PM's and the ACE's) is refused at the
       merge that names both, in the first seconds of the run
-  - id: S0/WP24-R8
-    text: >-
-      **A freeze is a flag the watchdog and the gate's own commits respect.** `org/tools/freeze.py set --by <who> --reason
-      <text> --stamp-branch <branch>`, `clear` and `status` keep one JSON line in a per-user file beside the watchdog's
-      heartbeat (`~/.glassbox/freeze`, overridable as `--state-dir` and `GLASSBOX_FREEZE_FILE` for tests, as the spool's
-      directory is), with the time it was set, who set it, the reason and the branch that holds the gate PM's stamp while
-      it is set. While it is set: (a) the merge gate makes no commit of its own to `dev`: it does not run the spool's drain
-      (the requests stay queued for the first merge after `clear`) and it makes no heartbeat alarm commit, and says
-      `freeze: set by <who>, gate commits skipped` on stderr; a merge the PM runs still merges, because what a freeze covers
-      is the ACE's order and not the flag's (open decision 5); (b) the watchdog's `gate-pm-silent` check reads the gate PM's
-      last commit touching `ops/inbox/ACE.yaml` from the stamp branch, not from `dev`, so the stamp that cannot be
-      committed to `dev` during a freeze is not read as silence, and its notification says the freeze; (c) a freeze older than
-      `alarms.alarm_open_hours` is reported by the watchdog on every run locally, so a forgotten freeze is not silent. The
-      watchdog still writes its heartbeat and its notifications, and still queues requests; it commits nothing, as
-      `org/PROTOCOL.md` §13 states since S0/WP22. `clear` removes the file; a malformed file reads as set (it fails
-      safe) and is reported
-    traces_to: [R-31, MG9]
-    verified_by: >-
-      **What a pass means: with the flag set, nothing automatic changes `dev`'s head and the gate PM is not called silent for
-      a stamp kept on its branch; with the flag clear, behaviour is as before.** Tests: `set`, `status` and `clear` round-trip
-      and refuse a missing reason or branch; with the flag set the gate's drain step is not run and the spool holds the
-      same files, and no heartbeat alarm commit is made (each with a stale heartbeat as the trigger), and both happen
-      with it clear; a watchdog run with the flag set, a stale stamp on `dev` and a fresh one on the named branch does not
-      raise `gate-pm-silent`, and raises it when the branch's stamp is stale too; a flag set for 5 hours is named in the
-      watchdog's local output on each run; a malformed flag is read as set; the scheduled suite and the WP22 tests pass
-    validated_by: >-
-      the incident's freeze replayed: during it an open pull request's head does not move by any automatic commit, and
-      `gate-pm-silent` stays quiet while the stamp is on its branch
   - id: S0/WP24-R9
     text: >-
-      **The timing tests are bounded by events, not fixed waits.** (a) A test reads every test file under `org/tools/tests` and
-      `org/tools/scheduled/tests` and requires that a call of `time.sleep` is either inside the one bounded-polling helper
-      (`wait_for(predicate, timeout, every)`, moved from `org/tools/tests/wp22/queuehelpers.py` to a shared helper the WP22
-      and WP2b tests import) or listed in a data file beside it with the reason (a load generator's pause, a deliberate hold
-      of the lock); the scan names each file and line it finds, and the 18 fixed waits there today are each replaced or
-      listed. (b) An autouse fixture in each suite's `conftest.py` removes `PYTHONDONTWRITEBYTECODE` from the environment of
-      every test and of the processes it starts, so a test cannot pass because the developer's shell has it set. (c) For the WP22
-      queue and fairness tests, a short list of mutants (a copy of `records_lock.py` made in `tmp_path`, with one planted defect
-      each: a later taker overtakes the head, a leaver's ticket is not removed, a stale ticket is not reclaimed, a release does not
-      wake the head) is run against the tests, which must fail for each; the list and the test that must kill each mutant are
-      data, so a change to a test that excuses an observed event (as the first fairness change did, and was returned) fails
-      its mutant. The fairness, queue and signal tests are run 20 times in one call and under load and must pass every time
+      **The timing tests are bounded by events, not fixed waits, and carry no ambient variable.** (a) A test reads every test
+      file under `org/tools/tests` and `org/tools/scheduled/tests` and requires that a call of `time.sleep` is either inside
+      the one bounded-polling helper (`wait_for(predicate, timeout, every)`, moved from `org/tools/tests/wp22/queuehelpers.py`
+      to a shared helper the WP22 and WP2b tests import) or listed in a data file beside it with the reason (a load generator's
+      pause, a deliberate hold of the lock); the scan names each file and line it finds, and the 18 fixed waits there today are
+      each replaced or listed. (b) An autouse fixture in each suite's `conftest.py` removes `PYTHONDONTWRITEBYTECODE` from the
+      environment of every test and of the processes it starts, so a test cannot pass because the developer's shell has it set.
+      Nothing more: no hand-written mutants and no repeated run in CI (the ACE's ruling; the reviewers' own mutation of a unit is
+      their practice, not a deliverable)
     traces_to: [MG9]
     verified_by: >-
-      **What a pass means: no test waits a fixed time for an event, no test depends on the shell's bytecode setting, and each
-      lock test that claims to catch an event fails when that event is planted.** The scan test is red first on the tree
-      as it is and green after; a planted test with a bare `time.sleep(1)` turns it red; a run of the whole suite under
-      `PYTHONDONTWRITEBYTECODE=1` in the caller's environment has the same result as one without it; each mutant of the list
-      makes its named test fail and the unmutated file passes them; a planted weakening (the fairness test edited to excuse the
-      overtake) is red against its mutant; the three families of tests are green 20 times in one `pytest` call, once on an
-      idle machine and once with another suite running beside it, both pasted
-    validated_by: "a reviewer reruns the list of mutants and the 20-fold repeat once under load and gets the same results"
+      **What a pass means: no test waits a fixed time for an event without the wait being named and given a reason, and no
+      test's result depends on the shell's bytecode setting.** The scan test is red first on the tree as it is and green after; a
+      planted test with a bare `time.sleep(1)` turns it red; a run of the whole suite under `PYTHONDONTWRITEBYTECODE=1` in the
+      caller's environment has the same result as one without it, and a planted test that asserts the variable is absent passes
+    validated_by: "a reviewer reruns the suites with the variable set and unset and gets the same result"
   - id: S0/WP24-R10
     text: >-
       **A directory pattern of the records catalogue expands its placeholders** (S0/WP24-U1, in progress): `pattern_regex` in
@@ -303,19 +274,71 @@ requirements:
       this package changes and their hunks: `org/signals.yaml` (the `ci-red` and `ci-unreadable` watchdog checks and the
       dev-red trigger's sentence on its source), `org/records.yaml` (the note on `ops/inbox/ACE.yaml` that the tool writes an
       alarm's item), `org/schemas/inbox.schema.yaml` (its description only), `ops/limits.yaml` (the new check names in the
-      gate's tier map, if S0/WP20 has merged; no key is added and none is retuned) and `org/PROTOCOL.md` (§12: the gate's
-      checks are CI's, in a clean environment, in a fresh checkout, with the CI read and the mark; §13: the alarm's item, the
-      freeze, and that a finding that depends on time alone is a warning). Rule text lands at the phase boundary the ACE names
+      gate's tier map, and R12's one new optional block `testing.merge_gate_check_support`; no other key is added and none is
+      retuned), `org/schemas/limits.schema.yaml` (that block) and `org/PROTOCOL.md` (§12: the gate's checks are CI's, in a
+      clean environment, in a fresh checkout, with the CI read and the mark, and the lock is held only briefly when the
+      merge's supports are disjoint from what landed meanwhile; §13: the alarm's item, and that a finding that depends on time
+      alone is a warning). Rule text lands at the phase boundary the ACE names
     traces_to: [MG9]
     verified_by: >-
       the reviewer finds each file's name in the register call's line (`grep -c`, at least 1 each); `records.py check` exits 0
       on `dev` after each unit; `git diff --stat origin/dev` of the package lists none of `org/lifecycle.yaml` or a role file
     validated_by: "a rule change is never unlogged (PROTOCOL §14)"
+  - id: S0/WP24-R12
+    text: >-
+      **Stop locking everything up: the lock is held briefly when a merge's checks do not depend on what landed meanwhile.**
+      *Background, adopted only as stated here:* a gate check is a constraint on the merged tree, and each has a **support**, the
+      set of paths it reads. Merge A was checked on H+A and merge B on H+B; on H+A+B a check whose support meets only A's changes,
+      or only B's, gives the result it already gave and is certified; only a check whose support meets both changes must be run
+      again on the joined tree. The tier map and the records catalogue are S0's approximation of the supports.
+      **The flow.** The gate fetches, detaches on `<remote>/<base>` at H, merges the named branches and runs the checks (R1's
+      environment, the tier's checks as S0/WP20 gives them) **without the lock**. It then takes the lock (the queue's
+      `acquire`, for seconds), fetches again and reads the CI result again (R2). If `<remote>/<base>` is still H it pushes, by
+      the token check as today. If it has moved to H2, the gate takes the changed paths A of H..merge and, for each of the
+      commits in H..H2, its changed paths B, and decides per check c of the tier: re-run c if support(c) meets A **and** meets
+      the B of any one of those commits; otherwise c is certified and skipped. It then redoes the merge of the branches onto H2
+      (same message), requires that the new merge's own change (paths and blobs, against H2) equals A (else every check
+      re-runs), runs the checks it must re-run under the lock, and pushes. A refused push (`dev` moved again) is retried from
+      the fetch at most three times and then the whole merge is done under the lock from the start, as today; the gate never
+      force-pushes. **A support that is unknown counts as everything.** The gate falls back to holding the lock from the start
+      (today's behaviour, and every check re-run) when: the base tree has no tier map or no usable support data; a changed
+      path is in no check's support; a commit in H..H2 is not a gate merge (its subject does not fit `MESSAGE_RE`); the
+      spool has a request to drain or the heartbeat step has an alarm to commit (each makes a commit of its own that needs its
+      checks); the redone merge conflicts. **Support data**, the smallest addition to S0/WP20's map: the map gives a path's
+      tier and a tier's checks, so it gives a check a support only as the union of the prefixes of the tiers that list it (and
+      all of `full`'s unclassified paths), which is safe but coarse (two `full`-tier files always meet every check). One
+      optional block in `ops/limits.yaml`, `testing.merge_gate_check_support`, maps a check name to the path prefixes it
+      reads and is read from the base tree like the map (validated: names in `CHECKS`; an absent check is everything); the
+      records catalogue (`org/records.yaml`) makes every path it matches part of `records-check`'s support, so a record on both
+      sides always re-runs that check. **When a re-run fails** the gate exits 5 naming the check and the two commits whose
+      changes it joins (this merge's and the commit of H..H2 whose paths met the support), not only the red check. The
+      stderr summary carries `optimistic=<yes|fallback:<reason>>`, the checks re-run and the checks skipped
+    traces_to: [R-31, MG9]
+    verified_by: >-
+      **What a pass means: a merge whose result could not have been changed by what landed while it ran does not wait for the
+      lock through its checks; every check whose support meets both changes is run again on the joined tree; and where the
+      gate cannot tell it holds the lock as before.** Throwaway-repository tests with stub checks that record their runs, each
+      written first and red: (1) two merges with disjoint changes and disjoint supports both land and the second re-runs no
+      check; (2) two merges that change different files joined by one check (the incident's limits file and
+      `decomposition.md`, with a check whose support holds both) make the second re-run that check and no other, asserted as
+      the exact list re-run and the list skipped; (3) a records file on both sides re-runs `records-check`; (4) `dev` moving
+      during the push is refused and retried, and after three refusals the merge lands under the lock; (5) a path in no
+      check's support, a base with no support block, a non-gate commit in H..H2 and a spool request to drain each force the
+      lock from the start and every check; (6) a re-run that fails exits 5 naming the check and both commits; (7) a red
+      check before the lock is taken exits 5 and the lock was never held; (8) a redone merge whose paths differ from A re-runs
+      every check; the WP2b and WP20 gate tests pass. The unit measures the lock-held time before and after with S0/WP22-U3's
+      measure (`records_lock.py waits`), for two concurrent gates, one with a records-tier and one with a full-tier merge,
+      and pastes both. Because it changes when the gate holds the lock, a fresh code reviewer reviews it with mutation, as
+      for S0/WP20-U2: the reviewer plants a mutant that skips the join test, one that compares file names only, and one that
+      treats an unknown support as empty, and each must turn a listed test red
+    validated_by: >-
+      the incident's pair replayed: a merge of the limits file and a merge of `decomposition.md`, landing one after the other
+      with disjoint file names, re-runs the design test on the second and refuses it on the PM cap, while two merges of
+      unrelated records and code land without waiting for each other's suites
 blast_zone:
-  - "org/tools/merge_gate.py"   # U2, U3, U7, U8, each after S0/WP20's units and S0/WP22-U2 (the drain step) have merged there
+  - "org/tools/merge_gate.py"   # U2, U3, U7, U10, each after S0/WP20's units and S0/WP22-U2 (the drain step) have merged there
   - "org/tools/recordslib/ci_status.py"   # new; U3
-  - "org/tools/recordslib/freeze.py"   # new; U8
-  - "org/tools/freeze.py"   # new; U8
+  - "org/schemas/limits.schema.yaml"   # U10: the optional `testing.merge_gate_check_support` block only, after S0/WP20-U2's `testing` section
   - "org/tools/recordslib/append.py"   # U5: the alarm's item, the help and the refusal (and S0/WP21's skew hunk, merged before)
   - "org/tools/recordslib/check.py"   # U6
   - "org/tools/recordslib/findings.py"   # U6: the warning
@@ -323,12 +346,12 @@ blast_zone:
   - "org/tools/recordslib/rules/register.py"   # U6, the `register-pm-unaudited` rule only
   - "org/tools/recordslib/rules/ids.py"   # new; U7
   - "org/tools/recordslib/loader.py"   # U1, `pattern_regex` only
-  - "org/tools/scheduled/watchdog.py"   # U4, U5, U8, each after S0/WP20-U7
+  - "org/tools/scheduled/watchdog.py"   # U4, U5, each after S0/WP20-U7
   - "org/tools/scheduled/tests/**"
   - "org/tools/tests/wp24/**"   # new
   - "org/tools/tests/core/test_pattern_regex.py"   # U1
   - "org/tools/tests/corpus/**"   # new case files and the three edited expectations of R5
-  - "org/tools/tests/wp22/**"   # U9: the polling helper moved, the mutants; no assertion of the queue or fairness tests is weakened
+  - "org/tools/tests/wp22/**"   # U9: the polling helper moved; no assertion of the queue or fairness tests is weakened
   - "org/tools/tests/wp2b/**"   # U2 (tests that name CHECKS) and U9 (the fixed waits)
   - "org/tools/tests/conftest.py"   # U9; new if absent
 factoring:
@@ -343,13 +366,14 @@ factoring:
     - "org/signals.yaml (the ACE's): two watchdog checks, `ci-red` and `ci-unreadable`, and one sentence on the dev-red trigger's source; the new checks are data the watchdog reads (R3, R11)"
     - "org/records.yaml (the ACE's): the note on `ops/inbox/ACE.yaml` that `records.py append` of an alarm writes that alarm's item (R4)"
     - "org/schemas/inbox.schema.yaml (S0's, a shared schema): the description of who writes `ACE.yaml`; no field changes (R4)"
-    - "ops/limits.yaml (the ACE's): the names of the gate's new checks in the `testing.merge_gate_tiers` map, carried on U2's branch as the ACE gives them (the gate refuses a map whose `full` tier lacks a check, S0/WP20-R2); no key added, no value changed"
+    - "ops/limits.yaml (the ACE's): the names of the gate's new checks in the `testing.merge_gate_tiers` map, carried on U2's branch as the ACE gives them (the gate refuses a map whose `full` tier lacks a check, S0/WP20-R2); and, on U10's branch, the optional block `testing.merge_gate_check_support` (check name to the path prefixes it reads) with its history entry; no value is retuned"
+    - "org/schemas/limits.schema.yaml (S0's, shared): the optional `merge_gate_check_support` block under `testing`, in U10, after S0/WP20-U2's section (R12)"
     - "org/PROTOCOL.md (the ACE's): §12 and §13, a few sentences each, under the logged call of R11; S0/WP20 edits §7, §12 and §14 and S0/WP22 §12 and §13 in other sentences"
     - "org/tools/merge_gate.py, org/tools/scheduled/watchdog.py and org/tools/recordslib/append.py (S0's tools, also edited by S0/WP20, S0/WP21 and S0/WP22): see the unit table for the order; the later author rebases on the one before, never on `dev`"
 team:
-  - {role: build-engineer, units: 8, points: 17}
+  - {role: build-engineer, units: 8, points: 16}
   - {role: python-developer, units: 1, points: 2}
-  - {role: reviewer, units: 4, points: 2}
+  - {role: reviewer, units: 3, points: 2}
 depends_on: [S0/WP20, S0/WP22]
 ---
 
@@ -373,9 +397,11 @@ The recovery added its own calibration. About an hour after the alarm was raised
 with no new commit: a hand-raised alarm writes no item in the ACE's inbox (only the gate PM writes that file), and the rule that the
 item must exist within an hour of the alarm expired. The gate PM filed the item late, and the finding moved from `inbox-missing` to
 `inbox-late`. The alarm's raiser was refused as its closer (only S0's gate PM and the ACE close a dev-red alarm), and two
-closing records with the same id were written on two branches within minutes. During the freeze the gate PM's liveness stamp,
-which lives on `dev`, went stale, and the watchdog's commits would have moved the open pull request's head. Several timing tests of
-the merge lock's queue needed fixing, and one fix was returned because it excused an event a mutant then planted.
+closing records with the same id were written on two branches within minutes. Several timing tests of the merge lock's queue needed
+fixing, and one fix was returned because it excused an event a mutant then planted. (The debrief also asked for a freeze flag,
+because during the freeze the gate PM's liveness stamp, which lives on `dev`, went stale; the ACE took that out at approval, see
+the non-goals.) At approval the ACE added one thing the incident did not need but the gate does: the merge lock is held through
+the checks, minutes at a time, even when two merges cannot affect each other (R12).
 
 The ACE's debrief (`ops/debriefs/S0/ci-incident-2027-01-01-ace.md`) and the delivery PM's
 (`ops/debriefs/S0/ci-incident-2027-01-01.md`) give the whole account; the ACE's lists the defects in the organisation's tools that
@@ -386,8 +412,13 @@ pass means**, because the incident's lesson about checks was that several exited
 architecture in one shell and CI on two: the amd64 runner cannot be run locally, and a result read is the only check of it. The
 watchdog reads CI too (R3), because it runs on a clock and detects absence, which is what a red CI nobody mentions is. The
 alarm's inbox item and the closers move from people's memory to the tool that writes the alarm (R4, R6), the clock rules stop
-being merge blockers (R5), and the three smaller hand-over defects (the same id on two branches, the freeze, the timing tests) are
-closed at their source (R7 to R9). R10 is a loader fix already in progress that the debrief files needed.
+being merge blockers (R5), and two smaller defects (the same id on two branches, the timing tests' environment) are closed at their
+source (R7, R9). R10 is a loader fix already in progress that the debrief files needed. R12 lets a merge whose checks cannot be
+affected by what lands meanwhile give up the lock while it runs its checks.
+
+**Every requirement is the smallest change that meets it** (the ACE's ruling at approval): a unit adds to the gate, the watchdog or the
+records tool only what its requirement names, reuses the helpers that exist (`acquire`, `spool.py`, `records.yaml`'s patterns, the
+tier map) and adds no option, key or file that its check does not need.
 
 **Every item of the ACE's debrief is either here or named as not a unit** in the next section.
 
@@ -402,8 +433,9 @@ closed at their source (R7 to R9). R10 is a loader fix already in progress that 
 | An inbox finding that depends only on time does not block the gate; `dev` never goes red with time alone (ACE, gate PM, delivery PM) | R5 |
 | The closers of `signals.yaml` in `append`'s help and named in its refusal (ACE; delivery PM: surfaced only as a refused append) | R6; the alarm brief's own line is the ACE's |
 | The records check refuses a second record with the same id from another branch before the merge (ACE; the crossed A-S0-4) | R7 |
-| A freeze flag the watchdog and the stamp respect (ACE, gate PM) | R8 |
-| The remaining flaky timing tests fixed with bounded polling (ACE); a mutant that plants the excused event; the test that unsets the ambient variable (builders and reviewers) | R9 |
+| A freeze flag the watchdog and the stamp respect (ACE, gate PM) | **out** (the ACE's ruling: pull requests to `main` now open only on green CI; a package of its own only if a freeze recurs); R8 is not used |
+| The remaining flaky timing tests fixed with bounded polling (ACE); the test that unsets the ambient variable (builders and reviewers) | R9, the light form: a scan for fixed waits and the autouse fixture. The mutant that plants the excused event, and a repeated run, are out |
+| Stop holding the merge lock through every merge's checks (the ACE, at approval) | R12 |
 | A loader fix the debrief files needed | R10 (U1, in progress) |
 | A reviewer's and a builder's shell carried `PYTHONDONTWRITEBYTECODE=1`, a round of runs each | R1 (the gate's environment is built) and R9(b) (the tests' own) |
 | `pm.md`: report by message only, settle what a spec answers, the check-and-status and environment and load lines in every unit brief, CI checked on `dev`'s head after each merge, no force-push of a handed-off branch, the hand-raised alarm told to the gate PM, named closers, one author per record | the ACE's; not a unit |
@@ -419,13 +451,14 @@ closed at their source (R7 to R9). R10 is a loader fix already in progress that 
 A merge that the gate lets through has been checked by the steps CI runs, in an environment that is not the developer's, on the tree
 that is pushed; a red CI on `dev` stops the unmarked merges that would pile onto it and reaches the ACE within the hour, whether or not
 the gate said anything; an alarm raised by any writer is in the ACE's inbox when it is raised; nothing turns red because the clock
-moved; a closing record, an id and a freeze are each clear to the person who needs them before they act; and the lock tests fail when
-the lock is wrong and not otherwise.
+moved; a closing record and an id are each clear to the person who needs them before they act; the timing tests wait on events; and a
+merge that cannot be affected by what lands while it runs does not hold the lock through its checks, while one that can is checked
+again, by exactly the checks that join the two changes.
 
 ## Definition of good enough
 
-S0/WP24-R1 to R11 met, shown by: each new test red before its change and green after, both pasted by the unit's report; the incident
-replays of R1, R2, R3, R4, R5 and R7 green; the lock tests' 20-fold repeat green on an idle machine and under load (R9); the WP2a,
+S0/WP24-R1 to R7 and R9 to R12 met (R8 is not used), shown by: each new test red before its change and green after, both pasted by
+the unit's report; the incident replays of R1, R2, R3, R4, R5, R7 and R12 green; the lock-held times of R12 before and after pasted; the WP2a,
 WP2b, WP20, WP21 and WP22 suites and the scheduled suite green, edited only where the requirement says and the edit is named in the
 report; a code reviewer's rerun of the replays at acceptance; the checks below green on `dev`, and CI green on both architectures
 on `dev`'s head, after each unit's merge. Not claimed: that the gate's scrubbed environment equals a hosted runner in every respect
@@ -449,31 +482,32 @@ does it.
 | R5 (no check blocked by time) | R-31; the ACE's rule that `dev` never goes red with time alone | MG9 | planted trees at moved `--now`, the real tree, the corpus | green stays green |
 | R6 (the closers shown) | R-31 | MG9 | help built from the real file, refusal messages | a reader of the help names the closers |
 | R7 (same id, up front) | R-31; the crossed A-S0-4 | MG9 | two branches, a branch against `dev`, corpus per kind | the double close refused in the first seconds |
-| R8 (the freeze flag) | R-31 | MG9 | set, status, clear; skipped drain and alarm commit; stamp read from the branch | a freeze moves no head by itself |
-| R9 (bounded polling, ambient variable, mutants) | MG9 | MG9 | scan, shell variable set and unset, mutants, 20-fold repeat under load | the tests' catches are not excused |
+| R8 (the freeze flag) | not used: out at approval | none | none | none |
+| R9 (fixed waits, ambient variable) | MG9 | MG9 | the scan, the suite with the shell variable set and unset | no result depends on the shell |
 | R10 (directory patterns) | MG9 | MG9 | `test_pattern_regex.py` | the debriefs pass `check` |
 | R11 (the logged call) | `org/PROTOCOL.md` §14 | MG9 | grep of the call, `records.py check`, no lifecycle or role file in the diff | rule change in the record |
+| R12 (the lock held briefly; per-check support) | R-31 (the gate is mechanical and does not starve its users); the ACE's addition at approval | MG9 | stub checks recording their runs: disjoint, joined by one check, records on both sides, push race, unknown support, partial re-run, attribution; lock-held times before and after | the incident's pair re-runs the design test; unrelated merges do not wait for each other |
 
 ## Team (the T8 template)
 
-- **build-engineer**, 8 units, 17 points (U2 to U9). Python tooling through uv only; tests first, each failing before its change and
+- **build-engineer**, 8 units, 16 points (U2 to U7, U9, U10; U8 is out). Python tooling through uv only; tests first, each failing before its change and
   passing after, both outputs pasted, the red tests a separate commit (`.claude/agents/build-engineer.md`). No addition to the
   template: the throwaway-repository harness (`org/tools/tests/wp2b/wp2bhelpers.py`, `org/tools/tests/wp22/queuehelpers.py`) and the
   scheduled suite's fixtures exist, and the fake `gh` is a small executable each test puts on its own `PATH`.
 - **python-developer**, 1 unit, 2 points: **S0/WP24-U1, already in progress** (branch `S0-WP24-U1`, red tests committed as 216304e).
   An addition to the template, with its reason: the unit was started by the ACE's instruction before this scope, by that role.
-- **reviewer**, 4 units, 2 points: a fresh reviewer for each group of units (U1 with U6; U2 with U3 and U7; U4 with U5 and U8; U9), who
-  reruns the units' checks and, for R1 to R3, the incident replays. **Specialist at approval and acceptance: the code-reviewer**
-  (`org/work-package-types.yaml`, T8). **No trust-reviewer**: no boundary B1 to B13 is touched (the gate decides what to run and the
-  watchdog what to say; neither changes a status). No systems architect: no contract is provided or consumed.
+- **reviewer**, 3 units, 2 points: **U10 has a fresh code reviewer of its own, with mutation** (it changes when the gate holds the lock and
+  is adjacent to the trust path, as S0/WP20-U2 was); a second fresh reviewer for U2, U3 and U7 (the gate's other units); a third for U1,
+  U4, U5, U6 and U9. Each reruns the units' checks and, for R1 to R3, the incident replays. **Specialist at approval and acceptance: the
+  code-reviewer** (`org/work-package-types.yaml`, T8). **No trust-reviewer**: no boundary B1 to B13 is touched (the gate decides what to
+  run and when to hold the lock, the watchdog what to say; neither changes a status). No systems architect: no contract is provided or
+  consumed.
 
-Units total 19 build points and 2 of review, 21 in all, which is the estimate (the plan's scale is 1, 2, 3, 5, 8, 13, 21) **and the cap of
-21** (`ops/limits.yaml`, `scope_caps.work_package_max_points`). There is no slack. The named cut, if any unit grows past its points or the
-ACE prefers two packages, is U8 and U9 (R8, the freeze, and R9, the timing tests: 4 build points and about 1 of review) into a package of
-their own, S0/WP25, after this one's U7, leaving this package at 15 build points and about 1 of review, 16 in all. They are chosen because
-R1 to R7 are the incident's own causes and the hand-over defects it exposed, while the freeze and the timing tests are hardening that
-nothing else here waits on. The cut needs one more register line from the ACE, and a second in-flight slot, so it is the ACE's to rule at
-approval.
+Units total 18 build points and 2 of review, **20 in all, the package's estimate** as the ACE set it at approval (the plan's scale is 1, 2,
+3, 5, 8, 13, 21; the cap is 21, `ops/limits.yaml` `scope_caps.work_package_max_points`). The ACE's cut of U8 and the light U9 took the
+package from 21 to about 17 without U10; U10 brings it to 20. One point of slack remains. The cut, if any unit grows past its points: U10
+(3 build and 1 review) into a package of its own after this one's U7, leaving 15 build and 1 review, 16 in all; it is the one unit nothing
+else here waits on, and it needs its own register line and an in-flight slot, so it is the ACE's to rule.
 
 ### Indicative units *(default; the PM cuts them, each at most 8 points and about 2 hours; titles `S0/WP24-U<k>: <summary>`)*
 
@@ -485,13 +519,26 @@ approval.
 | S0/WP24-U4 | build-engineer | 2 | `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, `org/signals.yaml` (the ACE's hunk) | R3: the `ci-red` and `ci-unreadable` checks over `ci_status.py`, one entry, the streak, no entry under an open alarm | U3 merged (the reader); S0/WP20-U7 merged (`watchdog.py`) |
 | S0/WP24-U5 | build-engineer | 2 | `org/tools/recordslib/append.py`, `org/tools/scheduled/watchdog.py` (the pickup of an alarm with no item), `org/tools/scheduled/tests/**`, `org/tools/tests/wp24/**`, `org/records.yaml` and `org/schemas/inbox.schema.yaml` (the ACE's hunks) | R4 and R6: the item written with the alarm, the numbering, the pickup; the closers in the help and in the refusal | U4 (the later author of `watchdog.py` rebases on it); S0/WP21's `append.py` hunk merged |
 | S0/WP24-U6 | build-engineer | 2 | `org/tools/recordslib/check.py`, `org/tools/recordslib/findings.py`, `org/tools/recordslib/rules/inbox.py`, `org/tools/recordslib/rules/register.py`, `org/tools/tests/corpus/**`, `org/tools/tests/wp24/**` | R5: the warning, the three clock rules marked with their backstops, the moved-`--now` tests, the edited corpus expectations; `append` ignoring warnings | nothing (S0/WP21's `clock.py` hunk does not overlap) |
-| S0/WP24-U7 | build-engineer | 2 | `org/tools/recordslib/rules/ids.py` (new), `org/tools/merge_gate.py`, `org/tools/tests/corpus/**`, `org/tools/tests/wp24/**` | R7: the `id-duplicate` rule and the gate's refusal before the merge | U3 (the later author of `merge_gate.py`); U1 (the catalogue's `id` patterns are read through the fixed loader) |
-| S0/WP24-U8 | build-engineer | 2 | `org/tools/freeze.py` (new), `org/tools/recordslib/freeze.py` (new), `org/tools/merge_gate.py`, `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, `org/tools/tests/wp24/**` | R8: the flag and its three commands, the gate's skipped commits, the watchdog's read of the stamp from the branch, the stale-freeze line | U7 and U5 (the later author of both shared files) |
-| S0/WP24-U9 | build-engineer | 2 | `org/tools/tests/wp22/**`, `org/tools/tests/wp2b/**`, `org/tools/tests/conftest.py`, `org/tools/scheduled/tests/conftest.py`, `org/tools/tests/wp24/**` | R9: the scan and its data file, the polling helper moved, the autouse fixture, the list of mutants and their test, the 20-fold repeat under load | S0/WP22-U3 merged (it edits the same tests); nothing else |
+| S0/WP24-U7 | build-engineer | 1 | `org/tools/recordslib/rules/ids.py` (new), `org/tools/merge_gate.py`, `org/tools/tests/corpus/**`, `org/tools/tests/wp24/**` | R7: the `id-duplicate` rule and the gate's refusal before the merge | U3 (the later author of `merge_gate.py`); U1 (the catalogue's `id` patterns are read through the fixed loader) |
+| S0/WP24-U8 | none | 0 | none: **out**, the ACE's ruling at approval (the freeze flag, R8). The id is not reused | a package of its own, only if a freeze recurs | none |
+| S0/WP24-U9 | build-engineer | 1 | `org/tools/tests/wp22/**`, `org/tools/tests/wp2b/**`, `org/tools/tests/conftest.py`, `org/tools/scheduled/tests/conftest.py`, `org/tools/tests/wp24/**` | R9, light: the scan and its data file, the polling helper moved, the autouse fixture. No mutants, no repeated run | S0/WP22-U3 merged (it edits the same tests); nothing else |
+| S0/WP24-U10 | build-engineer | 3 | `org/tools/merge_gate.py`, `org/tools/tests/wp24/**`, `org/schemas/limits.schema.yaml` (the optional support block), `ops/limits.yaml` (the ACE's hunk: the block and its history entry) | R12: the unlocked run of the checks, the brief lock at the push, the per-check support (declared, else derived from the tier map, else everything), the re-run of exactly the checks whose support meets both changes, the fallbacks, the attributed refusal, the three-retry rule; the failing tests first; the lock-held time before and after. A fresh code reviewer with mutation | S0/WP20-U2 merged (the tier map and the per-tier checks it reads), U3 and U7 (the chain on `merge_gate.py`); S0/WP22-U3 merged (the lock-wait measure) |
 
-The chain on `merge_gate.py` is U2, U3, U7, U8 and on `watchdog.py` U4, U5, U8, each later author rebasing on the one before and never on
+The chain on `merge_gate.py` is **U2, U3, U7, U10** and on `watchdog.py` U4, U5, each later author rebasing on the one before and never on
 `dev`; U1, U6 and U9 are independent and run beside it. The package's length is the chain behind S0/WP20's last gate and watchdog units, not
-its 21 points. The shared limits file is touched once, by U2, with the ACE's hunk.
+its 20 points. The shared limits file is touched twice, by U2 (check names) and U10 (the support block), each with the ACE's hunk.
+
+**What U10 needs from the tier map, and what S0/WP20-U2 gives.** As far as the scope (R2, R3) and `origin/dev` can be read: S0/WP20-U2 is
+not merged, and `org/tools/merge_gate.py` on `origin/dev` has no tier map. The scope gives, per tier, path prefixes and check names, read
+from the base tree, and classifies a whole diff by its longest prefixes. That is a *path to checks* relation: it says which checks run for
+a path, not which paths a check reads, so a check's support can be derived from it only as the union of the prefixes of the tiers that
+list the check (and `full`'s unclassified paths), which is safe and coarse: two `full` files always meet every check. U10 therefore needs
+(1) a function that answers the relation for one path and not only for a diff (a small refactor of WP20-U2's classification, done in U10 if
+WP20-U2 leaves it diff-only), and (2) a per-check support, declared as the one optional block `testing.merge_gate_check_support` in
+`ops/limits.yaml` (with its schema) and read from the base tree, the smallest change that lets the incident's pair
+(`ops/limits.yaml` and `docs/design/decomposition.md` against the design test) be told from two unrelated files. Without (2) U10 still
+works and is safe: the derived support joins everything in a tier, so the second of two `full` merges re-runs every check and only a
+records merge beside a scheduled merge is spared.
 
 ## Contracts and boundaries
 
@@ -502,9 +549,9 @@ Boundaries B1 to B13: none touched. Capabilities: the merge gate and lock, the w
 
 ## Risks
 
-- **There is no slack in the estimate.** The package is at the cap with U2 as its dense unit (the scrubbed environment, six added steps, the
-  parity test and the fresh checkout). If the fresh checkout needs its own unit, the package is over the cap and the PM stops and returns the
-  scope to the ACE with the cut named above, before the next unit starts (`org/SCOPES.md` §2 rule 4).
+- **One point of slack in the estimate of 20.** U2 is the dense unit (the scrubbed environment, six added steps, the parity test and the fresh
+  checkout) and U10 the delicate one. If either needs another unit the package reaches the cap of 21 and the PM stops and returns the scope to the ACE
+  with the cut named above, before the next unit starts (`org/SCOPES.md` §2 rule 4).
 - **The in-flight limit.** S0/WP20 and S0/WP3 are in flight as of this draft. Under S0/WP20-U4's counting rule a package is in flight from its
   package-level `started` line to its `delivered`, and `check` refuses a third. U1 is a unit-level line and does not count, so it goes on; the
   package's own `started` waits for a slot, and the units of U2 onward wait for S0/WP20 in any case.
@@ -516,7 +563,8 @@ Boundaries B1 to B13: none touched. Capabilities: the merge gate and lock, the w
   the gate, named, and a check that needs another is a defect of that check, not a reason to widen it.
 - **The `gh` dependency.** Reading CI needs `gh` authenticated as the PM; under the watchdog's launchd agent it needs the user's credentials to be
   reachable from that agent. Neither tool stores or prints a token. When it cannot read CI the gate warns and continues, and the watchdog's
-  `ci-unreadable` entry follows after the limit, so a broken read is neither a stall nor a silent pass (open decision 2).
+  `ci-unreadable` entry follows at its next run (decision b), so a broken read is neither a stall nor a silent pass. If the credentials do not reach
+  the launchd agent, only the gate reads CI, and the delivery record says so.
 - **The mark is an honest-caller guard, as `--as` is.** Anyone running the gate can pass `--ci-fix`; it needs an open `dev-red` alarm, it is written
   in the commit message and in the result line, so a misuse shows to any reviewer of the merge. It cannot be authenticated and is not
   claimed to be.
@@ -527,8 +575,14 @@ Boundaries B1 to B13: none touched. Capabilities: the merge gate and lock, the w
   not seen. R7 catches the collision at the merge and the later branch renumbers.
 - **A warning can be ignored.** R5 turns three blocking findings into warnings; the watchdog backstops are the alert, and each is asserted to exist
   (R5's last test). A warning that nobody reads is a policy risk and not a tooling one; the weekly report lists the watchdog's entries.
-- **The mutants are hand-written and few.** They guard the defects the reviews found; a new kind of overtake is not covered until a mutant is added.
-  The test that each mutant is killed keeps the list honest; the list is data, and adding one is one entry.
+- **R12 is a change to when the gate holds the lock.** Its risks: a support that is too narrow would certify a check it should re-run (answered by
+  "unknown is everything", the fallbacks, and the reviewer's mutants, which plant exactly that); several full suites may now run at once on one machine
+  (the lock used to serialise them), so timing tests may see more load: U10 measures a run of two concurrent gates, and the ACE rules a cap if it
+  matters (none is built); a non-empty spool or a heartbeat alarm forces the locked path, so the optimistic path is the common case only if those are rare
+  (U10 reports how often it fell back and why; WP22-U3's fold of the lock waits rides the same drain and, if it makes every merge fall back, the ACE rules
+  where the fold goes, for example a records commit after the push).
+- **The in-flight count is unchanged.** The package still takes one of S0's two slots; dropping U8 and adding U10 changes no package count. The in-flight
+  rule is that of S0/WP20-U4, as stated above.
 
 ## Checks by exit status (each run from the repository root of a clean clone; each must exit 0)
 
@@ -554,33 +608,30 @@ Boundaries B1 to B13: none touched. Capabilities: the merge gate and lock, the w
 - **The link check** runs `lychee` at the version `ci.yml` pins when it is on `PATH`, over the tracked markdown, offline; otherwise it is the named skip.
 - **Warnings** are printed as `warning <rule> <path>:<line>: <message>`, counted in the summary line of `check`, and the exit status is decided by the
   errors alone.
-- **The freeze file** is `~/.glassbox/freeze`, one JSON line with `set_at`, `by`, `reason`, `stamp_branch`; the watchdog reports a freeze older than
-  `alarms.alarm_open_hours`.
+- **The smallest change that meets the requirement** (the ACE's ruling): each unit edits only the files of its blast zone, reuses the helpers that
+  exist, adds no option, key, file or message beyond what its check needs, and leaves an existing test's assertion unchanged unless the requirement
+  names it. A contract between units is the function or data named in the requirement, nothing wider.
+- **R12's defaults**: three retries of the push before the lock is held from the start; a commit in `H..H2` counts as a gate merge when its subject
+  fits `MESSAGE_RE`; the support block is optional and, absent, the support is derived from the tier map; every path the records catalogue matches is in
+  `records-check`'s support.
 - **The inbox item's text** is the alarm's own text, with the triage (`office` or `now`) already in `pile`.
 - **Hand steps** are logged in the worklog with `note: manual`. Constraints that bind every unit: Python only through uv; the repository is public
   (no secret, private path or personal name); no AI attribution in commits or documents; never a push to `main`; `dev` never rewritten and no handed-off
-  branch force-pushed; product documents name no model vendor; no agent touches the real merge lock, its queue, the real spool, the real freeze file, the
+  branch force-pushed; product documents name no model vendor; no agent touches the real merge lock, its queue, the real spool, the
   real `ops/logs` or the user's launchd agents by hand, and none runs `launchctl`; a load a test starts is time-bounded and cleaned up by its own pids.
 
-## Open decisions
+## Decisions
 
-1. **The CI-fix mark.** Default (R2): a merge is marked by `--ci-fix <alarm id>`, and the alarm must be an open `dev-red` alarm in the merged tree, so the
-   alarm's own merge and every merge under it may carry the mark and nothing else may. The alternatives are a mark that needs no alarm (a bare flag or a
-   subject tag: simpler, but then the refusal can always be waved through and nothing in the records says why), and a mark restricted to one merge per
-   alarm (stricter, but the incident needed three marked merges: the alarm, the fix and the closing record, which landed in one run only because the gate
-   PM combined them). Confirm the default or choose.
-2. **An unreadable CI at the gate.** Default (R2, R3): the gate warns, says `result=unreadable` and merges, and the watchdog reports the unreadable read after
-   `dev_red_hours`. The alternative is to refuse (the gate failing safe, which the incident's builders valued), at the price that a lapsed `gh` login stops
-   every merge until someone re-authenticates. Confirm the default or choose.
-3. **Which rules are clock rules.** Default (R5): `inbox-missing`, `inbox-late` and `register-pm-unaudited` become warnings, each with a named watchdog
-   backstop. The alternative for the inbox pair is to keep them errors but count the hour from the merge that brings the alarm to `dev` and not from its `ts`
-   (still a clock rule; it would have delayed the incident's red by the merge's own latency and no more). The register rule has the same shape, and is
-   included by default. Confirm the three or name a different set.
-4. **The closer list.** Default (R6): the closers stay as `org/signals.yaml` gives them (S0's gate PM and the ACE for a dev-red alarm; the raiser is not a
-   closer), and the tool shows them, with both spellings, in the help and in the refusal. The incident's delivery PM found out by a refused append that it
-   could not close the alarm it raised; the alternative is to let the raiser close an alarm it raised when the ACE or the gate PM has not within some time,
-   which changes who may write a closing record and is therefore the ACE's call. Also the ACE's: the line on closers in the alarm brief and in `pm.md`.
-5. **What a freeze covers.** Default (R8): the flag stops the gate's and the watchdog's own automatic commits and is read by the watchdog; it does not make the
-   gate refuse merges, so an order that "only the CI fix merges" is still enforced by the order and the PMs, and by R2 only while CI is red. The alternative is a
-   gate that reads the flag (and open alarms of the scope, `org/PROTOCOL.md` §13) and refuses unmarked merges; that makes the freeze mechanical but is a larger
-   change than the debrief listed and would belong in its own package.
+The ACE's rulings at approval, written as decided. No problem-level question is open.
+
+- **(a) The CI-fix mark** is `--ci-fix <alarm id>`. The id must be an open `dev-red` alarm in the **merged** tree (so the merge that raises the alarm
+  can carry the mark, and so can a later merge under it), and the gate puts the trailer `CI-fix: <alarm id>` on the merge commit (R2).
+- **(b) An unreadable CI at the gate** warns (`result=unreadable`) and the merge goes on. The watchdog raises `ci-unreadable` at its **next run**, not
+  after `dev_red_hours`. U4 checks whether the `gh` credentials reach the launchd agent; if they do not, only the gate reads CI, and the delivery
+  record says so (R2, R3).
+- **(c) The three clock findings**, `inbox-missing`, `inbox-late` and `register-pm-unaudited`, all become warnings, each with a named watchdog
+  backstop (R5).
+- **(d) The closers** stay as `org/signals.yaml` gives them (S0's gate PM and the ACE for a dev-red alarm; a raiser is not a closer unless listed), and
+  are named in `append`'s help text, with both spellings, and in its refusal (R6). The line on closers in the alarm brief and in `pm.md` is the ACE's.
+- **(e) The freeze flag is out** (non-goals). **(f) U9 is light**: the scan and the fixture only. **(g) Every unit is the smallest change that meets its
+  requirement** (Agent's defaults). **(h) U10 and R12** are added, with the per-check support model stated there; the package's estimate is 20.
