@@ -4,7 +4,7 @@ title: the decomposition, the capability map and the logical decisions
 type: T3
 subsystem: S0
 status: draft
-approval: the ACE (S0's own work package, org/gates.yaml work-package-approval, own_work), with the architecture reviewer (a T3 and a subsystem-and-contract item) and the trust reviewer (it touches B1 to B5, B8, B11, B13) attending; in the register
+approval: the ACE (S0's own work package, org/gates.yaml work-package-approval, own_work), with the architecture reviewer (a T3 and a subsystem-and-contract item) and the trust reviewer (it touches B1 to B5, B7, B8, B10 to B13) attending; in the register
 acceptance: the ACE, in ops/records/S0/WP4a.yaml and the register, with the architecture reviewer and the trust reviewer
 goals:
   - id: S0/WP4a-G1
@@ -102,72 +102,123 @@ requirements:
       Logical decision 1 is recorded: exactly one Lean library, owned by S2 and run by `verify` with Lean and Lake alone
       (R-18), computes each declaration's status, label and their aggregation up the levels, and emits them as typed
       output; the Rust layer may relay, route and store that output and may not compare, classify, aggregate, default or
-      parse any of it as text. The record states the fields of the typed output at the level of names and meanings, the
-      rule that any timeout, crash or malformed reply reads *unknown* and never a status, that an unconfirmed claim reads
-      as unconfirmed whatever Lean proved (B4, R-42), and the negative tests the contracts must carry (a fake Lean
-      emitter's verdict passes through Rust unchanged; no Rust crate parses status text; an LLM's text claiming a proof is
-      never reported as a status)
+      parse any of it as text. The library extracts and formats with Lean's own metaprograms and wraps Lean's own audit;
+      it builds no checker (B7). The record states the fields of the typed output at the level of names and meanings.
+      The typed output has a variant outside the status set, `no_result` with a cause (timeout, crash, malformed reply),
+      that the transport produces and nothing may render as a status, as "not proved" or as "failed": the surface shows
+      "no result" and the cause. Neither the Rust layer nor the worker ever writes `unknown` or any member of the status
+      set. The validation status, including *unconfirmed* (B4, R-42), is computed by the Lean library from the record and
+      the Rust layer only reads it: where no Confirm is found the library's own output says unconfirmed, and a record that
+      cannot be parsed yields `no_result`, never unconfirmed and never confirmed. The record states the negative tests the
+      contracts must carry: a fake Lean emitter's verdict passes through Rust unchanged; no Rust crate parses status text;
+      an LLM's text claiming a proof is never reported as a status; aggregation up the levels never drops a floor item (a
+      planted `partial def`, `implemented_by` and `extern` declaration beneath a component each appear in its label, B13);
+      a fake's verdict is test input and no contract test with a fake is evidence that a status came from Lean
     traces_to: [R-1, R-7, R-17, R-42, MG3]
     verified_by: >-
       `uv run pytest tests/design/test_design_record.py -k LD1` exits 0: the section has its fixed sub-headings (Decision,
       Guarantees, Does not guarantee, Alternatives refused, Negative tests for the contracts, Provisional until) and each
-      is non-empty; the typed fields name status, floor items, label parts and validation status; the three negative
-      tests above are present by their stated titles. The trust reviewer's reading against B1, B11, B13 and R-42
-      (three yes/no questions in the brief, each answered in the review)
+      is non-empty; the typed fields name status, floor items, label parts, validation status and `no_result` with its
+      cause; the negative tests above are present by their stated titles. The same command run over the planted documents
+      under tests/design/fixtures/record/ is shown red, each with its named message: an LD1 with an empty Does not
+      guarantee, an LD1 missing one of the negative-test titles, an LD1 that lets Rust write `unknown` or compute
+      unconfirmed, an LD1 with no `no_result` variant. These tests prove the form; the trust reviewer's reading against B1,
+      B7, B11, B13 and R-42 (yes/no questions in the brief, each answered in the review) proves the content
     validated_by: >-
       S0/WPn+1a can write the status contract and its fake's contract test straight from this section, without asking
-      what Rust may do with a status
+      what Rust may do with a status or who says *unknown* or *unconfirmed*
   - id: S0/WP4a-R5
     text: >-
       Logical decision 2 is recorded: what B3 and B5 can guarantee over plain MCP. A Confirm is a tool call that carries
       the reflection's id, the hash of the Lean artefact it was derived from, the level and the responsible agent
       designated by the user; it is refused for an unknown reflection id, for a hash that no longer matches the artefact,
-      for a responsible agent not designated, and when the call is a commit. What the server guarantees (it records only
-      a Confirm that cites a reflection it issued for that hash, and stores the reflection as issued beside the Confirm
-      so what was shown can be compared with what was recorded) is stated apart from what no server over plain MCP can
-      guarantee (that a client displayed the structured content unaltered, that the responsible agent read it). The record
-      says what residual check each gap leaves (the record holds the reflection as issued; the client matrix's rendering
-      check, S0/WP7)
+      for a reflection of an earlier revision of the claim, for a second Confirm of the same id (replay), for a
+      responsible agent that the user's designation step did not name, and when the call is a commit. B3 is split in
+      the record: the server-side half (derivation deterministic and LLM-free, an id, a hash, the issued copy; testable)
+      is stated apart from the presentation half (unaltered presentation; not guaranteeable over plain MCP). What the
+      server guarantees (it records only a Confirm that cites a reflection it issued for that hash and revision, once,
+      and stores the reflection as issued beside the Confirm) is stated apart from what it cannot guarantee over plain
+      MCP: that the client displayed the structured content unaltered; that the responsible agent read it; caller
+      identity (plain MCP does not authenticate who calls `confirm`, so the drafting model in the same session, which
+      receives the id and hash as tool output, can call it; the pin proves only that the caller held the issued id and
+      hash, and says nothing about whether the claim means what was intended); designation provenance (the server can
+      check the named agent is in the designated set, not who put it there); relay through an assistant (a model between
+      glassbox and the human can paraphrase or omit the reflection, and the server cannot see it). Against a client that
+      alters a reflection, glassbox detects nothing at run time: the id and hash are intact and the stored copy is the
+      issued one. Each gap names its residual check: a test-time check (the client matrix's rendering check, S0/WP7b;
+      until it has run, the presentation rows read "not measured") and a later human comparison of the stored copy with
+      what the client showed. Any skeleton result cited is a finding that informs the design, never acceptance evidence
     traces_to: [R-2, R-4, R-11, R-36, MG3, MG5]
     verified_by: >-
       `uv run pytest tests/design/test_design_record.py -k LD2` exits 0: the fixed sub-headings are present and non-empty;
-      the Confirm's four inputs and the four refusals are each named; the Guarantees and Does not guarantee lists each hold
-      at least two items and share none; each Does not guarantee item names its residual check. The trust reviewer's
-      reading: no item under Guarantees depends on client behaviour
+      the Confirm's four inputs and the six refusals are each named; the Guarantees and Does not guarantee lists share no
+      item; Does not guarantee holds at least the five gaps above by their titles; each item there names its residual
+      check; the word "detects" does not appear under a client-alteration item. The same command run over the planted
+      documents under tests/design/fixtures/record/ is shown red, each with its named message: a Guarantees item
+      containing a client-behaviour phrase (the test keeps the phrase list: "displayed", "shown", "read by", "rendered"),
+      an item in both lists, a Does not guarantee item with no residual check, a Does not guarantee list missing caller
+      identity, and an LD2 saying glassbox detects an altered reflection. These tests prove the form; the trust reviewer's
+      reading (no item under Guarantees depends on client or caller behaviour) proves the content
     validated_by: >-
-      a reviewer shown a client that alters a reflection can say from the record what glassbox detects and what it cannot,
-      and S0/WPn+1a can write the Confirm contract's negative tests from it
+      a reviewer shown a client that alters a reflection, or a drafting model that calls `confirm`, can say from the
+      record that glassbox cannot see either at run time and what the residual checks are, and S0/WPn+1a can write the
+      Confirm contract's negative tests (replay, stale hash, undesignated agent) from it
   - id: S0/WP4a-R6
     text: >-
       Logical decision 3 is recorded: `links/` and `record/` are plain YAML in the user's repository, readable by a human
       and by `verify`, with no database, binary or tool-specific format; the record says what each carries at the level
       of fields and meanings (which Lean declarations project which inputs, which reflection came from which Lean,
-      the Confirm and who made it, the level), that a commit never writes a Confirm, and shows one example file of each
-      that parses with a standard YAML reader
-    traces_to: [R-11, R-13, R-4, MG4]
+      the Confirm and who made it, the level), that a commit never writes a Confirm, and shows one example file of each.
+      Because `verify` runs with Lean and Lake alone (R-18) a Lean reader parses these files while the design tests use
+      PyYAML, so the record names a restricted YAML subset (block mappings and sequences, plain strings quoted where
+      they could read as another type, no anchors, aliases, tags or duplicate keys, no implicit typing such as `no` or
+      `1e3`) and requires both readers to refuse anything outside it. It says what provenance the files carry and do not:
+      the files are plain text that anyone with write access can edit and carry no signature; `verify` can re-derive the
+      reflection and detect a Confirm whose hash does not match (tamper of content), and cannot detect a hand-written
+      Confirm whose fields are consistent; the residual is git history and the user's review of the diff. The negative
+      tests the contracts must carry include a same-document test in both readers (S7's and S8's contracts)
+    traces_to: [R-11, R-13, R-4, R-18, MG4]
     verified_by: >-
       `uv run pytest tests/design/test_design_record.py -k LD3` exits 0: fixed sub-headings present; the two example
-      files parse with PyYAML's safe loader and carry the fields the record names; a planted example with a field that
-      is a binary or an anchor-bearing blob is refused
+      files parse with a strict loader kept in the tests (it refuses duplicate keys, anchors, aliases and tags) and carry
+      the fields the record names; the record's Does not guarantee names the forged-but-consistent Confirm. The same
+      command over the planted files under tests/design/fixtures/record/ is shown red, each refused with a named
+      message: a duplicate key (PyYAML's safe loader alone would keep the last), an anchor and alias, a tag, an
+      implicit-typed agent name (`no`), a binary field, and a Confirm file whose reflection hash does not match the
+      reflection it cites. The Lean-side reader's refusal is a negative test named in the record, written by S7 and S8
+      with their contracts
     validated_by: >-
-      S7 can build the repository template, and S8 the re-check, from it with no second format to guess, and a reader
-      can open either file in an editor and follow it
+      S7 can build the repository template, and S8 the re-check, from it with no second format to guess, a reader can
+      open either file in an editor and follow it, and no reader is told the files prove who confirmed
   - id: S0/WP4a-R7
     text: >-
       The domain module manifest has a schema (`module-manifest.schema.yaml`) and a loading lifecycle
       (`module-manifest.md`: discover, validate, resolve pins, load, activate, unload, each with its failure mode and what
       the user sees). The manifest declares the module's name, version, the core version range it needs, its pinned
       dependencies, and the hooks it supplies, one entry per hook kind in `docs/interpretation-loop.md` §4 (narration
-      vocabulary, Ingest readers, drafter context, Lean definitions, reflection entries, experiment checks). It has no field
-      by which a module could add an axiom or skip Confirm, and a manifest that names such a thing is refused; a module
-      that fails to load leaves the core unchanged and is reported, never silently skipped
-    traces_to: [R-24, MG6]
+      vocabulary, Ingest readers, drafter context, Lean definitions, reflection entries, experiment checks). The schema
+      is closed at every depth (`unevaluatedProperties: false` throughout): it has no field by which a module could add an
+      axiom, skip Confirm, or claim a status, label, validation status or any effect on one, and a reflection hook cannot
+      declare a network or model dependency nor an experiment check a verdict that feeds a status (B1, B8). The record
+      says plainly that the schema guarantees the declaration only and does not guarantee that the module's Lean holds
+      no `axiom`, `sorry`, `implemented_by`, `extern` or `partial def`: that is caught by LD1's audit over the module's
+      declarations, and the negative tests the module contract (S9) carries are a module whose Lean holds an `axiom` (it
+      loads and its label shows the floor item, or the load is refused) and a module whose Lean redefines or shadows a
+      core or Mathlib name or changes notation the core's reflection relies on (refused at the lifecycle's load step,
+      which has a namespace check). The behaviour that a module which fails to load leaves the core unchanged is tested
+      by S9's loader contract test, not here; here the lifecycle records it as a required failure mode
+    traces_to: [R-24, R-1, MG6, MG3]
     verified_by: >-
       `uv run pytest tests/design/test_module_manifest.py` exits 0: the examples under docs/design/module-manifest-examples/
       (the basic-maths test module, and a second stub with a different hook set) validate against the schema with
-      jsonschema; the planted invalid manifests under tests/design/fixtures/manifest/ (an `axiom` entry, a hook
-      named `skip_confirm`, an unpinned dependency, an unknown hook kind, a missing core version range) are each refused
-      with a named message; every lifecycle step in module-manifest.md has a failure mode
+      jsonschema; the planted invalid manifests under tests/design/fixtures/manifest/ are each refused with a named
+      message: an `axiom` entry, the same entry nested three levels deep, a hook named `skip_confirm`, a field each for
+      `status`, `label` and `validation_status`, a reflection hook declaring a network dependency, a reflection hook
+      declaring a model dependency, an experiment-check hook declaring a verdict that feeds a status, a declared Lean file
+      path naming a core or Mathlib namespace it would shadow, an unpinned dependency, an unknown hook kind, and a missing
+      core version range; every lifecycle step in module-manifest.md has a failure mode, and the load step has the
+      namespace check. These prove the declaration form; the trust reviewer's reading proves that the record does not
+      claim more than the schema checks
     validated_by: >-
       S9 can write the module contract's loader and its tests from this, and the paper fits (S0/WP4c) can be written as
       manifests without a change to the schema
@@ -192,16 +243,22 @@ requirements:
       `docs/design/external-interfaces.md` has, for each of the eight external interfaces (MCP, the REPL, Lean Beam, the
       language server, Loogle, git, the container boundary, the client matrix), the providing side outside glassbox,
       the glassbox subsystem that owns the adapter, the pinned version that its contract names, the form of its contract
-      (language-neutral), the fake's kind, and the adapter test: what it replays or runs against the real thing in the
-      image, and what drift from the pinned version makes it fail. It records WebAssembly as deferred until a trade
+      (language-neutral), the fake's kind, and the adapter test, kept apart from the fake: the fake is test input for the
+      consumers' contract tests and no test with a fake is evidence that a status came from Lean, while the adapter test
+      runs against the real tool in the image and names what drift from the pinned version makes it fail. Each
+      status-bearing interface (the REPL, Lean Beam, the language server) has an adapter test that includes a planted
+      declaration using `sorry` and one with a user `axiom`, so that a change in the pinned tool's message format that
+      turns either into a clean result fails the test. It records WebAssembly as deferred until a trade
       study finds a concrete case, and the contract language question of `docs/users.md` §8 item 15 as open for the
       trade studies (S0/WP11..n), with this package's constraint that the form stays language-neutral
     traces_to: [R-26, R-36, R-21, MG5, MG7]
     verified_by: >-
       `uv run pytest tests/design/test_design_record.py -k external` exits 0: exactly eight entries, each with every field
       named and non-empty, each adapter owner an S1 to S10 subsystem that the capability map also names as owner of that
-      adapter's capability; the deferral and its trigger are present; a planted ninth entry and a missing adapter
-      test are refused
+      adapter's capability; the deferral and its trigger are present; each status-bearing interface names the planted
+      `sorry` and `axiom` declarations in its adapter test and a fake and an adapter test are separate fields; a planted
+      ninth entry, a missing adapter test, a status-bearing interface without the two planted declarations, and an entry
+      where the fake stands in as the adapter test are refused
     validated_by: >-
       S0/WPn+1b can write each external contract, its fake and its adapter test from one row, and a toolchain bump
       (D-14) shows in the adapter tests first
@@ -212,9 +269,10 @@ requirements:
       Confirm, projection, validation status, loop record and floor are used in their core senses
     traces_to: [R-16, R-36, MG5]
     verified_by: >-
-      `uv run pytest tests/design/test_design_record.py -k vocabulary` exits 0: a search of the files of this package for
-      a list of vendor names (kept in the test) finds none; the vocabulary reviewer's reading of the four prose
-      documents against the glossary, recorded in the delivery record
+      the vocabulary reviewer's reading of the prose documents against the glossary, recorded in the delivery record,
+      and a grep of this package's files (design documents and tests) for the vendor names in the reviewer's brief finds
+      none. No list of vendor names is committed: the design documents and the tests say only "the client matrix", so
+      the search cannot match itself
     validated_by: >-
       the design record can be shown to a user tester or a client without a rewrite
 blast_zone:
@@ -230,7 +288,7 @@ blast_zone:
   - tests/design/**
   - tests/README.md
 factoring:
-  boundaries: [B1, B2, B3, B4, B5, B8, B11, B12, B13]
+  boundaries: [B1, B2, B3, B4, B5, B7, B8, B10, B11, B12, B13]
   capabilities_touched:
     - {capability: the capability map and the decomposition, owner: S0}
     - {capability: status, labels and their aggregation, owner: S2}
@@ -248,8 +306,8 @@ factoring:
     - "CI (`.github/workflows/`, S0/WP15's): run `uv run pytest tests/design` in tier 0, once this package is accepted; not needed for acceptance"
     - "after acceptance, S0/WP8 or a records unit: a records.py xref rule that every build unit has one owner, so the test's rule runs on every `check` (this package's test covers it until then)"
 team:
-  - {role: systems-architect, units: 3, points: 9}
-  - {role: test-engineer, units: 2, points: 4}
+  - {role: systems-architect, units: 3, points: 11}
+  - {role: test-engineer, units: 2, points: 5}
   - {role: python-developer, units: 1, points: 3}
   - {role: reviewer}
   - {role: architecture-reviewer}
@@ -280,9 +338,9 @@ MG6 (the module contract), MG7 (one owner, so no duplicated custom code) and MG2
 **Why the plan's text is split.** The plan entry for S0/WP4a also asks for the walk of U1 to U4 through the map and
 the contracts (R-39) and one claim per DSG client domain worked through the module contract on paper (R-40). Its estimate
 of 8 points is the size of the architect's part of the gating work alone. With those two walks and the tests that
-guard the record, the package is 22 points of estimates, over the cap of 21 (`ops/limits.yaml` scope_caps), and the walk
+guard the record, the package is over the cap of 21 (`ops/limits.yaml` scope_caps), and the walk
 through the contracts cannot finish before the contracts exist (S0/WPn+1a and WPn+1b come after S0/WP4b and WP7). So this
-scope carries the part that gates others, 16 points, and the ACE has split the walks out as S0/WP4c (see Split: S0/WP4c).
+scope carries the part that gates others, 19 points, and the ACE has split the walks out as S0/WP4c (see Split: S0/WP4c).
 
 ## Which parts can finish while only S0's two PMs are active (until the weekly reset, 2027-01-04T01:00Z)
 
@@ -291,7 +349,7 @@ approved at M1). Everything here is S0 work by S0's own agents, so **all six uni
 constraint is agent capacity and gate latency, not a missing PM. The critical path is U1 and U2 (each about 1 agent
 hour at the guess of 0.5 hours per point), then U3 (1.5), then U4, U5 and U6 in parallel (1.5 each, within
 `agents_per_subsystem` of 4), each with a fresh review, about 8 to 9 hours end to end. *Not checked:* whether the
-window's remaining token budget covers 16 points plus six reviews beside S0/WP3 and S0/WP5; the gate PM reads the
+window's remaining token budget covers 19 points plus six reviews beside S0/WP3 and S0/WP5; the gate PM reads the
 first measured window (`spend.tokens_per_window_guide`, null until S0/WP1b's first window).
 
 What **waits for subsystem PMs** is confirmation, not drafting: each PM, once started, confirms its rows of the
@@ -299,7 +357,7 @@ capability map and its cells of the matrix when it negotiates its contracts (the
 `org/missions/1/MISSION.md`, How the work is organised). Until then every row carries `confirmed_by: office`
 *(default; a free-text note in the map's comments, not a schema field)* and a later change goes through the register
 (`org/PROTOCOL.md` §9). What waits for **measurement** is marked *Provisional until* in each logical decision: LD2's
-view-integrity guarantee rests on how clients render structured content, which S0/WP7 measures, and the status
+view-integrity guarantee rests on how clients render structured content, which S0/WP7b measures (until it has run, those rows read "not measured"; a skeleton result is a finding that informs the design and is never acceptance evidence), and the status
 library's typed fields may move when S0/WP4b fixes the reflection representation. A WP7 finding that contradicts a
 decision reopens it at no change-control cost before M1 (the plan's text for S0/WP4b).
 
@@ -312,14 +370,14 @@ map; U4 the logical decisions; U5 the manifest files; U6 the matrix and the exte
 | Unit | Role | Pts | Blast zone | Delivers | Depends on |
 |---|---|---|---|---|---|
 | U1 | test-engineer | 2 | org/schemas/capability-map.schema.yaml, tests/design/test_capability_map.py, tests/design/fixtures/capability_map/**, tests/README.md | the `build_units` property; the map's tests (one owner per capability, one owner per build unit, owners in S0 to S10) with planted bad maps, red against the empty map | none |
-| U2 | test-engineer | 2 | tests/design/test_design_record.py, tests/design/test_contract_matrix.py, tests/design/test_module_manifest.py, tests/design/fixtures/{record,matrix,manifest}/** | the structure tests of R1, R4 to R10 against the fixed layouts below, with planted bad cases, red against the missing documents | none |
+| U2 | test-engineer | 3 | tests/design/test_design_record.py, tests/design/test_contract_matrix.py, tests/design/test_module_manifest.py, tests/design/fixtures/{record,matrix,manifest}/** | the structure tests of R1, R4 to R10 against the fixed layouts below, with planted bad documents, manifests and YAML files for every trust-relevant requirement (R4 to R7), each shown red, and red against the missing documents | none |
 | U3 | systems-architect | 3 | docs/design/decomposition.md, docs/design/capability-map.yaml | R1, R2, R3: the verdicts, the map with its build units, the merge proposal; turns U1's tests green | U1, U2 |
-| U4 | systems-architect | 3 | docs/design/logical-decisions.md | R4, R5, R6: LD1, LD2, LD3; reviewed by the trust reviewer | U2, U3 |
+| U4 | systems-architect | 5 | docs/design/logical-decisions.md | R4, R5, R6: LD1, LD2, LD3; reviewed by the trust reviewer | U2, U3 |
 | U5 | python-developer | 3 | docs/design/module-manifest.md, docs/design/module-manifest.schema.yaml, docs/design/module-manifest-examples/** | R7: the schema, the lifecycle and two valid examples; turns U2's manifest tests green | U2, U3 |
 | U6 | systems-architect | 3 | docs/design/contract-matrix.yaml, docs/design/external-interfaces.md | R8, R9: the matrix, S10's size, the eight external interfaces, the WebAssembly deferral | U2, U3 |
 
-Points: 2 + 2 + 3 + 3 + 3 + 3 = 16. The estimate in the plan was 8; I disagree and give 16 by units, 21 on the plan's scale (see Est below). U2 is tight at 2
-(three test files and their planted cases); if the PM finds it above 2 at planning it is raised, and the total 17 is still under the cap.
+Points: 2 + 3 + 3 + 5 + 3 + 3 = 19. The estimate in the plan was 8; I disagree and give 19 by units, 21 on the plan's scale (see Est below). U2 was raised from 2 to 3 and U4 from 3 to 5 by the trust review (planted documents for LD1 to LD3 and for the manifest; LD2's longer gap list; LD3's subset and provenance); U5 is tight at 3 with the wider closed schema. 
+The points rest on the 0.5 hours per point guess; if the PM finds a unit above its points at planning it is raised, and at 19 the package has 2 points of room under the cap of 21.
 U4 is the one with the most reading; it is reviewed by the trust reviewer as well as a fresh reviewer.
 
 **The fixed layouts the tests check** *(default; the tests in U2 encode exactly these, and the documents follow them)*:
@@ -336,7 +394,7 @@ U4 is the one with the most reading; it is reviewed by the trust reviewer as wel
 - **test-engineer**, 2 units, 4 points (U1, U2): the template's role; writes the tests before the documents, so the documents' author is not the only proof they are complete.
 - **python-developer**, 1 unit, 3 points (U5): the template's developer, the providing side's: S9's modules read and load through Python, and the manifest's schema is validated with jsonschema. The Lean side of a module is described, not written.
 - **reviewer**, every unit; specialist: **architecture-reviewer** attends approval and acceptance (T3, and every subsystem scope and contract, `org/PROTOCOL.md` §4).
-- **trust-reviewer**, additionally: B1 to B5, B8, B11 and B13 are touched (the status decision, the Confirm guarantees, the manifest's B8 refusals); reads U4 and U5 and takes part in acceptance. *Addition, with its reason:* `org/PROTOCOL.md` §4 brings the trust reviewer to every scope that touches B1 to B13; the library holds the role.
+- **trust-reviewer**, additionally: B1 to B5, B7, B8, B10 to B13 are touched (the status decision, the Confirm guarantees, the manifest's B8 refusals); reads U4 and U5 and takes part in acceptance. *Addition, with its reason:* `org/PROTOCOL.md` §4 brings the trust reviewer to every scope that touches B1 to B13; the library holds the role.
 - No lean-engineer or rust-developer: no Lean or Rust is written. LD1 is a decision about Rust's and Lean's roles, the typed output is described in names and meanings, and the Lean library itself is S2's to write (its contract is S0/WPn+1a's).
 
 ## Definition of good
@@ -354,7 +412,7 @@ S0/WP4a-R1 to R10 met on the repository; all six units reviewed and merged; `uv 
 `uv run org/tools/records.py check` exit 0 in a clean clone; tier 0 (`uv run ruff check`, `uv run ruff format --check`,
 `uv lock --check`) green; the architecture reviewer's and the trust reviewer's readings recorded in the delivery record;
 the decomposition's merge proposal, if any, laid before the ACE as a call; every LD has its *Provisional until* line
-filled (a name, or "nothing measured affects it").
+filled (a name, or "nothing measured affects it"). The planted-document tests prove the form of each record and the reviewers' readings prove the content; neither stands in for the other.
 
 ## Definition of done
 
@@ -362,11 +420,11 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 ## Split: S0/WP4c
 
-The ACE has decided to split the R-39 walk (U1 to U4 through the capability map and the contracts) and the R-40 paper fits (one representative claim per DSG client domain through the module contract) out of this package into S0/WP4c (T3, est 8; depends on S0/WP4a, S0/WPn+1a and S0/WPn+1b; S0/WPn+2 depends on it). Why: with them this package is 22 points, over the cap of 21, and the walk through the contracts cannot finish before the contracts exist. S0/WP4c gets its own scope later; nothing of it is in this package's requirements, units or blast zone.
+The ACE has decided to split the R-39 walk (U1 to U4 through the capability map and the contracts) and the R-40 paper fits (one representative claim per DSG client domain through the module contract) out of this package into S0/WP4c (T3, est 8; depends on S0/WP4a, S0/WPn+1a and S0/WPn+1b; S0/WPn+2 depends on it). Why: with them this package is 27 points, over the cap of 21, and the walk through the contracts cannot finish before the contracts exist. S0/WP4c gets its own scope later; nothing of it is in this package's requirements, units or blast zone.
 
 ## Est
 
-16 points by the units, which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21, the next value up; plan.yaml carries `est: 21` (the ACE: at the cap, the estimate stays 21). The plan had 8. The plan's 8 is a reasonable size for the architect's four documents
+19 points by the units (16 in the first draft, raised by the trust review), which the plan's scale (1, 2, 3, 5, 8, 13, 21) records as 21, the next value up; plan.yaml carries `est: 21` (the ACE: at the cap, the estimate stays 21). The plan had 8. The plan's 8 is a reasonable size for the architect's four documents
 alone; it leaves out the schema change and its test, the structure tests that make each document checkable (T3's
 verification: "schema checks; every capability has one owner in the map"), the manifest's schema and examples, and the
 unit reviews. The walks are S0/WP4c's 8.
