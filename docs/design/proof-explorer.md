@@ -168,9 +168,25 @@ or an edge.** When a generated element asserts mathematics, one of three things 
    - step into `Real.sqrt_sq_eq_abs`, then step out twice.
 
    Each selection opens three worlds that agree with the formal statement at that node. The trail replays.
-2. **A dynamic node.** From the chauffeur region (queued demonstrator), select an invariance or reachability claim. The
-   three worlds share a time key and a parameter key. Toggling the region's hypothesis highlights the initial
-   conditions it excludes. The formal world marks the finite run as evidence.
+2. **A dynamic node: "closer, but no sooner caught".** The case is the homicidal chauffeur game (the queued
+   demonstrator), on a certified patch of parameters.
+
+   *Navigator.* Start on the claim that a certified arc of starting positions gets closer to the car while the
+   optimal survival time stays T. Step in. Its network shows:
+   - the equal-time circle centred on the car's **future** position;
+   - the negative derivative of the initial distance along the arc;
+   - the regional certificate that fixes the game value.
+
+   Refocus on the certificate, then step out.
+
+   *Viewer.* Open the arc claim in three worlds:
+   - the shared keys are the arc parameter and time;
+   - the conceptual world shows the car, the runner and the capture disk;
+   - the symbolic world shows the distance falling while T stays fixed, at true scale;
+   - the formal world shows the arc's bounds as the domain.
+
+   Moving the slider off the certified arc visibly leaves the theorem's domain, and any further simulation is
+   labelled exploration. The formal world marks the finite run as evidence.
 3. **An unsupported node.** Select a node whose statement the reflector doesn't support. The offer says "formal
    only" with the reason, and no generated content fills the symbolic or conceptual world.
 4. **A generated claim that is false.** The assistant proposes "this holds for every x", which fails. The check
