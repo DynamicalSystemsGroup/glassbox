@@ -9,7 +9,7 @@ acceptance: the ACE, in ops/records/S0/WP5.yaml and the register
 goals:
   - {id: S0/WP5-G1, text: "the outside watch runs at the `watch` cadence of `ops/limits.yaml` (DIR-30), on events as well (DIR-39), carried by two standing scouts, one per beat: the Lean 4 ecosystem, and user and market evidence (OD-26)"}
   - {id: S0/WP5-G2, text: "each beat file says where its beat stands today, what each pass covered and did not (OD-27), and who read each finding before any card it feeds was committed"}
-  - {id: S0/WP5-G3, text: "every finding is checked against every trade study's recorded reversal triggers is recorded in its beat file; every finding that matters to a decision lands in the risk register, so a fired trigger reopens its study and a change that matters to a decision reaches the ACE's inbox"}
+  - {id: S0/WP5-G3, text: "every finding is checked against every trade study's recorded reversal triggers, and the check is recorded in its beat file; every finding that matters to a decision lands in the risk register, so a fired trigger reopens its study and a change that matters to a decision reaches the ACE's inbox"}
   - {id: S0/WP5-G4, text: "the chief engineer has the first watch brief's finding on the related public Lean work he named (DIR-37) in the beat file and in his report"}
 non_goals:
   - "building, forking, patching or packaging any Lean tool or any tool at all: scouts read, try things thinly in throwaway folders and report (AGENTS.md: wrap and expose Lean's own tools). Scout code is never merged, never cited as acceptance evidence, never a dependency"
@@ -24,7 +24,7 @@ non_goals:
 deliverables:
   - {id: S0/WP5-D1, path: ops/scouts/lean-ecosystem.md, serves: [S0/WP5-G1, S0/WP5-G2, S0/WP5-G3, S0/WP5-G4]}
   - {id: S0/WP5-D2, path: ops/scouts/user-evidence.md, serves: [S0/WP5-G1, S0/WP5-G2, S0/WP5-G3]}
-  - {id: S0/WP5-D3, path: "spikes/scouts/<yyyy-mm-dd>-<slug>/LOG.md (one folder per try)", serves: [S0/WP5-G1, S0/WP5-G3, S0/WP5-G4]}
+  - {id: S0/WP5-D3, path: "spikes/scouts/<yyyy-mm-dd>-<slug>/LOG.md (one folder per try)", serves: [S0/WP5-G1, S0/WP5-G3]}
 requirements:
   - id: S0/WP5-R1
     text: >-
