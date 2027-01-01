@@ -34,6 +34,8 @@ cadence is the backstop. Events:
 6. Named by the ACE's logged call on the toolchain pin (register line 120): Lean v4.38 stable ships. It starts a pass
    on the Lean beat at once, a new-release event (1) with the pin decision attached (the pin stays on v4.37.0 until
    the bundled independent checkers are back and a bump is decided).
+7. Named by the same call and the reviewer's read of the shipped archive: a fixed nanoda build is pinned. Check the
+   archive and the binary then (an event on the Lean beat, a fired trigger for rung 4 of the trust ladder).
 
 Order the scout takes them in: a fired trigger first (events 3 and 4), then an asked try (event 2), then a new release
 or, on the user-evidence beat, a new tool, incident or issue form (events 1 and 5), then the cadence pass. A PM or the
