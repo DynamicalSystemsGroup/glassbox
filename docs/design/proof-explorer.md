@@ -8,7 +8,7 @@ canonical Lean artefact.
 
 Status: a proposal from the office of the ACE, drawn from the chief engineer's direction on 2027-01-01 and from the
 sign-loss demonstrator (S0/WP23). It sets requirements and acceptance tests. It does not design an implementation.
-The ids are PX-1 to PX-37. Each traces to `users.md` goals (G), practice requirements (P) and trust boundaries
+The ids are PX-1 to PX-38. Each traces to `users.md` goals (G), practice requirements (P) and trust boundaries
 (`interpretation-loop.md` B).
 
 ## 1. Why
@@ -170,12 +170,19 @@ is a vantage point. The same Lean node can be seen differently from different en
 work, and none is simply right, though many are useless for a given purpose (direction, 2027-01-01). The formal world
 is the same from every vantage. The conceptual and symbolic worlds depend on the vantage.
 
+**Given its vantage, the map is unique** (direction, 2027-01-01). A reflection depends on two inputs: the Lean node and
+the environment's lock. Every user in the same environment gets the same reflection of the same node, whether that
+user is a human, an assistant or an agent. So G10's "the same reflections" means the same reflections for the same node
+under the same lock. That makes the map explicit and unique. When two users' views differ, a difference in their locks
+explains it, never who is asking.
+
 | Id | Requirement | Traces | Acceptance test |
 |---|---|---|---|
 | PX-33 | The three-worlds viewer names its vantage: the active modules and their versions (the environment's lock). The conceptual and symbolic worlds are computed in that vantage, and the formal world is independent of it | B3, B8, B10 | The same node, opened in two environments, shows identical formal worlds, and each viewer names its own lock |
 | PX-34 | Within one environment, each Lean anchor (a constant, or a pattern a module declares it interprets) has at most one interpretation. Two active modules competing for the same anchor is a conflict at activation, even when they use different words. It is resolved by choosing the vantage, never by the core merging the two meanings | B8, B10; module contract | Activating two modules that both declare a reflection for `Real.sqrt` is refused, and the refusal names the anchor and both modules |
 | PX-35 | The user can open the same node from a second vantage, side by side. The viewer states that the two are interpretations, and does not rank them | G9 | Opening one node in two environments shows both, with no "correct" marker on either |
 | PX-36 | Confirm and refuse are recorded against the vantage as well as the node. A confirmation given from one environment does not count as confirmation from another | B4, B5 | A node confirmed in environment A shows "not confirmed" when it is opened in environment B |
+| PX-38 | A reflection is determined by the node and the lock. The same node under the same lock gives the same reflection, whoever asks. Every reflection carries the lock it was computed under | G10, B3, B5 | A human client and an agent client, in one environment, request the same node and receive reflections that are identical byte for byte and name the same lock. When one module version changes, the reflection names the new lock |
 | PX-37 | When a vantage can't interpret a node (no active module declares its anchor), the viewer says so and names the modules that would, if any are known. It doesn't fall back to another vantage silently | B3, PX-19 | A node with no interpreting module shows "no interpretation in this environment", and lists any module whose manifest declares the anchor |
 
 ## 6. Acceptance scenarios
