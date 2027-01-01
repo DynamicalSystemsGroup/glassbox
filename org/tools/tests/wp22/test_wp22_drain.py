@@ -83,6 +83,9 @@ class World:
         (self.work / CE).write_text("# fixture\nowner: chief-engineer\nitems: []\n")
         (self.work / ACE).write_text("owner: ACE\nitems: []\n")
         (self.work / "README").write_text("planted\n")
+        # as the real repository's .gitignore does: a tool run from the tree may leave bytecode (unset
+        # PYTHONDONTWRITEBYTECODE in every run, so a drain that dirties a tree is seen here)
+        (self.work / ".gitignore").write_text("__pycache__/\n")
         self.git(self.work, "add", "-A")
         self.git(self.work, "commit", "-q", "-m", "base")
         self.git(self.work, "remote", "add", "origin", str(self.origin))
@@ -452,7 +455,18 @@ def test_no_gate_run_no_drain_the_spool_is_only_read_by_the_gate_and_the_watchdo
     for rel in ("recordslib/append.py", "records_lock.py"):
         text = (TOOLS / rel).read_text().lower()
         assert "drain" not in text, rel
-        assert "spool.read_all" not in text and "spool.drain" not in text, rel
+        for used in (
+            "spool.read_all",
+            "spool.drain",
+            "spool.delete",
+            "spool.reject",
+            "spool.write",
+            "import spool",
+        ):
+            assert used not in text, (rel, used)
+    # the lock helper may only ask the spool module where the per-user directory is
+    lock_text = (TOOLS / "records_lock.py").read_text()
+    assert lock_text.count("spool.resolve_dir") <= 2
 
 
 # ---- the whole flow ------------------------------------------------------------------------------------------------------

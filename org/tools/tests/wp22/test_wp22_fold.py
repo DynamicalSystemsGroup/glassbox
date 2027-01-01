@@ -417,6 +417,143 @@ def test_a_red_merge_pushes_nothing_and_leaves_the_summary_request_in_the_spool(
     assert w.spool_bytes() == {}
 
 
+# ----------------------------------------------------------------------------------------- the review's fix round
+def test_a_fold_that_raises_never_stops_the_merge(tmp_path, monkeypatch, capsys):
+    from test_wp22_drain import MSG
+
+    w = records_world(tmp_path)
+    gate = gate_module()
+
+    def boom(*a, **k):
+        raise RuntimeError("the fold is broken")
+
+    monkeypatch.setattr(gate, "fold_waits", boom)
+    for k, v in w.env.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("GLASSBOX_SPOOL_DIR", raising=False)
+    monkeypatch.chdir(w.work)
+    code = gate.main(["--checks-file", str(w.checks()), "--message", MSG, "unit-a"])
+    out = capsys.readouterr()
+    assert code == 0, out.err
+    assert out.out.strip() == w.origin_dev()
+    assert "fold" in out.err.lower()
+    assert not w.lock_file.exists()
+
+
+def test_poisoned_measure_lines_are_dropped_and_the_good_ones_fold_without_a_pile_up(
+    tmp_path,
+):
+    s = Setup(tmp_path)
+    good = {"kind": "append", "wait_seconds": 1.0}
+    s.plant(
+        [
+            good,
+            {"kind": "bogus-kind", "wait_seconds": 1.0},
+            {"kind": "append", "wait_seconds": 1.0, "ts": "garbage"},
+            {"kind": "append", "wait_seconds": -4.0},
+            good,
+            {"kind": "bogus-kind", "wait_seconds": 1.0},
+        ]
+    )
+    s.fold()
+    (line,) = s.log()
+    assert line["kinds"] == {
+        "append": {"count": 2, "median_seconds": 1.0, "max_seconds": 1.0, "gave_up": 0}
+    }
+    assert line["first_n"] == 1 and line["last_n"] == 5
+    assert s.fold() == ([], []) and s.fold() == ([], [])
+    assert not (s.spool / "rejected").exists(), "nothing was refused, nothing piles up"
+    s.plant([good], start=7)
+    s.fold()
+    assert [x["id"] for x in s.log()] == ["LW-1-5", "LW-7-7"]
+
+
+def test_a_measure_file_that_was_reset_is_folded_from_its_start_with_a_note(
+    tmp_path,
+):
+    s = Setup(tmp_path)
+    s.plant(SIX)
+    s.fold()
+    s.waits.unlink()  # the per-user directory was cleaned: n restarts at 1
+    s.plant(
+        [
+            {"kind": "other", "wait_seconds": 1.0, "ts": "2027-01-10T14:00:00Z"},
+            {"kind": "other", "wait_seconds": 3.0, "ts": "2027-01-10T14:00:05Z"},
+        ]
+    )
+    err = io.StringIO()
+    with redirect_stderr(err):
+        changed, _ = s.fold()
+    assert changed == [LOG]
+    _first, second = s.log()
+    assert second["id"] == "LW-1-2" and second["kinds"]["other"]["count"] == 2
+    assert "reset" in err.getvalue().lower()
+
+
+def test_the_fold_commit_is_made_by_the_merge_gate_identity(tmp_path):
+    w = records_world(tmp_path)
+    assert w.gate("unit-a").returncode == 0
+    assert w.git(w.origin, "log", "-1", "--format=%an", "dev") == "glassbox-merge-gate"
+
+
+def test_pending_requests_and_the_new_lines_are_folded_in_one_append_call(
+    tmp_path, monkeypatch
+):
+    s = Setup(tmp_path)
+    s.plant(SIX)
+    ahead = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=10)
+    with redirect_stderr(io.StringIO()):
+        assert s.fold(now=lambda: ahead) == ([], [])  # refused: its request stays
+    (old,) = s.requests()
+    s.plant(
+        [{"kind": "other", "wait_seconds": 2.0, "ts": "2027-01-10T13:00:00Z"}] * 2,
+        start=7,
+    )
+    import recordslib.append as ra
+
+    calls = []
+    real = ra.main
+    monkeypatch.setattr(ra, "main", lambda argv: (calls.append(argv), real(argv))[1])
+    changed, applied = s.fold()
+    assert len(calls) == 1, "one append call for the leftover request and the new lines"
+    assert changed == [LOG]
+    (line,) = s.log()
+    assert line["id"] == "LW-1-8" and line["first_n"] == 1 and line["last_n"] == 8
+    assert (
+        line["kinds"]["merge-gate"]["count"] == 3
+        and line["kinds"]["other"]["count"] == 2
+    )
+    assert old.name in applied, "the absorbed request is deleted after the push"
+    assert s.fold() == ([], [])
+
+
+def test_pending_requests_whose_lines_are_gone_are_applied_oldest_first(tmp_path):
+    s = Setup(tmp_path)
+    sp = load("spool_for_plant", TOOLS / "recordslib" / "spool.py")
+
+    def request(first, last, ts):
+        rows = [
+            {
+                "n": n,
+                "ts": ts,
+                "kind": "other",
+                "wait_seconds": 1.0,
+                "outcome": "acquired",
+            }
+            for n in range(first, last + 1)
+        ]
+        rid, payload = sp.lock_wait_request(rows, ts)
+        return sp.write(s.spool, sp.LOCK_WAIT, rid, ts, payload)
+
+    # past times (the tests run in real time; a request dated ahead would be refused by append's own rule)
+    newer = request(4, 6, "2027-01-01T09:05:00Z")  # written first, applied second
+    older = request(1, 3, "2027-01-01T09:00:00Z")
+    changed, applied = s.fold()
+    assert changed == [LOG]
+    assert [x["id"] for x in s.log()] == ["LW-1-3", "LW-4-6"]
+    assert applied == [older.name, newer.name]
+
+
 def test_the_median_of_an_even_count_is_the_mean_of_the_two_middle_values():
     assert math.isclose(
         (3.0 + 8.0) / 2, 5.5

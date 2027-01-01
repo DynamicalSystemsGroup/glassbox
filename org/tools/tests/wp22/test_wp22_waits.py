@@ -300,13 +300,164 @@ def test_a_missing_per_user_directory_is_made(tmp_path, monkeypatch):
     assert (tmp_path / "fresh" / "dir" / WAITS_NAME).is_file()
 
 
-def test_a_gave_up_leaves_no_debris_apart_from_the_measure_file(tmp_path):
+def test_a_gave_up_leaves_the_common_directory_as_it_was_and_its_line_only_in_the_user_directory(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     plant_lock(repo)
     before = listing_without_waits(repo)
+    user_before = sorted(p.name for p in user_dir().iterdir())
     with pytest.raises(records_lock.Held):
         acquire(repo, "head", wait=0.5)
-    assert listing_without_waits(repo) == before
+    assert listing_without_waits(repo) == before, "no ticket, no temporary, no measure"
+    assert user_before == [] or user_before == [WAITS_NAME]
+    assert sorted(p.name for p in user_dir().iterdir()) == [WAITS_NAME]
+    assert [x["outcome"] for x in lines(repo)] == ["gave-up"]
+
+
+# ------------------------------------------------------------------------------------- the review's fix round
+def test_n_continues_across_the_cut_in_two_takes_around_it(tmp_path):
+    repo = make_repo(tmp_path)
+    plant_waits(repo, [{"kind": "other", "wait_seconds": 0.0}] * 10500)
+    acquire(repo, "merge-gate")
+    repo.lock_file.unlink()
+    acquire(repo, "append --as S0")
+    got = lines(repo)
+    assert len(got) == 10000
+    assert [x["n"] for x in got[-2:]] == [10501, 10502]
+    assert [x["n"] for x in got] == list(range(10503 - 10000, 10503))
+
+
+def test_the_line_is_written_after_the_ticket_is_removed(tmp_path, monkeypatch):
+    repo = make_repo(tmp_path)
+    seen = {}
+    real = records_lock.write_wait
+
+    def spy(directory, line):
+        seen["tickets"] = ticket_names(repo)
+        seen["lock_held"] = repo.lock_file.exists()
+        return real(directory, line)
+
+    monkeypatch.setattr(records_lock, "write_wait", spy)
+    acquire(repo, "merge-gate")
+    assert seen["tickets"] == [], "the ticket is gone before the measure is written"
+    assert seen["lock_held"], "and the lock is already ours"
+
+
+def test_the_cut_fsyncs_its_temporary_file_before_the_rename(tmp_path, monkeypatch):
+    repo = make_repo(tmp_path)
+    plant_waits(repo, [{"kind": "other", "wait_seconds": 0.0}] * 10500)
+    order = []
+    real_fsync, real_replace, real_write = os.fsync, os.replace, records_lock.write_wait
+    started = []
+
+    def spy(directory, line):
+        started.append(1)  # only what happens inside the measure's own write counts
+        return real_write(directory, line)
+
+    monkeypatch.setattr(records_lock, "write_wait", spy)
+    monkeypatch.setattr(
+        records_lock.os,
+        "fsync",
+        lambda fd: (started and order.append("fsync"), real_fsync(fd))[1],
+    )
+    monkeypatch.setattr(
+        records_lock.os,
+        "replace",
+        lambda a, b: (order.append("replace"), real_replace(a, b))[1],
+    )
+    acquire(repo, "merge-gate")
+    assert "fsync" in order and order.index("fsync") < order.index("replace"), order
+
+
+def test_a_temporary_file_left_by_a_crash_is_swept_when_old_and_kept_when_fresh(
+    tmp_path,
+):
+    repo = make_repo(tmp_path)
+    old = user_dir() / f"{WAITS_NAME}.tmp-111-aaaaaaaaaaaa"
+    fresh = user_dir() / f"{WAITS_NAME}.tmp-222-bbbbbbbbbbbb"
+    for p in (old, fresh):
+        p.write_text("half a cut\n")
+    two_days = datetime.now(UTC).timestamp() - 2 * 86400
+    os.utime(old, (two_days, two_days))
+    acquire(repo, "merge-gate")
+    assert not old.exists() and fresh.exists()
+
+
+def test_an_interrupt_while_the_measure_is_written_releases_the_lock_and_propagates(
+    tmp_path, monkeypatch
+):
+    repo = make_repo(tmp_path)
+
+    def boom(directory, line):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(records_lock, "write_wait", boom)
+    with pytest.raises(KeyboardInterrupt):
+        acquire(repo, "merge-gate")
+    assert not repo.lock_file.exists(), "a measure failure never leaves the lock held"
+    assert ticket_names(repo) == []
+
+
+def test_an_error_while_the_measure_is_written_is_a_note_and_the_take_stands(
+    tmp_path, monkeypatch, capsys
+):
+    repo = make_repo(tmp_path)
+
+    def boom(directory, line):
+        raise RuntimeError("surprise")
+
+    monkeypatch.setattr(records_lock, "write_wait", boom)
+    rec = acquire(repo, "merge-gate")
+    assert rec["holder"] == "merge-gate" and repo.lock_file.exists()
+    assert "wait measure" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("size, expected", [(20, 19.0), (30, 29.0), (21, 20.0)])
+def test_p95_is_the_nearest_rank_where_floor_and_ceil_differ(tmp_path, size, expected):
+    repo = make_repo(tmp_path)
+    plant_waits(
+        repo, [{"kind": "append", "wait_seconds": float(i)} for i in range(1, size + 1)]
+    )
+    r = run_waits(repo)
+    assert r.returncode == 0, r.stderr
+    assert f"p95 {expected} s" in r.stdout, r.stdout
+
+
+# ------------------------------------------------------------------------- one setting for the per-user directory
+def _spool_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "spool_for_dir", TOOLS / "recordslib" / "spool.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {},
+        {"GLASSBOX_SPOOL_DIR": "/somewhere/else/spool"},
+        {"GLASSBOX_SPOOL_DIR": "~/custom/spool"},
+        {"GLASSBOX_SPOOL_DIR": "relative/spool"},
+    ],
+)
+def test_the_lock_helper_and_the_spool_find_the_same_directory(env):
+    sp = _spool_module()
+    heartbeat = Path(os.path.expanduser("~/.glassbox/watchdog-last-run"))
+    assert records_lock.measure_dir(env) == sp.resolve_dir(None, env, heartbeat).parent
+
+
+def test_a_relative_setting_is_made_absolute_the_same_way_for_both():
+    sp = _spool_module()
+    env = {"GLASSBOX_SPOOL_DIR": "rel/spool"}
+    mine = records_lock.measure_dir(env)
+    assert mine.is_absolute() and mine == Path(os.path.abspath("rel"))
+    heartbeat = Path("/x/.glassbox/watchdog-last-run")
+    assert sp.resolve_dir(None, env, heartbeat).is_absolute()
 
 
 # ----------------------------------------------------------------------------------------------------- the command
