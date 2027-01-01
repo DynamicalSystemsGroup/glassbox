@@ -1051,7 +1051,7 @@ records:
 - id: OD-32
   kind: decision
   title: Extra usage up to 100 credits over the weekend; in-flight limit 3
-  asked_at: 2027-01-01T07:00Z
+  asked_at: 2027-01-01T06:00Z
   asked: >-
     at today's pace the weekly limit (62% used, reset 2027-01-04T01:00Z) runs out around Saturday afternoon UTC, after
     which work continues on extra usage; is spending extra usage credits over the weekend acceptable, and up to what
@@ -1065,13 +1065,13 @@ records:
 - id: OD-33
   kind: decision
   title: Loosen the organisation's limits until real problems show
-  asked_at: 2027-01-01T07:15Z
+  asked_at: 2027-01-01T06:03Z
   asked: unprompted, after OD-32
   answer_verbatim: >-
     loosen our constraints. i want them laxed til we actually start seeing issues, then we can tight them up a bit if
     needed. this goes for lockout times too
   outcome: >-
-    decided. The ACE loosens the agent-clock limits in ops/limits.yaml (the history entry of 2027-01-01T07:20Z lists each
+    decided. The ACE loosens the agent-clock limits in ops/limits.yaml (the history entry of 2027-01-01T06:06Z lists each
     value) and tightens a limit only on an observed problem, by a logged call that cites it. The extra-usage cap of OD-32
     (100 credits until 2027-01-04T01:00Z) stays the one firm line. Kept as they are: lean_heavy_processes (the
     machine's memory), work_package_max_points (a structural rule), the audit sample rates and the human-clock values.

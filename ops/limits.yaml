@@ -161,11 +161,11 @@ history:
   change: time_boxes.merge_lock_ttl_minutes 10 to 20
   reason: a full merge step through merge_gate.py holds the lock about 8 minutes
   call: register entry 2026-12-31T10:51:41Z
-- ts: "2027-01-01T07:10Z"
+- ts: "2027-01-01T06:05Z"
   change: concurrency.work_packages_in_flight_per_subsystem 2 to 3
   reason: the chief engineer allows extra usage up to 100 credits over the weekend (OD-32), so the weekly limit no longer paces the work
   call: OD-32
-- ts: "2027-01-01T07:20Z"
+- ts: "2027-01-01T06:06Z"
   change: >-
     loosened until problems show (OD-33): agents_per_subsystem 4 to 8; work_packages_in_flight_per_subsystem 3 to 4;
     pm_sessions 6 to 12; scouts_in_flight 2 to 3; step_back_units 50 to 100; office_inbound_queue 10 to 20;
