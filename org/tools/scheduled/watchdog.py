@@ -33,6 +33,11 @@ The spool is a per-user directory beside the heartbeat (`--spool-dir`, else GLAS
 merging) the run says so locally, once per notification step, with the count and the age; it writes nothing to the
 repository.
 
+CI (S0/WP24-R3): each run reads the `ci` workflow's runs on dev once, with `gh` (bounded by GH_TIMEOUT, failing safe). `ci-red`
+is raised when the red streak (from the first failing run back to the last success) is older than alarms.dev_red_hours and
+no dev-red alarm is open: one alarm item for the ACE's inbox (pile now), never the chief engineer's. `ci-unreadable` is
+raised at the next run after any read that fails, and is never green.
+
 Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watchdog did not make (the gate's drain commit
 carries the watchdog's identity, AUTHOR); a stamp committed by someone else is indistinguishable from the gate PM's (the
 known limitation of the kill test). Work is moving if any commit other than the watchdog's, or any worklog line, is newer
@@ -87,6 +92,22 @@ HEARTBEAT_PERIODS = 2  # the stand-up check: a heartbeat older than this many wa
 DEFAULT_STEPS = [0, 4, 24]
 FAILED = "watchdog-failed"
 GIT_TIMEOUT = 120  # seconds, for every git call
+GH_TIMEOUT = 60  # seconds, for the one `gh` call that reads CI
+CI_RED = "ci-red"
+CI_UNREADABLE = "ci-unreadable"
+GH_RUN_LIST = [
+    "gh",
+    "run",
+    "list",
+    "--branch",
+    "dev",
+    "--workflow",
+    "ci",
+    "--json",
+    "databaseId,headSha,status,conclusion,createdAt,updatedAt",
+    "--limit",
+    "50",
+]
 GIT = "/usr/bin/git" if os.path.exists("/usr/bin/git") else "git"
 OSASCRIPT = "/usr/bin/osascript"
 CE = "ops/inbox/chief-engineer.yaml"
@@ -182,7 +203,8 @@ def load_limits(path):
             "watchdog_notify_hours",
         ):
             g[k]
-        a["alarm_open_hours"], c["register_audit"], h["chief_engineer_silent_days"]
+        a["alarm_open_hours"], a["dev_red_hours"]
+        c["register_audit"], h["chief_engineer_silent_days"]
     except (KeyError, TypeError):
         raise WatchdogError(f"the limits file {path} lacks a key the checks read")
     return doc
@@ -273,6 +295,9 @@ class Finding:
     detail: str
     age_h: float
     n: int = 1
+    # the inbox the entry is queued for, and the item fields beyond the escalation's (the ci-red alarm's kind and pile)
+    file: str = CE
+    extra: dict | None = None
 
 
 def mentions(item, key):
@@ -289,6 +314,86 @@ def items_of(doc, what):
     if not isinstance(items, list):
         raise WatchdogError(f"{what} has no list of items")
     return items
+
+
+def read_ci(root):
+    """CI's runs of the `ci` workflow on dev, newest first, as `gh` lists them: (runs, None), or (None, why) when they
+    cannot be read (no gh, an error, a timeout, output that is not a list of runs). Reads no token and prints none; the
+    directory of git is appended to gh's PATH because the launchd agent's PATH is the uv directory alone."""
+    path = os.environ.get("PATH", "")
+    git_dir = os.path.dirname(GIT)
+    if git_dir and git_dir not in path.split(os.pathsep):
+        path = path + os.pathsep + git_dir if path else git_dir
+    try:
+        r = subprocess.run(
+            GH_RUN_LIST,
+            cwd=str(root),
+            env=dict(os.environ, PATH=path),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=GH_TIMEOUT,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None, f"gh timed out after {GH_TIMEOUT} s"
+    except OSError:
+        return None, "gh is absent or could not run"
+    # gh's own words (stderr) are never kept: they are committed to a public repository
+    if r.returncode != 0:
+        return None, f"gh exited with status {r.returncode}"
+    try:
+        runs = json.loads(r.stdout)
+    except ValueError:
+        return None, "gh printed text that is not JSON"
+    if not isinstance(runs, list):
+        return None, "gh printed JSON that is not a list of runs"
+    try:
+        for run in runs:
+            for k in ("databaseId", "headSha", "status", "conclusion", "updatedAt"):
+                run[k]
+            parse_ts(run["updatedAt"])
+        # newest first, by creation time and then run id, whatever order gh lists them in
+        runs.sort(
+            key=lambda run: (parse_ts(run["createdAt"]), int(run["databaseId"])),
+            reverse=True,
+        )
+    except (ValueError, KeyError, TypeError):
+        return None, "gh printed runs that lack the fields the check reads"
+    return runs, None
+
+
+# The one classification of a run's conclusion (S0/WP24, the ACE's ruling). Anything else is unknown: ignored for the
+# streak, and named in the ci-unreadable entry. U3's reader (org/tools/recordslib/ci_status.py) imports these.
+CONCLUSION_RED = frozenset(
+    {"failure", "timed_out", "startup_failure", "action_required"}
+)
+CONCLUSION_GREEN = frozenset({"success"})
+CONCLUSION_NEITHER = frozenset({"cancelled", "skipped", "neutral", "stale"})
+
+
+def red_streak(runs):
+    """(streak, unknown): the red runs from the newest completed one back to the last green one, newest first, and
+    whether a completed run of an unknown conclusion was passed on the way. Pending runs and runs of a NEITHER or an
+    unknown conclusion neither clear nor extend a red. The streak is empty when the newest classified run is green."""
+    streak, unknown = [], False
+    for run in runs:
+        if run["status"] != "completed":
+            continue
+        conclusion = run["conclusion"]
+        # from outside: a value that is not a string is unknown, never a crash
+        if not isinstance(conclusion, str):
+            unknown = True
+            continue
+        if conclusion in CONCLUSION_NEITHER:
+            continue
+        if conclusion in CONCLUSION_GREEN:
+            break
+        if conclusion in CONCLUSION_RED:
+            streak.append(run)
+        else:
+            unknown = True
+    return streak, unknown
 
 
 class Records:
@@ -311,6 +416,13 @@ class Records:
         self.channel = read_jsonl(logs / "channel.jsonl")
         self.worklog = read_jsonl(logs / "worklog.jsonl")
         self._moving = None
+        self._ci = None
+
+    def ci(self):
+        """(runs, None) or (None, why), read once per run."""
+        if self._ci is None:
+            self._ci = read_ci(self.root)
+        return self._ci
 
     def age(self, ts):
         return hours(self.now - parse_ts(ts))
@@ -504,6 +616,51 @@ def check_chief_engineer_waiting(r):
     )
 
 
+def check_ci_red(r):
+    """A pass certifies: CI's latest completed run on dev is green, or it has been red for no longer than
+    alarms.dev_red_hours, or an open dev-red alarm already says so (or CI could not be read: ci-unreadable says that)."""
+    runs, _why = r.ci()
+    if runs is None or any(a.get("trigger") == "dev-red" for a in r.open_alarms()):
+        return None
+    streak, _unknown = red_streak(runs)
+    if not streak:
+        return None
+    # the red began when the first failing run of the streak completed
+    age = hours(r.now - parse_ts(streak[-1]["updatedAt"]))
+    if age <= r.a["dev_red_hours"]:
+        return None
+    newest = streak[0]
+    return Finding(
+        CI_RED,
+        f"CI on dev is red: run {newest['databaseId']} at commit {newest['headSha']}, "
+        f"{len(streak)} run(s) red since {iso(parse_ts(streak[-1]['updatedAt']))}",
+        age,
+        len(streak),
+        ACE,
+        {"kind": "alarm", "pile": "now"},
+    )
+
+
+def check_ci_unreadable(r):
+    """A pass certifies: CI's result on dev was read in this run and every run it counted had a recognised conclusion.
+    Never passes on a read that failed."""
+    runs, why = r.ci()
+    if runs is not None:
+        if not red_streak(runs)[1]:
+            return None
+        return Finding(
+            CI_UNREADABLE,
+            "CI on dev has an unrecognised CI conclusion, ignored for the streak; the classes are CONCLUSION_RED, "
+            "CONCLUSION_GREEN and CONCLUSION_NEITHER in org/tools/scheduled/watchdog.py",
+            0.0,
+        )
+    return Finding(
+        CI_UNREADABLE,
+        f"CI on dev could not be read ({why}); only the merge gate reads it until this clears",
+        0.0,
+    )
+
+
 CHECKS = [
     check_inbox_stale,
     check_alarm_stale,
@@ -511,6 +668,8 @@ CHECKS = [
     check_inbox_incomplete,
     check_audit_missed,
     check_chief_engineer_waiting,
+    check_ci_red,
+    check_ci_unreadable,
 ]
 
 
@@ -627,11 +786,11 @@ def entry_request(ref, count, text, file=CE, extra=None):
     return {"file": file, "ref": ref, "count": count, "item": item}
 
 
-def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
+def queue_entry(sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra=None):
     """Queue the check's entry, or its next notification step, as a request. Returns the notification text or None.
 
     An entry already open in the inbox (as this worktree has it) or already queued is not raised again: it is escalated,
-    in place, only when a notification step was reached since."""
+    in place, only when a notification step was reached since. `ce_items` are the items of `file`."""
     ref = "watchdog:" + check
     item = open_item([i for i in ce_items if i.get("source") == "watchdog"], ref)
     queued = spool.find(sdir, ENTRY, check)
@@ -647,7 +806,7 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
             ENTRY,
             check,
             iso(now),
-            entry_request(ref, 1, entry_text(check, detail, age_h, 1)),
+            entry_request(ref, 1, entry_text(check, detail, age_h, 1), file, extra),
         )
         return f"raised {check}: {detail}"
     open_h = hours(now - first)
@@ -659,7 +818,7 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
         ENTRY,
         check,
         iso(now),
-        entry_request(ref, due, entry_text(check, detail, age_h, due)),
+        entry_request(ref, due, entry_text(check, detail, age_h, due), file, extra),
     )
     return f"{check} still open after {open_h:.0f} h (step {due}): {detail}"
 
@@ -947,7 +1106,17 @@ def run(args, root, now, notices):
     stamp(state, now)
     notes = []
     for f in findings:
-        n = queue_entry(sdir, rec.ce, now, steps, f.check, f.detail, f.age_h)
+        n = queue_entry(
+            sdir,
+            rec.ace if f.file == ACE else rec.ce,
+            now,
+            steps,
+            f.check,
+            f.detail,
+            f.age_h,
+            f.file,
+            f.extra,
+        )
         if n:
             notes.append((f.check, n))
     queued = queued_refs(sdir)
