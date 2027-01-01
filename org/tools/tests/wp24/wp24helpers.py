@@ -17,7 +17,7 @@ for extra in (TOOLS, TOOLS / "tests" / "wp2b"):
         sys.path.insert(0, str(extra))
 
 import merge_gate as mg  # noqa: F401 - the module under test, for the test files
-from wp2bhelpers import Result, clean_env, git, plant_lock  # noqa: F401
+from wp2bhelpers import Result, clean_env, dead_pid, git, plant_lock  # noqa: F401
 
 MG = TOOLS / "merge_gate.py"
 MSG = "S0/WP24-U2: test the gate's environment"
