@@ -444,13 +444,37 @@ work_packages:
     the step-back's adopted proposals (ops/briefs/S0-step-back-phase-0-report.md sections 1, 3 and 4, with DIR-38 and
     DIR-39): the merge gate's test tiers by path as a `testing:` block in `ops/limits.yaml` (unclassified paths run the
     full tier), with parallel test workers measured first; the in-flight limit defined and computed from the worklog, with
-    a second key for delivered packages awaiting acceptance; `time_boxes.watchdog_lock_wait_minutes` in place of the
-    watchdog's constant, with a records rule that ttl < wait < period; the merge gate's heartbeat check; the event
+    a second key for delivered packages awaiting acceptance; the merge gate's heartbeat check; the event
     triggers this package can build, with their backstops; and the watchdog hardening items (fast-forward first, a
-    future-dated heartbeat, the failure path's second wait, the lock test's bound)
+    future-dated heartbeat); the watchdog's lock wait is S0/WP22's (dropped here, the ACE's ruling of 2027-01-01)
   phase: 1
   depends_on:
   - S0/WP1a
   - S0/WP2b
   state: proposed
   est: 21
+- id: S0/WP22
+  type: T8
+  purpose: >-
+    the merge lock made fair and the watchdog taken off it (IN-ACE-53; DIR-39, event rules before clock rules): a
+    first-in first-out ticket queue in `records_lock` used through one helper by the merge gate and `append --wait`; the
+    watchdog no longer takes the merge lock, writes its heartbeat and alarms locally and notifies at once, and queues its
+    repository record as a request in a local spool that the merge gate drains under its own lock; the per-taker lock-wait
+    measure, a local file whose summary the gate folds into a tracked log by the same spool; runs ahead of the
+    remaining units of S0/WP20
+  phase: 1
+  depends_on: []
+  state: proposed
+  est: 8
+- id: S0/WP21
+  type: T8
+  purpose: >-
+    the future-dated `ts` rule for `records.py check` and `append`, on every file kind that carries a time (the logs, the
+    limits history, the inbox, the delivery records, the post board and `ops/decisions.yaml`, which the existing
+    `ts-in-future` rule missed in the OD-32 and OD-33 mistake), with the skew as `alarms.records_future_skew_minutes`
+    (5, for the logs too); built after S0/WP20's U4 has merged
+  phase: 1
+  depends_on:
+  - S0/WP20
+  state: proposed
+  est: 3

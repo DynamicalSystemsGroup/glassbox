@@ -12,8 +12,8 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from conftest import NOW, SCHEDULED, iso
-from test_git import remote_setup, silent_gate_pm
+from conftest import NOW, SCHEDULED, iso, real_limits
+from test_git import remote_setup, silent_gate_pm, step1
 
 RECORDS_LOCK = SCHEDULED.parent / "records_lock.py"
 WATCHDOG_SRC = SCHEDULED / "watchdog.py"
@@ -118,8 +118,8 @@ def test_a_check_raised_in_two_runs_is_one_request_with_a_greater_count(fx):
     assert fx.run() == 0
     one = fx.requests("watchdog-entry")
     silent_gate_pm(fx)
-    fx.commit("S1/records: more work", hours_ago=-4.9)
-    assert fx.run(now=NOW + timedelta(hours=5)) == 0
+    fx.commit("S1/records: more work", hours_ago=-(step1() + 0.9))
+    assert fx.run(now=NOW + timedelta(hours=step1() + 1)) == 0
     two = fx.requests("watchdog-entry")
     assert len(one) == len(two) == 1
     assert (one[0]["payload"]["count"], two[0]["payload"]["count"]) == (1, 2)
@@ -200,7 +200,8 @@ def test_no_private_path_is_written_into_the_tools():
 
 # ---- the audit exception's copy is a request too -----------------------------------------------------------------------
 def test_the_copy_of_an_auditor_exception_is_a_request_for_the_ace_inbox(fx):
-    ts = iso(NOW - timedelta(hours=3))
+    lat = real_limits()["gates"]["latency_target_hours"]
+    ts = iso(NOW - timedelta(hours=lat + 2))
     fx.jsonl(
         "register",
         {
@@ -233,20 +234,22 @@ def plant_request(wd, fx, age_hours):
 
 
 def test_a_spool_older_than_the_gate_pm_silent_hours_notifies_once_per_step(fx, wd):
-    plant_request(wd, fx, 3)  # limit 2 h
+    limit = real_limits()["gates"]["gate_pm_silent_hours"]
+    plant_request(wd, fx, limit + 1)
     assert fx.run() == 0
     spool_notes = [n for n in fx.notified() if "spool" in n]
     assert len(spool_notes) == 1
-    assert "1 queued" in spool_notes[0] and "3.0 h" in spool_notes[0]
+    assert "1 queued" in spool_notes[0] and f"{limit + 1:.1f} h" in spool_notes[0]
     assert fx.porcelain() == ""
-    assert fx.run(now=NOW + timedelta(hours=1)) == 0  # age 4, open 2: still step 0
+    assert step1() > 2  # one hour on is still below step 1
+    assert fx.run(now=NOW + timedelta(hours=1)) == 0
     assert len([n for n in fx.notified() if "spool" in n]) == 1
-    assert fx.run(now=NOW + timedelta(hours=5)) == 0  # age 8, open 6: step 4 h crossed
+    assert fx.run(now=NOW + timedelta(hours=step1() + 1)) == 0  # step 1 crossed
     assert len([n for n in fx.notified() if "spool" in n]) == 2
 
 
 def test_a_young_spool_is_not_announced(fx, wd):
-    plant_request(wd, fx, 1)
+    plant_request(wd, fx, real_limits()["gates"]["gate_pm_silent_hours"] / 2)
     assert fx.run() == 0
     assert [n for n in fx.notified() if "spool" in n] == []
 

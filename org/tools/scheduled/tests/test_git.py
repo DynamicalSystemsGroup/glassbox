@@ -3,7 +3,12 @@
 import subprocess
 from datetime import timedelta
 
-from conftest import NOW, Fx, iso
+from conftest import NOW, Fx, iso, real_limits
+
+
+def step1():
+    """The second notification step of the real limits (gates.watchdog_notify_hours[1])."""
+    return real_limits()["gates"]["watchdog_notify_hours"][1]
 
 
 def silent_gate_pm(fx):
@@ -59,8 +64,8 @@ def test_second_run_updates_the_request_in_place_at_a_notify_step_only(fx):
     assert blobs == [p.read_bytes() for p in sorted(fx.spool.iterdir())]
     # five hours later: step 1 crossed: the same request rewritten, one file, one more notification
     silent_gate_pm(fx)
-    fx.commit("S1/records: more work", hours_ago=-4.9)
-    assert fx.run(now=NOW + timedelta(hours=5)) == 0
+    fx.commit("S1/records: more work", hours_ago=-(step1() + 0.9))
+    assert fx.run(now=NOW + timedelta(hours=step1() + 1)) == 0
     reqs = fx.requests("watchdog-entry")
     assert len(reqs) == 1
     assert reqs[0]["id"] == first[0]["id"] and reqs[0]["ts"] == first[0]["ts"]
@@ -154,11 +159,12 @@ def test_no_failures_log_beside_a_heartbeat_inside_the_repository(fx):
 
 
 def test_the_watchdog_makes_no_commit_so_it_is_never_gate_pm_activity(fx):
-    fx.moving(hours_ago=3)  # work moved, but not within moving_hours (2)
+    idle = real_limits()["gates"]["moving_hours"] + 1  # older than moving_hours
+    fx.moving(hours_ago=idle)
     fx.jsonl(
         "register",
         {
-            "ts": iso(NOW - timedelta(hours=3)),
+            "ts": iso(NOW - timedelta(hours=idle)),
             "subsystem": "S0",
             "package": None,
             "decision": "audit-exception",
@@ -169,7 +175,7 @@ def test_the_watchdog_makes_no_commit_so_it_is_never_gate_pm_activity(fx):
             "note": "n",
         },
     )
-    fx.commit("S0/records: register", hours_ago=3, author="agent")
+    fx.commit("S0/records: register", hours_ago=idle, author="agent")
     before = fx.count()
     assert fx.run(extra=["--commit"]) == 0
     assert fx.count() == before

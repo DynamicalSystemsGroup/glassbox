@@ -80,8 +80,8 @@ the maintainers do not recommend those
 modes as the check route. The pinned toolchain is v4.37.0, so this decision is in force for it. A commenter on 16730
 reports that the bundled nanoda 0.4.31 does not type-check recursor rules, fixed upstream in 0.4.32. The v4.37.0 source
 lists it as bundled, and the shipped linux/arm64 archive's file list contains `nanoda_bin` (read, not run): its
-behaviour is not verified here. Until a fixed build is pinned it is not counted as an independent check (the edit to
-the tools inventory is S0/WP5's, not made here). Glassbox wraps Lean's own tools and does not claim to fix these Lean
+behaviour is not verified here. Until a fixed build is pinned it is not counted as an independent check (`docs/tools-inventory.md` carries the audit floor (register line 120) and
+is aligned to LD1 (S0/WP4a-U8, with the ACE's call)). Glassbox wraps Lean's own tools and does not claim to fix these Lean
 bugs.
 
 The ACE's ruling of 2027-01-01 (register line 121, corrected by this text; it follows the pin call of line 120) on the
@@ -89,8 +89,10 @@ basis of the audit: the library runs or consumes a result that Lean code produce
 typed field `export_check` in the audit part of the label, with the values `accepted`, `rejected` or `no_result` with a
 cause. No Rust component runs the route or writes its verdict. Rust reads no exit status and no text of the export
 route, and the library alone judges its outcome. A `no_result` for the export route follows the amended R4: the
-component that meets the failure emits it and the rest relay it unchanged. A crash of the route on a 64 KiB-page host
-(issue 17675) gives `export_check: no_result` with cause crash. The surface shows `export_check` exactly as the library
+component that meets the failure emits it and the rest relay it unchanged. A crash of the route that the library itself
+meets (the route runs in a process the library started, including on a 64 KiB-page host, issue 17675) gives
+`export_check: no_result` with cause crash, emitted by the library. A timeout or crash that the transport meets yields the
+reply-level `no_result`, never an `export_check` value. The surface shows `export_check` exactly as the library
 emitted it (`accepted`, `rejected`, or "no result" and the cause), beside the status. The caption "not confirmed by the
 export route" is a field of the audit part that the library emits for any value but `accepted`; no Rust code derives it
 from `export_check`, and a surface never fills in an absent `export_check`.
@@ -129,7 +131,7 @@ The typed output has these fields, at the level of names and meanings. The exact
   aggregated across levels: confirming the parts never confirms the whole (R-4, the glossary). Where the slice holds no
   Confirm, the library's own output says unconfirmed.
 - `no_result`: a variant outside the status set that carries a `cause`: timeout, crash, malformed reply, unparseable
-  input, untrusted channel or, for `export_check` only, not run. It names the member it concerns: `status`, `validation_status`, `export_check` or the whole reply.
+  input, untrusted channel or, for `export_check` only, not run. It names the member it concerns: `status`, `validation_status`, `export_check` or the whole reply; a `no_result` naming `export_check` is emitted by the library only.
 
 The library's typed request carries a record slice as data, not files (decomposition record, open question 9). A reader
 builds that slice from the files. It puts every file of `record/` in the slice, whole, and neither selects nor drops one.
@@ -622,9 +624,10 @@ this decision.
 
 ## Open points for the ACE
 
-The scope and the context documents do not settle these. None is decided above, except point 18, which records an ACE
-ruling. Points 4, 5, 6, 9 and 10 are owned by the S1, S7, S8 and S5 contracts and need no ACE decision; the others need
-the ACE.
+The scope and the context documents do not settle these. None is decided above, except points 15 (its last sentence), 17, 18 and 22, which
+record settled rulings. Points 4, 5, 6, 9 and 10 are owned by the S1, S7, S8 and S5 contracts and need no ACE decision.
+Point 3 is S2's and S8's contract, fixed with the ACE; point 19 is S2's contract, and the ACE rules only on its cost; the
+others need the ACE.
 
 1. **R-42 and `no_result`.** R-42 says that until a Confirm is recorded every surface shows the claim's meaning as
    unconfirmed. LD1 has an unparseable record yield `no_result`, shown as "no result" and the cause, never as unconfirmed
@@ -676,7 +679,8 @@ the ACE.
     call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
     on `#print axioms` or on the exit status alone or together; the ruling of line 121 adds `export_check`. The scope's R4 needed an
     amendment, which has been made there (settled). Issue 17675 (an arm64 64 KiB-page item) is
-    open. `docs/tools-inventory.md`'s lines on the audit are stale against LD1; S0/WP5 edits the inventory.
+    open. `docs/tools-inventory.md` carries the audit floor (register line 120) and is aligned to
+    LD1 (S0/WP4a-U8, with the ACE's call).
 18. **The basis of the audit, `proved` and the meaning of `accepted` (settled: the ACE's ruling of 2027-01-01, register
     line 121, corrected by the LD1 text).** The library runs or consumes a result that Lean code produced from the export
     route and emits `export_check` (`accepted`, `rejected` or `no_result` with a cause) in the audit part of the label.
@@ -688,7 +692,8 @@ the ACE.
     exists that the checked code cannot write to, the library must run as a separate process on the built artefact. S2's
     contract decides, and the ACE should say if that costs too much.
 20. **Several, conflicting or stale Confirms and refusals in one slice.** The rule that the library applies (which one
-    counts, whether a later refusal overrides an earlier Confirm) is not in the scope.
+    counts, whether a later refusal overrides an earlier Confirm) is not in the scope. S2's `lean-status` contract states the
+    rule; the ACE approves it.
 21. **The quoted-string rule.** LD3 requires every value to be a quoted string. The scope's R6 says "plain strings quoted
     where they could read as another type", which is looser. The stricter rule makes the Lean reader simpler; the ACE
     should confirm it.

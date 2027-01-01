@@ -2,9 +2,11 @@
 
 import io
 import json
+import re
 import shutil
 import sys
 from contextlib import redirect_stdout
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -14,6 +16,24 @@ if str(TOOLS) not in sys.path:
 
 NOW = "2027-01-05T12:00:00Z"
 DATA = ("org/records.yaml", "org/gates.yaml", "org/signals.yaml", "ops/limits.yaml")
+
+
+def audit_hours(root=ROOT):
+    """N of `cadence.register_audit: every N hours` in the real ops/limits.yaml."""
+    import yaml
+
+    limits = yaml.safe_load((root / "ops/limits.yaml").read_text(encoding="utf-8"))
+    return int(
+        re.fullmatch(r"every (\d+) hours?", limits["cadence"]["register_audit"]).group(
+            1
+        )
+    )
+
+
+def before_now(hours, now=NOW):
+    """A timestamp `hours` before `now`, in the register's form."""
+    t = datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=hours)
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def make_tree(tmp_path):

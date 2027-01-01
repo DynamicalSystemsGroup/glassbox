@@ -14,7 +14,7 @@ every toolchain bump.
 
 | Role | Building block | Level | Stance |
 |---|---|---|---|
-| Trust root, build, checking | Lean toolchain (`lean`, `lake`, `leanchecker`, `nanoda_bin`, `#print axioms`) + Mathlib | L0–L2 | depend |
+| Trust root, build, checking | Lean toolchain (`lean`, `lake`, `leanchecker`, `nanoda_bin`, `#print axioms`: an input, not a confirming step (LD1)) + Mathlib | L0–L2 | depend |
 | Raw material for directions and route graphs | InfoTrees (language server / REPL), `leanexport`, `simp?` / `aesop?` / traces / `show_term` | L0–L2 | depend |
 | Driving Lean: batch checks, saved states, InfoTrees | the REPL (L2), driven directly from Rust over stdio JSON (upstream tag per toolchain; v4.37.0 exists) | L2 | depend; driver written in Rust (spike 4) |
 | Driving Lean: interactive proof states, speculative tactic runs, goals | **Lean Beam**, bundled in the toolchain (its LSP plugin or `lean-beam-mcp`), and the language server (`lake serve`), driven directly from Rust (`async-lsp`, `rmcp` as MCP client) | L0 (beta) / L0 | **depend behind a thin adapter**, maturing alongside it (spike 4) |
@@ -99,7 +99,7 @@ Everything here is maintained by the Lean FRO and released with Lean (Apache-2.0
 |---|---|---|
 | `lean`, `lake`, language server (`lake serve`) | elaboration, builds, goals and hovers over LSP | the base |
 | InfoTrees (via the language server or REPL) | every tactic with goals before and after | raw material for directions |
-| `#print axioms`, `collectAxioms` | which axioms a route rests on | the audit; misses trusted code (`implemented_by`, `extern`) and `partial def` (spike 5) |
+| `#print axioms`, `collectAxioms` | which axioms a route rests on | an input to the audit, not a confirming step (LD1); misses trusted code (`implemented_by`, `extern`) and `partial def` (spike 5) |
 | Lean's metaprogramming API: `getReducibilityStatus`, constant kinds in the environment, `implementedByAttr`, `isExtern` | each component's kind, reducibility and trusted code, for its label | ✅ spike 5, through the REPL; neither the REPL nor Lean Beam reports these natively |
 | module system (`module`, `public`, `@[expose]`, `import all`) | packaging at the library boundary: unexposed bodies cannot be unfolded by module importers | ✅ spike 5; new in this toolchain; affects import (`users.md` §8 item 16) |
 | `simp?`, `exact?`, `apply?`, `rw?`, `show_term` | autopilot turned into explicit, replayable steps | opening black boxes |
@@ -222,21 +222,25 @@ it faithful:
 ## 9. Trust ladder (what "verified" can mean)
 
 1. Interactive check (language server / REPL / Beam).
-2. `lake build` + `#print axioms`: no `sorry`, only standard axioms.
-3. `leanchecker` / `leanchecker-paranoid`: kernel replay of compiled files ✅.
-4. `lake check` with `nanoda_bin`: re-checked by an **independent** kernel ✅. **Degraded** (§2): `nanoda_bin` 0.4.31
+2. `lake build` + `#print axioms`: no `sorry`, only standard axioms; a cheap pre-filter, not the audit and not a confirming
+   step (LD1).
+3. `leanchecker` / `leanchecker-paranoid`: kernel replay of compiled files; not a confirming step (issue 16730).
+4. `lake check` with `nanoda_bin`: meant as an independent kernel re-check. **Degraded** (§2): `nanoda_bin` 0.4.31
    does not type-check recursor rules, so it does not count as an independent check until a fixed build is pinned.
 
-**Audit floor.** No status rests on `#print axioms` or on an exit status alone (Lean issues 17691, 17623, 17089). The
-confirming step is the export route (`lake check --paranoid` or the comparator). Issues 17691 and 17089 are reported
+**Audit floor.** No status and no audit result rests on `#print axioms` output, on `collectAxioms` or on an exit status,
+alone or together. The confirming step is the export route, recorded by the library as `export_check`; `accepted` needs
+the route to end without rejecting and every declaration of the level to be present in the checked export (LD1). The
+route is `lake check --paranoid` or the comparator (Lean issues 17691, 17623, 17089). Issues 17691 and 17089 are reported
 not to affect that route (in 17089 the export route stops it through the non-standard-axiom policy, while the kernels
 themselves accept it). In 17623 the reporter did not run `lake check --paranoid`, and Lean exits 1. `leanchecker`'s
 `.olean` replay modes are never a confirming step (issue 16730). Issue 17675 (`leanchecker-paranoid` on arm64 with
 64 KiB pages) was reported on 4.36.0 and 4.37.1 (4.37.0 not listed) and is reported fixed in 4.38.0-rc2; paranoid
 checks run on 4 KiB-page hosts until a pinned toolchain is shown to have the fix.
 
-All four rungs are L0. A hosted service can re-check every agent's output on rungs 3
-and 4 without trusting its author or drafter.
+All four rungs are L0. A hosted service can re-check every agent's output on rung 4 without trusting its author or
+drafter; rung 4 (`nanoda_bin` 0.4.31) is degraded and not independent until a fixed build is pinned (it does not
+type-check recursor rules; fixed upstream in 0.4.32).
 
 ## 10. Packaging
 
@@ -268,11 +272,11 @@ where the value clearly covers its maintenance cost; see `users.md` §6):
 | Driving Lean | the REPL, the language server, Lean Beam (all Lean-implemented, language-agnostic protocols) | Rust drivers in the orchestration runtime, guided by the reference implementations (§13) |
 | Route graph with scoped pins | `leanexport` + InfoTrees | parse, build, track scope, zoom |
 | Projection (Python → Lean) | the Lean runtime checks drafts and certificates; LeanCert | the projection interface: typed tools, wrapping construction and import, giving the drafter or the user the bundle and taking back candidate Lean |
-| Reflection (Lean → Python) | InfoTrees, `#print axioms`, Plausible; Lean-checked round trips | the **reflection engine** (Lean → sympy/numpy objects and typed graph content with Lean's semantics, plus what a statement attached to): a Lean metaprogram, ~130 lines for an arithmetic fragment in spike 2, growing with each operator and type (spike 2's implementation; v1's is open) |
+| Reflection (Lean → Python) | InfoTrees, `#print axioms` (an input, not a confirming step, LD1), Plausible; Lean-checked round trips | the **reflection engine** (Lean → sympy/numpy objects and typed graph content with Lean's semantics, plus what a statement attached to): a Lean metaprogram, ~130 lines for an arithmetic fragment in spike 2, growing with each operator and type (spike 2's implementation; v1's is open) |
 | Domain modules (one per domain, as needed) | Mathlib definitions; domain libraries (LeanCert, SciLean) | readers for the domain's Python objects, reflection entries, drafter context, checks (`interpretation-loop.md` §4, B8) |
 | Directions | `simp?`, `aesop?`, traces, `show_term` (the "by …" of a leg) | grouping steps into legs, in the user's notation |
 | Schemas and techniques | theorems, tactic macros, search | catalogue and suggest in the user's terms |
-| Components and labels | theorems, reducibility, module exposure; `collectAxioms`; the metaprogramming queries above | compute each component's label, aggregate labels up an assembly, check trusted code separately (`interpretation-loop.md` B13) |
+| Components and labels | theorems, reducibility, module exposure; `collectAxioms` (an input, not a confirming step, LD1); the metaprogramming queries above | compute each component's label, aggregate labels up an assembly, check trusted code separately (`interpretation-loop.md` B13) |
 | Counterexamples (analysis; reflected for Confirm) | Plausible | present them in the user's notation |
 | Overview ↔ directions, step in / out | InfoTrees, `leanexport`, import-graph | ids linking overview and directions in API content, so clients can present linked views (`users.md` G11, P9) |
 | Exploration record | REPL proof states; Lean Beam handles; Aesop trees (as trace text) | keep failed routes, replay; a structured Aesop-tree export (`users.md` P11–P13) |
@@ -349,7 +353,7 @@ and issue trackers and ran a Rust REPL driver and Lean Beam on Mathlib.
 | Bad input | spike 4 | malformed JSON wedges the REPL without exiting: send only typed, serialized commands |
 | Crash recovery | LeanInteract (`sessioncache.py`, replay instead of unpickling) | pickled state can be corrupt after a crash (LeanInteract #36); failed imports can be cached as a broken header (LeanInteract #43) |
 | Language-server freshness | leanclient (`aio/client.py`) | wait on `textDocument/waitForDiagnostics` with the version after each change, or goals come back empty; UTF-16 columns; crashed workers revive only on `didChange`; RPC sessions expire (~30 s) |
-| Soundness of interactive checks | lean-lsp-mcp (`verify.py`) | REPL and Pantograph tactic modes have accepted wrong proofs (repl #44, Pantograph #1): every result is re-checked as a whole file with `#print axioms` (trust ladder, §9); classify `sorryAx`, `ofReduceBool`, `native_decide` axioms; scan for `unsafe`, `implemented_by`, `extern` |
+| Soundness of interactive checks | lean-lsp-mcp (`verify.py`) | REPL and Pantograph tactic modes have accepted wrong proofs (repl #44, Pantograph #1): every result is re-checked as a whole file (trust ladder, §9; `#print axioms` is never the audit or the re-check, LD1); classify `sorryAx`, `ofReduceBool`, `native_decide` axioms; scan for `unsafe`, `implemented_by`, `extern` |
 | Concurrency | Kimina (pool), LeanInteract (file locks around builds) | pool starvation at scale (Kimina #58); lock concurrent project setup (LeanInteract #37) |
 | Search | lean-lsp-mcp (Loogle local build, remote rate limits) | local Loogle indexing peaks near 13 GiB RSS; remote Loogle allows 3 requests per 30 s |
 

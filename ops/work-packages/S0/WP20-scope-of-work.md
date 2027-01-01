@@ -1,6 +1,6 @@
 ---
 id: S0/WP20
-title: the merge gate's test tiers, the in-flight limit and the watchdog's wait, as data and as checks
+title: the merge gate's test tiers, the in-flight limit and the watchdog's hardening, as data and as checks
 type: T8
 subsystem: S0
 status: draft
@@ -9,14 +9,15 @@ acceptance: the ACE, in ops/records/S0/WP20.yaml and the register
 goals:
   - {id: S0/WP20-G1, text: "a merge that changes only records holds the merge lock for seconds, not the 7 to 8 minutes of the full suite, while a change to code, a rule or any path not classified still runs every check: the merge gate's test tiers are keys of `ops/limits.yaml` the ACE tunes (DIR-38), and parallel test workers are tried and measured first"}
   - {id: S0/WP20-G2, text: "the limit on work packages in flight has one written definition, computed from the worklog and never by reading, and a second key caps delivered packages waiting for acceptance (IN-ACE-39)"}
-  - {id: S0/WP20-G3, text: "the watchdog's lock wait is a limit with an ordering check, so moving the lock's time to live cannot silently break the watchdog, and the watchdog's open hardening items are closed"}
+  - {id: S0/WP20-G3, text: "the watchdog's open hardening items are closed (it runs the code it just fetched, a future-dated heartbeat is never fresh); the watchdog's lock wait is no longer this package's: S0/WP22 (approved at 99ddb7e) takes the watchdog off the lock, so nothing waits on it and the wait's limit, ordering rule and bounds are dropped (the ACE's ruling of 2027-01-01)"}
   - {id: S0/WP20-G4, text: "a stale watchdog heartbeat is found on every merge, an event, not only at a timed stand-up, and the event triggers adopted under DIR-39 are named with the schedules that stay behind them as backstops"}
 non_goals:
   - "the notifying lock queue: the report says tier first, measure one window, then build; this package only makes the window's data available (R4's summary line) and records the trigger for building it"
-  - "lowering `time_boxes.merge_lock_ttl_minutes` (20): the full tier still holds the lock about 7.7 minutes, and the watchdog's wait is pinned above it"
+  - "the watchdog's lock wait is S0/WP22's: the key `time_boxes.watchdog_lock_wait_minutes`, the ordering rule ttl < wait < period, the bound on the failure path's lock waiting and the test of the held lock are not built here (R6, R7, R11, R12 and U5 are dropped, the ACE's ruling of 2027-01-01 after S0/WP22 was approved at 99ddb7e); S0/WP22 removes `LOCK_WAIT_SECONDS`, `--lock-timeout` and the lock and publish code of `watchdog.py`"
+  - "lowering `time_boxes.merge_lock_ttl_minutes` (20): the full tier still holds the lock about 7.7 minutes"
   - "any change to `cadence.watchdog` (hourly) or any other cadence value"
   - "any permission or settings change: `.claude/settings.json`, the OD-30 hook and the allowlist are not touched; no session is started; no scheduled task is registered, changed or re-registered; the launchd plist is not edited and the watchdog's worktree is not updated by an agent (the chief engineer's acts)"
-  - "a retune of `audit.merged_unit_sample_rate`, `alarms.dev_red_hours` or any limit other than the three blocks named in the section `The limits the ACE writes`; the report says the tier map is tuned together with them, at window 2, by the ACE"
+  - "a retune of `audit.merged_unit_sample_rate`, `alarms.dev_red_hours` or any limit other than the two blocks named in the section `The limits the ACE writes`; the report says the tier map is tuned together with them, at window 2, by the ACE"
   - "CI (`.github/workflows/**`, S0/WP15's): CI on `dev` stays full, on both architectures, single-process, on every push; it is the backstop for the gate's narrowing and is not changed"
   - "the 6-hourly full run on `dev`'s head: its command is the `clean_rebuild` job's, which waits on S0/WP10; this package records the key (R2) and names it. The ACE's ruling: CI on every push to `dev` (full, both architectures) is the backstop for the gate's narrowing until S0/WP10 gives `clean_rebuild` a command; the reversal trigger is S0/WP10 landing, when the 6-hourly full run is built there"
   - "event triggers that need a session started or a task registered (a model-driven cadence started by an event): named in R13, built by their owners or by the ACE and the chief engineer, not here"
@@ -25,9 +26,9 @@ non_goals:
   - "the chief engineer's acts: merging to `main`, the phase-1 start (on his nod to the phase-0 report), reloading the watchdog's launchd agent"
 deliverables:
   - {id: S0/WP20-D1, path: org/tools/merge_gate.py, serves: [S0/WP20-G1, S0/WP20-G4]}
-  - {id: S0/WP20-D2, path: org/tools/tests/wp20/, serves: [S0/WP20-G1, S0/WP20-G2, S0/WP20-G3, S0/WP20-G4]}
-  - {id: S0/WP20-D3, path: "org/tools/recordslib/worklog_flight.py (the one counting function), org/tools/recordslib/rules/inflight.py and org/tools/recordslib/rules/limits_order.py (new; discovered by `check`), with their planted-defect cases under org/tools/tests/corpus/", serves: [S0/WP20-G2, S0/WP20-G3]}
-  - {id: S0/WP20-D4, path: "ops/limits.yaml (the ACE's hunks, R14) and org/schemas/limits.schema.yaml", serves: [S0/WP20-G1, S0/WP20-G2, S0/WP20-G3]}
+  - {id: S0/WP20-D2, path: org/tools/tests/wp20/, serves: [S0/WP20-G1, S0/WP20-G2, S0/WP20-G4]}
+  - {id: S0/WP20-D3, path: "org/tools/recordslib/worklog_flight.py (the one counting function), org/tools/recordslib/rules/inflight.py (new; discovered by `check`), with its planted-defect cases under org/tools/tests/corpus/", serves: [S0/WP20-G2]}
+  - {id: S0/WP20-D4, path: "ops/limits.yaml (the ACE's hunks, R14) and org/schemas/limits.schema.yaml", serves: [S0/WP20-G1, S0/WP20-G2]}
   - {id: S0/WP20-D5, path: "org/tools/scheduled/watchdog.py and org/tools/scheduled/tests/", serves: [S0/WP20-G3, S0/WP20-G4]}
   - {id: S0/WP20-D6, path: "org/tools/scheduled/jobs/ (the `note:` lines of the jobs R13 names; no prompt, runner or cadence changes)", serves: [S0/WP20-G4]}
   - {id: S0/WP20-D7, path: "org/PROTOCOL.md (§7 item 4 and the Tier 1 paragraph of §7, and §12, where the gate's five checks and `the full suite` are named; §14, the two concurrency keys: one or two sentences each)", serves: [S0/WP20-G1, S0/WP20-G2]}
@@ -128,7 +129,7 @@ requirements:
       moved, by the ACE's value, before the map is approved; none is left in a lower tier on a hope. The known escape
       is the first row: `ops/work-packages/` is in the records tier but the main suite reads
       `ops/work-packages/S0/WP2a-scope-of-work.md` (`test_workspace.py`), which `records.py check` does not catch, so that
-      one file is a `full` path in the tier map. A second planned escape is `org/tools/scheduled/watchdog.py`: U5 and U7 put tests in the main suite's `org/tools/tests/wp20/` that load or run it (R7's parser-agreement test, R8's gate tests), so a watchdog-only diff would skip them in the `scheduled` tier; it is a `full` path from the start, and U3's data lists it as two planned rows, one per test file (R7's parser-agreement test file and R8's gate-test file, each named by a literal path), which U5 and U7 each flip to existing in their own hunk of the data file, so no row is ever half true. U3's test allows a planned row only if it names one of those two literal paths (a test cannot know the future), and U3's test fails, at U5's or U7's merge, if a row still says planned once its file exists. The gate also prints, as its last line on stderr, after the lock is
+      one file is a `full` path in the tier map. A second planned escape is `org/tools/scheduled/watchdog.py`: U7 puts tests in the main suite's `org/tools/tests/wp20/` that run it (R8's gate tests), so a watchdog-only diff would skip them in the `scheduled` tier; it is a `full` path from the start, and U3's data lists it as one planned row, for R8's gate-test file, named by a literal path, which U7 flips to existing in its own hunk of the data file, so no row is ever half true. (The second planned row, for R7's parser-agreement test file, is dropped with R7 and U5, the ACE's ruling of 2027-01-01.) U3's test allows a planned row only if it names that literal path (a test cannot know the future), and U3's test fails, at U7's merge, if the row still says planned once its file exists. The gate also prints, as its last line on stderr, after the lock is
       released, `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait is the time from the start to holding the lock
       (to the refusal when it is never held), hold the time from holding it to the end (0 when never held), and tier is
       `none` for a run that ends before it classifies (exit 2, 3 or a signal), so that window 2's waits and holds per
@@ -181,41 +182,30 @@ requirements:
       changes the cap by one edited value with a history entry; acceptance waits are bounded separately from work in
       progress
   - id: S0/WP20-R6
+    status: dropped
     text: >-
-      `time_boxes.watchdog_lock_wait_minutes` (25) is a key of `ops/limits.yaml`, declared in the schema; the
-      watchdog reads it with the limits it already loads, and the constant `LOCK_WAIT_SECONDS` no longer exists in
-      `org/tools/scheduled/watchdog.py`. `--lock-timeout` still overrides it (the tests use it); the docstring and the `--lock-timeout` help name the limit, not the constant. A limits file without
-      the key fails the run as any unreadable limit does (the alarm and the notification), never a silent default; the failure
-      entry of such a run waits zero (one attempt, R11)
+      DROPPED (the ACE's ruling of 2027-01-01). It was `time_boxes.watchdog_lock_wait_minutes` (25) as a key of
+      `ops/limits.yaml` in place of the watchdog's constant `LOCK_WAIT_SECONDS`. S0/WP22 (approved at 99ddb7e) takes the
+      watchdog off the merge lock, so nothing waits on it and the key would bound nothing; S0/WP22 removes the constant
+      and `--lock-timeout` itself (its R4). The key is never added to `ops/limits.yaml` or the schema by this package.
+      The id stays so that references in the worklog and the register resolve
     traces_to: [R-31, MG9]
-    verified_by: >-
-      scheduled-suite tests, red first: a limits fixture with 0.05 minutes makes a held-lock run fail at about three
-      seconds and one with 0.1 minutes a little later (the bound follows the file); a fixture without the key fails the
-      run loudly and the failure is notified; `grep -rn LOCK_WAIT_SECONDS org/tools/scheduled/` finds nothing
-      (exit status 1: docstring, help, code and `test_merge_lock.py`); the old test that pinned the constant is replaced by a test that the real value is 25
-    validated_by: "moving the lock's time to live is one limit edit whose effect on the watchdog is visible in the same file"
+    verified_by: "none: dropped; S0/WP22's tests cover the removal of the constant and of the wait"
+    validated_by: "none: dropped; the wait it would have tuned no longer exists"
   - id: S0/WP20-R7
+    status: dropped
     text: >-
-      A `records.py check` rule refuses `ops/limits.yaml` unless `time_boxes.merge_lock_ttl_minutes` is less than
-      `time_boxes.watchdog_lock_wait_minutes`, which is less than the period of `cadence.watchdog` in minutes (ttl <
-      wait < period). With no `ops/limits.yaml` in the tree the rule does not run (a note, no finding), as the other
-      limits-reading rules do; with the file present, a missing key of the three is a finding, not a pass. The rule
-      reads the cadence forms the watchdog reads (`hourly`, `daily`, `weekly`, `every N hours`, `every N minutes`,
-      `each reporting window`); it has its own small parser because the watchdog is a standalone `uv run --script` with
-      one dependency that the records library cannot import, and the register rule's cadence parser is narrower; a test
-      reads every cadence value of the real limits file through both the rule's parser and the watchdog's and requires
-      equal minutes, so the two cannot drift
+      DROPPED (the ACE's ruling of 2027-01-01). It was the `records.py check` rule ttl < wait < period (the file
+      `org/tools/recordslib/rules/limits_order.py`) and its parser-agreement test. With no wait there is nothing to order
+      between the lock's time to live and the watchdog's period; the rule is not built. The id stays so that references
+      resolve
     traces_to: [R-31, MG9]
-    verified_by: >-
-      tests and a corpus case, red first: 20, 25, hourly passes; ttl 25 with wait 25 fails; wait 60 fails; ttl 30 with
-      wait 25 fails; a missing key in a present file fails; a tree with no `ops/limits.yaml` is silent
-      (`core/test_check.py::test_empty_tree_is_clean` stays green); `every 90 minutes` is read as 90; the real file passes
-      (exit 0 of `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check`); the parser-agreement test is green
-    validated_by: "the next retune of the ttl is refused at the merge gate if it would leave the watchdog's wait below it or above its own period"
+    verified_by: "none: dropped"
+    validated_by: "none: dropped; with the wait gone, moving the lock's time to live cannot break the watchdog"
   - id: S0/WP20-R8
     text: >-
       The merge gate checks the watchdog's heartbeat under the lock it already holds, after the merges and the
-      clean-tree check and before the classification and the checks, by running the merged tree's `watchdog.py
+      clean-tree check and S0/WP22's drain step (its R3: a commit apart from this one, which runs first) and before the classification and the checks, by running the merged tree's `watchdog.py
       --check-heartbeat --report-unreadable --root <top>` with the gate's own interpreter (`sys.executable`, which has
       pyyaml; no second `uv` resolution), bounded at 60 seconds; the script is the one implementation of the beat and
       of the threshold of two watchdog periods (no second parser), and it runs read-only except for `ops/inbox/ACE.yaml`.
@@ -251,7 +241,7 @@ requirements:
       reaches the watchdog on the run after it lands, not the one after that. If the inline script metadata (the
       `# /// script` block) changed in that fast-forward, the run does not re-execute, because the environment `uv` built
       was for the old one: it carries on as today and the next launchd run, which starts `uv` afresh, takes the change. The fast-forward stays one implementation, a helper that `run()` already calls for the in-process tests; `__main__` calls the same helper first and `run()`'s call then finds nothing to do. A
-      fetch or fast-forward that fails in `__main__`, which runs before `main()` has its alarm machinery, is left to `run()`'s own call of the helper, which then fails the run through `fail()` with the alarm as today; a worktree that is not clean is still
+      fetch or fast-forward that fails in `__main__`, which runs before `main()` has its alarm machinery, is left to `run()`'s own call of the helper, which then fails the run through `fail()` with the alarm as today (after S0/WP22-U2, `fail()` records the failure in the spool instead of publishing it; what R9 asks, that the run fails loud and not silent, is the same); a worktree that is not clean is still
       refused before any of it
     traces_to: [R-31, MG9]
     verified_by: >-
@@ -270,28 +260,23 @@ requirements:
     verified_by: "scheduled-suite tests with `--now`, red first: a beat one hour ahead raises the alarm and prints `future-dated`; one two minutes ahead and one equal to now are fresh; the existing stale and missing tests stay green"
     validated_by: "a clock jump cannot hide a stalled watchdog (fix-unit review, finding 3)"
   - id: S0/WP20-R11
+    status: dropped
     text: >-
-      The lock waiting of one watchdog run is bounded in total, not per wait: the failure entry's `publish` in
-      `fail()` gets the time the run's `watchdog_lock_wait_minutes` still has (measured on a monotonic clock started in `main` and carried to `fail()`; the `--now` clock is only for dates), with a floor of one immediate attempt (zero when the key itself is the missing thing),
-      so a run that waited the whole bound for the lock waits no more for the failure entry, and the notification goes
-      out right after. The worst-case lock waiting of a run is the bound once, and the docstring says so
+      DROPPED (the ACE's ruling of 2027-01-01). It was the total bound on one watchdog run's lock waiting, carried to the
+      failure path's `publish`. S0/WP22 removes the lock and publish code from the watchdog, so the run waits for nothing
+      and the failure path has no second wait to bound. The id stays so that references resolve
     traces_to: [R-31, MG9]
-    verified_by: >-
-      a scheduled-suite test with a small limit and a lock that stays held, red first: the run's total lock waiting
-      (measured from the run's start to its exit) is below the limit plus one second, where today it is near twice the
-      limit; the failure is still logged, alarmed and notified
-    validated_by: "a hold at the top of the hour no longer delays the alarm to about minute 50 (fix-unit review, finding 1)"
+    verified_by: "none: dropped"
+    validated_by: "none: dropped; the wait that a hold at the top of the hour delayed no longer exists (S0/WP22)"
   - id: S0/WP20-R12
+    status: dropped
     text: >-
-      The scheduled suite's test of the held lock cannot hang: if the wait bound is removed, the test fails by an
-      assertion within a stated bound, and does not run until a job timeout. The test stays deterministic (no
-      real 25-minute wait)
+      DROPPED (the ACE's ruling of 2027-01-01). It was the bound on the scheduled suite's held-lock test. With no lock
+      wait in the watchdog there is no held-lock test to bound; S0/WP22 removes that test with the code. The id stays so
+      that references resolve
     traces_to: [MG9]
-    verified_by: >-
-      the test is red first against a planted defect (the bound dropped from `merge_lock`, in a scratch copy), failing
-      in under 60 seconds with an assertion message and exit status 1 of the pytest run, not by an external kill; green on
-      the real code; the test's bound is a number in the test file, stated there, and is kept by running the held run in a thread (or a subprocess) with a join timeout and asserting inside the test; `pytest-timeout` is not added
-    validated_by: "a regression in the bound shows as a red merge gate, not a hung one (fix-unit review, finding 2)"
+    verified_by: "none: dropped"
+    validated_by: "none: dropped"
   - id: S0/WP20-R13
     text: >-
       Event triggers in place of timers (DIR-39), as far as this package can build them without starting a session
@@ -333,16 +318,15 @@ requirements:
       one of the five files. No red `rule-change-unlogged` run is promised: the rule cannot produce one for the schema
     validated_by: "the limits' history shows each change and its reason, and no retune or dependency is unlogged (PROTOCOL §14)"
 blast_zone:
-  - "org/tools/merge_gate.py"
+  - "org/tools/merge_gate.py"   # U2, then U7 at the heartbeat step, after S0/WP22-U2's drain step there
   - "org/tools/tests/wp20/**"
   - "org/tools/tests/toolchain/test_workspace.py"   # U1 only: the dev-group assertion (lines 56-59) gains pytest-xdist
   - "org/tools/tests/**"   # U1 only, isolation fixes or `xdist_group` pins for tests that fail only under workers, each named in the brief
   - "org/tools/tests/wp2b/test_wp2b_merge_gate.py"   # only if an existing assertion on CHECKS or the summary output must move with U2; named in that unit's report
-  - "org/tools/tests/corpus/**"   # new case files for the two new rules only
+  - "org/tools/tests/corpus/**"   # a new case file for the new rule only
   - "org/tools/recordslib/rules/inflight.py"
-  - "org/tools/recordslib/rules/limits_order.py"
   - "org/tools/recordslib/worklog_flight.py"   # the one counting function (R5); a new module
-  - "org/tools/scheduled/watchdog.py"
+  - "org/tools/scheduled/watchdog.py"   # U6 (R9, R10) and U7 (`--check-heartbeat` only), both after S0/WP22-U2, which edits it first and removes its lock and publish code
   - "org/tools/scheduled/tests/**"
   - "org/tools/scheduled/jobs/standup.yaml"
   - "org/tools/scheduled/jobs/clean_rebuild.yaml"
@@ -365,14 +349,14 @@ factoring:
   contracts_consumed: []
   contracts_provided: []
   shared_file_requests:
-    - "ops/limits.yaml (the ACE writes it; `org/records.yaml`): three blocks, each with its history entry and its `call`, carried on the unit branch as the ACE gives them so that schema and data land in one merge. (1) `testing:` (below, U2). (2) `concurrency.work_packages_awaiting_acceptance_per_subsystem: 3`, and a comment on `work_packages_in_flight_per_subsystem` that carries R5's definition in one line (no value changes; U4). (3) `time_boxes.watchdog_lock_wait_minutes: 25` (U5). The three blocks are requested together in the one logged call of R14. The tier map's `scheduled` tier and any path of R4's table that escapes are the ACE's values, and may change after U3's report by a second call"
-    - "org/schemas/limits.schema.yaml (S0's, a shared file under `org/schemas/**`): declare the `testing` block, the new concurrency key and the new `time_boxes` key; units U2, U4 and U5 each add their own section, so their merges go one after another, each rebased by its author; the schema change is an org/schemas change and is in the one call of R14"
+    - "ops/limits.yaml (the ACE writes it; `org/records.yaml`): two blocks, each with its history entry and its `call`, carried on the unit branch as the ACE gives them so that schema and data land in one merge. (1) `testing:` (below, U2). (2) `concurrency.work_packages_awaiting_acceptance_per_subsystem: 3`, and a comment on `work_packages_in_flight_per_subsystem` that carries R5's definition in one line (no value changes; U4). (The third block, `time_boxes.watchdog_lock_wait_minutes: 25` (U5), is dropped: the ACE's ruling of 2027-01-01, S0/WP22.) The two blocks are requested together in the one logged call of R14. The tier map's `scheduled` tier and any path of R4's table that escapes are the ACE's values, and may change after U3's report by a second call"
+    - "org/schemas/limits.schema.yaml (S0's, a shared file under `org/schemas/**`): declare the `testing` block and the new concurrency key; units U2 and U4 each add their own section, so their merges go one after another, each rebased by its author; the schema change is an org/schemas change and is in the one call of R14"
     - "org/PROTOCOL.md (a shared file, the ACE's): the sentences in §7 item 4 and §12 that say the gate runs the five checks become `the checks of the tier the diff's paths set (ops/limits.yaml, testing)`, and §14 gains one sentence defining in flight and awaiting acceptance; rule text lands at the phase boundary or under the ACE's logged call (OD-20, IN-ACE-9), which this request asks for, naming the file"
     - "pyproject.toml (root) and uv.lock (shared files, and a new dependency the ACE approves in R14's call): add `pytest-xdist` to the root `dev` group (U1); the lock is rewritten by uv with the pinned version; the main suite's `test_workspace.py` asserts the dev group is exactly pytest and ruff (lines 56-59), so U1 edits that assertion and keeps `uv lock --check` green; pytest-xdist is pure Python (with `execnet`); CI's commands are not changed"
     - "org/tools/ (`merge_gate.py`, the watchdog, `recordslib/`, the job files) are S0's tools, edited through units; `org/tools/records.py` is not edited (the new rules are discovered by `check`, and no command is registered)"
 team:
-  - {role: build-engineer, units: 7, points: 17}
-  - {role: reviewer, units: 7, points: 3}
+  - {role: build-engineer, units: 6, points: 14}
+  - {role: reviewer, units: 6, points: 3}
 depends_on: [S0/WP1a, S0/WP2b]
 ---
 
@@ -383,13 +367,13 @@ depends_on: [S0/WP1a, S0/WP2b]
 The step-back at the end of phase 0 studied one day of the organisation's own records and the ACE adopted three of
 its proposals, with the events-not-waits direction (DIR-39): `ops/briefs/S0-step-back-phase-0-report.md` sections 1
 (tier the merge gate by path), 3 (define the in-flight limit and cap delivered packages separately) and 4 (the
-watchdog's wait as a limit, and a heartbeat check at the merge gate), and the hardening items the WP1a acceptance
+heartbeat check at the merge gate; its proposal of the watchdog's wait as a limit is overtaken by S0/WP22), and the hardening items the WP1a acceptance
 sent forward. This package builds them, as data the ACE tunes and checks a tool makes, in one place each.
 
 The cause it removes: the merge gate held the lock about 7.7 minutes on every merge, a records-only change included,
 because the main suite is 90 percent of the hold (report, section 1); waits of up to 14 minutes were queue time
 behind those holds. The limit of IN-ACE-39 moved in meaning three times while its value stayed 2 (a shadow retune);
-and the watchdog's 25-minute wait was a constant that had to stay above a limit in another file.
+and the watchdog's lock wait, which the report would have made a limit, is removed at its root by S0/WP22 (the ACE's ruling of 2027-01-01), which takes the watchdog off the lock.
 
 Adoption: OD-31 (`ops/decisions.yaml`) adopts the step-back report, `ops/briefs/S0-step-back-phase-0-report.md` sections 1, 3 and 4, with DIR-38 and DIR-39, and the window: S0's two PMs only until 2027-01-04T01:00Z. What is built is what those sections say, and from section 2 only the rows R13 lists (the ACE ruled that naming the other triggers is their adoption; none is built now).
 
@@ -408,7 +392,7 @@ testing:
       paths: [org/tools/scheduled/]
       checks: [ruff-check, ruff-format, records-check, scheduled-pytest]
     full:
-      paths: [ops/work-packages/S0/WP2a-scope-of-work.md, org/tools/scheduled/watchdog.py]   # the known escape (test_workspace.py) and the planned one (R7, R8 tests), R4
+      paths: [ops/work-packages/S0/WP2a-scope-of-work.md, org/tools/scheduled/watchdog.py]   # the known escape (test_workspace.py) and the planned one (R8's gate tests), R4
       checks: [ruff-check, ruff-format, pytest, scheduled-pytest, records-check]
   merge_gate_pytest_workers: 1    # the ACE sets it from U1's measurement (the report suggests trying 4)
   ci_on_dev: full, both architectures, every push   # unchanged; the backstop for the gate's narrowing
@@ -417,9 +401,11 @@ testing:
 concurrency:
   work_packages_in_flight_per_subsystem: 2                  # unchanged; in execution: started (or restarted after returned) and not yet delivered (R5)
   work_packages_awaiting_acceptance_per_subsystem: 3        # delivered and not accepted, returned or dropped; an estimate, not a fit (the day's peak was 1)
-time_boxes:
-  watchdog_lock_wait_minutes: 25  # must satisfy merge_lock_ttl_minutes (20) < this < cadence.watchdog (60) (R7)
 ```
+
+The hunk `time_boxes.watchdog_lock_wait_minutes: 25` of the first draft is removed (R6, R7 and U5 dropped, the ACE's ruling
+of 2027-01-01): S0/WP22 takes the watchdog off the lock, so the key would bound nothing and is never added. The testing,
+concurrency and awaiting hunks above stay.
 
 Only `merge_gate_tiers` and `merge_gate_pytest_workers` are read by code here; `unit_review`, `ci_on_dev` and
 `pre_release` state current practice as keys the ACE can see and tune (DIR-38) and are read by no tool; `full_suite_schedule`
@@ -429,14 +415,14 @@ is read by the `clean_rebuild` job once S0/WP10 gives it a command. A default be
 
 A records-only merge through the real gate finishes its checks in under a minute and the run's last line says its
 tier; a change to any code, rule, schema, `.claude/**`, `ops/limits.yaml` or unclassified path runs all five checks
-as today, with the workers count the ACE set; `records.py check` refuses a start that breaches either cap and a retune
-of the lock's time to live that breaks ttl < wait < period; the watchdog takes a merged fix on the same run, reads no
-future heartbeat as fresh, waits for the lock once at most per run, and its lock test cannot hang; a stalled watchdog
+as today, with the workers count the ACE set; `records.py check` refuses a start that breaches either cap;
+the watchdog takes a merged fix on the same run and reads no
+future heartbeat as fresh; a stalled watchdog
 is found on the next merge; nothing is built that no one reads.
 
 ## Definition of good enough
 
-S0/WP20-R1 to R14 met, shown by: the measurement brief (R1) and the per-prefix data file (R4), both before the `records` and
+S0/WP20-R1 to R5, R8 to R10, R13 and R14 met (R6, R7, R11 and R12 are dropped), shown by: the measurement brief (R1) and the per-prefix data file (R4), both before the `records` and
 `scheduled` paths merge (U3's hunk; until then every merge is full); one real records-only merge and one real code merge through `merge_gate.py` on throwaway branches of a clean
 clone, each with its summary line pasted (the records-only one under a minute of checks, the code one running all
 five); each new test red before its change and green after, pasted by its unit's report; the checks by exit
@@ -456,24 +442,25 @@ Good enough is met, no open item remains, and the ACE has accepted it by the rec
 | R1 to R4 (workers, tiers) | no R-n names the merge gate; it serves D-1 (the records tool and tier 1, `org/missions/1/mission.yaml`) and DIR-38 (the ACE's adopted report, section 1) | MG9 | measurement brief, throwaway-repository tests, per-prefix planted defects | hold falls, no known catch lost |
 | R3 (a red check still stops the push) | R-31 (no signal that bypasses the chain is suppressed; the gate's refusal is one) | MG9 | red-check test in the records tier | the gate still decides by exit status |
 | R5 (in flight, awaiting) | R-29 (the worklog is complete; throughput and gate waits can be drawn from it); IN-ACE-39; the report, section 3 | MG9 | planted-worklog tests, corpus case | a limit is computed, not read |
-| R6 to R7 (the watchdog's wait and its ordering) | R-31 (alarms reach the ACE at once; the watchdog carries them); the report, section 4 | MG9 | scheduled-suite tests, rule tests | ttl < wait < period |
+| R6, R7 (dropped: the watchdog's wait and its ordering) | R-31; the report, section 4; dropped, the ACE's ruling of 2027-01-01 (S0/WP22 takes the watchdog off the lock) | MG9 | none | none |
 | R8 (the gate's heartbeat check) | R-31; the report, section 4; DIR-39 | MG9 | throwaway-repository tests | a stalled watchdog is found at the next merge |
-| R9 to R12 (hardening) | R-31; the WP1a acceptance (register `2027-01-01T01:53:38Z`) and `ops/briefs/S0-WP1a-fix-unit-review.md` findings 1 to 3 | MG9 | scheduled-suite tests, red first | the alert path is bounded and current |
+| R9, R10 (hardening; R11 and R12 dropped with the wait) | R-31; the WP1a acceptance (register `2027-01-01T01:53:38Z`) and `ops/briefs/S0-WP1a-fix-unit-review.md` finding 3 for R10 (findings 1 and 2, the second wait and the held-lock test, go with S0/WP22) | MG9 | scheduled-suite tests, red first | the alert path is bounded and current |
 | R13 (events, backstops) | DIR-39; the report, section 2 | MG9 | job-file test | which wait is an event |
 | R14 (the one logged call) | `org/PROTOCOL.md` §14 | MG9 | the reviewer's reading of the call; `records.py check` | every retune and the new dependency are in the record |
 
 ## Team (the T8 template)
 
-- **build-engineer**, 7 units, 17 points: all units. Python tooling through uv only; tests first, each failing before its change and
+- **build-engineer**, 6 units, 14 points: all units (U1 to U4, U6, U7; U5 is dropped). Python tooling through uv only; tests first, each failing before its change and
   passing after, both outputs pasted (`.claude/agents/build-engineer.md`). No addition to the template: the planted
   fixtures for the scheduled tests and the throwaway-repository harness already exist (`org/tools/scheduled/tests/`,
   `org/tools/tests/wp2b/wp2bhelpers.py`), and the unit's author writes the red tests first as a separate commit.
-- **reviewer**, 7 units, 3 points: a fresh reviewer for every unit, who reruns the unit's checks. Specialist at approval and acceptance:
+- **reviewer**, 6 units, 3 points: a fresh reviewer for every unit, who reruns the unit's checks. Specialist at approval and acceptance:
   the code-reviewer (`org/work-package-types.yaml`, T8). No trust-reviewer: no boundary B1 to B13 is touched (the gate
   decides what to run, not a status); I did not add the systems architect: no contract is provided or consumed.
 
-Units total 17 build points and 3 of review, 20 in all; the plan's scale is 1, 2, 3, 5, 8, 13, 21, so the estimate is 21, the cap (as
-S0/WP2b's was). That is the honest size: the ACE ruled one package rather than a split (the gate side and the limits and watchdog side share `merge_gate.py` through U7, and one package uses one of S0's two in-flight slots).
+Units total 14 build points and 3 of review, 17 in all (it was 17 and 3, 20 in all, with U5 at 2 points and U6 at 3: the ACE's ruling of 2027-01-01
+removes U5's 2 points and cuts U6 to 2, 3 points in all). The plan's scale is 1, 2, 3, 5, 8, 13, 21, so the estimate stays 21, the
+scale step above 17 (13 is below the total); it is not raised, and the package is 3 points further from the cap than it was. The ACE ruled one package rather than a split (the gate side and the limits and watchdog side share `merge_gate.py` through U7, and one package uses one of S0's two in-flight slots).
 
 ### Indicative units *(default; the PM cuts them, each at most 8 points and about 2 hours; titles for the gate are `S0/WP20-U<k>: <summary>`)*
 
@@ -483,14 +470,14 @@ S0/WP2b's was). That is the honest size: the ACE ruled one package rather than a
 | S0/WP20-U2 | 3 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**`, `org/schemas/limits.schema.yaml` (the `testing` section), `ops/limits.yaml` (the ACE's `testing` hunk with empty `records` and `scheduled` paths) | R2, R3, and R4's summary line (and the module docstring's five-checks text): the map validated before the lock from the worktree and read for classification from the base tree, classification by diff, a change to the map running full, the named checks, the workers argument, exit 2 on a bad map, the summary line; the records-tier, full-tier and self-narrowing stub tests | U1's brief is merged |
 | S0/WP20-U3 | 2 | `org/tools/tests/wp20/**` (new files, `tier_escapes.yaml` among them), `ops/limits.yaml` (the ACE's hunk with the `records`, `scheduled` and `full` paths), `org/PROTOCOL.md` §7 item 4, §7 Tier 1 and §12 | R4's data file: plant a defect per prefix of the records and scheduled tiers; run the tier's checks and the full suite; report escapes to the ACE for a carve-out to `full`; the planned row for `watchdog.py`; the test over the file and the real map, green because the carve-outs land in this merge; the §7 and §12 sentences | U2 |
 | S0/WP20-U4 | 3 | `org/tools/recordslib/worklog_flight.py`, `org/tools/recordslib/rules/inflight.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/worklog/**`, `org/schemas/limits.schema.yaml` (the concurrency key), `ops/limits.yaml` (the ACE's hunk), `org/PROTOCOL.md` §14 | R5: the counting function, the rule, the planted sequences, the corpus case | nothing (its schema merge goes after U2's) |
-| S0/WP20-U5 | 2 | `org/tools/recordslib/rules/limits_order.py`, `org/tools/tests/wp20/**` (new file), `org/tools/tests/corpus/**`, `org/tools/scheduled/watchdog.py` (the limits reading and the constant only), `org/tools/scheduled/tests/**`, `org/schemas/limits.schema.yaml` (the time box), `ops/limits.yaml` (the ACE's hunk) | R6, R7: the key, the watchdog reading it, the ordering rule, the parser-agreement test (and the flip of its row in `tier_escapes.yaml`) | U3 (it creates that file) and U4's schema merge |
-| S0/WP20-U6 | 3 | `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, the five job files' `note:` lines | R9 (fast-forward first, the re-exec in `__main__`, one shared helper), R10 (future-dated), R11 (the failure path's total bound), R12 (the test's bound), R13 (the job notes) | U5 |
-| S0/WP20-U7 | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**` (new file), `org/tools/scheduled/watchdog.py` (`--check-heartbeat` only: the `--report-unreadable` flag and its exit 3) | R8 (and the flip of its row in `tier_escapes.yaml`): the heartbeat check under the lock, the alarm commit and the re-read of the merged head, the never-refuses rules | U2, U3 and U6 |
+| S0/WP20-U5 | 0 (was 2) | none: dropped | DROPPED, the ACE's ruling of 2027-01-01 (R6, R7: the key, the watchdog reading it, the ordering rule, the parser-agreement test). S0/WP22 takes the watchdog off the lock; nothing waits, so nothing is tuned or ordered. The id stays so that references in the worklog and the register resolve; it is not reused | none |
+| S0/WP20-U6 | 2 (was 3) | `org/tools/scheduled/watchdog.py`, `org/tools/scheduled/tests/**`, the five job files' `note:` lines | R9 (fast-forward first, the re-exec in `__main__`, one shared helper), R10 (future-dated), R13 (the job notes); R11 and R12 are dropped from it | S0/WP22-U2 merged (it edits `watchdog.py` first and removes the lock and publish code; U6 is rebased by its author on it, so R9 and R10 are written against the file as WP22-U2 leaves it) |
+| S0/WP20-U7 | 2 | `org/tools/merge_gate.py`, `org/tools/tests/wp20/**` (new file), `org/tools/scheduled/watchdog.py` (`--check-heartbeat` only: the `--report-unreadable` flag and its exit 3) | R8 (and the flip of its row in `tier_escapes.yaml`): the heartbeat check under the lock, the alarm commit and the re-read of the merged head, the never-refuses rules | U2, U3 and U6, and S0/WP22-U2 merged (its drain step is in `merge_gate.py` just before the heartbeat step; U7 is the later merge and is rebased by its author on it) |
 
-U2 and U6 are the dense units (about two hours each at 3 points); if the PM re-cuts, R10 and R13 move to U7 or U5 (2 points each) and keep `watchdog.py` in the order U5, U6, U7; `org/PROTOCOL.md` is touched by U3 (§7, §12) and U4 (§14), different sections. U1 and U4 run in parallel, and U3 beside U4; U2 waits for U1's brief. The merges are serial on shared files: `ops/limits.yaml` and
-`org/schemas/limits.schema.yaml` (each unit adds a `history` entry at the same end of the list and a block of its own) go in the order U2, U3 (its `ops/limits.yaml` hunk), U4, U5,
-each rebased by its author on the one before; `watchdog.py` is touched by U5, U6 and U7 in that order; `merge_gate.py` by U2 and U7 only. The chain
-U1, U2, U4, U5, U6, U7 is serial at the merges (15 points), so the package's length is that chain, not its 20 points.
+U2 is the dense unit (about two hours at 3 points); U6 is now 2 points (R9, R10, R13). `org/PROTOCOL.md` is touched by U3 (§7, §12) and U4 (§14), different sections. U1 and U4 run in parallel, and U3 beside U4; U2 waits for U1's brief. The merges are serial on shared files: `ops/limits.yaml` and
+`org/schemas/limits.schema.yaml` (each unit adds a `history` entry at the same end of the list and a block of its own) go in the order U2, U3 (its `ops/limits.yaml` hunk), U4,
+each rebased by its author on the one before. `watchdog.py` is touched by S0/WP22-U2 first (a large hunk: the lock and publish code removed, the spool writer and `--drain-spool` added), then WP20's U6, then U7, each later author rebasing on the one before. `merge_gate.py` is touched by U2, by S0/WP22-U2 (the drain step) and by U7 (the heartbeat step), in that order: S0/WP22-U2 merges first, and U7, the later merge, rebases on the drain step. U6 and U7 therefore start only after S0/WP22-U2 has merged; U1 to U4 are not held for S0/WP22. The chain
+U1, U2, U4, U6, U7 is serial at the merges (12 points; it was 15 with U5 and U6 at 3), so the package's length is that chain and the wait for S0/WP22-U2, not its 17 points.
 
 ## Contracts and boundaries
 
@@ -516,7 +503,8 @@ are S0's (`docs/design/capability-map.yaml`).
 - **Known drift.** `.claude/agents/pm.md` line 62 still says the gate runs the five checks after this package; it is a role file changed only by the ACE's logged call, so the drift is accepted and listed for the next library edit.
 - **Re-exec (R9)** changes how the launchd job runs: the same command, at most one extra hop in `__main__`; the only way to see it live is a run on the chief
   engineer's machine after he updates the worktree, so the live proof is a request to him, not a step here.
-- **The estimate is at the cap**: one package of seven units holds one of S0's two in-flight slots
+- **Two packages edit `watchdog.py` and `merge_gate.py`.** S0/WP22-U2 removes the watchdog's lock and publish code and adds the spool writer and `--drain-spool` (a large hunk), and adds the drain step to the gate just before R8's heartbeat step. The order is fixed here: S0/WP22-U2 merges first; U6 (cut to R9, R10, R13) and U7 start after it and are rebased by their authors, never the other way round. If WP22-U2 slips, U1 to U4 go ahead and U6 and U7 wait; the alternative of U6 merging first (its R9 and R10 edits are small) would make WP22-U2 rebase over them, which S0/WP22 allows, but is not planned. U5's dropping leaves no hunk in `watchdog.py` or `ops/limits.yaml` for the key, so nothing has to be removed later; had U5 merged, S0/WP22-U2 would have removed the key, its schema line and the ordering rule, but it has not.
+- **The estimate stays at 21, the scale step above 17 points**: one package of six units holds one of S0's two in-flight slots
   (`work_packages_in_flight_per_subsystem`), which is the reason not to split.
 
 ## Checks by exit status (each run from the repository root of a clean clone; each must exit 0)
@@ -527,7 +515,6 @@ are S0's (`docs/design/capability-map.yaml`).
 - `env -u UV_PYTHON_PREFERENCE uv run --no-project --managed-python --with pytest --with pyyaml --with jsonschema python -m pytest org/tools/scheduled/tests -q`
 - `UV_PYTHON_PREFERENCE=only-managed uv run org/tools/records.py check`
 - the same main suite with the chosen workers: `UV_PYTHON_PREFERENCE=only-managed uv run pytest org/tools/tests -q -n <count>` (R1)
-- `! grep -n LOCK_WAIT_SECONDS org/tools/scheduled/watchdog.py` (exit 0: the constant is gone)
 
 ## Agent's defaults
 
@@ -556,3 +543,5 @@ are S0's (`docs/design/capability-map.yaml`).
 ## Open decisions
 
 None. The ACE has ruled on the four questions the first draft asked: (1) CI on every push to `dev` is the backstop until S0/WP10 (non-goal above; reversal trigger: S0/WP10 landing); (2) `check` refuses a breaching `started` line (R5); (3) one package of seven units, est 21 at the cap; (4) naming the other DIR-39 triggers is the adoption, and only the gate's heartbeat check is built (R13).
+
+Revision of 2027-01-01: the ACE ruled, after S0/WP22 was approved (99ddb7e), that nothing waits on the lock any more: U5 (R6, R7) and R11 and R12 are dropped, U6 is cut to R9, R10 and R13 and goes after S0/WP22-U2, and U7 rebases on S0/WP22-U2's drain step. No open decision remains.

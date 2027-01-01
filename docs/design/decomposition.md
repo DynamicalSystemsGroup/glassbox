@@ -112,7 +112,7 @@ fake and never waits for its build (`org/SCOPES.md` section 2, rule 2), so a que
 Decided by the ACE (2027-01-01 rulings, logged as a call), stated here as rules and not open: no subsystem is thin and
 none is merged; the PMs run four at a time as slots free, critical path first; `pm_sessions` stays 6 and goes to the next step-back.
 A reader that cannot parse a file emits `no_result` (S7's Rust reader, S8's Lean reader) and Rust never emits a status; the
-scope's R4 and LD1 receive a one-line amendment from the ACE, and this record does not edit the scope. The process
+scope's R4 and LD1 received a one-line amendment from the ACE, and this record does not edit the scope. The process
 isolation stays in S6 as a Rust crate running in the orchestration runtime (question 6).
 
 1. **Merges or queueing.** Decided (above): no merge, queueing in waves. Listed so the question is not reopened by accident.
