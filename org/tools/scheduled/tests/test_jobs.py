@@ -93,8 +93,10 @@ def test_plist_runs_the_locked_offline_script_at_the_watchdog_cadence(wd):
     assert args[0] == "__UV__" and any(
         a.endswith("org/tools/scheduled/watchdog.py") for a in args
     )
-    for a in ("--sync", "--commit", "--push"):
-        assert a in args
+    assert "--sync" in args
+    # the watchdog takes no merge lock and commits nothing (S0/WP22-R4): the template no longer passes these
+    for a in ("--commit", "--push"):
+        assert a not in args
     assert p["StartInterval"] == int(
         wd.interval_hours(
             real_limits()["cadence"]["watchdog"], real_limits()["cadence"]

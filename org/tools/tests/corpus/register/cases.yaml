@@ -44,6 +44,7 @@ cases:
 - id: pm-approval-unaudited
   rule: register-pm-unaudited
   exit: 1
+  limits: {cadence.register_audit: every 6 hours}  # pinned: the case's times are fixed against it
   message: "register-pm-unaudited ops/logs/register.jsonl:1: a `by: PM` approval with no audit entry after 6 hours (decision audit-exception or audit-held, or by: auditor, `corrects` 2027-01-05T05:00:00Z)"
   tree:
     ops/logs/register.jsonl:

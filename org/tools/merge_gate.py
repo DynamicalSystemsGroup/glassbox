@@ -17,6 +17,12 @@ A branch is a LOCAL branch name only: it is resolved as `refs/heads/<name>`, so 
 
 The tree must be clean (`git status --porcelain`: untracked files count, ignored ones do not) after the detach and again
 after the merges, else exit 2 "dirty tree" and nothing is checked: a check must not pass on content that is never pushed.
+The spool (S0/WP22-R3). After the merges and the clean-tree check, and before the checks, the gate runs the merged tree's
+`watchdog.py --drain-spool --root <top>` (this interpreter, at most DRAIN_TIMEOUT seconds), which applies the requests the
+watchdog queued in its per-user spool, oldest first; the gate commits the inbox files that changed as a commit of its own
+(the watchdog's identity), so the checks run on the tree that is pushed. The applied request files are deleted only after the
+push succeeded: a red, lost or refused merge leaves every request in the spool. A request that cannot be applied is moved
+to `rejected/` and reported; a drain that fails or is too slow is reported and the merge goes on with the spool untouched.
 The merged HEAD is recorded; after each check HEAD must be unchanged and the tree still clean, else exit 5 naming the
 check, and nothing is pushed. What is pushed is that recorded commit.
 
@@ -48,6 +54,7 @@ Not registered in records.py: this is a standalone tool.
 
 import argparse
 import contextlib
+import importlib.util
 import json
 import os
 import re
@@ -56,6 +63,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -68,6 +76,8 @@ HOLDER_NAME = "merge-gate"
 MESSAGE_RE = re.compile(r"^(S\d+/WP\w+(-U\d+)?|S\d+/records): \S")
 MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a package), or S<n>/records: <summary>"
 TAIL_LINES = 20
+DRAIN_SCRIPT = "org/tools/scheduled/watchdog.py"  # the merged tree's, run with `--drain-spool` (S0/WP22-R3)
+DRAIN_TIMEOUT = 60  # seconds: a slower drain is abandoned and the merge goes on
 
 # The five checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. Each runs as its
 # own process, from the top of the worktree; its exit status alone decides.
@@ -125,7 +135,23 @@ class Stopped(BaseException):
 
 
 def _on_signal(signum, _frame):
+    # when, which, and who the parent is: the record an unexplained 143 lacked (stderr only, never a tracked file)
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    say(f"received {signal.Signals(signum).name} at {now} (parent pid {os.getppid()})")
     raise Stopped(128 + signum)
+
+
+def describe_exit(status):
+    """(signal name or None, exit status as a shell shows it): a negative status is a signal, 128+N is read as one."""
+    sig = None
+    if status < 0:
+        sig, status = -status, 128 - status
+    elif 128 < status < 128 + 65:
+        sig = status - 128
+    try:
+        return (signal.Signals(sig).name if sig else None), status
+    except ValueError:
+        return None, status
 
 
 def checks_for(path):
@@ -203,6 +229,103 @@ def dirty(top):
     return out if rc == 0 else f"git status failed: {out}"
 
 
+def _spool_module():
+    """The one spool module (org/tools/recordslib/spool.py), loaded by path, used here only to delete applied files."""
+    path = Path(__file__).resolve().parent / "recordslib" / "spool.py"
+    spec = importlib.util.spec_from_file_location("glassbox_spool_gate", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def restore_tree(top, merged):
+    """Put the tree back on the merged commit, clean: what a failed drain may have left half written is removed."""
+    git(top, "reset", "-q", "--hard", merged)
+    git(top, "clean", "-fdq")
+
+
+def drain(top, merged):
+    """S0/WP22-R3: apply the spool's requests, under the lock the gate holds, as a commit of its own on the merged head.
+
+    Runs the merged tree's `watchdog.py --drain-spool --root <top>` with this interpreter, bounded by DRAIN_TIMEOUT. The
+    paths it changed are committed as the watchdog (its identity comes from the drain's output), so the checks run on the
+    tree that is pushed. Returns (head, applied): the head to check and push, and (spool directory, applied file names) to
+    delete after the push, or None. A drain that fails, is too slow or leaves the tree unreadable never stops the merge: the
+    tree goes back to `merged` and the spool stays for the next merge."""
+    script = top / DRAIN_SCRIPT
+    base = merged
+    if not script.is_file():
+        return merged, None
+    try:
+        r = subprocess.run(
+            [sys.executable, str(script), "--drain-spool", "--root", str(top)],
+            cwd=str(top),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=DRAIN_TIMEOUT,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        say(
+            f"the drain of the spool timed out after {DRAIN_TIMEOUT} s; the spool is left for the next merge"
+        )
+        restore_tree(top, merged)
+        return merged, None
+    except (OSError, ValueError) as e:  # ValueError: output that is not text
+        say(
+            f"the drain of the spool could not run ({e}); the spool is left for the next merge"
+        )
+        restore_tree(top, merged)
+        return merged, None
+    try:
+        if r.returncode != 0:
+            raise ValueError(f"exit status {r.returncode}: {tail(r.stderr, 5)}")
+        out = json.loads(r.stdout)
+        changed = [str(p) for p in out["changed"]]
+        if any(p.startswith(("/", "..")) or ".." in Path(p).parts for p in changed):
+            raise ValueError(f"paths outside the tree: {changed}")
+        for name, why in out["rejected"]:
+            say(f"spool: {name} rejected, moved to rejected/ ({why})")
+        for name, why in out["left"]:
+            say(f"spool: {name} left in place ({why})")
+        if changed:
+            identity = [
+                "-c",
+                f"user.name={out['author']}",
+                "-c",
+                f"user.email={out['email']}",
+            ]
+            msg = f"S0/records: drain {len(out['applied'])} queued request(s) of the watchdog\n\nqueued in the local spool, committed by the merge gate under its lock"
+            for step in (
+                ["add", "--", *changed],
+                [
+                    *identity,
+                    "-c",
+                    "commit.gpgsign=false",
+                    "commit",
+                    "-q",
+                    "-m",
+                    msg,
+                    "--",
+                    *changed,
+                ],
+            ):
+                rc, text = git(top, *step)
+                if rc:
+                    raise ValueError(f"git {step[0]} failed: {text}")
+            merged = git(top, "rev-parse", "HEAD")[1]
+        if (state := dirty(top)) != "":
+            raise ValueError(f"the drain left a dirty tree:\n{state}")
+        return merged, (out["spool_dir"], [str(n) for n in out["applied"]])
+    except (ValueError, KeyError, TypeError) as e:
+        say(
+            f"the drain of the spool failed ({e}); the spool is left for the next merge"
+        )
+        restore_tree(top, base)  # also drops a drain commit made before the failure
+        return base, None
+
+
 def gate(args, top, common, token):
     """Everything between take and release; returns the exit status."""
     remote, base = args.remote, args.base
@@ -231,9 +354,18 @@ def gate(args, top, common, token):
     if (state := dirty(top)) != "":
         say(f"dirty tree after the merges, nothing was checked:\n{state}")
         return EXIT_USAGE
+    merged, drained = drain(
+        top, merged
+    )  # a commit of its own, before the checks: the tree checked is the tree pushed
     for check in checks_for(args.checks_file):
         say(f"running {check['name']}: {' '.join(check['argv'])}")
         status, last = run_check(top, check)
+        signame, shown = describe_exit(status)
+        if signame:
+            say(f"check {check['name']} ended by {signame} (exit status {shown})")
+        else:
+            say(f"check {check['name']} exited with status {shown}")
+        status = shown
         if status != 0:
             say(f"check {check['name']} was red (exit status {status}); last lines:")
             say(last or "(no output)")
@@ -253,6 +385,15 @@ def gate(args, top, common, token):
     if rc:
         say(f"git push {remote} {merged}:{base} failed (fetch and run again):\n{out}")
         return EXIT_PUSH
+    if (
+        drained
+    ):  # only after the push: a red or refused merge leaves every request in the spool
+        try:
+            _spool_module().delete(*drained)
+        except OSError as e:
+            say(
+                f"the applied requests could not be deleted ({e}); a later drain applies them again, to no effect"
+            )
     print(merged)
     return EXIT_OK
 

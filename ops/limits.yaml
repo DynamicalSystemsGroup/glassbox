@@ -5,18 +5,18 @@
 # Two clocks (DIR-15): agent-clock values start at about 10 times a human org's pace, around the clock, and are
 # tightened toward the measured speed-up (10x to 100x expected); human-clock values (marked) are never rescaled.
 concurrency:
-  agents_per_subsystem: 4
-  work_packages_in_flight_per_subsystem: 2                  # in execution: started (or restarted after returned) and not yet delivered (R5)
+  agents_per_subsystem: 8
+  work_packages_in_flight_per_subsystem: 4                  # in execution: started (or restarted after returned) and not yet delivered (R5)
   work_packages_awaiting_acceptance_per_subsystem: 3        # delivered and not accepted, returned or dropped; an estimate, not a fit (the day's peak was 1)
   lean_heavy_processes: 4        # Lean needs 2 to 4 GB each; 32 GB shared with everything else
-  pm_sessions: 6                 # active PM sessions at once, S0's two included; the rest queue, critical path first
-  scouts_in_flight: 2            # the office's scouts running at once (DIR-28)
-  step_back_units: 50            # a step-back after this many units land across the team (also each window)
+  pm_sessions: 12                 # active PM sessions at once, S0's two included; the rest queue, critical path first
+  scouts_in_flight: 3            # the office's scouts running at once (DIR-28)
+  step_back_units: 100            # a step-back after this many units land across the team (also each window)
 gates:
   latency_target_hours: 1          # office gates, run by agents
-  office_inbound_queue: 10
-  queue_max_hours: 4              # an item in the ACE's queue pile this old wakes the watchdog (OD-26)
-  gate_pm_silent_hours: 2         # S0's gate PM silent this long while work moves wakes the watchdog (OD-26)
+  office_inbound_queue: 20
+  queue_max_hours: 8              # an item in the ACE's queue pile this old wakes the watchdog (OD-26)
+  gate_pm_silent_hours: 4         # S0's gate PM silent this long while work moves wakes the watchdog (OD-26)
   moving_hours: 2                 # work is moving if any agent committed or wrote the worklog within this (OD-27)
   watchdog_notify_hours: [0, 4, 24]  # notify him when a watchdog entry is raised, then at these ages only (OD-27)
   hours_per_point_guess: 0.5      # agent-clock hours per estimate point, a guess recalibrated at the first step-back (OD-27)
@@ -25,22 +25,22 @@ audit:
   merged_unit_sample_rate: 0.1    # of units merged each window, merge-gate checks rerun
   ace_call_sample_rate: 0.2       # of the ACE's non-rule-change calls in the chief engineer's weekly sample; rule changes always (OD-18, S0/WP2b)
 cadence:
-  standup: every 2 hours
+  standup: every 4 hours
   sync: each reporting window
   reporting_window: daily          # the agent clock's window: step-backs, debriefs, burnup
-  register_audit: every 6 hours
+  register_audit: every 12 hours
   clean_rebuild: every 6 hours     # tier 2's clean-clone rebuild on dev
-  running_skeleton: every 2 hours
-  watercooler: every hour          # samples PMs and long-lived agents, from S0/WP1b; the ACE tunes it
+  running_skeleton: every 4 hours
+  watercooler: every 4 hours          # samples PMs and long-lived agents, from S0/WP1b; the ACE tunes it
   chief_engineer_report: weekly    # human clock: his report and his audit sample (OD-18)
   watch: daily                     # the scouts' beats, Lean ecosystem and user evidence (DIR-30, OD-26); a weekly digest goes in his report
   watchdog: hourly                 # the mechanical check, at all times (org/signals.yaml, OD-26, OD-27)
   debrief: at each milestone and returned work package; once for one longer than a reporting window (OD-21)
 alarms:
-  dev_red_hours: 0.25
-  guard_block_hours: 0.25
-  alarm_open_hours: 1              # a non-trust alarm open this long goes to the ACE (DIR-33)
-  session_restarts_max: 3          # per session per reporting window
+  dev_red_hours: 1
+  guard_block_hours: 1
+  alarm_open_hours: 4              # a non-trust alarm open this long goes to the ACE (DIR-33)
+  session_restarts_max: 6          # per session per reporting window
 spend:                           # guidance, not caps (DIR-35): heavy spikes are tolerated
   tokens_per_window_guide: null    # set by the ACE from S0/WP1b's first measured window; shown in each step-back pack
   session_hours_per_window_guide: 60 # agent-session hours per window, the guide until tokens are measured
@@ -51,11 +51,11 @@ spend:                           # guidance, not caps (DIR-35): heavy spikes are
 scope_caps:
   work_package_max_points: 21  # bigger is split (org/SCOPES.md §2, rule 4)
 time_boxes:
-  unit_target_hours: 2
-  scout_hours: 1                  # a scout's try: thin and fast (DIR-28)
-  spike_hours: 4
-  merge_lock_ttl_minutes: 20      # the merge lock's time to live; a holder past it may be reclaimed (S0/WP2b); a full merge step holds it about 8 minutes
-  trade_study_hours: 8
+  unit_target_hours: 4
+  scout_hours: 2                  # a scout's try: thin and fast (DIR-28)
+  spike_hours: 8
+  merge_lock_ttl_minutes: 30      # the merge lock's time to live; a holder past it may be reclaimed (S0/WP2b); a full merge step holds it about 8 minutes
+  trade_study_hours: 16
 human:                           # human clock (OD-26)
   chief_engineer_hours_per_week: 5  # a rough guide, not a budget (DIR-36)
   chief_engineer_availability: >-
@@ -67,8 +67,8 @@ lateral:
   watercooler_max_share: 0.1      # of an agent's tokens over its life, and of a subsystem's per window; at most 10%
   watercooler_window_minutes: 15
   watercooler_group_size: 3       # PMs and long-lived agents per session, across subsystems
-  peer_asks_per_unit: 3           # free peer asks per unit; more need the asker's PM's permission (DIR-10)
-  postboard_stale_hours: 4        # open questions older than this are raised at the stand-up
+  peer_asks_per_unit: 6           # free peer asks per unit; more need the asker's PM's permission (DIR-10)
+  postboard_stale_hours: 8        # open questions older than this are raised at the stand-up
   watercooler_review_sessions: 10   # sessions per hypothesised return (org/PROTOCOL.md §15)
   lateral_review_after_windows: 3   # reporting windows of use before each lateral mechanism is reviewed
   human_task_stale_days: 14       # human clock: untaken this long, raised in his weekly report (org/PROTOCOL.md §17)
@@ -162,6 +162,22 @@ history:
   change: time_boxes.merge_lock_ttl_minutes 10 to 20
   reason: a full merge step through merge_gate.py holds the lock about 8 minutes
   call: register entry 2026-12-31T10:51:41Z
+- ts: "2027-01-01T06:05Z"
+  change: concurrency.work_packages_in_flight_per_subsystem 2 to 3
+  reason: the chief engineer allows extra usage up to 100 credits over the weekend (OD-32), so the weekly limit no longer paces the work
+  call: OD-32
+- ts: "2027-01-01T06:06Z"
+  change: >-
+    loosened until problems show (OD-33): agents_per_subsystem 4 to 8; work_packages_in_flight_per_subsystem 3 to 4;
+    pm_sessions 6 to 12; scouts_in_flight 2 to 3; step_back_units 50 to 100; office_inbound_queue 10 to 20;
+    queue_max_hours 4 to 8; gate_pm_silent_hours 2 to 4; standup, running_skeleton and watercooler to every 4 hours;
+    register_audit to every 12 hours; dev_red_hours and guard_block_hours 0.25 to 1; alarm_open_hours 1 to 4;
+    session_restarts_max 3 to 6; unit_target_hours 2 to 4; scout_hours 1 to 2; spike_hours 4 to 8;
+    merge_lock_ttl_minutes 20 to 30; trade_study_hours 8 to 16; peer_asks_per_unit 3 to 6; postboard_stale_hours 4 to 8.
+    Kept: lean_heavy_processes (the machine's memory), work_package_max_points (a structural rule), the audit sample
+    rates and the human-clock values
+  reason: the chief engineer wants constraints lax until real problems show, lockout times included (OD-33)
+  call: OD-33
 - ts: "2027-01-01T06:29Z"
   change: >-
     concurrency.work_packages_awaiting_acceptance_per_subsystem 3 added (delivered and not accepted, returned or dropped;

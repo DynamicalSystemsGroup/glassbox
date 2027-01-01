@@ -1,6 +1,6 @@
 # The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
-gate_pm_stamp: '2027-01-01T02:10:57Z'
+gate_pm_stamp: '2027-01-01T07:20:36Z'
 items:
 - id: IN-ACE-17
   ts: 2026-12-31T03:16Z
@@ -832,3 +832,97 @@ items:
   state: done
   closed_at: '2027-01-01T01:54:10Z'
   outcome: 'Cleared: the watchdog completed a run on the fixed code (ad26863); its heartbeat reads 2027-01-01T01:46:27Z and no failure is logged after 00:45:25Z. This alarm was the first live firing of the stand-up''s stale-heartbeat check from the same fix. Closed by S0''s gate PM.'
+- id: IN-ACE-53
+  ts: '2027-01-01T07:02:03Z'
+  source: watchdog
+  kind: alarm
+  text: 'watchdog heartbeat-stale: last run 2.1 h ago, limit 2 h; the watchdog''s hourly run is not completing, so its checks
+    are blind'
+  refs:
+  - watchdog:heartbeat-stale
+  pile: now
+  state: done
+  closed_at: '2027-01-01T07:20:36Z'
+  outcome: 'Cleared: the watchdog ran OK when the ACE started it by hand after the lock was freed; its heartbeat reads 2027-01-01T07:19:34Z (a722270 on dev), with no failure logged after 05:58:34Z. Cause: the merge lock has no queue, and the watchdog (run every 3600 s from load by launchd, so it drifts) lost it to back-to-back gate runs and appends. Until WP20 adds fairness, both PMs keep a quiet window and start no gate run after about :30. Closed by S0''s gate PM.'
+- id: IN-ACE-54
+  ts: '2027-01-01T07:19:34Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T05:17:22Z copied by the watchdog: Register-audit run 1 of 2027-01-01, register
+    line 106: claimed an ACE call approving the inbox.schema.yaml title text change, citing register line 92 as the watchdog
+    fix call. Found the change itself held: f37f464 makes exactly the quoted one-line title edit, is on dev, validation unchanged
+    and the catalogue checks clean; the gate holder (ACE) and entry type (call) are right. The exception is the citation:
+    line 92 is the settings.json allowlist call, so the evidence link does not show what the entry says; the watchdog fix
+    call is line 105. It breaks the register rule that an entry''s evidence links show what it claims (org/PROTOCOL.md section
+    4, gate holder records each approval with its evidence). Low severity, a wrong pointer not a wrong decision; the ACE may
+    correct by a new entry naming line 105. The empty reviewers field is the known gap answered by IN-ACE-36 (register line
+    84), not raised again.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T05:17:22Z
+  pile: queue
+  state: open
+- id: IN-ACE-55
+  ts: '2027-01-01T07:19:34Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T05:18:36Z copied by the watchdog: Register-audit run 1 of 2027-01-01, register
+    line 113: EXCEPTION, one gap; the rest holds. Claimed: gate:phase-0-accepted taken, all seven conditions met, the ACE
+    having read each row evidence. Found: the ACE is the right holder, the gate is in PROTOCOL section 8 and MISSION.md phases
+    as the ACE own, and conditions 1, 3, 4a, 4b, 5, 6 and 7 hold on the evidence (check 0 findings; WP1a, WP1b, WP2a, WP2b,
+    WP2c and WP15 each have an accepted line; WP15 and WP1a open items are answered by lines 109 and 111; kill test line 89;
+    probes P1 to P4 present; state.md says the spend alarm is live; audit runs dispatched by the scheduled task; the 4a reading
+    that tasks with no slot yet are checked at first slot, and the OD-24 note on records.py set, are stated and within the
+    gate note; WP17 deferral is a logged call, line 112, as the gate note allows). The gap is condition 2 for S0/WP2b. Its
+    record still carries validation as unmet, and the ACE accepted it at line 60 on two conditions it assigned to this gate
+    (lock and race tests on Linux arm64 and amd64, and the first launchd run of the new watchdog code). Neither the gate check
+    (row 2 only cites the acceptance time) nor line 113 shows those conditions checked, nor is WP2b unmet item recorded met-with-limits
+    as line 109 did for WP15; line 107 does not cover it. So an item stands open under PROTOCOL section 8 step 4 (accepted
+    when good enough is met and no item is open) behind a condition the gate counts as met, and the claim that the ACE read
+    each row evidence is not shown for this item. Likely the evidence exists (WP15 CI green on both legs per audit line 100,
+    the watchdog has run since the switch) but it is not recorded. Rule broken: PROTOCOL section 8 step 4 for the WP2b acceptance
+    carried into gate condition 2, and the entry own statement that all conditions were evidenced. Not re-raised: the empty
+    reviewers field (IN-ACE-36; the gate is the ACE alone). Suggested action: the ACE records a call that checks the two WP2b
+    conditions against the WP15 CI runs and the watchdog runs and marks WP2b validation met-with-limits. Audited 1 entry.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T05:18:36Z
+  pile: queue
+  state: open
+- id: IN-ACE-56
+  ts: '2027-01-01T07:19:34Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T05:20:16Z copied by the watchdog: Register-audit run 1 of 2027-01-01, register
+    line 117: claimed the schema change is the optional closed build_units property, reviewed fresh, with the scope''s contract-matrix
+    layout line gaining R8''s phase field as a one-line amendment. Found: the schema change matches, is inside the approved
+    WP4a scope (line 115), tests fail before and pass after, the catalogue checks clean, the decision is the ACE''s call on
+    a rule file as org/gates.yaml rules-and-library and section 9 allow. EXCEPTION: the one-line amendment the call names
+    does not exist. The layout line (scope line 431, {provider, consumer, contract | none, reason}) still has no phase field,
+    so the scope text disagrees with R8 (line 278) and the fixtures (mutual_same_phase, mutual_two_phases, mutual_default_phase)
+    that U6 and U2 build against. Rule broken: the entry''s own condition and the scope as the single statement of work (PROTOCOL
+    section 9, a rule-file change goes with what its register entry says). Minor, not an exception: the fresh review is recorded
+    only as a worklog note (line 301) after a format-fix commit, with no ops/briefs review file, and the call (03:19) came
+    before that review; the reviewers field is the generic ''reviewer'', the known gap answered by IN-ACE-36 (register line
+    84), not raised again. Action for the ACE: amend line 431 to add phase (default 2) to the cell shape, or record why R8
+    alone suffices.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T05:20:16Z
+  pile: queue
+  state: open
+- id: IN-ACE-57
+  ts: '2027-01-01T07:19:34Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T05:41:31Z copied by the watchdog: Register-audit run 1 of 2027-01-01, merged
+    unit S0/WP5-U1: claimed ''two fresh reviews passed'' on a unit inside its scope. Found: the gates rerun green on merge
+    0146820 (ruff, format, records.py check, 1513 tests), the diff stays in the blast zone except the inventory edit that
+    register line 120 authorises, the reviews are fresh and pass, the worklog has planned/started/done, and no AI attribution.
+    Exception: the merged Lean beat file carried vendor and client names outside the client-matrix rows (line 238), which
+    breaks S0/WP5-R11 and org/README.md line 15 (DIR-19); neither review''s stated gates included the R11 grep, so the review
+    that passed did not cover it, and the fault was found and fixed only afterwards by 2b99c79 (on dev now). Rule: org/PROTOCOL.md
+    section 7 (the merge gate refuses a diff whose review did not cover the scope''s requirement; a check not run) and S0/WP5-R11.
+    Smaller point: ff4c721 and the merge 8945f75 were not re-reviewed after review 2 (the PM reran records.py check and ruff
+    only). No action needed on the content (fixed); the ACE may want R11''s grep added to the reviewer brief for WP5b.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T05:41:31Z
+  pile: queue
+  state: open

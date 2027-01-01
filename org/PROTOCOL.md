@@ -496,6 +496,11 @@ detaches on `origin/dev`, merges the named branches `--no-ff`, runs the five che
 every case. The lock is held for the whole step, so the tree pushed is the tree tested. Appends wait up to 30 s, then
 refuse, and are retried. It never rebases or force-pushes `dev`; a refused push is merged again. A PM may still run
 tier 1 earlier, outside the lock, to find a failure sooner; the gate runs the checks again under the lock.
+A party that must not take the lock (the watchdog) asks for a repository record by writing a request into a spool, a
+per-user directory beside its heartbeat. After its merges, under the lock it already holds, the gate applies the
+requests oldest first and commits the changed inbox files as a commit of its own before the checks; it deletes the
+applied request files only after the push succeeds, a request applied twice is one entry, and a request that cannot be
+applied goes to `rejected/`. Only the gate drains the spool; `append` never does.
 Every append-only log is marked `merge=union` in `.gitattributes` (the records with `merge: union` in
 `org/records.yaml`; `check` keeps the two in step), so concurrent appends never conflict. Record appends are batched:
 each PM commits its records at most once an hour (an alarm at once), not one commit per record. Ids that must be
@@ -553,8 +558,10 @@ triaged at once, never within the ordinary gate-latency target (DIR-33):
 scheduled task with no model, running at all times, watches the ACE's queue, open alarms, the gate PM's activity, the
 inbox's completeness (auditor exceptions and scout findings included, copying a missing auditor exception into the
 ACE's inbox itself), whether the register audit ran, and how long a phase has waited on the chief engineer. It
-writes straight to his inbox, one entry per check updated in place, notifies him in steps, and stamps its last run
-for his report (`org/signals.yaml`, `watchdog`).
+keeps one entry per check, updated in place, notifies him in steps, and stamps its last run for his report
+(`org/signals.yaml`, `watchdog`). It takes no merge lock and commits nothing: its heartbeat, its local failure line and
+its notification are immediate, and its entry reaches his inbox as a queued request that the next merge gate commits (§12);
+if the spool waits longer than `gates.gate_pm_silent_hours`, the watchdog says so locally.
 
 Each alarm is closed by a new record naming it, with what was done (OD-24). The chief engineer's weekly report lists
 every alarm of the period with its time to close. The triggers stay few, so that an alarm is never noise; adding one is a logged ACE

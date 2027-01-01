@@ -704,3 +704,33 @@ def test_the_rule_is_discovered_with_both_ids():
 
     ids = all_rule_ids()
     assert IN_FLIGHT in ids and AWAITING in ids
+
+
+FIXTURE_LIMITS = ROOT / "org/tools/tests/corpus/worklog/limits-caps-2-and-3.yaml"
+
+
+def schema_errors(instance):
+    from recordslib.schemas import SchemaRegistry
+
+    registry = SchemaRegistry(ROOT / "org" / "schemas")
+    return list(registry.validate("limits.schema.yaml", instance))
+
+
+def test_the_corpus_limits_fixture_is_valid_under_the_limits_schema():
+    """The corpus cases copy it over ops/limits.yaml; a drifted fixture must fail here, by name, not in a case."""
+    assert schema_errors(yaml.safe_load(FIXTURE_LIMITS.read_text())) == []
+
+
+def test_the_corpus_limits_fixture_carries_the_caps_and_the_entry_the_cases_assume():
+    from recordslib.cutoff import parse_ts
+
+    limits = yaml.safe_load(FIXTURE_LIMITS.read_text())
+    assert limits["concurrency"]["work_packages_in_flight_per_subsystem"] == 2
+    assert limits["concurrency"][AWAITING_KEY] == 3
+    first = next(h for h in limits["history"] if AWAITING_KEY in h["change"])
+    assert parse_ts(first["ts"]) <= parse_ts("2027-01-02T08:00:00Z")
+
+
+def test_the_plant_limits_and_the_real_limits_are_valid_under_the_limits_schema():
+    assert schema_errors(plant_limits()) == []
+    assert schema_errors(yaml.safe_load((ROOT / LIMITS).read_text())) == []

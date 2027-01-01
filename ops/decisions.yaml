@@ -1048,3 +1048,32 @@ records:
     worklog, work_packages_awaiting_acceptance_per_subsystem 3, time_boxes.watchdog_lock_wait_minutes 25 with a rule
     that ttl < wait < period, the merge gate checking the watchdog heartbeat, and event triggers for lock waiters,
     acceptance and the rebuild. For question 4 the ACE opens a pull request from dev to main; the merge stays his act.
+- id: OD-32
+  kind: decision
+  title: Extra usage up to 100 credits over the weekend; in-flight limit 3
+  asked_at: 2027-01-01T06:00Z
+  asked: >-
+    at today's pace the weekly limit (62% used, reset 2027-01-04T01:00Z) runs out around Saturday afternoon UTC, after
+    which work continues on extra usage; is spending extra usage credits over the weekend acceptable, and up to what
+    amount?
+  answer_verbatim: Yes, up to 100
+  outcome: >-
+    decided. Extra usage may be spent up to 100 credits until the weekly reset of 2027-01-04T01:00Z. The gate PM reads
+    the usage tool at each stand-up; at 80 credits spent it alarms the ACE; at 100 no new package or unit starts until
+    the reset, and work in progress finishes its current unit. The ACE raises
+    concurrency.work_packages_in_flight_per_subsystem from 2 to 3, since the weekly limit no longer paces the work.
+- id: OD-33
+  kind: decision
+  title: Loosen the organisation's limits until real problems show
+  asked_at: 2027-01-01T06:03Z
+  asked: unprompted, after OD-32
+  answer_verbatim: >-
+    loosen our constraints. i want them laxed til we actually start seeing issues, then we can tight them up a bit if
+    needed. this goes for lockout times too
+  outcome: >-
+    decided. The ACE loosens the agent-clock limits in ops/limits.yaml (the history entry of 2027-01-01T06:06Z lists each
+    value) and tightens a limit only on an observed problem, by a logged call that cites it. The extra-usage cap of OD-32
+    (100 credits until 2027-01-04T01:00Z) stays the one firm line. Kept as they are: lean_heavy_processes (the
+    machine's memory), work_package_max_points (a structural rule), the audit sample rates and the human-clock values.
+    S0/WP20's watchdog lock wait is set between the new 30-minute lock ttl and the 60-minute period.
+
