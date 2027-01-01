@@ -24,6 +24,12 @@ fn streamed_lines_arrive_at_the_client_before_the_reply_finishes() {
     assert!(done > last, "the reply finished after its last line");
     assert!(done.duration_since(first) >= Duration::from_millis(700), "the first line came {:?} before the reply: not streamed", done.duration_since(first));
     assert!(last.duration_since(first) >= Duration::from_millis(700), "the lines arrived together ({:?} apart)", last.duration_since(first));
+    eprintln!(
+        "MEASURE streaming: four lines 300 ms apart arrived {:?} to {:?} after the first, the reply {:?} after the first",
+        Duration::ZERO,
+        last.duration_since(first),
+        done.duration_since(first)
+    );
     let joined = texts(&r).join("\n");
     assert_eq!(joined.trim_end(), want.join("\n"), "the lines make the reply");
 }
@@ -43,6 +49,30 @@ fn a_slow_key_does_not_block_a_fast_key() {
     assert!(fast_at < slow_at, "the fast key answered second: it was blocked by the slow key");
     assert!(fast_at.duration_since(sent_fast) < Duration::from_millis(1500), "the fast call took {:?}", fast_at.duration_since(sent_fast));
     assert!(slow_at.duration_since(fast_at) > Duration::from_millis(1000), "the slow call was still running when the fast one answered");
+    eprintln!(
+        "MEASURE concurrency: fast call (other key, incl. REPL spawn) answered {:?} after it was sent; slow call answered {:?} later",
+        fast_at.duration_since(sent_fast),
+        slow_at.duration_since(fast_at)
+    );
+}
+
+/// A measurement, not an assertion of speed: the server's own cost of one call on a warm stand-in REPL, through the whole MCP
+/// path (JSON-RPC in, pool thread, stand-in REPL, JSON-RPC out), median of 50 sequential calls. The bound is loose on purpose.
+#[test]
+fn measure_the_cost_of_one_call_through_the_server() {
+    let mut s = Srv::start(Opts::default());
+    s.call(1, "import Lean", "warm-up", None);
+    s.response(1, T);
+    let mut us: Vec<u128> = Vec::new();
+    for id in 2..52 {
+        let t = std::time::Instant::now();
+        s.call(id, "import Lean", "x", None);
+        let (at, _) = s.response(id, T);
+        us.push(at.duration_since(t).as_micros());
+    }
+    us.sort();
+    eprintln!("MEASURE call cost through the server, 50 calls: median {} us, min {} us, max {} us", us[25], us[0], us[49]);
+    assert!(us[25] < 200_000, "median {} us", us[25]);
 }
 
 /// The same key is served one call at a time (the REPL answers one request at a time): two calls on one key run in order.
