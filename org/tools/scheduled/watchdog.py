@@ -337,35 +337,56 @@ def read_ci(root):
         )
     except subprocess.TimeoutExpired:
         return None, f"gh timed out after {GH_TIMEOUT} s"
-    except OSError as e:
-        return None, f"gh could not run: {e}"
+    except OSError:
+        return None, "gh is absent or could not run"
+    # gh's own words (stderr) are never kept: they are committed to a public repository
     if r.returncode != 0:
-        first = (r.stderr.strip().splitlines() or [""])[0][:120]
-        return None, f"gh exited {r.returncode}: {first}"
+        return None, f"gh exited with status {r.returncode}"
     try:
         runs = json.loads(r.stdout)
-        if not isinstance(runs, list):
-            raise TypeError("not a list")
+    except ValueError:
+        return None, "gh printed text that is not JSON"
+    if not isinstance(runs, list):
+        return None, "gh printed JSON that is not a list of runs"
+    try:
         for run in runs:
             for k in ("databaseId", "headSha", "status", "conclusion", "updatedAt"):
                 run[k]
             parse_ts(run["updatedAt"])
+        # newest first, by creation time and then run id, whatever order gh lists them in
+        runs.sort(
+            key=lambda run: (parse_ts(run["createdAt"]), int(run["databaseId"])),
+            reverse=True,
+        )
     except (ValueError, KeyError, TypeError):
-        return None, "gh printed something that is not a list of runs"
+        return None, "gh printed runs that lack the fields the check reads"
     return runs, None
 
 
+# The one classification of a run's conclusion (S0/WP24, the ACE's ruling). Anything else is unknown: ignored for the
+# streak, and named in the ci-unreadable entry. U3's reader (org/tools/recordslib/ci_status.py) imports these.
+CONCLUSION_RED = frozenset(
+    {"failure", "timed_out", "startup_failure", "action_required"}
+)
+CONCLUSION_GREEN = frozenset({"success"})
+CONCLUSION_NEITHER = frozenset({"cancelled", "skipped", "neutral", "stale"})
+
+
 def red_streak(runs):
-    """The runs of the current red, newest first: the completed, not cancelled runs from the newest back to the last
-    success (a pending run does not clear a red, a cancelled one neither clears nor extends it). Empty when green."""
-    streak = []
+    """(streak, unknown): the red runs from the newest completed one back to the last green one, newest first, and
+    whether a completed run of an unknown conclusion was passed on the way. Pending runs and runs of a NEITHER or an
+    unknown conclusion neither clear nor extend a red. The streak is empty when the newest classified run is green."""
+    streak, unknown = [], False
     for run in runs:
-        if run["status"] != "completed" or run["conclusion"] == "cancelled":
+        if run["status"] != "completed" or run["conclusion"] in CONCLUSION_NEITHER:
             continue
-        if run["conclusion"] == "success":
+        if run["conclusion"] in CONCLUSION_GREEN:
             break
-        streak.append(run)
-    return streak
+        if run["conclusion"] in CONCLUSION_RED:
+            streak.append(run)
+        else:
+            unknown = True
+    return streak, unknown
 
 
 class Records:
@@ -594,7 +615,7 @@ def check_ci_red(r):
     runs, _why = r.ci()
     if runs is None or any(a.get("trigger") == "dev-red" for a in r.open_alarms()):
         return None
-    streak = red_streak(runs)
+    streak, _unknown = red_streak(runs)
     if not streak:
         return None
     # the red began when the first failing run of the streak completed
@@ -614,10 +635,18 @@ def check_ci_red(r):
 
 
 def check_ci_unreadable(r):
-    """A pass certifies: CI's result on dev was read in this run. Never passes on a read that failed."""
+    """A pass certifies: CI's result on dev was read in this run and every run it counted had a recognised conclusion.
+    Never passes on a read that failed."""
     runs, why = r.ci()
     if runs is not None:
-        return None
+        if not red_streak(runs)[1]:
+            return None
+        return Finding(
+            CI_UNREADABLE,
+            "CI on dev has an unrecognised CI conclusion, ignored for the streak; the classes are CONCLUSION_RED, "
+            "CONCLUSION_GREEN and CONCLUSION_NEITHER in org/tools/scheduled/watchdog.py",
+            0.0,
+        )
     return Finding(
         CI_UNREADABLE,
         f"CI on dev could not be read ({why}); only the merge gate reads it until this clears",
