@@ -36,6 +36,15 @@ def hostile_env(tmp_path, **more):
     )
     (home / "leak.txt").write_text("x", encoding="utf-8")
     env = clean_env()
+    for ambient in (
+        "UV_CACHE_DIR",
+        "UV_PYTHON_INSTALL_DIR",
+        "UV_PYTHON_PREFERENCE",
+        "LANG",
+    ):
+        env.pop(
+            ambient, None
+        )  # a test run inside the gate inherits the gate's own; each test sets what it wants
     env.update(
         HOME=str(home),
         PYTHONDONTWRITEBYTECODE="1",
