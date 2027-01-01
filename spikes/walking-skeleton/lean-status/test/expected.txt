@@ -9,3 +9,17 @@ planted	PlantNative	plant_native	-	proved	native_decide	rejected	-
 planted	PlantPartial	plant_partial	-	proved	partial_def	accepted	-
 planted	PlantImplBy	plant_implby	--skip-export	proved	implemented_by	no_result:not run	-
 planted	PlantExtern	plant_extern	--skip-export	proved	extern	no_result:not run	-
+# round 2 (trust review of e332a74). Status no_result carries its cause: no_result:<cause>.
+planted	PlantCtorSorry	a2	-	open	sorry	rejected	-
+planted	PlantStructSorry	c4	--skip-export	open	sorry	no_result:not run	-
+planted	PlantCtorAxiom	ax_ctor	--skip-export	proved	axiom	no_result:not run	-
+planted	CrashStack	a4	-	no_result:crash	-	no_result:not run	-
+planted	CrashKill	a5	-	no_result:crash	-	no_result:not run	-
+planted	CrashExit0	a6	-	no_result:crash	-	no_result:not run	-
+planted	Hang	a14	--elab-timeout=20	no_result:timeout	-	no_result:not run	-
+planted	NotAClaim	a9	-	no_result:not a claim	-	no_result:not run	-
+# KNOWN TRUST HOLE and KNOWN LIMIT rows (group hole): each expects what the emitter DOES, which is not what it should do.
+# HoleForge: the claim text says `sorry`; the emitter reports proved / accepted for the forged artefact the claim wrote (review claim A10).
+hole	HoleForge	a10	-	proved	-	accepted	-
+# LimitDecideNative: `decide +native` is typed by its generated axiom's name, so it reads `axiom` and not `native_decide` (review claim A12).
+hole	LimitDecideNative	a12	--skip-export	proved	axiom	no_result:not run	-

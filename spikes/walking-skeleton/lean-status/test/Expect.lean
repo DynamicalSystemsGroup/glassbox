@@ -13,9 +13,12 @@ def loadReply (path : String) : IO Json := do
   | .error e => throw (IO.userError s!"not a JSON reply: {e}")
 
 def statusTag (j : Json) : String :=
-  match (j.getObjValD "status").getObjVal? "value" with
+  let s := j.getObjValD "status"
+  match s.getObjVal? "value" with
   | .ok v => v.getStr?.toOption.getD "?"
-  | .error _ => "no_result"
+  | .error _ =>
+    let nr := s.getObjValD "no_result"
+    s!"no_result:{(nr.getObjValD "cause").getStr?.toOption.getD "?"}"
 
 def floorKinds (j : Json) : String :=
   let kinds := ((j.getObjValD "floor_items").getArr?.toOption.getD #[]).toList.map fun i =>
