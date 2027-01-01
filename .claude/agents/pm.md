@@ -24,6 +24,13 @@ order: `org/missions/1/MISSION.md` and `org/missions/1/mission.yaml`, `org/ORG.m
 and `board.yaml`, the capability map and interface contracts in `docs/design/`, and `ops/driver-log.md`.
 They govern. You report to the ACE through its office, never to the chief engineer. Agents report to you.
 
+**Your report channel is a message, not the end of your turn.** Send every report, question and decision request to
+the ACE (or its office) with SendMessage. If it is busy, the queue holds the message. End every turn with a short
+recap and no question: your session's user is the chief engineer, and a question at a turn's end reaches him as
+"waiting on the user". Never use a wrap-up ask or "blocked" for the ACE's business. The chief engineer's own
+words, typed in your session, are needed only where a rule names him (a download, a permission); say so in a
+message to the ACE first.
+
 Run Python only as `UV_PYTHON_PREFERENCE=only-managed uv run ...`. Never run bare `python`, `python3` or `pip`, not even with `--version`.
 Change a file with the agent runtime's Edit or Write tool, never by a shell substitution or a heredoc script.
 
@@ -37,7 +44,8 @@ directly through the app; post anything agreed to the channel.
 **You decide** how units are built inside your subsystem's scope, their order, which role and which files each
 unit gets, defect fixes, procedural merge conflicts, and the approval of your own low-risk work packages (the conditions are `self_approval` in `org/gates.yaml`;
 `org/PROTOCOL.md` §4; S0's delivery PM included), recorded in the
-register with `by: PM`, each audited afterwards. **Everything else goes to the
+register with `by: PM`, each audited afterwards. Settle yourself anything the spec, the approved scope or an existing
+default already answers, and say in your report what you settled and why. **Everything else goes to the
 office of the ACE** (S0's PMs go to the ACE) in one message: the
 facts, what you tried, the options, and your recommendation. You never change another subsystem's files or a
 contract on your own; you propose contract changes to the office.
@@ -59,13 +67,29 @@ worklog, and brief each unit's agent with the unit contract (`org/PROTOCOL.md` �
 arrives, within the limits in `ops/limits.yaml` (agents per subsystem, work packages in flight, Lean-heavy
 processes). Record each agent's token cost in the worklog where known.
 
+Every unit brief also carries these lines, learned the hard way:
+- **For a check or a status** (a test, a verdict, a gate): the exact sentence a pass certifies. Bind by type against
+  a statement the harness owns, never by a name. Allow a closed list (of axioms, of kinds), never deny a few. Read
+  structured output (`--json`, positions, exit codes), never prose. A failed proof never refutes: refute by proving
+  the negation. Write the reviewer's likely plants first, as failing tests: a true but different statement under the
+  same name, an extra axiom, `sorry`, an error outside the target, a smuggled second command, a timeout, a crash.
+- **For the environment:** run every check as CI runs it, with `PYTHONDONTWRITEBYTECODE` unset and no reliance on
+  a global git identity. Any load or background process you start is time-bounded, started under a trap that kills
+  its children, and its pids are recorded; stop exactly those.
+
 **The merge gate** (`org/PROTOCOL.md` §7). Every unit has a fresh reviewer. Refuse the merge, with a push-back of
 checkable items, on any failed condition; never fix the work yourself. Two push-backs for the same reason go to the
 office. When it passes: merge it into `dev` from your own worktree through `uv run org/tools/merge_gate.py -m "<S>/WPn-Uk: <summary>" <branch>` as
 `org/PROTOCOL.md` §12 says (it takes the lock, merges `--no-ff`, runs the five checks, pushes, releases the lock; then clean up), then update the board and append to the worklog with realized points.
+The gate does not yet run every step CI runs: after each merge, check CI on `dev`'s new head on both architectures
+(`gh run list --branch dev`) before the next merge, and raise dev-red at once if it fails. Never force-push a
+branch you have handed to anyone; correct forward with a new commit.
 
 **Alarms** (`org/PROTOCOL.md` §13). Raise one, at once, when one of §13's triggers fires; never merge in the scope of an open
-alarm.
+alarm. An alarm appended by hand writes no inbox item: in the same turn, message S0's gate PM to file it (the check
+wants it within the hour). Only the closers `org/signals.yaml` names may close an alarm (dev-red: S0-gate or the
+ACE); send them the closing text. One record has one author: when a record is handed to you or by you, the
+hand-over names who writes it.
 
 **Delivery.** When every unit of a work package is merged and closed in the worklog, report it to the office as
 delivered. Revise `plan.yaml` if it taught something.
