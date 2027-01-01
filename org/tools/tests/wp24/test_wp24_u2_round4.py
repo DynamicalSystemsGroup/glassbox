@@ -76,6 +76,37 @@ def test_a_malformed_marker_leaves_its_directory_and_the_gate_goes_on(
     assert "Traceback" not in r.err
 
 
+@pytest.mark.parametrize("shape", sorted(set(BAD_MARKERS) - {"not json"}))
+def test_the_marker_reader_itself_answers_false_for_a_malformed_marker(tmp_path, shape):
+    """Each guard on its own, without the sweep's catch-all behind it: the reader answers False and raises nothing."""
+    d = plant(tmp_path, "glassbox-gate-fresh-odd")
+    (d / mg.GATE_MARKER).write_text(BAD_MARKERS[shape], encoding="utf-8")
+    assert mg.dead_gate_marker(d) is False
+
+
+def test_the_marker_reader_answers_false_for_a_fifo_a_symlink_and_a_big_file(
+    tmp_path,
+):
+    fifo = plant(tmp_path, "glassbox-gate-fresh-fifo")
+    os.mkfifo(fifo / mg.GATE_MARKER)
+    assert (
+        mg.dead_gate_marker(fifo) is False
+    )  # without the type check this blocks or parses empty
+    target = tmp_path / "t.json"
+    target.write_text(json.dumps(valid_doc()), encoding="utf-8")
+    link = plant(tmp_path, "glassbox-gate-fresh-link")
+    os.symlink(target, link / mg.GATE_MARKER)
+    assert mg.dead_gate_marker(link) is False
+    big = plant(tmp_path, "glassbox-gate-fresh-big")
+    (big / mg.GATE_MARKER).write_text(
+        json.dumps(valid_doc()) + " " * 8192, encoding="utf-8"
+    )
+    assert mg.dead_gate_marker(big) is False
+    ok = plant(tmp_path, "glassbox-gate-fresh-ok")
+    (ok / mg.GATE_MARKER).write_text(json.dumps(valid_doc()), encoding="utf-8")
+    assert mg.dead_gate_marker(ok) is True
+
+
 def test_a_fifo_marker_does_not_hang_the_gate_and_leaves_its_directory(gate, tmp_path):
     gate.branch("unit-a", {"a.txt": "a\n"})
     tmp = tmpdir(tmp_path)
