@@ -1,48 +1,48 @@
 ---
-id: S0/WP24
+id: S0/WP23
 title: "where did the sign go? A demonstrator of the loop on Real.sqrt_sq_eq_abs (spike, DEMO-1)"
 type: T1
 subsystem: S0
-status: draft
-approval: "the ACE (S0's own work package; a T1 spike that exercises the trust path), with the trust-reviewer attending; in the register, logged by the ACE. Provisional id: the register assigns the final one (open decision 4)"
+status: approved
+approval: "the ACE, 2027-01-01, on the draft at ff346e1 (S0's own work package; a T1 spike that exercises the trust path), with the trust-reviewer attending; the ACE logs it in the register"
 acceptance: "the ACE, with the trust-reviewer; recorded under spikes/demo-sign-loss/ (LOG.md and DELIVERY.md), and the ACE logs the register lines. The PM commits on the branch claude/demo-sign-loss-e95cb3 only; no merge gate, no merge to dev and no pull request while the freeze holds (until PR #2 merges to main)"
 goals:
-  - id: S0/WP24-G1
+  - id: S0/WP23-G1
     text: >-
       a user can start from the surprising action (recipe §1): the expectation and wording kept, the signed input -3,
       the exact calculation shown (square 9, nonnegative square root 3, expected by cancellation -3), with no
       nonnegativity assumption added silently
-  - id: S0/WP24-G2
+  - id: S0/WP23-G2
     text: >-
       the three worlds (conceptual-embodied, proceptual-symbolic, axiomatic-formal) are linked views of one artefact
       (recipe §2): selecting a sample in one selects it in the others, and selecting an assumption highlights the
       population it excludes
-  - id: S0/WP24-G3
+  - id: S0/WP23-G3
     text: >-
       the theorem `Real.sqrt_sq_eq_abs` is imported and inspected (recipe §3): its name, source pin, elaborated type,
       referenced proof constants and real Lean results are kept, and the unrestricted cancellation claim is never
       labelled proved; every "Lean checked it" names its route (a, b or c, see Trust)
-  - id: S0/WP24-G4
+  - id: S0/WP23-G4
     text: >-
       reflection originates in the elaborated declaration (recipe §4): quantifier, real domain and no hypotheses in
       structured metadata, the relation a live unevaluated expression, the semantic choices and the radicand scope
       explained, unknown constructs explicitly unsupported
-  - id: S0/WP24-G5
+  - id: S0/WP23-G5
     text: >-
       an exact exploration runs from the reflected expression (recipe §5): the 33 points k/2, rows with their
       provenance, a curve and a gap histogram with coverage labels, floats for drawing only
-  - id: S0/WP24-G6
+  - id: S0/WP23-G6
     text: >-
       the reflection is reconstructed and checked (recipe §6): a restricted Python to Lean compiler, the generated
       statement, a pointwise equivalence against the imported declaration's own type, an operator-level Abs check and
       the refutation of the broken mapping, with unsupported nodes explicit
-  - id: S0/WP24-G7
+  - id: S0/WP23-G7
     text: >-
       the intent loop closes and the evidence stays separate (recipe §7 and §8): confirm magnitude, confirm
       cancellation on x ≥ 0, or refuse back to Ask; five separate statuses each with its own evidence; confirmation
       tied to claim and reflection versions, invalidated on change, history kept; an export audit whose result is
       recorded honestly
-  - id: S0/WP24-G8
+  - id: S0/WP23-G8
     text: >-
       the nine injected defects of recipe §9 each give their expected observation in one runner, and LOG.md answers the
       question and states what the loop, the reflection, the reconstruction check and the status separation must do
@@ -61,21 +61,21 @@ non_goals:
   - "promoting the comparator trial to a product claim: it is evidence only"
   - "deciding the product trust model or the product's design: the package informs them; a finding that needs a change is handed to its owner"
 deliverables:
-  - {id: S0/WP24-D1, path: spikes/demo-sign-loss/pyproject.toml, serves: [S0/WP24-G2, S0/WP24-G4, S0/WP24-G5, S0/WP24-G6, S0/WP24-G7]}
-  - {id: S0/WP24-D2, path: spikes/demo-sign-loss/lean/, serves: [S0/WP24-G3, S0/WP24-G4, S0/WP24-G6]}
-  - {id: S0/WP24-D3, path: spikes/demo-sign-loss/reflect/, serves: [S0/WP24-G4, S0/WP24-G5]}
-  - {id: S0/WP24-D4, path: spikes/demo-sign-loss/reconstruct/, serves: [S0/WP24-G6]}
-  - {id: S0/WP24-D5, path: spikes/demo-sign-loss/explore/, serves: [S0/WP24-G5]}
-  - {id: S0/WP24-D6, path: spikes/demo-sign-loss/intent/, serves: [S0/WP24-G7]}
-  - {id: S0/WP24-D7, path: spikes/demo-sign-loss/views/, serves: [S0/WP24-G1, S0/WP24-G2]}
-  - {id: S0/WP24-D8, path: spikes/demo-sign-loss/audit/, serves: [S0/WP24-G3, S0/WP24-G7]}
-  - {id: S0/WP24-D9, path: spikes/demo-sign-loss/tests/, serves: [S0/WP24-G8]}
-  - {id: S0/WP24-D10, path: spikes/demo-sign-loss/transcript/, serves: [S0/WP24-G7]}
-  - {id: S0/WP24-D11, path: spikes/demo-sign-loss/run.sh, serves: [S0/WP24-G8]}
-  - {id: S0/WP24-D12, path: spikes/demo-sign-loss/LOG.md, serves: [S0/WP24-G8]}
-  - {id: S0/WP24-D13, path: spikes/demo-sign-loss/DELIVERY.md, serves: [S0/WP24-G8]}
+  - {id: S0/WP23-D1, path: spikes/demo-sign-loss/pyproject.toml, serves: [S0/WP23-G2, S0/WP23-G4, S0/WP23-G5, S0/WP23-G6, S0/WP23-G7]}
+  - {id: S0/WP23-D2, path: spikes/demo-sign-loss/lean/, serves: [S0/WP23-G3, S0/WP23-G4, S0/WP23-G6]}
+  - {id: S0/WP23-D3, path: spikes/demo-sign-loss/reflect/, serves: [S0/WP23-G4, S0/WP23-G5]}
+  - {id: S0/WP23-D4, path: spikes/demo-sign-loss/reconstruct/, serves: [S0/WP23-G6]}
+  - {id: S0/WP23-D5, path: spikes/demo-sign-loss/explore/, serves: [S0/WP23-G5]}
+  - {id: S0/WP23-D6, path: spikes/demo-sign-loss/intent/, serves: [S0/WP23-G7]}
+  - {id: S0/WP23-D7, path: spikes/demo-sign-loss/views/, serves: [S0/WP23-G1, S0/WP23-G2]}
+  - {id: S0/WP23-D8, path: spikes/demo-sign-loss/audit/, serves: [S0/WP23-G3, S0/WP23-G7]}
+  - {id: S0/WP23-D9, path: spikes/demo-sign-loss/tests/, serves: [S0/WP23-G8]}
+  - {id: S0/WP23-D10, path: spikes/demo-sign-loss/transcript/, serves: [S0/WP23-G7]}
+  - {id: S0/WP23-D11, path: spikes/demo-sign-loss/run.sh, serves: [S0/WP23-G8]}
+  - {id: S0/WP23-D12, path: spikes/demo-sign-loss/LOG.md, serves: [S0/WP23-G8]}
+  - {id: S0/WP23-D13, path: spikes/demo-sign-loss/DELIVERY.md, serves: [S0/WP23-G8]}
 requirements:
-  - id: S0/WP24-R1
+  - id: S0/WP23-R1
     text: >-
       Every check is rerun inside this package, and no result is inherited from the prototype bundle. The environment is
       the existing image `glassbox-skeleton` (sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6,
@@ -93,7 +93,7 @@ requirements:
     validated_by: >-
       a reviewer with only the repository, the image and the volume reaches the same hashes for the regenerated
       artefacts (or the log says which differ and why)
-  - id: S0/WP24-R2
+  - id: S0/WP23-R2
     text: >-
       The three demo declarations check in Lean on the pins: `magnitude`, `negative_counterexample` and `cancellation`,
       as written in recipe §3. For the imported theorem the package captures its declaration name, the source pin with the
@@ -107,7 +107,7 @@ requirements:
     validated_by: >-
       the captured type is the one the reflection (R6) and the reconstruction check (R13) consume, so the chain from
       Mathlib's theorem to the user's view has one source
-  - id: S0/WP24-R3
+  - id: S0/WP23-R3
     text: >-
       Unrestricted cancellation `∀ x : ℝ, Real.sqrt (x ^ 2) = x` is never proved, never labelled proved and never given a
       proved status. A test file states it and Lean rejects it (an expected failure recorded with Lean's own error); the
@@ -120,7 +120,7 @@ requirements:
       unrestricted claim (the test reads structured fields, not prose)
     validated_by: >-
       the -3 surprise ends in a checked refutation of the user's expectation while the theorem it came from stays intact
-  - id: S0/WP24-R4
+  - id: S0/WP23-R4
     text: >-
       Trust is explicit. Wherever the demonstrator says "Lean checked it" it names its route: (a) `lake env lean` on our own
       file in the container, which is the claim's own process and so the route the P2 hole applies to; (b) an independent
@@ -138,7 +138,7 @@ requirements:
     validated_by: >-
       the trust-reviewer, reading only the delivered views, can say for each success which authority stands behind it and
       which hole it is exposed to
-  - id: S0/WP24-R5
+  - id: S0/WP23-R5
     text: >-
       The opening shows the user's own words and expectation unaltered, then the signed-input control at x = -3 with
       `input -3`, `square 9`, `nonnegative square root 3`, `expected by cancellation -3`, computed exactly from the
@@ -152,7 +152,7 @@ requirements:
     validated_by: >-
       a reader who sees only the opening can state what was expected and what happened, and can see which words are the
       machine's and which are the assistant's
-  - id: S0/WP24-R6
+  - id: S0/WP23-R6
     text: >-
       Reflection comes from the elaborated Lean declaration, deterministically and without a language model. A structured
       reflection record holds: the declaration name and source pin; variable x with domain real; quantification "for every
@@ -169,7 +169,7 @@ requirements:
     validated_by: >-
       the record states the quantifier and the domain that a bare SymPy equality does not, so the user sees what was
       reflected rather than what SymPy makes of it
-  - id: S0/WP24-R7
+  - id: S0/WP23-R7
     text: >-
       A Python loader turns the reflection record into a live, unevaluated SymPy relation with left and right sides
       inspectable, with guards: the relation is never eagerly converted to `True` (or `BooleanTrue`), and `sqrt(x²)` is
@@ -181,7 +181,7 @@ requirements:
       that is `True`, and on one whose left side is `x`
     validated_by: >-
       inspecting the loaded object shows both sides of the claim, which is what the three worlds need to link
-  - id: S0/WP24-R8
+  - id: S0/WP23-R8
     text: >-
       The reflection explains its semantic choices and does not read an empty attachments list as "no choices": the real
       domain, the nonnegative-root convention (`Real.sqrt` is the nonnegative root), and the radicand-scope caveat. This
@@ -195,7 +195,7 @@ requirements:
       items; the reflector given `Real.sqrt (x - 1)` returns `unsupported` with the zero-on-negatives reason
     validated_by: >-
       a reader learns that "sqrt" in the record is a Lean convention, not the function of their Python library
-  - id: S0/WP24-R9
+  - id: S0/WP23-R9
     text: >-
       The exact exploration is generated from the reflected expression, not from a hard-coded formula: the 33 exact
       rationals k/2 for integer k from -16 to 16. Each row holds the input, the reflected left and right sides, the gap
@@ -212,7 +212,7 @@ requirements:
     validated_by: >-
       the user's surprise at -3 is matched by one row with both sides 3 and gap 6, and sample agreement is shown as
       evidence about a grid, never as a proof
-  - id: S0/WP24-R10
+  - id: S0/WP23-R10
     text: >-
       Every sample and figure links to its provenance: the expression, the theorem name, the source pin, the reflection id
       and version, and the sample population. A figure or row whose provenance names a different theorem version or
@@ -227,7 +227,7 @@ requirements:
     validated_by: >-
       a reviewer following the links from any plotted point reaches the row, the reflection and the declaration without
       a gap
-  - id: S0/WP24-R11
+  - id: S0/WP23-R11
     text: >-
       The reconstruction is automatic and independent. A restricted Python to Lean compiler reads the loaded expression
       tree and generates `def reconstructed (x : ℝ) : Prop := Real.sqrt (x ^ 2) = (if 0 ≤ x then x else -x)`; `Abs` is
@@ -243,7 +243,7 @@ requirements:
     validated_by: >-
       the reconstruction is a check on the reflection and never an input to a proof (B6) or the inverse of projection (B9):
       the views and the log say so, and a test asserts no generated file is imported by `lean/` proof files
-  - id: S0/WP24-R12
+  - id: S0/WP23-R12
     text: >-
       Lean checks the reconstruction pointwise against the imported declaration's own elaborated type, which is taken from
       the declaration (stated by reference to `Real.sqrt_sq_eq_abs`'s type, or checked against it with `type_of%` or an
@@ -260,7 +260,7 @@ requirements:
     validated_by: >-
       the trust-reviewer finds no statement typed by hand on the imported side and can say what the equivalence does and
       does not show (the generated instance, not the compiler in general)
-  - id: S0/WP24-R13
+  - id: S0/WP23-R13
     text: >-
       The export audit covers the named demo declarations with their dependencies: the export of the named declarations
       (`magnitude`, `negative_counterexample`, `cancellation`, the generated `reconstructed`, its equivalence and the
@@ -280,7 +280,7 @@ requirements:
     validated_by: >-
       the route (b) results say what was replayed and by whom, and a reader cannot take them as a claim about the whole
       library or the Python side
-  - id: S0/WP24-R14
+  - id: S0/WP23-R14
     text: >-
       An optional `lake comparator` trial is run once, time-boxed, with the Mathlib theorem as the trusted statement and
       our `magnitude` as the solution; the result is recorded as evidence only, labelled route (c), not a product claim. It
@@ -295,7 +295,7 @@ requirements:
     validated_by: >-
       the log tells the product trust-model work whether Lean's own statement-versus-solution tooling is usable in this
       image, with evidence
-  - id: S0/WP24-R15
+  - id: S0/WP23-R15
     text: >-
       Five evidence statuses are kept separate, each with the evidence it requires, and no one substitutes for another:
       formal statement and proof checked (an actual Lean run on the named declarations, with its route); export audit (the
@@ -312,7 +312,7 @@ requirements:
       gives "not established"; a fake checker that crashes and one that times out each give "no result" with the cause
     validated_by: >-
       the user interface shows five rows, and a reader can name, for each green row, the file that earns it
-  - id: S0/WP24-R16
+  - id: S0/WP23-R16
     text: >-
       The intent loop offers three choices after the surprise: magnitude (keep the theorem for every real x);
       cancellation (restrict to x ≥ 0, regenerate the views, the reflection and the checks with the assumption explicit,
@@ -327,7 +327,7 @@ requirements:
       (`cancellation`) is run by `run.sh lean` for its own status
     validated_by: >-
       the user sees that the corrected claim and the original are two claims, each with its own evidence
-  - id: S0/WP24-R17
+  - id: S0/WP23-R17
     text: >-
       Only the designated user confirms, and the record keeps the user's actual words, the claim and reflection ids and
       versions, and the chosen assumptions. Nothing is confirmed by default, by a commit, by an assistant or by a test. A
@@ -344,7 +344,7 @@ requirements:
       no record of it sits in the delivered store
     validated_by: >-
       an outside reader cannot mistake the example for evidence of a user's intent
-  - id: S0/WP24-R18
+  - id: S0/WP23-R18
     text: >-
       The linked three-worlds demonstrator is a self-contained local HTML file generated from the records, with no network
       fetch. Conceptual-embodied: a signed number line, the area of 9 shared by -3 and +3, and the V-shaped result graph
@@ -364,7 +364,7 @@ requirements:
     validated_by: >-
       a reviewer, using the page with only the log open, travels from the surprise to the exact calculation, the theorem,
       the evidence, the reflection and reconstruction, and back to the assumption-aware explanation
-  - id: S0/WP24-R19
+  - id: S0/WP23-R19
     text: >-
       The nine injected-defect tests of recipe §9 run in one runner, each with its expected observation and the observed
       result recorded. (1) `Abs(x)` replaced by `x`: the operator test and the -3 refutation reject the mapping. (2) A
@@ -384,7 +384,7 @@ requirements:
       ignore one defect exits non-zero
     validated_by: >-
       the trust-reviewer's own added defect (a tenth, chosen by the reviewer) is caught, or the gap is a finding
-  - id: S0/WP24-R20
+  - id: S0/WP23-R20
     text: >-
       The work stays inside its zone and the rules of the repository: all files under `spikes/demo-sign-loss/`, a local
       pyproject.toml (with its lock recorded under the same directory), no file in `src/`, no `git` change outside the
@@ -397,7 +397,7 @@ requirements:
       `glassbox-` and removed after its run, the mathlib volume excepted and listed in the log)
     validated_by: >-
       the PM's and the reviewer's diff agree, and the register-auditor's check of the branch finds nothing outside the zone
-  - id: S0/WP24-R21
+  - id: S0/WP23-R21
     text: >-
       LOG.md answers the question: can glassbox's loop (Ask, Ingest, Analysis, Reflection, Experiment, Interpretation,
       Confirm) carry a user from the -3 surprise to a confirmed or refused meaning for `Real.sqrt_sq_eq_abs`, with every
@@ -434,7 +434,7 @@ team:
 depends_on: ["PR #2 CI fix takes priority on the shared machine", "spikes/walking-skeleton/ (read only, as prior art)"]
 ---
 
-# S0/WP24 (DEMO-1): where did the sign go?
+# S0/WP23 (DEMO-1): where did the sign go?
 
 ## Purpose
 
@@ -553,7 +553,7 @@ engineer decides.
 
 ## Agent's defaults
 
-- *(default)* The package id is `S0/WP24` for the schema's sake; the real id is the register's. Layout: `lean/`, `reflect/`,
+- *(default)* The package id is `S0/WP23`, assigned by the ACE. Layout: `lean/`, `reflect/`,
   `reconstruct/`, `explore/`, `intent/`, `views/`, `audit/`, `transcript/`, `tests/`, `run.sh`, `LOG.md`, `DELIVERY.md`.
 - *(default)* One runner, `run.sh <target>`, with targets `env`, `lean`, `lean-negative`, `reflect`, `roundtrip`, `audit`,
   `comparator`, `views`, `failures`, `hygiene`, `all`. Lean targets run in the container with the network off and the volume
@@ -581,14 +581,13 @@ engineer decides.
 
 ## Open decisions
 
-Settled by the PM (no longer open): five statuses, because the chief engineer's recipe §8 is the specification and it
-lists five. The package id is DEMO-1 until the ACE logs a register id. User intent confirmed stays pending and ships only
-as a labelled example. The export tool: if U0 finds none, route (b) is recorded as "could not run" and the need for a
-download goes to the ACE then, not now.
+None. The ACE ruled on every open item when approving this scope:
 
-The one decision for the ACE:
-
-2. **Size and time box.** The estimate is 29 points and about 24 agent-hours, above `scope_caps.work_package_max_points` (21) and
-   `time_boxes.spike_hours` (8). Options: (a) one package with a waiver, because the units share one fixture and its runner
-   *(default)*; (b) two packages, the Lean trust spine (U0, U1, U2, U3, U7: 17 points) first and the interaction layer and
-   delivery (U4, U5, U6, U8, U9: 12 points) after it, with LOG.md continued in the second.
+1. **Statuses.** Five, as in the recipe §8 table.
+2. **Size and time box.** The caps are waived for this one package. U0 to U3 and U7, the trust spine, run first. If the
+   trust work there fails, the PM stops and reports to the ACE before the interaction layer (U4, U5, U6, U8, U9) starts.
+3. **Export tool.** If U0 finds none, route (b) is reported as "could not run" and the finding goes to the ACE, who takes
+   any download question to the chief engineer. This package downloads nothing.
+4. **Id.** S0/WP23.
+5. **Confirmation.** The chief engineer is the designated user for the real confirmation, at his own demo run. Until then
+   user intent confirmed stays pending, and only a labelled example transcript ships.
