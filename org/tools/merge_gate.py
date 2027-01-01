@@ -42,6 +42,14 @@ watchdog queued in its per-user spool, oldest first; the gate commits the inbox 
 (the watchdog's identity), so the checks run on the tree that is pushed. The applied request files are deleted only after the
 push succeeded: a red, lost or refused merge leaves every request in the spool. A request that cannot be applied is moved
 to `rejected/` and reported; a drain that fails or is too slow is reported and the merge goes on with the spool untouched.
+The lock waits (S0/WP22-R5), only with `--fold-lock-waits`, which the stand-up's records merge passes (every two hours;
+org/tools/scheduled/jobs/standup.yaml): an ordinary merge folds nothing, makes no summary commit and keeps the measure
+file growing for the next fold, so the per-merge path carries no extra work. Right after the drain, `fold_waits` writes one summary line of the local wait measure (the
+lock helper's `lock-waits.jsonl` in the per-user directory beside the spool) into `ops/logs/lock-waits.jsonl`: a `lock-wait-summary` request is made
+from the lines above the last folded `n` (the log's last line records it), queued in the spool and applied in process
+through the append tool's library path (`recordslib/append.py`) with this gate's lock token, and the gate commits the log as a commit of its
+own. Requests left by an earlier merge are applied first; the files are deleted after the push like the drain's. A line
+that `append` refuses for its `ts` or the lock stays in the spool for the next merge; another refusal moves it to `rejected/`.
 The merged HEAD is recorded; after each check HEAD must be unchanged and the tree still clean, else exit 5 naming the
 check, and nothing is pushed. What is pushed is that recorded commit.
 
@@ -74,6 +82,7 @@ Not registered in records.py: this is a standalone tool.
 import argparse
 import contextlib
 import importlib.util
+import io
 import itertools
 import json
 import os
@@ -100,6 +109,9 @@ MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a 
 TAIL_LINES = 20
 DRAIN_SCRIPT = "org/tools/scheduled/watchdog.py"  # the merged tree's, run with `--drain-spool` (S0/WP22-R3)
 DRAIN_TIMEOUT = 60  # seconds: a slower drain is abandoned and the merge goes on
+LOCK_WAITS_LOG = "ops/logs/lock-waits.jsonl"  # folded by `fold_waits` (S0/WP22-R5)
+GATE_WRITER = "S0-gate"  # the writer org/records.yaml lists for that log
+FOLD_AUTHOR, FOLD_EMAIL = "glassbox-merge-gate", "glassbox-merge-gate@localhost"
 
 # The five checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. Each runs as its
 # own process, from the top of the worktree; its exit status alone decides.
@@ -612,6 +624,227 @@ def drain(top, merged):
         return base, None
 
 
+def _log_lines(top):
+    """The readable lines of the tracked lock-waits log in the tree."""
+    try:
+        text = (Path(top) / LOCK_WAITS_LOG).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(doc, dict):
+            out.append(doc)
+    return out
+
+
+def _append_summary(top, token, doc):
+    """Append the summary of one request to the log through the append tool's library path (`recordslib/append.py`), in process, with the
+    gate's lock token. Returns ("written", None), ("known", None), ("rejected", reason) or ("left", reason): a refusal on
+    the line's `ts` (a gate clock ahead) or on the lock or the file system is left for the next drain; any other refusal
+    is final."""
+    from recordslib import append as records_append
+
+    if any(x.get("id") == doc["id"] for x in _log_lines(top)):
+        return (
+            "known",
+            None,
+        )  # applied before: a line with that id is never written twice
+    payload = doc["payload"]
+    line = {"ts": doc["ts"], "id": doc["id"], **payload}
+    out, err = io.StringIO(), io.StringIO()
+    argv = [
+        LOCK_WAITS_LOG,
+        json.dumps(line),
+        "--as",
+        GATE_WRITER,
+        "--root",
+        str(top),
+        "--lock-token",
+        token,
+        "--wait",
+        "0",
+    ]
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = records_append.main(argv)
+    why = err.getvalue().strip().replace("\n", "; ")
+    if code == 0:
+        return "written", None
+    if code == 1 and "/ts" not in why:
+        return "rejected", why
+    return "left", why
+
+
+def fold_waits(top, token, spool_dir, now=None):
+    """S0/WP22-R5: fold the local lock-wait measure into `ops/logs/lock-waits.jsonl`, through the spool, under the lock held.
+
+    First the `lock-wait-summary` requests already in the spool (left by a merge that did not push) are applied, oldest
+    first; then, from the measure file's lines with `n` above the last folded one (the last `last_n` in the tracked log, or
+    in a request still waiting), one new request is written to the spool and applied. Returns (paths changed in the tree,
+    names of the request files applied: the caller deletes them after its push). It never raises: a request the log
+    refuses for its `ts` or for the lock stays in the spool for the next drain; any other refusal moves it to `rejected/`.
+
+    A request whose `last_n` the log already covers is dropped (deleted after the push), never appended: a run killed
+    between its push and its deletion replays safely. Known limit: after a reset of the measure file (its `n` starts again
+    at 1) the fold starts from the file's start, and a new range whose id `LW-<first n>-<last n>` equals an already folded
+    one is taken as applied, so a reset can drop lines on such an id collision; a generation marker in the id and the
+    measure lines would be the real fix and is not built.
+
+    A second documented limit, an undetected reset: a reset is seen only while the file's highest `n` is below the last
+    folded one. If the reset file regrows past that before the next fold runs, it is not seen, and the new era's lines 1
+    to the old last folded `n` are never folded (last folded 6, then 8 new lines, gives `LW-1-6` and `LW-7-8`). It matters
+    most early in the log's life, when the last folded `n` is small and a regrowth passes it quickly. This is a measure,
+    not a control, and a generation marker would be the real fix; no detection is added here."""
+    top = Path(top)
+    if not (top / "org" / "records.yaml").is_file():
+        return [], []  # not a records tree: nothing to fold into
+    sp = _spool_module()
+    changed, applied = [], []
+    try:
+        sp.refuse_inside(spool_dir, top)
+        reqs, _ = sp.read_all(spool_dir)
+    except (sp.SpoolError, OSError) as e:
+        say(f"the lock-wait fold was skipped: {e}")
+        return [], []
+
+    def settle(req):
+        """True when the fold may go on after this request."""
+        try:
+            state, why = _append_summary(top, token, req.doc)
+        except Exception as e:  # noqa: BLE001 - the fold never stops the merge
+            state, why = "left", f"{type(e).__name__}: {e}"
+        if state in ("written", "known"):
+            if state == "written" and LOCK_WAITS_LOG not in changed:
+                changed.append(LOCK_WAITS_LOG)
+            applied.append(req.name)
+            return True
+        if state == "rejected":
+            say(f"spool: {req.name} rejected, moved to rejected/ ({why})")
+            sp.reject(spool_dir, req.name, why)
+            return False
+        say(f"spool: {req.name} left in place for the next drain ({why})")
+        return False
+
+    def last_folded():
+        """The `last_n` of the log's last line (the record the next fold starts above), 0 for an empty log."""
+        kept = [
+            x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)
+        ]
+        return kept[-1] if kept else 0
+
+    # the measure file is in the per-user directory beside the spool: the same setting finds both
+    valid = records_lock.read_waits(
+        Path(spool_dir).parent
+    )  # poisoned lines are not in it
+    reset = bool(valid) and max(x["n"] for x in valid) < last_folded()
+    if reset:
+        say(
+            f"the lock-wait measure was reset (its last n is {max(x['n'] for x in valid)}, below the log's last "
+            f"folded n {last_folded()}): folding from its start"
+        )
+    lowest = min((x["n"] for x in valid), default=None)
+    pending = sorted(
+        (r for r in reqs if r.doc["kind"] == sp.LOCK_WAIT and r.doc["v"] == sp.VERSION),
+        key=lambda r: (r.doc["ts"], r.doc["id"], r.name),
+    )
+
+    def absorbable(r):
+        """A leftover request whose lines are all still in the measure file and above the folded ones: the one new
+        summary covers it, so one append call does the work of all (the request file is deleted after the push)."""
+        p = r.doc["payload"]
+        first = p.get("first_n")
+        return (
+            not reset
+            and lowest is not None
+            and isinstance(first, int)
+            and lowest <= first
+            and first > last_folded()
+        )
+
+    absorbed = []
+    for r in pending:
+        covered = r.doc["payload"].get("last_n")
+        if not reset and isinstance(covered, int) and covered <= last_folded():
+            applied.append(
+                r.name
+            )  # the log already covers it (a killed run left the file): dropped, never appended
+        elif absorbable(r):
+            absorbed.append(r)
+        elif not settle(r):
+            return changed, applied
+    last = 0 if reset else last_folded()
+    rows = [x for x in valid if x["n"] > last]
+    stamp = records_lock.fmt((now or (lambda: datetime.now(UTC)))())
+    made = sp.lock_wait_request(rows, stamp)
+    if made is None:
+        for r in absorbed:  # nothing valid is left to summarise: each is settled on its own, none stays stranded
+            if not settle(r):
+                break
+        return changed, applied
+    rid, payload = made
+    path = sp.write(spool_dir, sp.LOCK_WAIT, rid, stamp, payload)
+    req = next(
+        (r for r in sp.read_all(spool_dir)[0] if r.path == path), None
+    )  # what was written, read back as the drain reads it
+    if req is not None and settle(req):
+        applied.extend(r.name for r in absorbed if r.name not in applied)
+    return changed, applied
+
+
+def fold(top, common, token, merged, drained):
+    """The fold as a step of the gate: a commit of its own on the merged head, before the checks.
+
+    Returns (head, drained): the head to check and push, and the spool's applied request files to delete after the push
+    (the watchdog drain's and the fold's). Never stops the merge: a failure puts the tree back and leaves the spool."""
+    spool_dir = (
+        Path(drained[0])
+        if drained
+        else _spool_module().resolve_dir(
+            None, os.environ, Path("~/.glassbox/watchdog-last-run").expanduser()
+        )
+    )
+    try:
+        changed, applied = fold_waits(top, token, spool_dir)
+        if not changed:
+            return merged, _joined(drained, spool_dir, applied)
+        msg = "S0/records: fold the lock waits into ops/logs/lock-waits.jsonl\n\nthe summary of the local wait measure, queued in the spool and written through the append tool under the merge lock"
+        identity = [
+            "-c",
+            f"user.name={FOLD_AUTHOR}",
+            "-c",
+            f"user.email={FOLD_EMAIL}",
+            "-c",
+            "commit.gpgsign=false",
+        ]
+        for step in (
+            ["add", "--", *changed],
+            [*identity, "commit", "-q", "-m", msg, "--", *changed],
+        ):
+            rc, text = git(top, *step)
+            if rc:
+                raise ValueError(f"git {step[0]} failed: {text}")
+        head = git(top, "rev-parse", "HEAD")[1]
+        if (state := dirty(top)) != "":
+            raise ValueError(f"the fold left a dirty tree:\n{state}")
+        return head, _joined(drained, spool_dir, applied)
+    except Exception as e:  # noqa: BLE001 - the fold never stops the merge, whatever it raises
+        say(
+            f"the fold of the lock waits failed ({type(e).__name__}: {e}); the spool is left for the next merge"
+        )
+        restore_tree(top, merged)
+        return merged, drained
+
+
+def _joined(drained, spool_dir, applied):
+    if not applied:
+        return drained
+    names = list(drained[1]) if drained else []
+    return (drained[0] if drained else str(spool_dir)), names + applied
+
+
 def gate(args, top, common, token, run=None):
     """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
@@ -647,8 +880,12 @@ def gate(args, top, common, token, run=None):
         top, merged
     )  # a commit of its own, before the checks: the tree checked is the tree pushed
     if (
+        args.fold_lock_waits
+    ):  # only the stand-up's records merge: never the per-merge path (S0/WP22-R5)
+        merged, drained = fold(top, common, token, merged, drained)
+    if (
         paths and merged != drained_from
-    ):  # the drain's paths (inbox files) are classified with the merge's
+    ):  # the drain's and the fold's paths (inbox files, the lock-waits log) are classified with the merge's
         paths = diff_paths(top, remote, base, merged)
     tier, checks = choose_checks(top, remote, base, checks_for(args.checks_file), paths)
     if run is not None:
@@ -715,6 +952,12 @@ def build_parser():
         "--checks-file",
         default=None,
         help="for the tests only; see the module docstring",
+    )
+    p.add_argument(
+        "--fold-lock-waits",
+        action="store_true",
+        help="also fold the local lock-wait measure into ops/logs/lock-waits.jsonl (the stand-up's records merge, every "
+        "two hours; a merge without it folds nothing and makes no summary commit)",
     )
     p.add_argument("branches", nargs="+", metavar="branch")
     return p

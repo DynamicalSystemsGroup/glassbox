@@ -1,0 +1,26 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: lock-waits.schema.yaml
+title: one line of ops/logs/lock-waits.jsonl, the summary of the lock waits measured since the last line (org/PROTOCOL.md §12; S0/WP22-R5)
+type: object
+required: [ts, id, first_n, last_n, from_ts, to_ts, kinds]
+properties:
+  ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  id: {type: string, pattern: "^LW-[1-9][0-9]*-[1-9][0-9]*$", description: "LW-<first n>-<last n>: a line with this id is never written twice"}
+  first_n: {type: integer, minimum: 1, description: "the first measure line folded, its sequence number in the local file"}
+  last_n: {type: integer, minimum: 1, description: "the last one; the next fold starts above it"}
+  from_ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  to_ts: {$ref: "_defs.schema.yaml#/$defs/utc"}
+  kinds:
+    type: object
+    minProperties: 1
+    propertyNames: {enum: [merge-gate, append, other]}
+    additionalProperties:
+      type: object
+      required: [count, median_seconds, max_seconds, gave_up]
+      properties:
+        count: {type: integer, minimum: 1, description: "takes of this kind, those that gave up included"}
+        median_seconds: {type: number, minimum: 0}
+        max_seconds: {type: number, minimum: 0}
+        gave_up: {type: integer, minimum: 0}
+      additionalProperties: false
+additionalProperties: false

@@ -2,7 +2,9 @@
 the next lock holder to commit.
 
 Stdlib only, so that the watchdog (a `uv run --script` with PyYAML alone) can load it by path. It defines the request file,
-its atomic writer, its reader and the drain; it knows no kind of request: each kind's applier is passed in by the caller.
+its atomic writer, its reader and the drain; the drain knows no kind of request: each kind's applier is passed in by the
+caller. The one kind defined here is `lock-wait-summary` (S0/WP22-R5): `lock_wait_request` builds it from the lock helper's
+measure lines, and the merge gate, which alone makes and applies it, writes it with `write` and applies it itself.
 
 A request is one file, `<ts compact>-<kind>-<id>.json`, holding `{"v": 1, "id", "kind", "ts", "payload"}`; `id` names the
 request's episode and `ts` (UTC) is when it was first raised. The same `(kind, id)` written again is rewritten in place, its
@@ -31,8 +33,51 @@ KEYS = ("v", "id", "kind", "ts", "payload")
 TS_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
 
 
+LOCK_WAIT = (
+    "lock-wait-summary"  # the kind the merge gate makes and applies itself (S0/WP22-R5)
+)
+
+
 class SpoolError(Exception):
     pass
+
+
+def _median(xs):
+    xs = sorted(xs)
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+
+
+def lock_wait_request(lines, ts):
+    """The `lock-wait-summary` request for measure lines (dicts with `n`, `ts`, `kind`, `wait_seconds`, `outcome`), or None.
+
+    Returns (id, payload): the id is `LW-<first n>-<last n>`; the payload is `first_n`, `last_n`, `from_ts`, `to_ts` and
+    `kinds`, per kind `count`, `median_seconds` (the mean of the two middle values for an even count), `max_seconds`
+    and `gave_up`. No lines, no request: nothing is summarised twice and no empty line is made. `ts` is not part of the
+    payload: it is the request's own, the gate's clock when it was raised."""
+    rows = sorted(lines, key=lambda r: r["n"])
+    if not rows:
+        return None
+    first, last = rows[0], rows[-1]
+    kinds = {}
+    for r in rows:
+        kinds.setdefault(r["kind"], []).append(r)
+    payload = {
+        "first_n": first["n"],
+        "last_n": last["n"],
+        "from_ts": first["ts"],
+        "to_ts": last["ts"],
+        "kinds": {
+            k: {
+                "count": len(rs),
+                "median_seconds": round(_median([r["wait_seconds"] for r in rs]), 3),
+                "max_seconds": round(max(r["wait_seconds"] for r in rs), 3),
+                "gave_up": sum(1 for r in rs if r.get("outcome") == "gave-up"),
+            }
+            for k, rs in kinds.items()
+        },
+    }
+    return f"LW-{first['n']}-{last['n']}", payload
 
 
 class Reject(Exception):
@@ -69,9 +114,10 @@ def safe(text):
 def resolve_dir(option, env, heartbeat):
     """The spool directory: the option, else the environment variable, else `spool/` beside the heartbeat file."""
     if option:
-        return Path(os.path.expanduser(str(option)))
+        return Path(os.path.abspath(os.path.expanduser(str(option))))
     if env.get(ENV_DIR):
-        return Path(os.path.expanduser(env[ENV_DIR]))
+        # absolute, so that every program that reads the setting (the gate, the lock helper) means the same directory
+        return Path(os.path.abspath(os.path.expanduser(env[ENV_DIR])))
     return Path(heartbeat).parent / DIR_NAME
 
 
