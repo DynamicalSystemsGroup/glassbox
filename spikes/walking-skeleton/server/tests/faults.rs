@@ -209,3 +209,64 @@ fn every_call_carries_the_servers_own_request_id() {
     assert_ne!(a, b);
     assert_eq!((a, b), (1, 2), "the server's ids count its own calls, not the client's");
 }
+
+/// True when no live process has this pid (checked by `ps`; a zombie waiting to be reaped is not alive). Polls up to 5 s.
+fn pid_gone(pid: u32) -> bool {
+    for _ in 0..50 {
+        let out = std::process::Command::new("ps").args(["-o", "stat=", "-p", &pid.to_string()]).output().expect("ps");
+        let stat = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if stat.is_empty() || stat.starts_with('Z') {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    false
+}
+
+/// F1. A client line that is not UTF-8 is a parse error (-32700), not the end of the server; and when the client then goes away
+/// the server cleans up on that path too: the hung REPL that was in flight is killed, by its pid.
+#[test]
+fn a_line_that_is_not_utf8_is_a_parse_error_and_cleanup_still_runs() {
+    let mut s = Srv::start(Opts::default());
+    s.call(1, HEADER, "hang", None);
+    let spawn = s.wait_event("spawn", Some(1), T).expect("the REPL for request 1 was started");
+    let pid: u32 = spawn.detail.rsplit(' ').next().unwrap().parse().expect("a pid at the end of the spawn event");
+    s.send_raw(b"{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\",\"x\":\"\xff\xfe\"}");
+    let (_, r) = s.wait_response(&Json::Null, Duration::from_secs(5)).expect("a parse error answers the bad line");
+    assert_eq!(r.get("error").and_then(|e| e.get("code")).map(|c| c.to_json()).as_deref(), Some("-32700"), "{}", r.to_json());
+    s.call(2, HEADER, "still-served", None);
+    assert!(texts(&s.response(2, T).1)[0].contains("REPL-REPLY still-served"), "the server keeps serving after the bad line");
+    s.close_stdin();
+    let st = s.wait_exit(Duration::from_secs(15)).expect("the server exits when the client goes away");
+    assert!(st.success(), "the server exited with {st}");
+    assert!(pid_gone(pid), "the hung REPL (pid {pid}) is still running after the server exited");
+}
+
+/// F4. The worker's stderr is not the server's: a worker that writes a line shaped like an event cannot add one.
+#[test]
+fn a_worker_cannot_forge_a_server_event_on_stderr() {
+    let mut s = Srv::start(with_worker());
+    s.call(1, HEADER, "FORGE", None);
+    let (_, r) = s.response(1, T);
+    assert!(no_result_cause(&r).is_none(), "{}", r.to_json());
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(s.events().iter().all(|e| e.kind != "forged" && e.rid != 99), "a worker's stderr line became an event: {:?}", s.events());
+}
+
+/// F5, end to end (a regression guard only: the window is microseconds, so this passes on the old code too; the test that fails
+/// on it is the unit test in `src/server.rs`). A client reuses a JSON-RPC id as soon as it has the reply and cancels the new call.
+#[test]
+fn a_reused_client_id_keeps_its_own_cancel_token() {
+    let mut s = Srv::start(Opts::default());
+    for round in 0..40 {
+        s.call(1, HEADER, "quick", None);
+        s.response(1, T);
+        s.clear_responses(); // the next reply under id 1 is the new call's
+        s.call(1, HEADER, "sleep:60000", None);
+        s.cancel(1);
+        let r = s.wait_response(&Json::Num("1".into()), Duration::from_secs(3));
+        let r = r.unwrap_or_else(|| panic!("round {round}: the cancel of a reused id was lost: the call is still running")).1;
+        assert_eq!(no_result_cause(&r).as_deref(), Some("cancelled"), "round {round}: {}", r.to_json());
+        s.clear_responses();
+    }
+}

@@ -135,6 +135,33 @@ impl Srv {
         ));
     }
 
+    /// Send raw bytes as one line (they need not be UTF-8).
+    pub fn send_raw(&mut self, bytes: &[u8]) {
+        let si = self.stdin.as_mut().expect("stdin open");
+        si.write_all(bytes).unwrap();
+        si.write_all(b"\n").unwrap();
+        si.flush().unwrap();
+    }
+
+    /// The client goes away.
+    pub fn close_stdin(&mut self) {
+        drop(self.stdin.take());
+    }
+
+    /// Wait for the server process to exit; its status.
+    pub fn wait_exit(&mut self, timeout: Duration) -> Option<std::process::ExitStatus> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            if let Ok(Some(st)) = self.child.try_wait() {
+                return Some(st);
+            }
+            if Instant::now() >= deadline {
+                return None;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     pub fn cancel(&mut self, id: u64) {
         self.send(&format!("{{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{{\"requestId\":{id}}}}}"));
     }
@@ -170,6 +197,11 @@ impl Srv {
             })
             .map(|(t, v)| (*t, v.get("params").unwrap().get("message").and_then(Json::as_str).unwrap_or("").to_string()))
             .collect()
+    }
+
+    /// Forget the messages received so far (a client reusing a JSON-RPC id reads only what comes after).
+    pub fn clear_responses(&self) {
+        self.inbox.0.lock().unwrap().clear();
     }
 
     pub fn events(&self) -> Vec<Ev> {

@@ -313,3 +313,78 @@ pub fn serve(cfg: Config, events: Events, input: impl BufRead, output: Box<dyn W
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An output that, the moment a reply for client id 5 is written, looks at the cancellation table.
+    struct Probe {
+        srv: Arc<Mutex<Option<Arc<Server>>>>,
+        seen: Arc<Mutex<Vec<bool>>>,
+    }
+
+    impl Write for Probe {
+        fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+            let s = String::from_utf8_lossy(b);
+            if s.contains("\"id\":5") {
+                if let Some(srv) = lock(&self.srv).as_ref() {
+                    let present = lock(&srv.inflight).contains_key("5");
+                    lock(&self.seen).push(present);
+                }
+            }
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// F5. A call's entry in the cancellation table is gone BEFORE its reply is written, on every way a call can end, so a client
+    /// that reuses the id on seeing the reply cannot have its new call's token removed by the old call's cleanup.
+    #[test]
+    fn the_cancellation_entry_is_released_before_the_reply_is_written() {
+        let srv_cell = Arc::new(Mutex::new(None));
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let cfg = Config {
+            repl: PoolConfig {
+                program: "/nonexistent/repl".into(),
+                args: vec![],
+                cwd: None,
+                max_uses: 1,
+                startup_timeout: Duration::from_secs(1),
+            },
+            worker: None,
+            repl_timeout: Duration::from_secs(1),
+            worker_timeout: Duration::from_secs(1),
+            default_header: "h".into(),
+        };
+        let events = Events::new(false);
+        let srv = Arc::new(Server {
+            pools: KeyedPools::new(cfg.repl.clone(), events.clone()),
+            transport: None,
+            events,
+            inflight: Mutex::new(HashMap::new()),
+            out: Arc::new(Mutex::new(Box::new(Probe { srv: srv_cell.clone(), seen: seen.clone() }))),
+            cfg,
+        });
+        *lock(&srv_cell) = Some(srv.clone());
+        let mut handlers = Vec::new();
+        let mut rid = 1;
+        // a call that ends in an error (no `claim`) and one that ends in a no_result (the REPL cannot be started)
+        for line in [
+            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"check","arguments":{}}}"#,
+            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"check","arguments":{"claim":"x"}}}"#,
+        ] {
+            srv.dispatch(line, &mut rid, &mut handlers);
+            for h in handlers.drain(..) {
+                h.join().unwrap();
+            }
+        }
+        let seen = lock(&seen).clone();
+        assert!(!seen.is_empty(), "no reply for id 5 was written");
+        assert!(seen.iter().all(|present| !present), "a reply was written while its id was still in the cancellation table: {seen:?}");
+        *lock(&srv_cell) = None; // break the cycle
+        srv.pools.shutdown();
+    }
+}

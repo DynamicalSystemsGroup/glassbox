@@ -34,6 +34,10 @@ fn reply(id: u64, body: &str) -> String {
 
 fn serve_one(id: u64, art: String, echo: bool, out: Out, cancelled: Arc<Mutex<HashSet<u64>>>) {
     let body = if echo { art.clone() } else { format!("REFLECTION[marker-7f3a] artefact-bytes={}", art.len()) };
+    if art.contains("FORGE") {
+        // a worker writing a line that looks like one of the server's events, on its own stderr
+        eprintln!("EVENT\t99\tforged\tby the worker");
+    }
     if art.contains("CRASH") {
         std::process::exit(7);
     } else if art.contains("MALFORMED") {
