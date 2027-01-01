@@ -55,7 +55,7 @@ and no audit result rests on `#print axioms` output, on `collectAxioms` (the eng
 the same environment and is blind to the same bugs) or on the exit status of the checked file, alone or together. Three
 open reports, not yet reviewed by the Lean maintainers, are the reason. Their reporters tested a nightly (17691), nightly
 4.39.0 (17623, which also lists 4.38.0-rc2, 4.37.1 and 4.37.0 with the same output, reported by its reporter as
-reproduced on 4.37.0; not reproduced by glassbox) or v4.31.0 to
+reproduced on 4.37.0; not run by glassbox) or v4.31.0 to
 v4.37.0-rc2 (17089). Whether the pinned v4.37.0 is affected by 17691 is not tested, and the decision does not wait for
 that.
 
@@ -102,9 +102,10 @@ route would accept that plant.
 
 On the interactive path, before the route has run, `export_check` is `no_result` with cause "not run" (the same ruling).
 `proved` there rests on the library's read of Lean's elaboration, not yet confirmed by the export route, and may be
-emitted before `export_check` is `accepted`. `verify`, any stored or exported record (a record file of LD3 written for
-the user's repository, or an exported project), and any release claim require `export_check: accepted`; `verify`, which
-is Lean, enforces that for them.
+emitted before `export_check` is `accepted`. `verify`, and any release claim, require `export_check: accepted` for a
+stored or exported record (a record file of LD3 written for the user's repository, or an exported project); `verify`,
+which is Lean, fails a record whose `export_check` is not `accepted`. Writing a Confirm is not gated on it, so a Confirm
+written before the route has run stays unverified until it does.
 
 The library and the code under check share the worker process. If no in-process channel exists that the checked code
 cannot write to, the library must run as a separate process on the built artefact (open point 19).
@@ -127,8 +128,8 @@ The typed output has these fields, at the level of names and meanings. The exact
 - `validation_status`: computed by the library from the record slice it is given, one value for each level, never
   aggregated across levels: confirming the parts never confirms the whole (R-4, the glossary). Where the slice holds no
   Confirm, the library's own output says unconfirmed.
-- `no_result`: a variant outside the status set that carries a `cause`: timeout, crash, malformed reply or unparseable
-  input. It names the member it concerns: `status`, `validation_status`, `export_check` or the whole reply.
+- `no_result`: a variant outside the status set that carries a `cause`: timeout, crash, malformed reply, unparseable
+  input, untrusted channel or, for `export_check` only, not run. It names the member it concerns: `status`, `validation_status`, `export_check` or the whole reply.
 
 The library's typed request carries a record slice as data, not files (decomposition record, open question 9). A reader
 builds that slice from the files. It puts every file of `record/` in the slice, whole, and neither selects nor drops one.
@@ -150,6 +151,8 @@ The component that meets a failure emits `no_result`, and every other component 
   reply that fails it. This is validating typed output, which is not parsing status text. The schema is the library's
   own: Rust neither owns nor narrows it, so a schema check cannot decide a status. `no_result` is outside the status set,
   so at worst Rust withholds a valid status.
+- Rust emits `no_result` with cause untrusted channel for a reply that reached it on a channel that checked code can
+  write to (the contract fixes the channel).
 - The Lean library emits `no_result` for a typed request it cannot parse.
 - S7's Rust reader and S8's Lean reader each emit `no_result`, with cause unparseable input, for a record file that they
   cannot parse. Whichever reader fails to parse the file emits it; the library, the transport and the verify output only
@@ -202,7 +205,7 @@ reply that reached Rust on a channel that checked code can write to is not the l
 - No audit result is taken from `#print axioms` output, from `collectAxioms` or from the exit status of the checked file,
   alone or together, and a result that only those support is not shown as confirmed by the export route.
 - The audit is shown as confirmed by the export route only where the library's `export_check` is `accepted`. `verify`,
-  any stored or exported record and any release claim require it; on the interactive path a `proved` with `export_check`
+  and any release claim, require it for a stored or exported record, and `verify` fails a record without it; on the interactive path a `proved` with `export_check`
   not yet accepted carries the library's caption that it is not confirmed by the export route.
 - Text from a model that claims a proof is never a status. Only a reply that passes the schema reaches the `status`
   field; that the library wrote it is not guaranteed (Does not guarantee).
@@ -227,6 +230,11 @@ reply that reached Rust on a channel that checked code can write to is not the l
   (`lake check --paranoid` or the comparator), and issues are open (17691, 17623, 17089) or fixed only after v4.37.0
   (16730) on the public tracker, so `export_check: accepted` is only as sound as the route. The bundled independent checker does not count as independent until a fixed build is
   pinned.
+  The route's rejection of 17089 rests on the non-standard-axiom policy or on a crash of nanoda, the checker this record
+  does not count as independent. The interactive `proved` rests on the library's read of the environment, which 17623
+  shows can hold the names of failed declarations; it carries the caption that it is not confirmed by the export route.
+  No negative test yet covers that the caption is library-emitted, that a surface never fills in `export_check`, or the
+  interactive "not run" case (a follow-up for the test author).
   Residual check: the two planted negative tests below, run again at each toolchain bump, and the tracker reports.
 - **That the audit finds every kind of trusted code.** It covers the seven kinds listed above. A kind that a later Lean
   adds, or one that the list omits, is absent from the label until the list changes. Residual check: the planted
@@ -375,8 +383,9 @@ acceptance evidence.
 - **Issued once.** The server records only a Confirm that cites a reflection it issued for that hash and revision, and only
   once. A second Confirm of the same id is refused.
 - **Stored as issued, at write time.** The server writes the reflection as issued beside the Confirm. Once written it is a
-  file in the user's repository; the written copy is the file. A record stored in that repository requires
-  `export_check: accepted` (LD1), which `verify` enforces.
+  file in the user's repository; the written copy is the file. Writing a Confirm is not gated on `export_check`, so a
+  Confirm written before the route has run stays unverified until it does (LD1); `verify` fails a stored record whose
+  `export_check` is not `accepted`.
 - **Six refusals.** A Confirm is refused for an unknown reflection id, a hash that no longer matches the artefact, a
   reflection of an earlier revision, a replay, an agent the designation step did not name, and a call that is a commit.
 - **Deterministic derivation.** The reflection's content and its hash are derived from the Lean artefact by a
@@ -537,8 +546,8 @@ diff.
   whichever reader meets it; neither reader reads part of it or guesses at a value.
 - **A mismatched Confirm shows.** `verify` shows, through the library's output, a Confirm whose hash does not match the
   Lean artefact, and one whose hash or reflection id differs from the copy stored beside it.
-- **The audit behind a stored record is confirmed.** `verify` (Lean) enforces `export_check: accepted` for a stored or
-  exported record (LD1); the files themselves carry no such key.
+- **A stored record without an accepted audit fails `verify`.** `verify` (Lean) fails a stored or exported record whose
+  `export_check` is not `accepted` (LD1); the files themselves carry no such key, and writing a Confirm is not gated on it.
 - **The copy is written as issued.** A person can compare it later with what the client showed (LD2), as long as the file
   is unedited. `verify` does not detect an edit of `content` (below).
 - **A commit never writes a Confirm.** No commit creates or changes a Confirm file by being a commit.
@@ -652,13 +661,15 @@ the ACE.
     artefact's hash only, because the reflection's derivation is S5's and WP4b's. The ACE should confirm, or require
     that `verify` re-derive the content.
 15. **A Confirm at another level.** The scope fixes six refusals. A Confirm whose level differs from the level the
-    reflection was issued for is not among them. The ACE should say whether it is a seventh refusal.
+    reflection was issued for is not among them. The ACE should say whether it is a seventh refusal. Likewise: whether a
+    Confirm may be written while `export_check` is not `accepted` (this record says it may, and only `verify` fails it)
+    or is a seventh refusal.
 16. **MG3 and the two halves that no test can close.** MG3 asks for a test for each boundary. For B3's presentation half
     and for B5's "no other party issues it", this record offers only gap-pinning tests. The ACE records the accepted
     residual risk or requires a mitigation.
 17. **The audit floor and the scope's R4.** The approved scope (R4) fixes the audit floor as the seven kinds. The ACE's
     call (register line 120) adds the requirement that the confirming step is the export route, and that no status rests
-    on `#print axioms` or on the exit status alone; the ruling of line 121 adds `export_check`. The scope's R4 needs a
+    on `#print axioms` or on the exit status alone or together; the ruling of line 121 adds `export_check`. The scope's R4 needs a
     one-line amendment, which the PM makes on branch S0-scope-WP4a-export. Issue 17675 (an arm64 64 KiB-page item) is
     open. `docs/tools-inventory.md`'s lines on the audit are stale against LD1; S0/WP5 edits the inventory.
 18. **The basis of the audit, `proved` and the meaning of `accepted` (settled: the ACE's ruling of 2027-01-01, register
@@ -676,3 +687,5 @@ the ACE.
 21. **The quoted-string rule.** LD3 requires every value to be a quoted string. The scope's R6 says "plain strings quoted
     where they could read as another type", which is looser. The stricter rule makes the Lean reader simpler; the ACE
     should confirm it.
+22. **Whether `export_check` is a required field of the label's schema.** If it is, an absent one is a malformed reply
+    and gives `no_result`; if not, the surface has no row for it. S2's contract decides.
