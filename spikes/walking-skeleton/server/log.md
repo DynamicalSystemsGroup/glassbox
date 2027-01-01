@@ -292,3 +292,19 @@ the reading by a reviewer; the scan is a tripwire for the phrasings we write, ne
 One block of tests (the three hardening tests of the first round) was appended to `tests/faults.rs` with a shell `cat >>` heredoc, against the
 rule that every file change uses the Edit and Write tools. The content is plain test code, in the tree, and it was reviewed as part
 of commit 41d891d; nothing else was written that way.
+
+### Delta review of the hardening round (three items)
+
+- A. The read-error path of `serve` is now tested (unit test `a_read_error_still_cancels_the_call_and_ends_the_repl`: a reader gives one
+  `tools/call` and then, 1.5 s later, a read error; the REPL is a shell that never answers; `serve` must return the error, the call must be answered
+  `cancelled` and the REPL's pid must be gone). With the arm changed to `return Err(e)` (no cleanup) it FAILS: "the REPL (pid ..) outlived
+  `serve`". (The mutation needs `let read_error` without `mut` to compile; that is all it changes besides the arm.)
+- B. The success path's release is now tested (`the_cancellation_entry_is_released_before_a_success_reply_is_written`, over a shell REPL that answers).
+  With `release` moved after `respond` on the success path it FAILS ("a success reply was written while its id was still in the table").
+  The earlier wording "released before the reply is written on every path" is now true of what is tested: error, no_result and success.
+- C. `literal-word` now requires the word after an odd number of double quotes on the line, so a word in code after a closed literal
+  (`"x"; File::open(p)`, `"a".to_string(); File::open(p)`, `eprintln!("opening the pipe"); std::fs::File::open(p);`) is no longer flagged:
+  three planted PASS cases, and the flag cases `"unknown tool"`, the `main.rs` one and a word in a SECOND literal on the line still flag. Known limit,
+  written in the pattern file: an escaped quote `\"` or a quote inside a char literal shifts the count, and a literal spanning lines is not seen.
+- A process note: a `git checkout` to undo a mutation also undid my uncommitted tests once; I redid them from the record and committed the tests
+  before running the next mutation.
