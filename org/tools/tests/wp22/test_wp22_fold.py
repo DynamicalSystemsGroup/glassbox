@@ -23,7 +23,7 @@ from queuehelpers import TOOLS, make_repo, plant_lock
 
 ROOT = TOOLS.parents[1]
 LOG = "ops/logs/lock-waits.jsonl"
-WAITS_NAME = "glassbox-merge.lock.waits.jsonl"
+WAITS_NAME = "lock-waits.jsonl"  # in the per-user directory, beside the spool
 TOKEN = "planted-gate-token"
 DATA = (
     "org/records.yaml",
@@ -65,7 +65,8 @@ class Setup:
         plant_lock(self.repo, holder="merge-gate", token=TOKEN, age_minutes=0.1)
         self.spool = Path(tmp_path).resolve() / "home" / ".glassbox" / "spool"
         self.gate = gate_module()
-        self.waits = self.repo.common / WAITS_NAME
+        self.waits = self.spool.parent / WAITS_NAME
+        self.waits.parent.mkdir(parents=True, exist_ok=True)
 
     def plant(self, rows, start=1):
         """Append measure lines n = start.. as the helper would have written them."""
@@ -85,9 +86,7 @@ class Setup:
 
     def fold(self, now=None, delete=True):
         """One drain; as the gate does after its push, the applied request files are then deleted (`delete`)."""
-        changed, applied = self.gate.fold_waits(
-            self.top, self.repo.common, TOKEN, self.spool, now=now
-        )
+        changed, applied = self.gate.fold_waits(self.top, TOKEN, self.spool, now=now)
         if delete and applied:
             load("spool_for_delete", TOOLS / "recordslib" / "spool.py").delete(
                 self.spool, applied

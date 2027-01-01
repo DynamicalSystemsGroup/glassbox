@@ -6,10 +6,12 @@ of merges is measured later; here the waits are planted. Written first: without 
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from queuehelpers import (
@@ -25,8 +27,19 @@ from queuehelpers import (
     ticket_names,
 )
 
-WAITS_NAME = "glassbox-merge.lock.waits.jsonl"
+WAITS_NAME = "lock-waits.jsonl"
 TTL = 10
+
+
+def user_dir():
+    """The per-user directory the conftest points at a temporary place (the spool's own setting, its parent)."""
+    return Path(os.environ["GLASSBOX_SPOOL_DIR"]).parent
+
+
+def measure():
+    return user_dir() / WAITS_NAME
+
+
 FIELDS = {
     "n",
     "ts",
@@ -47,7 +60,7 @@ def acquire(repo, name="t", wait=30, clock=None, **kw):
 
 
 def lines(repo):
-    path = repo.common / WAITS_NAME
+    path = measure()
     if not path.exists():
         return []
     return [json.loads(x) for x in path.read_text("utf-8").splitlines()]
@@ -68,11 +81,11 @@ def plant_waits(repo, rows):
             "outcome": r.get("outcome", "acquired"),
         }
         out.append(json.dumps(doc))
-    (repo.common / WAITS_NAME).write_text("\n".join(out) + "\n", encoding="utf-8")
+    measure().write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 def listing_without_waits(repo):
-    return sorted(p.name for p in repo.common.iterdir() if p.name != WAITS_NAME)
+    return sorted(p.name for p in repo.common.iterdir())
 
 
 # ------------------------------------------------------------------------------------------------------- the lines
@@ -179,7 +192,7 @@ def test_an_unwritable_measure_file_leaves_the_take_succeeding_with_a_note_on_st
     tmp_path, capsys
 ):
     repo = make_repo(tmp_path)
-    (repo.common / WAITS_NAME).mkdir()  # the name cannot be opened as a file
+    measure().mkdir()  # the name cannot be opened as a file
     rec = acquire(repo, "merge-gate")
     assert rec["holder"] == "merge-gate" and repo.lock_file.exists()
     err = capsys.readouterr().err
@@ -210,8 +223,80 @@ def test_nothing_tracked_is_written_by_a_taker(tmp_path):
         check=True,
     ).stdout
     assert status == ""
-    assert (repo.common / WAITS_NAME).is_file()
-    assert repo.common.name == ".git"  # the file is beside the lock, never in a tree
+    assert measure().is_file()
+    assert (
+        repo.common.name == ".git"
+    )  # the file is in the per-user directory, never in a tree
+
+
+# ------------------------------------------------------------------------------- where the measure file lives
+def test_the_measure_file_lands_in_the_per_user_directory_and_not_in_the_common_directory(
+    tmp_path,
+):
+    repo = make_repo(tmp_path)
+    before = listing_without_waits(repo)
+    r = take(repo.a, "merge-gate", "--ttl", TTL)
+    assert r.code == 0, r.text
+    assert measure().is_file() and len(lines(repo)) == 1
+    assert measure().parent == Path(os.environ["GLASSBOX_SPOOL_DIR"]).parent
+    assert sorted(set(listing_without_waits(repo)) - set(before)) == [LOCK_NAME]
+    assert not list(tmp_path.resolve().rglob("*waits*")), (
+        "no copy in a tree or the repository"
+    )
+    assert not list(repo.common.glob("*lock-waits*"))
+
+
+def test_two_worktrees_of_one_user_share_one_measure(tmp_path):
+    repo = make_repo(tmp_path)
+    acquire(repo, "merge-gate")
+    repo.lock_file.unlink()
+    records_lock.acquire(
+        repo.common, repo.b, "append --as S0", TTL, 1, **Clock().kwargs
+    )
+    assert [x["n"] for x in lines(repo)] == [1, 2]
+
+
+def test_the_tests_point_the_directory_at_a_temporary_place_and_the_real_one_is_untouched(
+    tmp_path,
+):
+    real = Path(os.path.expanduser("~")) / ".glassbox" / WAITS_NAME
+    real_common = Path(
+        subprocess.run(
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            cwd=str(TOOLS),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    )
+    before = real.read_bytes() if real.exists() else None
+    assert measure() != real and real.parent not in measure().parents
+    repo = make_repo(tmp_path)
+    acquire(repo, "merge-gate")
+    take(repo.b, "merge-gate", "--ttl", TTL)
+    after = real.read_bytes() if real.exists() else None
+    assert after == before, "the real per-user measure file is not touched"
+    assert not (real_common / WAITS_NAME).exists(), "none in the real common directory"
+
+
+def test_a_per_user_directory_that_cannot_be_made_is_a_note_and_the_take_succeeds(
+    tmp_path, monkeypatch, capsys
+):
+    blocker = tmp_path / "a-file"
+    blocker.write_text("x")
+    monkeypatch.setenv("GLASSBOX_SPOOL_DIR", str(blocker / "sub" / "spool"))
+    repo = make_repo(tmp_path)
+    rec = acquire(repo, "merge-gate")
+    assert rec["holder"] == "merge-gate"
+    assert "wait measure" in capsys.readouterr().err
+    assert ticket_names(repo) == []
+
+
+def test_a_missing_per_user_directory_is_made(tmp_path, monkeypatch):
+    monkeypatch.setenv("GLASSBOX_SPOOL_DIR", str(tmp_path / "fresh" / "dir" / "spool"))
+    repo = make_repo(tmp_path)
+    acquire(repo, "merge-gate")
+    assert (tmp_path / "fresh" / "dir" / WAITS_NAME).is_file()
 
 
 def test_a_gave_up_leaves_no_debris_apart_from_the_measure_file(tmp_path):
@@ -258,7 +343,7 @@ def test_waits_prints_per_kind_the_count_median_p95_max_and_gave_ups(tmp_path):
         {"kind": "other", "wait_seconds": 0.0},
     ]
     plant_waits(repo, rows)
-    before = (repo.common / WAITS_NAME).read_bytes()
+    before = measure().read_bytes()
     r = run_waits(repo)
     assert r.returncode == 0, r.stderr
     by_kind = {}
@@ -282,7 +367,7 @@ def test_waits_prints_per_kind_the_count_median_p95_max_and_gave_ups(tmp_path):
     assert float(a["median"]) == pytest.approx(hand(allw, 0.5), abs=1e-3)
     assert float(a["p95"]) == pytest.approx(hand(allw, 0.95), abs=1e-3)
     assert float(a["max"]) == 30.0
-    assert (repo.common / WAITS_NAME).read_bytes() == before, "waits is read-only"
+    assert measure().read_bytes() == before, "waits is read-only"
 
 
 def test_waits_since_keeps_only_the_lines_from_that_time(tmp_path):
@@ -302,9 +387,7 @@ def test_waits_since_keeps_only_the_lines_from_that_time(tmp_path):
                 "outcome": "acquired",
             }
         )
-    (repo.common / WAITS_NAME).write_text(
-        "".join(json.dumps(x) + "\n" for x in rows), encoding="utf-8"
-    )
+    measure().write_text("".join(json.dumps(x) + "\n" for x in rows), encoding="utf-8")
     r = run_waits(repo, "--since", "2027-01-10T13:00:00Z")
     assert r.returncode == 0, r.stderr
     assert "count 2" in r.stdout and "max 3.0" in r.stdout, r.stdout

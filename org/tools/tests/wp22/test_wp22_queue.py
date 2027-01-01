@@ -46,10 +46,8 @@ def acquire(repo, name="t", wait=30, ttl=TTL, clock=None, **kw):
 
 
 def listing(repo):
-    """The common directory's names, without the local wait measure (S0/WP22-R5), which every call of acquire writes."""
-    return sorted(
-        p.name for p in repo.common.iterdir() if p.name != records_lock.WAITS_NAME
-    )
+    """The common directory's names (the wait measure is in the per-user directory, not here: S0/WP22-R5)."""
+    return sorted(p.name for p in repo.common.iterdir())
 
 
 def start_take(repo, name, *extra):
