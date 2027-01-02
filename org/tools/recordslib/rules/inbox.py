@@ -15,7 +15,16 @@ RULES = {
     "inbox-missing": "an open alarm or PM escalation with no item in ops/inbox/ACE.yaml after the gate latency target",
     "inbox-late": "an inbox item created later than the gate latency target after its alarm or escalation",
     "inbox-pile": "an alarm's inbox item in a pile its triage (org/signals.yaml) does not give",
+    "inbox-mismatch": "an inbox item that cites an alarm or escalation but is of another kind, or an item of the kind that cites none of the records",
 }
+
+# Clock rules (S0/WP24-R5): their verdict changes with `--now` alone, so `check` prints them as warnings and does not fail on
+# them. The backstop is the watchdog check (org/signals.yaml) that alerts when the same condition has lasted too long.
+# The pairing, judged by a test per pair (org/tools/scheduled/tests/test_wp24_u6_backstops.py) for `inbox-missing`,
+# `inbox-late`'s office-triaged case and `register-pm-unaudited`, and by reading for the two named gaps: `alarm-stale` covers an
+# office-triaged late item; a now-triaged late item and a late blocker-post item have no backstop, accepted by the ACE's call.
+# `inbox-mismatch` reads the tree alone (a present but wrong item a merge can fix), so it is not a clock rule and stays an error.
+CLOCK_RULES = {"inbox-missing": "inbox-incomplete", "inbox-late": "alarm-stale"}
 
 ALARMS, CHANNEL, INBOX = (
     "ops/logs/alarms.jsonl",
@@ -49,6 +58,35 @@ def _lines(ctx, rel):
 def _cites(item, token):
     rx = re.compile(r"(?<![\w-])" + re.escape(token) + r"(?![\w-])")
     return any(isinstance(r, str) and rx.search(r) for r in item.get("refs") or [])
+
+
+def _mismatch(items, kind, token, ts, known, label):
+    """The message for a present but wrong item (it depends on the tree alone, never on the clock), else None.
+
+    Wrong kind: an item cites the record's token but is another kind. Mistyped id: an item of the kind, made at or after the
+    record, that cites no alarm (or escalation) of the records and one of whose refs extends the record's own token
+    (`A-S3-10` for `A-S3-1`). An item that cites an id with no record yet and does not extend this record's token is no
+    evidence about this record, so another record's missing item stays the `inbox-missing` warning whatever merges first.
+    Pinned merge-order dependency: an item citing `A-S3-10` while `A-S3-1` has no item is an error until an `A-S3-10`
+    record lands; the tree alone cannot tell a mistyped id from one whose alarm has not merged yet.
+    """
+    for i in items:
+        if _cites(i, token):
+            return f"{i.get('id')} cites {label} but is a `{i.get('kind')}` item, not an {kind} item"
+    for i in items:
+        made = parse_ts(i.get("ts"))
+        if (
+            i.get("kind") == kind
+            and made is not None
+            and made >= ts
+            and not any(_cites(i, k) for k in known)
+            and any(
+                isinstance(r, str) and r != token and r.startswith(token)
+                for r in i.get("refs") or []
+            )
+        ):
+            return f"{label} has no {kind} item citing it; {i.get('id')} is an {kind} item made after it that cites no {kind} of the records"
+    return None
 
 
 def _open_alarms(ctx):
@@ -109,10 +147,17 @@ def run(ctx):
                     f"the post at {p.get('ts')}",
                 )
             )
+    known = {  # every alarm id and every escalation time in the records: what an item may cite
+        "alarm": [str(a.get("id")) for _, a, _ in _lines(ctx, ALARMS)],
+        "escalation": [str(w[2]) for w in wanted if w[3] == "escalation"],
+    }
     for path, n, token, kind, ts, pile, label in wanted:
         match = [i for i in items if i.get("kind") == kind and _cites(i, str(token))]
         if not match:
-            if ctx.now - ts > target:
+            wrong = _mismatch(items, kind, str(token), ts, known[kind], label)
+            if wrong:
+                yield Finding("inbox-mismatch", path, n, wrong)
+            elif ctx.now - ts > target:
                 yield Finding(
                     "inbox-missing",
                     path,

@@ -1,6 +1,6 @@
 """`check`: load the catalogue, validate every record, run the discovered rules, report (S0/WP2a R1, R17)."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -35,9 +35,18 @@ class Context:
 
 
 def run_check(
-    root, now, base=None, strict_history=False, verbose=False, rules_dir=None
+    root,
+    now,
+    base=None,
+    strict_history=False,
+    verbose=False,
+    rules_dir=None,
+    include_warnings=False,
 ):
-    """Return (findings in the order of the files, notes, count of superseded lines). Raises ToolError when the tool cannot run."""
+    """Return (findings in the order of the files, notes, count of superseded lines). Raises ToolError when the tool cannot run.
+
+    A clock rule's finding (the rule module's `CLOCK_RULES`) is a warning: it is returned only with `include_warnings`.
+    """
     root = Path(root)
     if not root.is_dir():
         raise ToolError(f"--root {root} is not a directory")
@@ -68,8 +77,13 @@ def run_check(
             )
         )
     for mod in discover_rules(rules_dir):
+        clock = getattr(
+            mod, "CLOCK_RULES", {}
+        )  # rule id -> its watchdog backstop (S0/WP24-R5)
         try:
-            findings.extend(mod.run(ctx))
+            findings.extend(
+                replace(f, warning=True) if f.rule in clock else f for f in mod.run(ctx)
+            )
         except ToolError:
             raise
         except Exception as e:
@@ -79,6 +93,8 @@ def run_check(
     findings.sort(
         key=Finding.sort_key
     )  # stable: the order of the files, then of the lines
+    if not include_warnings:  # `append` and any caller that asks for findings only
+        findings = [f for f in findings if not f.warning]
     return findings, ctx.notes, ctx.superseded
 
 

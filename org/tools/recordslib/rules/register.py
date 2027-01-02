@@ -22,6 +22,9 @@ RULES = {
     "register-record-missing": "a register entry's `record` names a delivery record that does not exist",
 }
 
+# A clock rule (S0/WP24-R5): `check` prints it as a warning; the watchdog's `audit-missed` (org/signals.yaml) is its backstop.
+CLOCK_RULES = {"register-pm-unaudited": "audit-missed"}
+
 REGISTER = "ops/logs/register.jsonl"
 _AUDIT_DECISIONS = ("audit-exception", "audit-held")
 _BY = {

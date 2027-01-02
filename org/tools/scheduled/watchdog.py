@@ -33,6 +33,11 @@ The spool is a per-user directory beside the heartbeat (`--spool-dir`, else GLAS
 merging) the run says so locally, once per notification step, with the count and the age; it writes nothing to the
 repository.
 
+CI (S0/WP24-R3): each run reads the `ci` workflow's runs on dev once, with `gh` (bounded by GH_TIMEOUT, failing safe). `ci-red`
+is raised when the red streak (from the first failing run back to the last success) is older than alarms.dev_red_hours and
+no dev-red alarm is open: one alarm item for the ACE's inbox (pile now), never the chief engineer's. `ci-unreadable` is
+raised at the next run after any read that fails, and is never green.
+
 Gate PM activity is the latest commit touching ops/inbox/ACE.yaml that the watchdog did not make (the gate's drain commit
 carries the watchdog's identity, AUTHOR); a stamp committed by someone else is indistinguishable from the gate PM's (the
 known limitation of the kill test). Work is moving if any commit other than the watchdog's, or any worklog line, is newer
@@ -73,6 +78,19 @@ def _load_spool():
 
 spool = _load_spool()
 
+
+def _load_redact():
+    """The shared redaction (org/tools/redact.py), loaded by path like the spool."""
+    path = Path(__file__).resolve().parent.parent / "redact.py"
+    spec = importlib.util.spec_from_file_location("glassbox_redact", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("glassbox_redact", mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+redact = _load_redact()
+
 AUTHOR = "glassbox-watchdog"
 AUTHOR_EMAIL = "glassbox-watchdog@localhost"
 ENTRY = "watchdog-entry"  # the kind of request this file writes and applies
@@ -87,6 +105,22 @@ HEARTBEAT_PERIODS = 2  # the stand-up check: a heartbeat older than this many wa
 DEFAULT_STEPS = [0, 4, 24]
 FAILED = "watchdog-failed"
 GIT_TIMEOUT = 120  # seconds, for every git call
+GH_TIMEOUT = 60  # seconds, for the one `gh` call that reads CI
+CI_RED = "ci-red"
+CI_UNREADABLE = "ci-unreadable"
+GH_RUN_LIST = [
+    "gh",
+    "run",
+    "list",
+    "--branch",
+    "dev",
+    "--workflow",
+    "ci",
+    "--json",
+    "databaseId,headSha,status,conclusion,createdAt,updatedAt",
+    "--limit",
+    "50",
+]
 GIT = "/usr/bin/git" if os.path.exists("/usr/bin/git") else "git"
 OSASCRIPT = "/usr/bin/osascript"
 CE = "ops/inbox/chief-engineer.yaml"
@@ -182,7 +216,8 @@ def load_limits(path):
             "watchdog_notify_hours",
         ):
             g[k]
-        a["alarm_open_hours"], c["register_audit"], h["chief_engineer_silent_days"]
+        a["alarm_open_hours"], a["dev_red_hours"]
+        c["register_audit"], h["chief_engineer_silent_days"]
     except (KeyError, TypeError):
         raise WatchdogError(f"the limits file {path} lacks a key the checks read")
     return doc
@@ -273,6 +308,9 @@ class Finding:
     detail: str
     age_h: float
     n: int = 1
+    # the inbox the entry is queued for, and the item fields beyond the escalation's (the ci-red alarm's kind and pile)
+    file: str = CE
+    extra: dict | None = None
 
 
 def mentions(item, key):
@@ -289,6 +327,86 @@ def items_of(doc, what):
     if not isinstance(items, list):
         raise WatchdogError(f"{what} has no list of items")
     return items
+
+
+def read_ci(root):
+    """CI's runs of the `ci` workflow on dev, newest first, as `gh` lists them: (runs, None), or (None, why) when they
+    cannot be read (no gh, an error, a timeout, output that is not a list of runs). Reads no token and prints none; the
+    directory of git is appended to gh's PATH because the launchd agent's PATH is the uv directory alone."""
+    path = os.environ.get("PATH", "")
+    git_dir = os.path.dirname(GIT)
+    if git_dir and git_dir not in path.split(os.pathsep):
+        path = path + os.pathsep + git_dir if path else git_dir
+    try:
+        r = subprocess.run(
+            GH_RUN_LIST,
+            cwd=str(root),
+            env=dict(os.environ, PATH=path),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=GH_TIMEOUT,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None, f"gh timed out after {GH_TIMEOUT} s"
+    except OSError:
+        return None, "gh is absent or could not run"
+    # gh's own words (stderr) are never kept: they are committed to a public repository
+    if r.returncode != 0:
+        return None, f"gh exited with status {r.returncode}"
+    try:
+        runs = json.loads(r.stdout)
+    except ValueError:
+        return None, "gh printed text that is not JSON"
+    if not isinstance(runs, list):
+        return None, "gh printed JSON that is not a list of runs"
+    try:
+        for run in runs:
+            for k in ("databaseId", "headSha", "status", "conclusion", "updatedAt"):
+                run[k]
+            parse_ts(run["updatedAt"])
+        # newest first, by creation time and then run id, whatever order gh lists them in
+        runs.sort(
+            key=lambda run: (parse_ts(run["createdAt"]), int(run["databaseId"])),
+            reverse=True,
+        )
+    except (ValueError, KeyError, TypeError):
+        return None, "gh printed runs that lack the fields the check reads"
+    return runs, None
+
+
+# The one classification of a run's conclusion (S0/WP24, the ACE's ruling). Anything else is unknown: ignored for the
+# streak, and named in the ci-unreadable entry. U3's reader (org/tools/recordslib/ci_status.py) imports these.
+CONCLUSION_RED = frozenset(
+    {"failure", "timed_out", "startup_failure", "action_required"}
+)
+CONCLUSION_GREEN = frozenset({"success"})
+CONCLUSION_NEITHER = frozenset({"cancelled", "skipped", "neutral", "stale"})
+
+
+def red_streak(runs):
+    """(streak, unknown): the red runs from the newest completed one back to the last green one, newest first, and
+    whether a completed run of an unknown conclusion was passed on the way. Pending runs and runs of a NEITHER or an
+    unknown conclusion neither clear nor extend a red. The streak is empty when the newest classified run is green."""
+    streak, unknown = [], False
+    for run in runs:
+        if run["status"] != "completed":
+            continue
+        conclusion = run["conclusion"]
+        # from outside: a value that is not a string is unknown, never a crash
+        if not isinstance(conclusion, str):
+            unknown = True
+            continue
+        if conclusion in CONCLUSION_NEITHER:
+            continue
+        if conclusion in CONCLUSION_GREEN:
+            break
+        if conclusion in CONCLUSION_RED:
+            streak.append(run)
+        else:
+            unknown = True
+    return streak, unknown
 
 
 class Records:
@@ -310,17 +428,34 @@ class Records:
         self.register = read_jsonl(logs / "register.jsonl")
         self.channel = read_jsonl(logs / "channel.jsonl")
         self.worklog = read_jsonl(logs / "worklog.jsonl")
+        # the lines the readers skip, counted once per run per file, here and not in each reader (S0/WP24-U11)
+        self.unreadable = {
+            name: sum(1 for line in lines if _when(line) is None)
+            for name, lines in (
+                ("alarms", self.alarms),
+                ("channel", self.channel),
+                ("worklog", self.worklog),
+                ("register", self.register),
+            )
+        }
         self._moving = None
+        self._ci = None
+
+    def ci(self):
+        """(runs, None) or (None, why), read once per run."""
+        if self._ci is None:
+            self._ci = read_ci(self.root)
+        return self._ci
 
     def age(self, ts):
         return hours(self.now - parse_ts(ts))
 
     def open_alarms(self):
-        closed = {r.get("closes") for r in self.alarms if r.get("state") == "closed"}
+        # a line that is not a record, or has no readable ts, is skipped (S0/WP24-U11)
+        alarms = [r for r in self.alarms if _when(r) is not None]
+        closed = {r.get("closes") for r in alarms if r.get("state") == "closed"}
         return [
-            r
-            for r in self.alarms
-            if r.get("state") == "open" and r.get("id") not in closed
+            r for r in alarms if r.get("state") == "open" and r.get("id") not in closed
         ]
 
     def moving(self):
@@ -329,11 +464,7 @@ class Records:
             last = last_not_ours(self.root)
             if last:
                 stamps.append(last)
-            for r in self.worklog:
-                try:
-                    stamps.append(parse_ts(r["ts"]))
-                except (KeyError, ValueError):
-                    pass
+            stamps += [w for w in map(_when, self.worklog) if w is not None]
             self._moving = (
                 bool(stamps) and hours(self.now - max(stamps)) <= self.g["moving_hours"]
             )
@@ -413,6 +544,8 @@ def missing_from_ace(r):
         if r.age(al["ts"]) > lat and not any(mentions(i, al["id"]) for i in r.ace):
             out.append(("alarm", al["id"], "alarm {}".format(al["id"]), al))
     for e in r.register:
+        if not isinstance(e, dict) or _when(e) is None:  # a malformed line is skipped
+            continue
         if (
             e.get("decision") == "audit-exception"
             and r.age(e["ts"]) > lat
@@ -427,6 +560,8 @@ def missing_from_ace(r):
                 )
             )
     for p in r.channel:
+        if _when(p) is None:  # a malformed line is skipped
+            continue
         to = p.get("to")
         to = [to] if isinstance(to, str) else (to or [])
         if (
@@ -459,11 +594,57 @@ def check_inbox_incomplete(r):
     )
 
 
+def _when(entry):
+    """The entry's `ts` as a time, or None when it is not a record or has no ts, or one that cannot be read."""
+    if not isinstance(entry, dict):
+        return None
+    try:
+        return parse_ts(entry.get("ts"))
+    except ValueError:
+        return None
+
+
 def check_audit_missed(r):
     if not r.moving():
         return None
     interval = interval_hours(r.c["register_audit"], r.c)
-    runs = [parse_ts(e["ts"]) for e in r.register if e.get("by") == "auditor"]
+    # a PM approval older than the cadence that no audit entry cites in `corrects` (the register's own citation, S0/WP24-R5)
+    entries = [
+        e for e in r.register if isinstance(e, dict)
+    ]  # a malformed line is skipped, not read
+    cited = {
+        e["corrects"]
+        for e in entries
+        if isinstance(e.get("corrects"), str)
+        and (
+            e.get("by") == "auditor"
+            or e.get("decision") in ("audit-exception", "audit-held")
+        )
+    }
+    unaudited = []  # (ts as a time, the entry's ts)
+    for e in entries:
+        when = _when(e)
+        if (
+            e.get("by") == "PM"
+            and e.get("decision") == "approved"
+            and when is not None
+            and e["ts"] not in cited
+            and hours(r.now - when) > interval
+        ):
+            unaudited.append((when, e["ts"]))
+    if unaudited:
+        oldest = min(unaudited)
+        return Finding(
+            "audit-missed",
+            f"work is moving and {len(unaudited)} PM approval(s) older than {interval} h have no audit entry citing them; oldest {oldest[1]}",
+            hours(r.now - oldest[0]),
+            len(unaudited),
+        )
+    runs = [
+        when
+        for when in (_when(e) for e in entries if e.get("by") == "auditor")
+        if when is not None
+    ]
     if runs:
         a = hours(r.now - max(runs))
         if a <= interval:
@@ -504,6 +685,67 @@ def check_chief_engineer_waiting(r):
     )
 
 
+def check_ci_red(r):
+    """A pass certifies: CI's latest completed run on dev is green, or it has been red for no longer than
+    alarms.dev_red_hours, or an open dev-red alarm already says so (or CI could not be read: ci-unreadable says that)."""
+    runs, _why = r.ci()
+    if runs is None or any(a.get("trigger") == "dev-red" for a in r.open_alarms()):
+        return None
+    streak, _unknown = red_streak(runs)
+    if not streak:
+        return None
+    # the red began when the first failing run of the streak completed
+    age = hours(r.now - parse_ts(streak[-1]["updatedAt"]))
+    if age <= r.a["dev_red_hours"]:
+        return None
+    newest = streak[0]
+    return Finding(
+        CI_RED,
+        f"CI on dev is red: run {newest['databaseId']} at commit {newest['headSha']}, "
+        f"{len(streak)} run(s) red since {iso(parse_ts(streak[-1]['updatedAt']))}",
+        age,
+        len(streak),
+        ACE,
+        {"kind": "alarm", "pile": "now"},
+    )
+
+
+def check_ci_unreadable(r):
+    """A pass certifies: CI's result on dev was read in this run and every run it counted had a recognised conclusion.
+    Never passes on a read that failed."""
+    runs, why = r.ci()
+    if runs is not None:
+        if not red_streak(runs)[1]:
+            return None
+        return Finding(
+            CI_UNREADABLE,
+            "CI on dev has an unrecognised CI conclusion, ignored for the streak; the classes are CONCLUSION_RED, "
+            "CONCLUSION_GREEN and CONCLUSION_NEITHER in org/tools/scheduled/watchdog.py",
+            0.0,
+        )
+    return Finding(
+        CI_UNREADABLE,
+        f"CI on dev could not be read ({why}); only the merge gate reads it until this clears",
+        0.0,
+    )
+
+
+def _unreadable_check(name):
+    """The check that says how many lines of one log the readers skipped: a fixed phrase, no line content (S0/WP24-U11).
+    Queued like every other finding, as an escalation for the chief engineer's inbox."""
+
+    def check(r):
+        n = r.unreadable[name]
+        if not n:
+            return None
+        return Finding(
+            f"unreadable-{name}", f"{name}: {n} unreadable line(s) skipped", 0.0, n
+        )
+
+    check.__name__ = f"check_unreadable_{name}"
+    return check
+
+
 CHECKS = [
     check_inbox_stale,
     check_alarm_stale,
@@ -511,7 +753,29 @@ CHECKS = [
     check_inbox_incomplete,
     check_audit_missed,
     check_chief_engineer_waiting,
+    check_ci_red,
+    check_ci_unreadable,
+    *(_unreadable_check(n) for n in ("alarms", "channel", "worklog", "register")),
 ]
+
+
+def run_checks(rec):
+    """Every check on its own: one that raises becomes a single finding naming it (never the exception or the records'
+    content), and the others and the heartbeat still run (S0/WP24-U6)."""
+    out = []
+    for c in CHECKS:
+        try:
+            f = c(rec)
+        except Exception:  # noqa: BLE001 - any failure of one check is contained, whatever it is
+            name = c.__name__.removeprefix("check_").replace("_", "-")
+            f = Finding(
+                name,
+                f"the {name} check could not run on the records as they stand; read the records it reads",
+                0.0,
+            )
+        if f:
+            out.append(f)
+    return out
 
 
 # ---------------------------------------------------------------- entries -------------------------------------------
@@ -538,7 +802,11 @@ class Pending:
         return [p for p in self.texts if self.texts[p] != self.originals[p]]
 
     def write_item(self, rel, item):
-        """Append the item, or replace the one with its id, in place; the rest of the file is untouched."""
+        """Append the item, or replace the one with its id, in place; the rest of the file is untouched.
+
+        Every string of the item is redacted first: an error or a lock holder's description carries paths and a host name
+        that must not enter a committed inbox."""
+        item = redact.redact_json(item, self.root)
         text = self.text(rel)
         block = yaml.safe_dump([item], sort_keys=False, width=120, allow_unicode=True)
         lines = text.splitlines(keepends=True)
@@ -627,12 +895,27 @@ def entry_request(ref, count, text, file=CE, extra=None):
     return {"file": file, "ref": ref, "count": count, "item": item}
 
 
-def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
+def queue_entry(
+    sdir,
+    ce_items,
+    now,
+    steps,
+    check,
+    detail,
+    age_h,
+    file=CE,
+    extra=None,
+    root=None,
+):
     """Queue the check's entry, or its next notification step, as a request. Returns the notification text or None.
 
     An entry already open in the inbox (as this worktree has it) or already queued is not raised again: it is escalated,
-    in place, only when a notification step was reached since."""
+    in place, only when a notification step was reached since. `ce_items` are the items of `file`. The request, which
+    becomes committed text, carries `detail` redacted against `root` (this run's checkout); the returned notification,
+    which stays on this machine, does not."""
     ref = "watchdog:" + check
+    shown = detail
+    detail = redact.redact(detail, root)
     item = open_item([i for i in ce_items if i.get("source") == "watchdog"], ref)
     queued = spool.find(sdir, ENTRY, check)
     seen, first = 0, None
@@ -647,9 +930,9 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
             ENTRY,
             check,
             iso(now),
-            entry_request(ref, 1, entry_text(check, detail, age_h, 1)),
+            entry_request(ref, 1, entry_text(check, detail, age_h, 1), file, extra),
         )
-        return f"raised {check}: {detail}"
+        return f"raised {check}: {shown}"
     open_h = hours(now - first)
     due = sum(1 for s in steps if s <= open_h)
     if due <= seen:
@@ -659,30 +942,52 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h):
         ENTRY,
         check,
         iso(now),
-        entry_request(ref, due, entry_text(check, detail, age_h, due)),
+        entry_request(ref, due, entry_text(check, detail, age_h, due), file, extra),
     )
-    return f"{check} still open after {open_h:.0f} h (step {due}): {detail}"
+    return f"{check} still open after {open_h:.0f} h (step {due}): {shown}"
 
 
-def queue_exceptions(sdir, now, missing):
-    """Queue the copy of each missing auditor exception into the ACE's inbox, once."""
+def missing_ref(m):
+    """The ref the copy of a missing event carries: an alarm's id, else the register line's place."""
+    return m[1] if m[0] == "alarm" else "ops/logs/register.jsonl@" + m[1]
+
+
+def alarm_pile(root, trigger):
+    """The pile an alarm's item belongs in: `now` for a trigger of triage `now` in org/signals.yaml, else `office`;
+    `now` when the file cannot be read (the ACE sees it the sooner)."""
+    try:
+        signals = yaml.safe_load((Path(root) / "org" / "signals.yaml").read_text())
+        triage = {a["id"]: a.get("triage") for a in signals["alarms"]}[trigger]
+    except (OSError, yaml.YAMLError, KeyError, TypeError):
+        return "now"
+    return "now" if triage == "now" else "office"
+
+
+def queue_exceptions(sdir, now, missing, root):
+    """Queue the copy of each missing auditor exception, and the item of each open alarm with none, into the ACE's
+    inbox, once."""
     for kind, key, _text, rec in missing:
-        if kind != "audit-exception":
+        if kind not in ("audit-exception", "alarm"):
             continue
-        ref = "ops/logs/register.jsonl@" + key
-        if spool.find(sdir, ENTRY, "audit-exception-" + key):
+        name = ("alarm-item-" if kind == "alarm" else "audit-exception-") + key
+        if spool.find(sdir, ENTRY, name):
             continue
-        text = "register auditor exception of {} copied by the watchdog: {}".format(
-            key, rec.get("note", "")
-        )
-        payload = entry_request(
-            ref,
-            1,
-            text,
-            ACE,
-            {"kind": "audit-exception", "pile": "queue"},
-        )
-        spool.write(sdir, ENTRY, "audit-exception-" + key, iso(now), payload)
+        if kind == "alarm":
+            text = "alarm {} ({}) raised by {} at {}, item written by the watchdog: {}".format(
+                key,
+                rec.get("trigger"),
+                rec.get("raised_by"),
+                rec["ts"],
+                rec.get("text", ""),
+            )
+            extra = {"kind": "alarm", "pile": alarm_pile(root, rec.get("trigger"))}
+        else:
+            text = "register auditor exception of {} copied by the watchdog: {}".format(
+                key, rec.get("note", "")
+            )
+            extra = {"kind": "audit-exception", "pile": "queue"}
+        payload = entry_request(missing_ref((kind, key)), 1, text, ACE, extra)
+        spool.write(sdir, ENTRY, name, iso(now), payload)
 
 
 def queued_refs(sdir):
@@ -941,23 +1246,37 @@ def run(args, root, now, notices):
     limits = load_limits(args.limits or root / "ops" / "limits.yaml")
     steps = list(limits["gates"]["watchdog_notify_hours"])
     rec = Records(root, limits, now)
-    findings = [f for f in (c(rec) for c in CHECKS) if f]
+    findings = run_checks(rec)
     # the checks are done: the heartbeat first, then the requests, then (in main) the notification, nothing in between
     # that can wait on another party
     stamp(state, now)
     notes = []
     for f in findings:
-        n = queue_entry(sdir, rec.ce, now, steps, f.check, f.detail, f.age_h)
+        n = queue_entry(
+            sdir,
+            rec.ace if f.file == ACE else rec.ce,
+            now,
+            steps,
+            f.check,
+            f.detail,
+            f.age_h,
+            f.file,
+            f.extra,
+            root,
+        )
         if n:
             notes.append((f.check, n))
     queued = queued_refs(sdir)
-    copied = [
-        m
-        for m in missing_from_ace(rec)
-        if "ops/logs/register.jsonl@" + m[1] not in queued
-    ]
+    try:
+        copied = [m for m in missing_from_ace(rec) if missing_ref(m) not in queued]
+    except Exception:  # noqa: BLE001 - the copies are lost for this run, the rest of the run goes on
+        print(
+            "watchdog: could not read the records for the missing-from-ACE copies",
+            file=sys.stderr,
+        )
+        copied = []
     if copied:
-        queue_exceptions(sdir, now, copied)
+        queue_exceptions(sdir, now, copied, root)
     notices.extend(notes)
     late = stale_spool_notice(sdir, state, now, limits, steps)
     if late:
@@ -993,7 +1312,7 @@ def fail(args, root, now, exc, notices):
             ce_items = items_of(read_yaml(root / CE), CE)
         except WatchdogError:
             ce_items = []
-        note = queue_entry(sdir, ce_items, now, steps, FAILED, msg, 0.0)
+        note = queue_entry(sdir, ce_items, now, steps, FAILED, msg, 0.0, root=root)
         persisted = True
         if note:
             notices.append((FAILED, "run failed: " + msg))

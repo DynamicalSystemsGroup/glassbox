@@ -1,0 +1,17 @@
+# Planted defects for the private-path rule (a tracked file that names one machine's home path or host). The rule reads
+# `git ls-files`, so each case is a git tree.
+cases:
+- id: home-path-in-a-doc
+  rule: private-path-leak
+  exit: 1
+  message: "private-path-leak docs/note.md:2: '/Users/alice/' is local to one machine and the repository is public; redact it (org/tools/redact.py)"
+  git: []
+  tree:
+    docs/note.md: "fine\nsee /Users/alice/work/x for it\n"
+- id: lan-host-in-an-inbox-note
+  rule: private-path-leak
+  exit: 1
+  message: "private-path-leak ops/note.md:1: 'build-box.lan' is local to one machine and the repository is public; redact it (org/tools/redact.py)"
+  git: []
+  tree:
+    ops/note.md: "held by build-box.lan\n"

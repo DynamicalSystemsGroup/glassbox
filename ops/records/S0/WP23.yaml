@@ -1,0 +1,262 @@
+# The delivery record of S0/WP23, "where did the sign go?" (org/PROTOCOL.md section 8), a T1 spike delivered as a
+# demonstrator under spikes/demo-sign-loss/, written by a records unit after the ACE's acceptance. Evidence was read on the
+# package's branch at 46a4d03, from the package's DELIVERY.md, LOG.md (section 6: the final
+# `run.sh all` at 1a32d54, every target exit 0), the unit DELIVERY notes and WORKLOG.md. This unit reran nothing; the
+# counts are the PM's final checks and the acceptance reviewer's own run, as cited per item.
+#
+# The acceptance reviewer found all 8 goals, 13 deliverables and 21 requirements met and got 949 tests passed on its own
+# run; the ACE accepted (WORKLOG.md, the "WP23 ACCEPTED" entry). `validation` is met with its limit named: the chief
+# engineer's own run of the demonstrator is open for whenever he runs it and, in the ACE's words, blocks nothing.
+#
+# Commits: WP23 is not yet merged into dev; the delivery PM gates it as product content, in its own run, from the
+# package's branch at ef19898 (46a4d03 plus one worklog commit). The commits below are the branch's own first-parent
+# commits that touch spikes/demo-sign-loss/, from U0 (119cbdb) to the acceptance follow-ups (46a4d03), read with
+# `git log --first-parent 119cbdb^..46a4d03 -- spikes/demo-sign-loss` (33 commits). f64d1ca is the ACE's R3 amendment to
+# SCOPE.md. The two merges of origin/main on that chain (f2763e4, 70a57ae) are left out: their combined diffs are empty and
+# they deliver nothing of the package. The merge commit into dev, and its CI run, will be added when it lands.
+#
+# This record is kept on its own records branch, never in the product run: org records and product content are not mixed
+# in one change.
+#
+# Points: 29 planned (SCOPE.md, under the ACE's cap waiver), about 46 realized (DELIVERY.md, `## Points overran`). The
+# three causes: (1) status honesty was underestimated: each status had to be driven by one verdict, not read from rows or
+# names, which took U5's returns and the two units cut from them (U10, U12); (2) the trust spine (U7, and U10's binding)
+# was scoped at route (a) effort but built to route (b)'s all-or-nothing standard; (3) reviews ran deliberate breaks
+# (mutants) and planted overwrites, and each survivor was a real test gap that cost a fix pass.
+#
+# Findings: F1 (a nonnegative symbol at ingestion was not refused) fixed by U11; F2 (the corrected claim's formal status
+# was keyed by declaration name) fixed by U10, with its forgery limit disclosed; F12 (a confirmation's linked evidence
+# changed and intent still read "confirmed") fixed by U12. F13 (a FIFO at the claim record hangs the intent status) is open
+# and handed to S5 as a product finding, not fixed in the spike by the ACE's acceptance call (LOG.md, F13). Known nit: the
+# targets table in LOG.md section 3 still says hygiene "9 of 9"; the check is 11 of 11 (left so the gated commit does not
+# move).
+package: S0/WP23
+reviewed_at: "2027-01-02T03:55:48Z"
+commits: [119cbdb, f64d1ca, 51a7eaf, aecb527, fd92d35, d7be6f2, 33145e8, 4e984ff, 91958d4, 379c127, b5dd01f, 2791b5c,
+  d00d9ed, 1e7ff66, d8696b9, 024dbc7, c3d1199, 27c9406, a47f97a, 1d5e8ea, 604df8a, 0a0749b, 98ce28e, 38c054c, 1679e77,
+  d96b002, 6baca1a, c1055a2, e0cd2da, 1a32d54, b664340, 258c3e0, 46a4d03]
+files:
+  - spikes/demo-sign-loss/pyproject.toml
+  - spikes/demo-sign-loss/uv.lock
+  - spikes/demo-sign-loss/env/
+  - spikes/demo-sign-loss/lean/
+  - spikes/demo-sign-loss/reflect/
+  - spikes/demo-sign-loss/reconstruct/
+  - spikes/demo-sign-loss/explore/
+  - spikes/demo-sign-loss/intent/
+  - spikes/demo-sign-loss/views/
+  - spikes/demo-sign-loss/audit/
+  - spikes/demo-sign-loss/tests/
+  - spikes/demo-sign-loss/failures/
+  - spikes/demo-sign-loss/transcript/
+  - spikes/demo-sign-loss/run.sh
+  - spikes/demo-sign-loss/LOG.md
+  - spikes/demo-sign-loss/DELIVERY.md
+  - spikes/demo-sign-loss/WORKLOG.md
+ci_run: "none yet: the branch is pushed at ef19898 and queued for the delivery PM's gate into dev (product content, its own run); the run id is added when it lands"
+verdict: accepted
+decided_by: ACE
+decided_at: "2027-01-02T03:55:48Z"
+reviewers: [reviewer, trust-reviewer, acceptance-reviewer]
+items:
+  - ref: S0/WP23-D1
+    status: met
+    evidence: >-
+      spikes/demo-sign-loss/pyproject.toml with uv.lock beside it, run only through `UV_PYTHON_PREFERENCE=only-managed uv
+      run`; first delivered in 51a7eaf (U2).
+  - ref: S0/WP23-D2
+    status: met
+    evidence: >-
+      lean/: the claims, the refutation, the captures and the structural statement gate (U1, fd92d35; read-only mount
+      d7be6f2); lean/captures/results.json holds four declarations accepted by route (a).
+  - ref: S0/WP23-D3
+    status: met
+    evidence: >-
+      reflect/: the reflection record, the guarded loader and the unsupported-construct refusals (U2, 51a7eaf; symbol
+      assumptions refused by U11, a47f97a and 604df8a); reflect/out/reflection.json.
+  - ref: S0/WP23-D4
+    status: met
+    evidence: >-
+      reconstruct/: the restricted compiler, the generated Roundtrip.lean and Axioms.lean, the judge (U3, aecb527, 4e984ff)
+      and the corrected-claim binding (U10, 0a0749b, c1055a2, e0cd2da).
+  - ref: S0/WP23-D5
+    status: met
+    evidence: >-
+      explore/: the 33 exact rows, the curve and the gap histogram with provenance (U4, b5dd01f); explore/out/rows.json.
+  - ref: S0/WP23-D6
+    status: met
+    evidence: >-
+      intent/: the five statuses, the labels and the confirmation store (U5, 2791b5c, d00d9ed, 024dbc7; U12, 1679e77,
+      1a32d54); intent/out/status.json.
+  - ref: S0/WP23-D7
+    status: met
+    evidence: >-
+      views/: the linked three-worlds page views/index.html and the opening record (U6, 1e7ff66, 024dbc7).
+  - ref: S0/WP23-D8
+    status: met
+    evidence: >-
+      audit/: the export, the route (b) replay by leanchecker, leanchecker-paranoid and lean4lean, and the route (c) trial
+      (U7, 379c127); audit/report.json and audit/comparator.json.
+  - ref: S0/WP23-D9
+    status: met
+    evidence: >-
+      tests/ (15 test files) with the U8 runner in failures/ (27c9406, 38c054c, d96b002); 949 tests passed across tests,
+      reflect/tests, reconstruct/tests and audit/tests (LOG.md section 3).
+  - ref: S0/WP23-D10
+    status: met
+    evidence: >-
+      transcript/EXAMPLE-intent-loop-transcript.md, labelled an example in its name and first line (U5, 2791b5c).
+  - ref: S0/WP23-D11
+    status: met
+    evidence: >-
+      run.sh, one target per <dir>/steps/<target>.sh; `run.sh all` at 1a32d54 ran 12 targets, every one exit 0 (LOG.md
+      section 6).
+  - ref: S0/WP23-D12
+    status: met
+    evidence: >-
+      LOG.md: the answer, the loop, the commands with exit codes and hashes, the failed outcomes and findings F1 to F13
+      (U9, 1d5e8ea; close-out 258c3e0; F13 added in 46a4d03).
+  - ref: S0/WP23-D13
+    status: met
+    evidence: >-
+      DELIVERY.md: deliverables, observations, generated Lean by hash, checks, failure tests and points (27c9406 to
+      b664340); pinned by tests/test_delivery.py.
+  - ref: S0/WP23-R1
+    status: met
+    evidence: >-
+      `run.sh env` exit 0 in the final run (LOG.md section 6); audit/env.json records the image digest, aarch64, Lean
+      4.37.0 and Mathlib b19a33db read from the container, the volume read-only and no network (U0, 119cbdb). Exports are
+      git-ignored and cited by SHA-256 in LOG.md section 3.
+  - ref: S0/WP23-R2
+    status: met
+    evidence: >-
+      `run.sh lean` exit 0; lean/captures/ holds type.txt, constants.txt, axioms.txt and source-pin.txt with their commands
+      in results.json; lean/test_lean.sh asserts them and runs plants on copies, among them a false `magnitude` (U1, fd92d35).
+  - ref: S0/WP23-R3
+    status: met
+    evidence: >-
+      lean/captures/results.json: unrestricted_false accepted by route (a) with axioms {propext, Classical.choice,
+      Quot.sound}, status "refuted (negation checked)"; `run.sh lean-negative` shows the attempt rejected (exit 1, as
+      intended). Replayed by route (b) in audit/report.json (379c127).
+  - ref: S0/WP23-R4
+    status: met
+    evidence: >-
+      Every Lean-check record carries a route in {a, b, c} and a result; route (a) records carry the P2 caveat
+      (lean/captures/results.json); route wording from intent/labels.py is pinned in DELIVERY.md by tests/test_delivery.py.
+  - ref: S0/WP23-R5
+    status: met
+    evidence: >-
+      tests/test_open.py: verbatim expectation, the four exact values, domain "all real numbers", narration sourced
+      "assistant"; an altered domain is refused (U6, 1e7ff66; U11, 604df8a).
+  - ref: S0/WP23-R6
+    status: met
+    evidence: >-
+      `run.sh reflect` exit 0 in the final run; reflect/test_reflect.sh checks byte-identical records over two runs and
+      the unsupported refusals in reflect/out/unsupported-*.json; no model client (U2, 51a7eaf).
+  - ref: S0/WP23-R7
+    status: met
+    evidence: >-
+      reflect/tests/test_loader.py: an unevaluated Eq with lhs sqrt(x**2) and rhs Abs(x) on a real symbol; the guards
+      raise on True and on lhs x (U2, 51a7eaf); reflect/tests/test_symbol_assumptions.py (U11, a47f97a).
+  - ref: S0/WP23-R8
+    status: met
+    evidence: >-
+      reflect/test_reflect.sh and reflect/tests/test_loader.py: non-empty attachments naming the three choices;
+      reflect/out/unsupported-sqrt-shift.json refuses Real.sqrt (x - 1) with the zero-on-negatives reason (U2, 51a7eaf).
+  - ref: S0/WP23-R9
+    status: met
+    evidence: >-
+      tests/test_explore.py: 33 Rational rows, 33 magnitude agreements, 16 negatives fail and 17 nonnegatives satisfy
+      cancellation, gap 6 at -3, rows follow the reflected expression (U4, b5dd01f); explore/out/rows.json.
+  - ref: S0/WP23-R10
+    status: met
+    evidence: >-
+      tests/test_provenance.py: the five provenance fields on every row and both figure sidecars, a planted other-pin
+      record fails, the coverage label on the histogram (U4, b5dd01f).
+  - ref: S0/WP23-R11
+    status: met
+    evidence: >-
+      reconstruct/tests/test_compiler.py: the generated text equals the expected conditional statement; sin and lambda give
+      unsupported with the node named and no output (U3, aecb527).
+  - ref: S0/WP23-R12
+    status: met
+    evidence: >-
+      `run.sh roundtrip` exit 0; reconstruct/out/roundtrip.json: five theorems accepted in two processes, imported side by
+      reference (imported_resolves), operator check and the -3 refutation; failure row 1 caught (U3, aecb527, 4e984ff).
+  - ref: S0/WP23-R13
+    status: met
+    evidence: >-
+      `run.sh audit` exit 0; audit/report.json: eleven named declarations, the imported theorem among them; three replays exit 0;
+      membership, axioms within the allowlist, tool versions, commands and hashes, freshness check (U7, 379c127).
+  - ref: S0/WP23-R14
+    status: met
+    evidence: >-
+      audit/comparator.json: route "c", `lake comparator` "could not run" (exit 2, no bwrap), no sandbox-disabling option;
+      the con-leche trial recorded separately as evidence only; never read by the formal status (U7, 379c127).
+  - ref: S0/WP23-R15
+    status: met
+    evidence: >-
+      tests/test_status.py: each status from its own evidence, missing evidence "not established", crash and timeout "no
+      result" (U5, d00d9ed, 024dbc7); intent/out/status.json: four established, intent pending.
+  - ref: S0/WP23-R16
+    status: met
+    evidence: >-
+      tests/test_intent.py: the cancellation path gives a new claim id with 0 ≤ x and the 16 negatives "out of domain",
+      never "violation"; refusal returns "ask" (U5, 2791b5c); the corrected claim is bound by reconstruct/out/corrected.json
+      (U10, c1055a2).
+  - ref: S0/WP23-R17
+    status: met
+    evidence: >-
+      tests/test_confirmation.py and tests/test_evidence_binding.py: the delivered store is empty, an undesignated
+      confirmation is refused, a changed claim or changed linked evidence reads "not confirmed" with history kept (U5,
+      2791b5c; U12, 1a32d54). Intent stays pending.
+  - ref: S0/WP23-R18
+    status: met
+    evidence: >-
+      `run.sh views` exit 0; tests/test_views.py: no remote resource, each sample once per world, handler targets exist,
+      the vocabulary check (U6, 1e7ff66); the PM selected k=-6 in a real browser and saw it in all three worlds (LOG.md
+      section 4, item 8).
+  - ref: S0/WP23-R19
+    status: met
+    evidence: >-
+      `run.sh failures` exit 0 in the final run; failures/out/results.json: nine rows caught, the tenth planted case "not
+      triggered", `--ignore N` exits 1 (U8, 27c9406, 38c054c; row 2 literal form U11, 604df8a).
+  - ref: S0/WP23-R20
+    status: met
+    evidence: >-
+      `run.sh hygiene` exit 0 (11 of 11 after the follow-ups, WORKLOG.md); every one-parent commit from 119cbdb^ to 46a4d03
+      touches only spikes/demo-sign-loss/, and both merges from origin/main have empty combined diffs.
+  - ref: S0/WP23-R21
+    status: met
+    evidence: >-
+      LOG.md answers "partly" (yes for the refused meaning and the theorem, no for a confirmed meaning while intent is
+      pending), with commands, exit codes, hashes and F1 to F13; every command reran in `run.sh all` at 1a32d54 (258c3e0).
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      The blast zone is spikes/demo-sign-loss/**. No one-parent commit in the range touches a path outside it (checked with
+      `git diff-tree` per commit); the merges f2763e4 and 70a57ae bring only origin/main's paths, second parents ancestors of
+      origin/main. `run.sh hygiene` exit 0.
+  - ref: team
+    status: met
+    evidence: >-
+      On commits, each unit reviewed against a named commit (WORKLOG.md): U0 119cbdb, U1 fd92d35, U2 51a7eaf, U3 aecb527 and
+      4e984ff, U4 b5dd01f, U5 d00d9ed and 024dbc7, U6 1e7ff66 and 024dbc7, U7 379c127, U8 38c054c, added units U10 c1055a2,
+      U11 604df8a, U12 1a32d54. Gap: U9 (LOG.md) had no unit review; the PM checked its hashes and the acceptance review
+      covered it.
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      spikes/demo-sign-loss/WORKLOG.md records every unit, review and ACE ruling through the acceptance and the follow-ups
+      in 46a4d03, with the PM's debrief learnings.
+  - ref: verification
+    status: met
+    evidence: >-
+      949 tests passed (the PM's final check and the acceptance reviewer's own run), hygiene 11 of 11, and the final
+      `run.sh all` at 1a32d54 with every target exit 0 (LOG.md section 6).
+  - ref: validation
+    status: met
+    evidence: >-
+      The ACE accepted on the acceptance review and LOG.md (R21's validation); the PM used the page in a real browser
+      (R18). Limit: the chief engineer's own run of the demonstrator is open for whenever he runs it and blocks nothing.
+recommendation: accept

@@ -264,8 +264,10 @@ def malformed_cases(cases):
         if (
             "rule" in c
             and "message" in c
-            and not str(c["message"]).startswith(c["rule"] + " ")
-        ):
+            and not str(c["message"])
+            .removeprefix("warning ")
+            .startswith(c["rule"] + " ")
+        ):  # a clock rule's finding is a warning line: `warning <rule> ...` (S0/WP24-R5)
             bad.append(f"{c['name']}: the message does not start `{c['rule']} `")
     return bad
 
@@ -290,7 +292,10 @@ def rule_disabled(rule_id):
     def discover(rules_dir=None):
         return [
             SimpleNamespace(
-                __name__=m.__name__, RULES=m.RULES, run=_without(rule_id, m.run)
+                __name__=m.__name__,
+                RULES=m.RULES,
+                CLOCK_RULES=getattr(m, "CLOCK_RULES", {}),
+                run=_without(rule_id, m.run),
             )
             for m in real_discover(rules_dir)
         ]
