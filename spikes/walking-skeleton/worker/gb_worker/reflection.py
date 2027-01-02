@@ -77,9 +77,21 @@ def head_name(e) -> str:
 
 
 def inst_like(e) -> bool:
+    """An instance argument, by its name (`inst...`). Such an argument is not printed (shown `_`) and is walked QUIETLY (casts, operations and numerals inside it are recorded; its
+    constants and types are not listed). KNOWN BLIND SPOT: a drafter's own instance under another name is not recognised and a local instance that changes what `*` means is not shown."""
     n = head_name(e)
     last = n.rsplit(".", 1)[-1]
-    return bool(n) and (last.startswith("inst") or ".inst" in n or last.startswith("to") and last[2:3].isupper())
+    return bool(n) and (last.startswith("inst") or ".inst" in n)
+
+
+PROP_HEADS = {"And", "Or", "Not", "Iff", "Exists", "True", "False", "Eq", "Ne", "LE.le", "LT.lt", "GE.ge", "GT.gt", "HasDerivAt"}
+
+
+def looks_prop(e) -> bool:
+    if e[0] == "pi":
+        return True
+    n = head_name(e)
+    return n in PROP_HEADS
 
 
 class Reader:
@@ -92,6 +104,8 @@ class Reader:
         self.ops: dict[tuple, int] = {}
         self.types: set[str] = set()
         self.constants: set[str] = set()
+        self.shadowed: set[str] = set()
+        self.quiet = 0
 
     # ---- printing
     def pp(self, e, ctx, prec=0) -> str:
@@ -102,7 +116,12 @@ class Reader:
             lv = self.x.level_kind(e[1])
             return "Prop" if lv == "zero" else "Type" if lv == "one" else "Sort"
         if k == "const":
-            return TYPE_NAMES.get(e[1], e[1])
+            if e[1] in TYPE_NAMES:
+                # a short name is used only for the library type: a constant of this name that is not an inductive type in the export (a drafter's own axiom named Real) is printed as it is
+                if self.x.is_inductive(e[1]):
+                    return TYPE_NAMES[e[1]]
+                self.shadowed.add(e[1])
+            return e[1]
         if k == "lit":
             return e[2] if e[1] == "nat" else json.dumps(e[2], ensure_ascii=False)
         if k == "lam":
@@ -168,7 +187,8 @@ class Reader:
     # ---- reading
     def ty(self, e, ctx) -> str:
         s = self.pp(e, ctx)
-        self.types.add(s)
+        if not self.quiet:
+            self.types.add(s)
         return s
 
     def op(self, kind, types):
@@ -178,7 +198,8 @@ class Reader:
     def walk(self, e, ctx):
         k = e[0]
         if k == "const":
-            self.constants.add(e[1])
+            if not self.quiet:
+                self.constants.add(e[1])
         elif k == "pi":
             t = self.ty(e[3], ctx) if e[2] != "instImplicit" else None
             if has_loose(e[4], 0) and e[2] != "instImplicit":
@@ -200,23 +221,31 @@ class Reader:
 
     def walk_args(self, args, ctx):
         for x in args:
-            if not inst_like(x):
+            if inst_like(x):
+                self.quiet += 1
+                try:
+                    self.walk(x, ctx)
+                finally:
+                    self.quiet -= 1
+            else:
                 self.walk(x, ctx)
 
     def walk_app(self, e, ctx):
         h, a = spine(e)
         n = h[1] if h[0] == "const" else ""
-        if n:
+        if n and not self.quiet:
             self.constants.add(n)
         if n in CASTS and len(a) >= 3:
             self.casts.append({"function": n, "from": CASTS[n], "to": self.ty(a[0], ctx), "operand": self.pp(a[2], ctx)})
-            self.types.add(CASTS[n])
+            if not self.quiet:
+                self.types.add(CASTS[n])
             self.walk(a[0], ctx)
             self.walk(a[2], ctx)
         elif n == "Int.toNat" and len(a) == 1:
             self.casts.append({"function": n, "from": "ℤ", "to": "ℕ", "operand": self.pp(a[0], ctx)})
             self.op("int-to-nat", ["ℤ"])
-            self.types.update(["ℤ", "ℕ"])
+            if not self.quiet:
+                self.types.update(["ℤ", "ℕ"])
             self.walk(a[0], ctx)
         elif n == "OfNat.ofNat" and len(a) >= 3 and a[1][0] == "lit":
             key = (a[1][2], self.ty(a[0], ctx))
@@ -258,11 +287,13 @@ class Reader:
         elif n in UNARY and len(a) > UNARY[n][1]:
             kind, idx = UNARY[n]
             self.op(kind, [self.ty(a[0], ctx)] if idx else ["ℝ"])
-            self.constants.add(n)
+            if not self.quiet:
+                self.constants.add(n)
             self.walk(a[idx], ctx)
         else:
             if n:
-                self.constants.add(n)
+                if not self.quiet:
+                    self.constants.add(n)
             else:
                 self.walk(h, ctx)
             self.walk_args(a, ctx)
@@ -291,7 +322,7 @@ def _junk(ops: dict[tuple, int]) -> list[dict]:
     return out
 
 
-def derive(x: Export, decl: str) -> dict:
+def derive(x: Export, decl: str | list[str]) -> dict:
     stmt = x.statement(decl)
     r = Reader(x)
     r.constants.clear()
@@ -299,7 +330,7 @@ def derive(x: Export, decl: str) -> dict:
     e, ctx = stmt, []
     while e[0] == "pi":
         telescope.append(
-            {"name": e[1], "type": r.pp(e[3], ctx), "binder_info": e[2], "role": "variable" if has_loose(e[4], 0) else "hypothesis"}
+            {"name": e[1], "type": r.pp(e[3], ctx), "binder_info": e[2], "role": "variable" if has_loose(e[4], 0) else "hypothesis" if looks_prop(e[3]) else "unused-input"}
         )
         ctx = ctx + [e[1]]
         e = e[4]
@@ -308,16 +339,18 @@ def derive(x: Export, decl: str) -> dict:
     ops = [{"kind": k, "types": list(t), "count": c} for (k, t), c in r.ops.items()]
     numerals = [{"value": v, "type": t, "count": c} for (v, t), c in r.numerals.items()]
     junk = _junk(r.ops)
+    statement = r.pp(stmt, [])
     flags = []
     if conclusion[0] == "const" and conclusion[1] == "True":
         flags.append({"kind": "trivial-conclusion", "why": "the statement's conclusion is `True`: the constant Lean checked says nothing, whatever text it was written from"})
-    statement = r.pp(stmt, [])
+    if r.shadowed:
+        flags.append({"kind": "shadowed-type-name", "why": "a constant named " + ", ".join(sorted(r.shadowed)) + " is not the library type of that name (it is not an inductive type in the export): it is printed as written, not as ℝ/ℕ/ℤ/ℚ/ℂ"})
     quant = ", ".join(f"{q['kind']} {q['name']} : {q['type']}" for q in r.quantifiers) or "none"
     casts = "; ".join(f"{c['from']} to {c['to']} of {c['operand']}" for c in r.casts) or "none"
     readable = [
         f"Statement, as Lean checked it: {statement}",
-        "Inputs (the leading binders; a hypothesis is an input whose value the rest does not use): "
-        + ("; ".join(f"{b['name']} : {b['type']}" + (" (hypothesis)" if b["role"] == "hypothesis" else "") for b in telescope) or "none"),
+        "Inputs (the leading binders; a hypothesis is an input that reads as a proposition and whose value the rest does not use; an unused input is any other input the rest does not use): "
+        + ("; ".join(f"{b['name']} : {b['type']}" + {"hypothesis": " (hypothesis)", "unused-input": " (unused input)"}.get(b["role"], "") for b in telescope) or "none"),
         f"Quantifiers, outermost first: {quant}",
         f"Types in play: {', '.join(sorted(r.types)) or 'none'}",
         f"Casts between number types (every one, written or inserted; the artefact does not say which): {casts}",
@@ -343,11 +376,11 @@ def derive(x: Export, decl: str) -> dict:
     }
 
 
-def reflect_export(x: Export, decl: str) -> dict:
+def reflect_export(x: Export, decl: str | list[str]) -> dict:
     content = derive(x, decl)
     rid = "refl-" + hashlib.sha256((x.sha256 + "\n").encode() + canonical(content)).hexdigest()[:16]
     return {"format": FORMAT, "id": rid, "artefact_sha256": x.sha256, **content}
 
 
-def reflect(export: bytes, declaration: str) -> dict:
+def reflect(export: bytes, declaration: str | list[str]) -> dict:
     return reflect_export(Export(export), declaration)

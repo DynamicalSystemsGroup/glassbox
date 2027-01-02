@@ -1,6 +1,7 @@
 """THROWAWAY SPIKE (S0/WP7-U5): unpack a tar stream that came out of a container into a host directory, REFUSING anything that is not a plain file or a plain directory.
-A symlink, hardlink, fifo, device or any special member, an absolute name or a `..` in a name, makes the whole unpack fail (exit 1) with nothing followed; members are
-written by this code (never by `tar`), files are created exclusively, and the result is walked with lstat afterwards. usage: python -m checks.safe_untar TAR DEST
+The whole tar is vetted BEFORE anything is written: a symlink, hardlink, fifo, device node or other special member, an absolute name, a `..` in a name, a duplicate or colliding name (same name
+twice, a file used as a directory, names equal but for case) makes the unpack fail (exit 1) with a printed reason `copy-out: refused <why>: <name>`, nothing written and nothing followed.
+Members are then written by this code (never by `tar`), files created exclusively, and the result is walked with lstat afterwards. usage: python -m checks.safe_untar TAR DEST
 """
 
 from __future__ import annotations
@@ -13,30 +14,65 @@ import tarfile
 from pathlib import Path
 
 
-def unpack(tar_path: Path, dest: Path) -> list[str]:
+def _kind(m: tarfile.TarInfo) -> str:
+    if m.issym():
+        return "symlink"
+    if m.islnk():
+        return "hardlink"
+    if m.isfifo():
+        return "fifo"
+    if m.isdev():
+        return "device node"
+    return "special file"
+
+
+def vet(members: list[tarfile.TarInfo]) -> list[str]:
     problems: list[str] = []
-    dest.mkdir(parents=True, exist_ok=True)
-    root = dest.resolve()
+    seen: dict[str, str] = {}  # casefolded path -> "file" | "dir"
+    for m in members:
+        raw = m.name
+        parts = [p for p in raw.split("/") if p not in ("", ".")]
+        if raw.startswith("/") or ".." in raw.split("/") or (not parts and not m.isdir()):
+            problems.append(f"copy-out: refused member with an unsafe name: {raw!r}")
+            continue
+        if not (m.isreg() or m.isdir()):
+            problems.append(f"copy-out: refused {_kind(m)}: {raw!r}")
+            continue
+        key = "/".join(parts).casefold()
+        if not parts:
+            continue  # the root directory member
+        want = "dir" if m.isdir() else "file"
+        for i in range(1, len(parts)):
+            if seen.get("/".join(parts[:i]).casefold()) == "file":
+                problems.append(f"copy-out: refused colliding name (a file used as a directory): {raw!r}")
+        if key in seen and not (seen[key] == "dir" and want == "dir"):
+            problems.append(f"copy-out: refused colliding name (duplicate or equal but for case): {raw!r}")
+        seen.setdefault(key, want)
+        for i in range(1, len(parts)):
+            seen.setdefault("/".join(parts[:i]).casefold(), "dir")
+    return problems
+
+
+def unpack(tar_path: Path, dest: Path) -> list[str]:
     with tarfile.open(tar_path) as tf:
         members = tf.getmembers()
-        for m in members:
-            parts = Path(m.name).parts
-            if Path(m.name).is_absolute() or ".." in parts:
-                problems.append(f"copy-out: refused member with an unsafe name: {m.name!r}")
-            elif not (m.isreg() or m.isdir()):
-                kind = "symlink" if m.issym() else "hardlink" if m.islnk() else "fifo" if m.isfifo() else "special file"
-                problems.append(f"copy-out: refused {kind}: {m.name!r}")
+        problems = vet(members)
         if problems:
             return problems
-        for m in members:
-            target = root / m.name
-            if m.isdir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            src = tf.extractfile(m)
-            with open(target, "xb") as out:
-                shutil.copyfileobj(src, out)
+        dest.mkdir(parents=True, exist_ok=True)
+        root = dest.resolve()
+        try:
+            for m in members:
+                parts = [p for p in m.name.split("/") if p not in ("", ".")]
+                target = root.joinpath(*parts)
+                if m.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with open(target, "xb") as out:
+                    shutil.copyfileobj(tf.extractfile(m), out)
+        except OSError as e:
+            return [f"copy-out: refused, the write failed: {e}"]
     for dirpath, dirnames, filenames in os.walk(root):
         for n in dirnames + filenames:
             st = os.lstat(os.path.join(dirpath, n))

@@ -28,7 +28,8 @@ def build_reply_body(artefact_text: str) -> str:
         req = json.loads(artefact_text)
     except ValueError as e:
         raise BadRequest("bad-request") from e
-    if not isinstance(req, dict) or not isinstance(req.get("declaration"), str):
+    decl = req.get("declaration") if isinstance(req, dict) else None
+    if not (isinstance(decl, str) or (isinstance(decl, list) and decl and all(isinstance(p, str) for p in decl))):
         raise BadRequest("bad-request")
     if "export" in req and isinstance(req["export"], str):
         data = req["export"].encode("utf-8")
@@ -41,13 +42,14 @@ def build_reply_body(artefact_text: str) -> str:
         raise BadRequest("no-artefact")
     try:
         x = Export(data)
-        refl = reflection.reflect_export(x, req["declaration"])
+        refl = reflection.reflect_export(x, decl)
     except ExportError as e:
-        raise BadRequest("no-declaration" if "is not in the export" in str(e) else "unreadable-export") from e
-    except (KeyError, ValueError, IndexError) as e:
+        cause = "no-declaration" if "is not in the export" in str(e) else "ambiguous-declaration" if "is ambiguous" in str(e) else "unreadable-export"
+        raise BadRequest(cause) from e
+    except (KeyError, ValueError, IndexError, TypeError, RecursionError) as e:
         raise BadRequest("unreadable-export") from e
     body = {
-        "declaration": req["declaration"],
+        "declaration": decl,
         "meaning": {"confirmation": "unconfirmed", "reflection": refl},
         "provenance": {"export_sha256": x.sha256, "olean_sha256_as_given": req.get("olean_sha256")},
     }
@@ -71,6 +73,10 @@ def main() -> None:
         except BadRequest as e:
             if rid not in cancelled:
                 send({"type": "error", "id": rid, "cause": e.cause})
+            return
+        except Exception:  # noqa: BLE001 - every request gets a frame: an unforeseen failure is an error frame with a fixed cause, never silence
+            if rid not in cancelled:
+                send({"type": "error", "id": rid, "cause": "internal-error"})
             return
         if rid not in cancelled:
             send({"type": "reply", "id": rid, "body": body})

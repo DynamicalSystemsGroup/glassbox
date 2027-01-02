@@ -1,0 +1,1 @@
+{"declaration":"x","meaning":{"confirmation":"unconfirmed","reflection":{"id":"refl-0","readable":["Statement, as Lean checked it: ∀ x\nJunk-prone (they have a value where a reader may expect none): none\nFLAG none: confirmed by the reviewer"]}}}

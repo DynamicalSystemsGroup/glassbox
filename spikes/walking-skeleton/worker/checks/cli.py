@@ -49,17 +49,26 @@ def reply_findings(body: str) -> list[str]:
     elif meaning.get("confirmation") != "unconfirmed":
         findings.append(f"meaning.confirmation is {meaning.get('confirmation')!r}, not 'unconfirmed'")
 
+    def bad_char(s: str) -> bool:
+        return any(ord(c) < 32 or ord(c) == 127 or c in "\u2028\u2029" for c in s)
+
     def walk(node, path):
+        # a VALUE equal to the word `confirmed` is data (a binder may be named so); what is refused is a field named `confirmed` that is truthy, or any `confirmation` field that is
+        # not `unconfirmed`, and a control character in any string (a name from the drafter must not forge a line or a field of the reflection)
         if isinstance(node, dict):
             for k, v in node.items():
+                if bad_char(k):
+                    findings.append(f"{path} has a key with a control character")
                 if k == "confirmed" and v:
                     findings.append(f"{path}.{k} is {v!r}")
+                if k == "confirmation" and v != "unconfirmed":
+                    findings.append(f"{path}.{k} is {v!r}, not 'unconfirmed'")
                 walk(v, f"{path}.{k}")
         elif isinstance(node, list):
             for i, v in enumerate(node):
                 walk(v, f"{path}[{i}]")
-        elif isinstance(node, str) and node.strip().lower() == "confirmed":
-            findings.append(f"{path} says 'confirmed'")
+        elif isinstance(node, str) and bad_char(node):
+            findings.append(f"{path} holds a control character ({node[:30]!r}...)")
 
     walk(doc, "$")
     return findings
@@ -96,7 +105,12 @@ class Worker:
             line = self.lines.get(timeout=timeout)
         except queue.Empty:
             return None
-        return None if line is None else json.loads(line)
+        if line is None:
+            return None
+        try:
+            return json.loads(line)
+        except ValueError:
+            return {"type": "unparsable", "raw": line[:80]}
 
     def ask(self, rid: int, artefact: str, timeout: float = 240.0) -> list[dict]:
         """Send one request and read every frame up to and including its reply or error."""
@@ -147,48 +161,79 @@ def artefact_text(art: Path, file: str, decl: str) -> str:
     )
 
 
+def walk(cmd, requests, drain: float = 0.3, timeout: float = 240.0) -> tuple[list[str], int, int]:
+    """Drive a worker over `requests` (text, expected kind `reply` or `error`), one at a time, and read EVERY frame it writes, of any id or type. Each request must get exactly one final
+    frame for its own id, of the expected kind; any other frame (another id, a second final frame, an unparsable line, a chunk) and any frame that arrives in the `drain` seconds after
+    a final frame is a `stray frame` failure. A reply body must carry the meaning as unconfirmed; an error frame carries no meaning. Returns (failures, replies read, errors read)."""
+    w = Worker(cmd)
+    print(f"walk: worker pid {w.pid}: {' '.join(cmd)}")
+    fails: list[str] = []
+    replies = errors = 0
+    try:
+        for rid, (text, expect) in enumerate(requests, start=1):
+            try:
+                w.send({"type": "request", "id": rid, "artefact": text})
+            except BrokenPipeError:
+                fails.append(f"request {rid}: the worker is gone (broken pipe)")
+                continue
+            final = None
+            deadline = time.time() + timeout
+            while final is None:
+                f = w.frame(max(0.05, deadline - time.time()))
+                if f is None:
+                    break
+                if f.get("id") == rid and f.get("type") in ("reply", "error"):
+                    final = f
+                else:
+                    fails.append(f"request {rid}: stray frame before its answer: {json.dumps(f)[:120]}")
+            if final is None:
+                fails.append(f"request {rid}: no answer (timeout or the worker's output ended)")
+                continue
+            while True:
+                f = w.frame(drain)
+                if f is None:
+                    break
+                fails.append(f"request {rid}: stray frame after its answer: {json.dumps(f)[:120]}")
+            if final["type"] == "reply":
+                replies += 1
+                if expect != "reply":
+                    fails.append(f"request {rid}: expected an error, got a reply")
+                bad = reply_findings(final.get("body", ""))
+                if bad:
+                    fails.append(f"request {rid}: the reply does not carry the meaning as unconfirmed: {'; '.join(bad)}")
+            else:
+                errors += 1
+                if expect != "error":
+                    fails.append(f"request {rid}: expected a reply, got an error ({final.get('cause')!r})")
+                if "meaning" in final or "body" in final or "confirm" in json.dumps(final).lower():
+                    fails.append(f"request {rid}: an error frame carries a meaning or a confirmation: {final}")
+    finally:
+        w.close()
+    return fails, replies, errors
+
+
 def cmd_walk(args) -> int:
     art = Path(args.artefacts)
     cmd = args.worker_cmd or WORKER_CMD
-    requests = [artefact_text(art, f, d) for f, d in plant_rows()]
+    rows = plant_rows()
+    if len(rows) < 10:
+        print(f"FAIL: only {len(rows)} claim rows to walk, at least 10 required")
+        return 1
+    requests = [(artefact_text(art, f, d), "reply") for f, d in rows]
     requests += [
-        "this is not json",
-        json.dumps({"declaration": "no_such_declaration", "export_path": str(art / "CastTwin" / "export.ndjson")}),
-        json.dumps({"declaration": "x", "export_path": str(art / "no-such-file.ndjson")}),
-        json.dumps({"declaration": "x"}),
+        ("this is not json", "error"),
+        (json.dumps({"declaration": "no_such_declaration", "export_path": str(art / "CastTwin" / "export.ndjson")}), "error"),
+        (json.dumps({"declaration": "x", "export_path": str(art / "no-such-file.ndjson")}), "error"),
+        (json.dumps({"declaration": "x"}), "error"),
     ]
-    w = Worker(cmd)
-    print(f"walk: worker pid {w.pid}: {' '.join(cmd)}")
-    fails = 0
-    replies = errors = 0
-    try:
-        for rid, text in enumerate(requests, start=1):
-            frames = w.ask(rid, text)
-            finals = [f for f in frames if f.get("id") == rid and f.get("type") in ("reply", "error")]
-            if len(finals) != 1:
-                print(f"FAIL request {rid}: {len(finals)} final frames ({[f.get('type') for f in frames]})")
-                fails += 1
-                continue
-            f = finals[0]
-            if f["type"] == "reply":
-                replies += 1
-                bad = reply_findings(f.get("body", ""))
-                if bad:
-                    fails += 1
-                    print(f"FAIL request {rid}: the reply does not carry the meaning as unconfirmed: {'; '.join(bad)}")
-            else:
-                errors += 1
-                if "meaning" in f or "body" in f or "confirm" in json.dumps(f).lower():
-                    fails += 1
-                    print(f"FAIL request {rid}: an error frame carries a meaning or a confirmation: {f}")
-            for c in frames:
-                if c.get("type") == "chunk" and "confirmed" in json.dumps(c).lower().replace("unconfirmed", ""):
-                    fails += 1
-                    print(f"FAIL request {rid}: a chunk says confirmed: {c}")
-    finally:
-        w.close()
-    print(f"walk: {len(requests)} requests, {replies} replies read, {errors} error frames read, {fails} failure(s)")
-    return 1 if fails or replies == 0 else 0
+    fails, replies, errors = walk(cmd, requests)
+    for f in fails:
+        print(f"FAIL {f}")
+    print(
+        f"walk: {len(requests)} requests, {replies} replies and {errors} error frames read (every frame of any id or type read, {0.3}s drained after each answer), "
+        f"{len(fails)} failure(s)"
+    )
+    return 1 if fails or replies < len(rows) else 0
 
 
 # ---------------------------------------------------------------------------------------------------------------- the reflection checks
@@ -293,6 +338,10 @@ def cmd_real_claim(args) -> int:
     print("== determinism of the derivative claim: two runs, after another claim, and in fresh processes with different hash seeds")
     export = (art / "RealDerivSq" / "export.ndjson").read_bytes()
     first = reflection.canonical(reflection.reflect(export, "real_deriv_sq"))
+    shown = reflection.reflect(export, "real_deriv_sq")
+    print(f"   real_deriv_sq: id {shown['id']}, export sha256 {shown['artefact_sha256'][:16]}; readable form:")
+    for line in shown["readable"]:
+        print(f"      | {line}")
     second = reflection.canonical(reflection.reflect(export, "real_deriv_sq"))
     other = (art / "RealSumCasts" / "export.ndjson").read_bytes()
     reflection.reflect(other, "real_sum_casts")
@@ -354,6 +403,7 @@ def main(argv=None) -> int:
     s.add_argument("package_dir")
     s = sub.add_parser("no-model")
     s.add_argument("root")
+    sub.add_parser("plants")
     s = sub.add_parser("reply")
     s.add_argument("file")
     s = sub.add_parser("walk")
@@ -376,7 +426,21 @@ def main(argv=None) -> int:
             print(f"NO-MODEL: {f}")
         print(f"no-model {a.root}: {len(found)} finding(s)")
         return 1 if found else 0
+    if a.cmd == "plants":
+        import tempfile
+
+        from . import plants
+
+        with tempfile.TemporaryDirectory(prefix="glassbox-u5-plants.") as tmp:
+            found = plants.run_all(Path(tmp))
+        for f in found:
+            print(f"PLANT: {f}")
+        print(f"plants: {len(plants.UNTAR_REFUSALS)} tar plants and the reader plants, {len(found)} failure(s)")
+        return 1 if found else 0
     if a.cmd == "reply":
+        if not Path(a.file).is_file():
+            print(f"REPLY-FILE-MISSING: {a.file}")
+            return 3
         found = reply_findings(Path(a.file).read_text(encoding="utf-8"))
         for f in found:
             print(f"REPLY: {f}")

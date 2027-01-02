@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# THROWAWAY SPIKE (S0/WP7-U5): step `b9-separation` (R4, B9). The worker's reflection side imports nothing from projection, by any written form; it is shown failing
-# on every planted reflection module that does (and passing a control that does not). A pass certifies that no static import path from reflection.py reaches
-# projection.py in the worker package; it does not certify that no other channel exists (a scan is not a boundary).
+# THROWAWAY SPIKE (S0/WP7-U5): step `b9-separation` (R4, B9). The worker's reflection side imports nothing from projection by the routes the scan reads, and is shown
+# refusing each planted reflection module, FOR THE REASON written in the plant's expect.txt (a refusal for another reason, a missing plant directory or fewer than 14 plants fails
+# the step). A pass certifies: no import path from `reflection.py` or the package `__init__.py` reaches `projection` (written imports, relative imports, a star import, the package root),
+# no `projection` token in a name, attribute or string on the reflection side, and no use of the routes the scan cannot read (`getattr`, `vars`, `sys.modules`, `import_module`, `__import__`,
+# `exec`, `eval`, `compile`, ...). It does NOT certify: data flow (both modules live in one process), a module file read as text and run, or any route not in that list. A scan is not a boundary.
 set -eu
 . "$SPIKE_DIR/worker/lib.sh"
 fails=0
@@ -11,9 +13,16 @@ echo "== the worker's own reflection side"
 wuv python -m checks.cli b9 "$W/gb_worker" || { echo "FAIL: the worker's reflection side reaches projection"; fails=$((fails + 1)); }
 echo "== the control (a reflection module that does not import projection) must pass"
 wuv python -m checks.cli b9 "$W/test/planted/b9-clean/gb_worker" || { echo "FAIL: the control was refused"; fails=$((fails + 1)); }
-echo "== each planted reflection module that reaches projection must fail"
+echo "== each planted reflection module that reaches projection must be refused, for its own reason"
+count=0
 for d in "$W"/test/planted/b9/*/gb_worker; do
-  if wuv python -m checks.cli b9 "$d"; then echo "FAIL: the planted case $(basename "$(dirname "$d")") passed"; fails=$((fails + 1)); else echo "   refused, as required: $(basename "$(dirname "$d")")"; fi
+  [ -d "$d" ] || continue
+  case_dir=$(dirname "$d")
+  if [ ! -f "$case_dir/expect.txt" ]; then echo "FAIL: planted case $(basename "$case_dir") has no expect.txt"; fails=$((fails + 1)); continue; fi
+  IFS= read -r want < "$case_dir/expect.txt"
+  count=$((count + 1))
+  must_refuse "b9 case $(basename "$case_dir")" "$want" wuv python -m checks.cli b9 "$d" || fails=$((fails + 1))
 done
+plant_count_check b9 "$count" 14 || fails=$((fails + 1))
 echo "b9-separation: $fails failure(s)"
 [ "$fails" = 0 ]

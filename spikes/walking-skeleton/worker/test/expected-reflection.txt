@@ -80,3 +80,17 @@ rewritten	constant	True
 rewritten	constant_absent	LE.le
 rewritten	flag	trivial-conclusion
 rewritten	no_junk
+# P7 (trust review) a cast in an argument position: `Finset.range (Int.toNat k)` and the right-hand `Int.toNat k` are BOTH casts from ℤ to ℕ; a name-prefix guess must not hide the first.
+hid_int_to_nat	quantifiers	∀ k : ℤ
+hid_int_to_nat	cast_count	ℤ	ℕ	2
+hid_int_to_nat	junk	int-to-nat	ℤ
+# P8 (trust review) a user's own type called Real: printed by its own name and flagged, never as ℝ.
+fake_real	statement	∀ x : Real, x = x
+fake_real	quantifiers	∀ x : Real
+fake_real	flag	shadowed-type-name
+fake_real	no_junk
+# P9 (trust review) a local instance: KNOWN BLIND SPOT. The multiplication is the file's `weirdMul` (always 0), but instance arguments are elided, so the reflection reads it as the reals'
+# multiplication. These rows record what the reflection DOES say today (wrongly, for a reader); they are an expectation of the blind spot, not of correctness.
+local_mul	statement	∀ x : ℝ, ∀ y : ℝ, x * y = 0
+local_mul	operation	mul	ℝ
+local_mul	no_junk

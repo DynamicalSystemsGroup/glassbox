@@ -22,6 +22,11 @@ class ExportError(Exception):
     pass
 
 
+def escape(s: str) -> str:
+    """Escape every character that is not printable (control characters, line and paragraph separators, format characters) as \\u{hex}; the rest is carried through unchanged."""
+    return "".join(c if c.isprintable() and c not in "\u2028\u2029" else f"\\u{{{ord(c):04x}}}" for c in s)
+
+
 class Export:
     def __init__(self, data: bytes):
         self.sha256 = hashlib.sha256(data).hexdigest()
@@ -31,6 +36,8 @@ class Export:
         self._levels: dict[int, bytes] = {}
         self._decls: list[tuple[str, dict]] = []
         self._memo: dict[int, tuple] = {}
+        self._inductive_lines: list[bytes] = []
+        self._inductive_names: set[str] | None = None
         first = True
         for line in data.split(b"\n"):
             if not line:
@@ -58,6 +65,8 @@ class Export:
                 self._decls.append((kind, body))
             elif line.startswith(b'{"ie":'):
                 self._expr[int(line[6 : line.index(b",", 6)])] = line
+            elif line.startswith(b'{"inductive":'):
+                self._inductive_lines.append(line)
             elif line.startswith(_SKIP):
                 continue
             else:
@@ -67,20 +76,50 @@ class Export:
         if first:
             raise ExportError("the export is empty")
 
-    def name(self, nid: int) -> str:
+    def name_parts(self, nid: int) -> tuple[str, ...]:
+        """The components of a name (a component may itself contain a dot: «a.b» is one component)."""
         parts = []
+        steps = 0
         while nid != 0:
+            steps += 1
+            if steps > 512 or nid not in self._names:
+                raise ExportError("the name table is cyclic or incomplete")
             pre, text = self._names[nid]
             parts.append(text)
             nid = pre
-        return ".".join(reversed(parts))
+        return tuple(reversed(parts))
 
-    def statement(self, decl: str) -> tuple:
-        """The expression tree of the TYPE of the declaration `decl`, as Lean checked it."""
+    def name(self, nid: int) -> str:
+        return ".".join(self.name_parts(nid))
+
+    def safe_name(self, nid: int) -> str:
+        """A name as it is shown: names are the DRAFTER's text, so control characters are escaped and can never make a line or a field of their own."""
+        return ".".join(escape(p) for p in self.name_parts(nid))
+
+    def is_inductive(self, name: str) -> bool:
+        if self._inductive_names is None:
+            names: set[str] = set()
+            for line in self._inductive_lines:
+                for t in json.loads(line)["inductive"]["types"]:
+                    names.add(self.name(t["name"]))
+            self._inductive_names = names
+        return name in self._inductive_names
+
+    def statement(self, decl: str | list[str]) -> tuple:
+        """The expression tree of the TYPE of the declaration `decl`, as Lean checked it. `decl` is a dotted string or a list of name components; a dotted string that more than one
+        distinct name renders as (for example «a.b» and a.b) is AMBIGUOUS and refused."""
+        want = tuple(decl) if isinstance(decl, list) else None
+        hits = []
         for _kind, body in self._decls:
-            if self.name(body["name"]) == decl:
-                return self.expr(body["type"])
-        raise ExportError(f"declaration {decl} is not in the export")
+            parts = self.name_parts(body["name"])
+            if (parts == want) if want is not None else (".".join(parts) == decl):
+                hits.append(body)
+        label = ".".join(want) if want is not None else decl
+        if not hits:
+            raise ExportError(f"declaration {label} is not in the export")
+        if len(hits) > 1:
+            raise ExportError(f"declaration {label} is ambiguous: {len(hits)} distinct names render as it; give the name as a list of components")
+        return self.expr(hits[0]["type"])
 
     def level_kind(self, lid: int) -> str:
         if lid == 0:
@@ -100,23 +139,23 @@ class Export:
         elif "sort" in o:
             r = ("sort", o["sort"])
         elif "const" in o:
-            r = ("const", self.name(o["const"]["name"]), tuple(o["const"]["us"]))
+            r = ("const", self.safe_name(o["const"]["name"]), tuple(o["const"]["us"]))
         elif "app" in o:
             r = ("app", self.expr(o["app"]["fn"]), self.expr(o["app"]["arg"]))
         elif "lam" in o or "forallE" in o:
             tag = "lam" if "lam" in o else "forallE"
             b = o[tag]
-            r = ("lam" if tag == "lam" else "pi", self.name(b["name"]), b["binderInfo"], self.expr(b["type"]), self.expr(b["body"]))
+            r = ("lam" if tag == "lam" else "pi", self.safe_name(b["name"]), b["binderInfo"], self.expr(b["type"]), self.expr(b["body"]))
         elif "letE" in o:
             b = o["letE"]
-            r = ("let", self.name(b["name"]), self.expr(b["type"]), self.expr(b["value"]), self.expr(b["body"]))
+            r = ("let", self.safe_name(b["name"]), self.expr(b["type"]), self.expr(b["value"]), self.expr(b["body"]))
         elif "natVal" in o:
             r = ("lit", "nat", o["natVal"])
         elif "strVal" in o:
             r = ("lit", "str", o["strVal"])
         elif "proj" in o:
             b = o["proj"]
-            r = ("proj", self.name(b["typeName"]), b["idx"], self.expr(b["struct"]))
+            r = ("proj", self.safe_name(b["typeName"]), b["idx"], self.expr(b["struct"]))
         else:
             raise ExportError(f"an expression form this reader does not know: {sorted(o)}")
         self._memo[eid] = r
