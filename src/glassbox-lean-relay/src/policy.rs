@@ -121,20 +121,32 @@ fn check_declaration(d: &str) -> Result<(), PolicyRefusal> {
     Ok(())
 }
 
+/// An image is named by digest only: a repository part in a closed alphabet, then `@sha256:` and 64 lowercase hex digits.
+/// A tag or a bare name would let the image change under the same argv (images pinned by digest, AGENTS.md).
+fn check_image(image: &str) -> Result<(), PolicyRefusal> {
+    let ok = image.split_once("@sha256:").is_some_and(|(repo, digest)| {
+        repo.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && in_alphabet(repo, "_.:/-")
+            && digest.len() == 64
+            && digest
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    });
+    if ok {
+        Ok(())
+    } else {
+        refuse(format!(
+            "image {image:?} is not pinned by digest (name@sha256: and 64 lowercase hex digits)"
+        ))
+    }
+}
+
 /// The ONLY command form: the argument list after `docker`. Every flag is written here and nowhere else; a caller supplies
 /// values, never flags, and each value is checked against a closed form first.
 pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
     use std::os::unix::fs::MetadataExt;
     check_name(&spec.name)?;
-    if spec.image.is_empty()
-        || !spec.image.starts_with(|c: char| c.is_ascii_alphanumeric())
-        || !in_alphabet(&spec.image, "_.:/@-")
-    {
-        return refuse(format!(
-            "image {:?} is outside the closed alphabet",
-            spec.image
-        ));
-    }
+    check_image(&spec.image)?;
     match spec.cache_volume.strip_prefix("glassbox-") {
         Some(rest) if in_alphabet(rest, "_.-") => {}
         _ => {

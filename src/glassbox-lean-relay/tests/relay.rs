@@ -58,11 +58,7 @@ fn write_export(out: &std::path::Path) {
 }
 
 fn relay<'a>(w: &'a World, runner: &'a dyn ContainerRunner) -> Relay<'a> {
-    Relay {
-        config: &w.config,
-        runner,
-        argv_builder: policy::build_argv,
-    }
+    Relay::new(&w.config, runner)
 }
 
 fn cause_fixture(c: Cause) -> Vec<u8> {
@@ -140,21 +136,65 @@ fn plant_spawn_failure() {
 #[test]
 fn plant_timeout() {
     let w = world();
-    let stub = StubRunner::new(RunOutcome::TimedOut);
+    let stub = StubRunner::new(RunOutcome::TimedOut { stop_error: None });
     let o = relay(&w, &stub)
         .call(&request(&w, "smoke"), &CancelToken::new())
         .unwrap();
     assert_fault(&o, Cause::Timeout);
+    assert!(!o.detail.contains("FAILED"), "{}", o.detail);
 }
 
 #[test]
 fn plant_cancel_gets_no_reply_and_the_record_is_the_fixture() {
     let w = world();
-    let stub = StubRunner::new(RunOutcome::Cancelled);
+    let stub = StubRunner::new(RunOutcome::Cancelled { stop_error: None });
     let o = relay(&w, &stub)
         .call(&request(&w, "smoke"), &CancelToken::new())
         .unwrap();
     assert_fault(&o, Cause::Cancel);
+}
+
+#[test]
+fn a_failed_container_stop_is_surfaced_in_the_detail_on_a_timeout_and_a_cancel() {
+    let w = world();
+    let t = StubRunner::new(RunOutcome::TimedOut {
+        stop_error: Some("the stop program failed: exit 7".into()),
+    });
+    let o = relay(&w, &t)
+        .call(&request(&w, "smoke"), &CancelToken::new())
+        .unwrap();
+    assert_fault(&o, Cause::Timeout);
+    assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
+    assert!(o.detail.contains("exit 7"), "{}", o.detail);
+    assert!(o.detail.contains("may still be running"), "{}", o.detail);
+
+    let c = StubRunner::new(RunOutcome::Cancelled {
+        stop_error: Some("could not start".into()),
+    });
+    let o = relay(&w, &c)
+        .call(&request(&w, "smoke"), &CancelToken::new())
+        .unwrap();
+    assert_fault(&o, Cause::Cancel);
+    assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
+}
+
+#[test]
+fn a_real_runner_whose_stop_program_fails_reads_a_fault_with_the_detail() {
+    let w = world();
+    let d = Delegating {
+        real: ProcessRunner {
+            program: "sh".into(),
+            stop_program: "false".into(),
+            max_stdout_bytes: 1 << 20,
+        },
+        script: "sleep 60".into(),
+        seen: RefCell::new(vec![]),
+    };
+    let mut req = request(&w, "smoke");
+    req.limits.timeout_seconds = 1;
+    let o = relay(&w, &d).call(&req, &CancelToken::new()).unwrap();
+    assert_fault(&o, Cause::Timeout);
+    assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
 }
 
 #[test]
@@ -356,7 +396,7 @@ fn delegating(script: &str) -> Delegating {
     Delegating {
         real: ProcessRunner {
             program: "sh".into(),
-            stop_program: None,
+            stop_program: "true".into(),
             max_stdout_bytes: 1 << 20,
         },
         script: script.into(),
@@ -377,16 +417,46 @@ fn plant_unbounded_loop_really_times_out() {
 #[test]
 fn plant_cancel_really_kills_and_gets_no_reply() {
     let w = world();
-    let d = delegating("sleep 60");
+    let pidfile = w.work.join("child.pid");
+    let d = delegating(&format!(
+        "sleep 60 & echo $! > '{}'; wait",
+        pidfile.display()
+    ));
     let cancel = CancelToken::new();
     let c2 = cancel.clone();
     let h = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(400));
         c2.cancel();
     });
+    let start = std::time::Instant::now();
     let o = relay(&w, &d).call(&request(&w, "smoke"), &cancel).unwrap();
     h.join().unwrap();
     assert_fault(&o, Cause::Cancel);
+    // a group kill that does nothing leaves `sleep 60` running and this call waiting for it
+    assert!(
+        start.elapsed() < Duration::from_secs(10),
+        "the cancel took {:?}: the group kill did not happen",
+        start.elapsed()
+    );
+    let pid: i32 = std::fs::read_to_string(&pidfile)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let t = std::time::Instant::now();
+    while t.elapsed() < Duration::from_secs(5) && pid_alive(pid) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(!pid_alive(pid), "the child {pid} outlived the cancel");
+}
+
+fn pid_alive(pid: i32) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap()
+        .success()
 }
 
 #[test]
@@ -401,11 +471,7 @@ fn a_real_process_that_prints_a_valid_reply_passes_through_byte_identical() {
         artefacts: vec![],
         ..w.config.clone()
     };
-    let r = Relay {
-        config: &config,
-        runner: &d,
-        argv_builder: policy::build_argv,
-    };
+    let r = Relay::new(&config, &d);
     let o = r.call(&request(&w, "smoke"), &CancelToken::new()).unwrap();
     assert_eq!(o.cause, None, "{}", o.detail);
     assert_eq!(o.reply.as_deref(), Some(&smoke.bytes[..]));
@@ -426,9 +492,8 @@ fn plant_a_changed_argv_fails_the_assertion_and_nothing_starts() {
     let w = world();
     let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(write_export);
     let r = Relay {
-        config: &w.config,
-        runner: &stub,
         argv_builder: weakened_builder,
+        ..Relay::new(&w.config, &stub)
     };
     let o = r.call(&request(&w, "smoke"), &CancelToken::new()).unwrap();
     assert_fault(&o, Cause::SpawnFailure);
@@ -487,6 +552,87 @@ fn a_fault_outcome_also_leaves_nothing_behind() {
         .call(&request(&w, "smoke"), &CancelToken::new())
         .unwrap();
     assert_eq!(o.cause, Some(Cause::ArtefactMissingOrMismatched));
+    drop(o);
+    assert_eq!(std::fs::read_dir(&w.config.run_root).unwrap().count(), 0);
+}
+
+// ---- the claim is mounted from a private copy, never from the checked path ----
+
+#[test]
+fn the_claim_is_mounted_from_a_private_copy_in_the_run_directory() {
+    let w = world();
+    type Seen = Option<(std::path::PathBuf, Vec<u8>)>;
+    let seen: std::rc::Rc<RefCell<Seen>> = Default::default();
+    let s2 = seen.clone();
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(move |out| {
+        write_export(out);
+        let copy = out.parent().unwrap().join("claim.lean");
+        *s2.borrow_mut() = Some((copy.clone(), std::fs::read(&copy).unwrap()));
+    });
+    let o = relay(&w, &stub)
+        .call(&request(&w, "smoke"), &CancelToken::new())
+        .unwrap();
+    assert_eq!(o.cause, None, "{}", o.detail);
+    let argv = stub.seen.borrow()[0].clone();
+    let mounted = mount_src(&argv, "/claim/claim.lean").unwrap();
+    assert_ne!(mounted, w.claim, "the checked path itself was mounted");
+    assert!(mounted.starts_with(o.run_dir()));
+    let (copy, body) = seen.borrow().clone().unwrap();
+    assert_eq!(copy, mounted);
+    assert_eq!(body, std::fs::read(&w.claim).unwrap());
+}
+
+#[test]
+fn plant_a_claim_swapped_for_a_symlink_or_a_hard_link_after_the_check_is_not_mounted() {
+    for kind in ["symlink", "hardlink"] {
+        let w = world();
+        let secret = w.work.join("host-secret");
+        std::fs::write(&secret, "host secret").unwrap();
+        let swap = w.work.join("swap");
+        match kind {
+            "symlink" => symlink(&secret, &swap).unwrap(),
+            _ => std::fs::hard_link(&secret, &swap).unwrap(),
+        }
+        let claim = w.claim.clone();
+        let hook = move || std::fs::rename(&swap, &claim).unwrap();
+        let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(write_export);
+        let r = Relay {
+            claim_check_hook: Some(&hook),
+            ..Relay::new(&w.config, &stub)
+        };
+        let res = r.call(&request(&w, "smoke"), &CancelToken::new());
+        assert!(res.is_err(), "{kind}: the swapped claim was accepted");
+        assert!(
+            stub.seen.borrow().is_empty(),
+            "{kind}: a container was started"
+        );
+        assert_eq!(std::fs::read_dir(&w.config.run_root).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn a_cleanup_that_fails_is_reported_in_the_detail() {
+    use std::os::unix::fs::PermissionsExt;
+    let w = world();
+    // a directory the "container" made that the host cannot enter (on Linux this is a container-owned directory)
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(|out| {
+        write_export(out);
+        let sub = out.join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        std::fs::write(sub.join("f"), "x").unwrap();
+        std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o000)).unwrap();
+    });
+    let mut o = relay(&w, &stub)
+        .call(&request(&w, "smoke"), &CancelToken::new())
+        .unwrap();
+    let sub = o.run_dir().join("out/sub");
+    let r = o.close();
+    // root can remove anything; everyone else learns of the failure
+    if r.is_err() {
+        assert!(o.detail.contains("cleanup FAILED"), "{}", o.detail);
+        assert!(o.run_dir().exists());
+    }
+    std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o755)).ok();
     drop(o);
     assert_eq!(std::fs::read_dir(&w.config.run_root).unwrap().count(), 0);
 }

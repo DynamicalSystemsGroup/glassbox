@@ -50,16 +50,8 @@ pub fn classify(bytes: &[u8], requested_declaration: &str) -> Verdict {
     if value.get("version") != schema().pointer("/$defs/version/const") {
         return malformed;
     }
-    // A word outside the closed list of statuses is its own cause. The list comes from the schema.
-    let known = schema_enum_words("/$defs/claim/properties/status/enum");
-    if let Some(claims) = value.get("claims").and_then(Value::as_array) {
-        for claim in claims {
-            if let Some(word) = claim.get("status").and_then(Value::as_str) {
-                if !known.iter().any(|k| k == word) {
-                    return Verdict::Fault(Cause::UnknownStatusWord);
-                }
-            }
-        }
+    if reads_unknown_status_word(&value) {
+        return Verdict::Fault(Cause::UnknownStatusWord);
     }
     let root = schema();
     let Some(file_reply) = root.pointer("/$defs/file_reply") else {
@@ -81,6 +73,25 @@ pub fn classify(bytes: &[u8], requested_declaration: &str) -> Verdict {
         return Verdict::Fault(Cause::DeclarationAbsent);
     }
     Verdict::Valid
+}
+
+/// THE one allow-listed status read of the crate (F08; named in the scan). A word outside the schema's closed list of
+/// statuses is its own cause, `unknown_status_word`; the only way to tell it from a malformed reply is to look at the
+/// word. It tests membership in the schema's own list and returns a flag: it never maps a status, never defaults one and
+/// never decides one. Everything that reads a claim's status must stay inside this function.
+fn reads_unknown_status_word(value: &Value) -> bool {
+    let known = schema_enum_words("/$defs/claim/properties/status/enum");
+    value
+        .get("claims")
+        .and_then(Value::as_array)
+        .is_some_and(|claims| {
+            claims.iter().any(|claim| {
+                claim
+                    .get("status")
+                    .and_then(Value::as_str)
+                    .is_some_and(|word| !known.iter().any(|k| k == word))
+            })
+        })
 }
 
 /// True when no object in the JSON text repeats a key and no key is written with an escape.

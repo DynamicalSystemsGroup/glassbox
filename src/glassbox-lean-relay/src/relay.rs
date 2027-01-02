@@ -70,6 +70,27 @@ impl Outcome {
     }
 }
 
+impl Outcome {
+    /// Remove the run directory now and say so in `detail` if that failed (C3: a directory the container's user made may
+    /// not be removable by a host user on Linux). The drop does the same silently; call this to learn of a failure.
+    pub fn close(&mut self) -> Result<(), String> {
+        self.artefact_dir = None;
+        match std::fs::remove_dir_all(&self.run_dir) {
+            Ok(()) => Ok(()),
+            Err(e) if !self.run_dir.exists() && e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => {
+                let msg = format!("cleanup FAILED for {}: {e}", self.run_dir.display());
+                self.detail = if self.detail.is_empty() {
+                    msg.clone()
+                } else {
+                    format!("{}; {msg}", self.detail)
+                };
+                Err(msg)
+            }
+        }
+    }
+}
+
 impl Drop for Outcome {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.run_dir);
@@ -83,6 +104,8 @@ pub struct Relay<'a> {
     pub config: &'a RelayConfig,
     pub runner: &'a dyn ContainerRunner,
     pub argv_builder: ArgvBuilder,
+    /// Runs between the claim's check and its copy: a seam so a plant can swap the file. None in production.
+    pub claim_check_hook: Option<&'a dyn Fn()>,
 }
 
 /// A request the relay will not run (a caller error, not a fault of the run).
@@ -97,6 +120,7 @@ impl<'a> Relay<'a> {
             config,
             runner,
             argv_builder: policy::build_argv,
+            claim_check_hook: None,
         }
     }
 
@@ -120,10 +144,21 @@ impl<'a> Relay<'a> {
         make_private_dir(&out_dir, 0o777).map_err(|e| refused(format!("output directory: {e}")))?;
         make_private_dir(&copied, 0o700).map_err(|e| refused(format!("copy directory: {e}")))?;
 
+        // the claim is taken once, into the private run directory, and the copy is what is mounted: the path that was
+        // checked is never the path the daemon opens
+        let claim_copy = run_dir.join("claim.lean");
+        let hook = self.claim_check_hook;
+        crate::claim::snapshot_with(&request.claim_path, &claim_copy, &|| {
+            if let Some(h) = hook {
+                h()
+            }
+        })
+        .map_err(refused)?;
+
         let spec = LaunchSpec {
             name: name.clone(),
             image: self.config.image.clone(),
-            claim_file: request.claim_path.clone(),
+            claim_file: claim_copy,
             out_dir: out_dir.clone(),
             cache_volume: self.config.cache_volume.clone(),
             library_dir: self.config.library_dir.clone(),
@@ -149,13 +184,16 @@ impl<'a> Relay<'a> {
         let wall = Duration::from_secs(request.limits.timeout_seconds);
         match self.runner.run(&argv, &name, wall, cancel) {
             RunOutcome::SpawnFailed(e) => fault(Cause::SpawnFailure, e),
-            RunOutcome::TimedOut => fault(
+            RunOutcome::TimedOut { stop_error } => fault(
                 Cause::Timeout,
-                format!("wall clock of {} s", request.limits.timeout_seconds),
+                with_stop(
+                    format!("wall clock of {} s", request.limits.timeout_seconds),
+                    stop_error,
+                ),
             ),
-            RunOutcome::Cancelled => fault(
+            RunOutcome::Cancelled { stop_error } => fault(
                 Cause::Cancel,
-                "the process group was killed on cancel".into(),
+                with_stop("the process group was killed on cancel".into(), stop_error),
             ),
             RunOutcome::Exited {
                 code,
@@ -199,6 +237,16 @@ impl<'a> Relay<'a> {
                     },
                 }
             }
+        }
+    }
+}
+
+/// The detail of a kill, with a failed container stop said plainly: the container may still be running.
+fn with_stop(detail: String, stop_error: Option<String>) -> String {
+    match stop_error {
+        None => detail,
+        Some(e) => {
+            format!("{detail}; container stop FAILED ({e}): the container may still be running")
         }
     }
 }

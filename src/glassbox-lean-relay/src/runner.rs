@@ -34,9 +34,14 @@ pub enum RunOutcome {
     },
     SpawnFailed(String),
     /// The wall clock ran out; the process group was killed before this returned.
-    TimedOut,
+    /// `stop_error` says why stopping the container failed, if it did.
+    TimedOut {
+        stop_error: Option<String>,
+    },
     /// A cancel was seen; the process group was killed before this returned.
-    Cancelled,
+    Cancelled {
+        stop_error: Option<String>,
+    },
 }
 
 pub trait ContainerRunner {
@@ -54,7 +59,9 @@ pub trait ContainerRunner {
 /// `stop_program` with the policy's kill argv to remove the container the client started.
 pub struct ProcessRunner {
     pub program: String,
-    pub stop_program: Option<String>,
+    /// The program that stops a container by name (`docker` in production). Mandatory: killing the `docker run` client
+    /// does not stop the container it started.
+    pub stop_program: String,
     pub max_stdout_bytes: usize,
 }
 
@@ -111,20 +118,18 @@ impl ContainerRunner for ProcessRunner {
                 Ok(None) => {}
                 Err(e) => break Err(e.to_string()),
             }
-            let stop = if cancel.is_cancelled() {
-                Some(RunOutcome::Cancelled)
-            } else if start.elapsed() >= wall_clock {
-                Some(RunOutcome::TimedOut)
-            } else {
-                None
-            };
-            if let Some(outcome) = stop {
+            let cancelled = cancel.is_cancelled();
+            if cancelled || start.elapsed() >= wall_clock {
                 // the process group first, then the container the client started, then reap
                 kill_group(pgid);
-                self.stop_container(container_name);
+                let stop_error = self.stop_container(container_name).err();
                 let _ = child.wait();
                 let _ = reader; // detached: it ends when the pipe closes, and its bytes are dropped
-                return outcome;
+                return if cancelled {
+                    RunOutcome::Cancelled { stop_error }
+                } else {
+                    RunOutcome::TimedOut { stop_error }
+                };
             }
             std::thread::sleep(Duration::from_millis(10));
         };
@@ -152,28 +157,29 @@ impl ContainerRunner for ProcessRunner {
 }
 
 impl ProcessRunner {
-    fn stop_container(&self, name: &str) {
-        let (Some(program), Ok(argv)) = (&self.stop_program, kill_argv(name)) else {
-            return;
-        };
-        let Ok(mut c) = Command::new(program)
+    /// Stop the container by name. Ok only when the stop program ran and exited 0 within ten seconds.
+    fn stop_container(&self, name: &str) -> Result<(), String> {
+        let argv = kill_argv(name).map_err(|r| format!("no stop argv: {}", r.0))?;
+        let mut c = Command::new(&self.stop_program)
             .args(&argv)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-        else {
-            return;
-        };
+            .map_err(|e| format!("the stop program could not start: {e}"))?;
         let until = Instant::now() + Duration::from_secs(10);
         while Instant::now() < until {
-            if matches!(c.try_wait(), Ok(Some(_))) {
-                return;
+            match c.try_wait() {
+                Ok(Some(status)) if status.success() => return Ok(()),
+                Ok(Some(status)) => return Err(format!("the stop program failed: {status}")),
+                Ok(None) => {}
+                Err(e) => return Err(format!("waiting for the stop program failed: {e}")),
             }
             std::thread::sleep(Duration::from_millis(10));
         }
         let _ = c.kill(); // a process this function started
         let _ = c.wait();
+        Err("the stop program did not finish in 10 s".into())
     }
 }
 

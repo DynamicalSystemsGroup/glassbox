@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 fn sh() -> ProcessRunner {
     ProcessRunner {
         program: "sh".into(),
-        stop_program: None,
+        stop_program: "true".into(),
         max_stdout_bytes: 1024,
     }
 }
@@ -60,7 +60,7 @@ fn stdout_and_exit_code_come_back() {
 fn a_program_that_cannot_start_is_a_spawn_failure() {
     let r = ProcessRunner {
         program: "u2-no-such-program".into(),
-        stop_program: None,
+        stop_program: "true".into(),
         max_stdout_bytes: 16,
     };
     assert!(matches!(
@@ -90,7 +90,10 @@ fn an_unbounded_loop_hits_the_wall_clock_and_the_whole_group_dies() {
         Duration::from_millis(600),
         &CancelToken::new(),
     );
-    assert!(matches!(out, RunOutcome::TimedOut), "{out:?}");
+    assert!(
+        matches!(out, RunOutcome::TimedOut { stop_error: None }),
+        "{out:?}"
+    );
     assert!(start.elapsed() < Duration::from_secs(10));
     let pid: i32 = std::fs::read_to_string(&pidfile)
         .unwrap()
@@ -122,7 +125,10 @@ fn a_cancel_kills_the_group_and_reads_cancelled() {
         &cancel,
     );
     h.join().unwrap();
-    assert!(matches!(out, RunOutcome::Cancelled), "{out:?}");
+    assert!(
+        matches!(out, RunOutcome::Cancelled { stop_error: None }),
+        "{out:?}"
+    );
     assert!(start.elapsed() < Duration::from_secs(10));
     let pid: i32 = std::fs::read_to_string(&pidfile)
         .unwrap()
@@ -167,7 +173,7 @@ fn the_stop_program_gets_the_kill_argv_on_a_timeout() {
     std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     let r = ProcessRunner {
         program: "sh".into(),
-        stop_program: Some(script.display().to_string()),
+        stop_program: script.display().to_string(),
         max_stdout_bytes: 16,
     };
     let out = r.run(
@@ -176,9 +182,91 @@ fn the_stop_program_gets_the_kill_argv_on_a_timeout() {
         Duration::from_millis(300),
         &CancelToken::new(),
     );
-    assert!(matches!(out, RunOutcome::TimedOut));
+    assert!(matches!(out, RunOutcome::TimedOut { stop_error: None }));
     assert_eq!(
         std::fs::read_to_string(&marker).unwrap().trim(),
         "kill glassbox-t-stop"
     );
+}
+
+fn stopper(t: &Tmp, body: &str) -> ProcessRunner {
+    let script = t.join("stop.sh");
+    std::fs::write(&script, format!("#!/bin/sh\n{body}\n")).unwrap();
+    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    ProcessRunner {
+        program: "sh".into(),
+        stop_program: script.display().to_string(),
+        max_stdout_bytes: 16,
+    }
+}
+
+#[test]
+fn the_stop_program_is_called_on_a_cancel_too() {
+    let t = Tmp::new("runner-stop-cancel");
+    let marker = t.join("stopped");
+    let r = stopper(&t, &format!("echo \"$@\" > '{}'", marker.display()));
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let out = r.run(
+        &args("sleep 60"),
+        "glassbox-t-c",
+        Duration::from_secs(30),
+        &cancel,
+    );
+    assert!(matches!(out, RunOutcome::Cancelled { stop_error: None }));
+    assert_eq!(
+        std::fs::read_to_string(&marker).unwrap().trim(),
+        "kill glassbox-t-c"
+    );
+}
+
+#[test]
+fn a_failing_stop_is_reported_on_a_timeout_and_on_a_cancel() {
+    let t = Tmp::new("runner-stop-fail");
+    let r = stopper(&t, "exit 7");
+    let out = r.run(
+        &args("sleep 60"),
+        "glassbox-t-f",
+        Duration::from_millis(200),
+        &CancelToken::new(),
+    );
+    match out {
+        RunOutcome::TimedOut {
+            stop_error: Some(e),
+        } => assert!(e.contains("stop program"), "{e}"),
+        other => panic!("{other:?}"),
+    }
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    match r.run(
+        &args("sleep 60"),
+        "glassbox-t-f",
+        Duration::from_secs(30),
+        &cancel,
+    ) {
+        RunOutcome::Cancelled {
+            stop_error: Some(e),
+        } => assert!(e.contains("stop program"), "{e}"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_stop_program_that_cannot_start_is_reported() {
+    let r = ProcessRunner {
+        program: "sh".into(),
+        stop_program: "u2-no-such-stop-program".into(),
+        max_stdout_bytes: 16,
+    };
+    match r.run(
+        &args("sleep 60"),
+        "glassbox-t-n",
+        Duration::from_millis(200),
+        &CancelToken::new(),
+    ) {
+        RunOutcome::TimedOut {
+            stop_error: Some(e),
+        } => assert!(e.contains("could not start"), "{e}"),
+        other => panic!("{other:?}"),
+    }
 }

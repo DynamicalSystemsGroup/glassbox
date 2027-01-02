@@ -3,6 +3,7 @@
 //! fixed cause. It holds no meaning: it never reads, maps, defaults or compares a status word (F08).
 
 pub mod cause;
+pub mod claim;
 pub mod copyout;
 pub mod policy;
 pub mod relay;

@@ -204,6 +204,37 @@ fn refusals() {
 }
 
 #[test]
+fn the_image_must_be_pinned_by_a_full_sha256_digest() {
+    let hex64 = "0123456789abcdef".repeat(4);
+    let mut e = env();
+    for bad in [
+        "glassbox-lean:latest",
+        "alpine",
+        "evil.example.com/x/y:1",
+        "glassbox-lean@sha256:abc",
+        "glassbox-lean@sha256:",
+        "@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "glassbox-lean@sha512:0000000000000000000000000000000000000000000000000000000000000000",
+        "glassbox-lean@sha256:0000000000000000000000000000000000000000000000000000000000000000x",
+        "glassbox-lean@sha256:000000000000000000000000000000000000000000000000000000000000000",
+        "glassbox-lean@sha256:00000000000000000000000000000000000000000000000000000000000000000",
+        "glassbox-lean@sha256:ABCDEF0000000000000000000000000000000000000000000000000000000000",
+        "glassbox-lean:1@sha256:gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+        "glassbox-lean@sha256:0000000000000000000000000000000000000000000000000000000000000000 --privileged",
+    ] {
+        e.spec.image = bad.to_string();
+        assert!(build_argv(&e.spec).is_err(), "accepted {bad:?}");
+    }
+    for good in [
+        format!("glassbox-lean@sha256:{hex64}"),
+        format!("registry.example.org:5000/glassbox/lean:1.2@sha256:{hex64}"),
+    ] {
+        e.spec.image = good.clone();
+        assert!(build_argv(&e.spec).is_ok(), "refused {good:?}");
+    }
+}
+
+#[test]
 fn path_refusals() {
     // a comma adds a mount option
     let mut e = env();
