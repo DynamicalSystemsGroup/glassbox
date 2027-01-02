@@ -1,4 +1,4 @@
-# The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
+# The ACE's inbox (org/PROTOCOL.md §10). Written by S0's gate PM, by records.py's append of a raised alarm (the alarm's item, under the lock) and by the watchdog's pickup of a missing alarm item or auditor exception (through the spool and the merge gate's drain). Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
 gate_pm_stamp: '2027-01-01T16:54:57Z'
 items:
