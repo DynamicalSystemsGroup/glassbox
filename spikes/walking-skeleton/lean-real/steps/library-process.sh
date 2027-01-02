@@ -26,10 +26,24 @@ tree_listing() {
   if stat -f %m "$REPO_ROOT" > /dev/null 2>&1; then fmt='%N %z %m'; flag=-f; else fmt='%n %s %Y'; flag=-c; fi
   (cd "$REPO_ROOT" && find . -name .git -prune -o -path ./spikes/walking-skeleton/results/library-process.json -prune -o -type f -exec stat "$flag" "$fmt" {} + | LC_ALL=C sort)
 }
+# every symlink, fifo, socket and device node of the tree (`find -type f` does not list them, and a host that followed a symlink left in the output would copy
+# the file it names): none may appear, and the results file, if it exists, must be a regular file
+special_listing() {
+  (cd "$REPO_ROOT" && find . -name .git -prune -o \( -type l -o -type p -o -type s -o -type b -o -type c \) -print | LC_ALL=C sort)
+}
+results_file="$REPO_ROOT/spikes/walking-skeleton/results/library-process.json"
 before=$(mktemp "${TMPDIR:-/tmp}/glassbox-lp-before.XXXXXX")
 after=$(mktemp "${TMPDIR:-/tmp}/glassbox-lp-after.XXXXXX")
-trap 'rm -f "$before" "$after"' EXIT
+sbefore=$(mktemp "${TMPDIR:-/tmp}/glassbox-lp-sbefore.XXXXXX")
+safter=$(mktemp "${TMPDIR:-/tmp}/glassbox-lp-safter.XXXXXX")
+trap 'rm -f "$before" "$after" "$sbefore" "$safter"' EXIT
 tree_listing > "$before"
+special_listing > "$sbefore"
+# a results file that is already a symlink or a non-regular file is refused BEFORE anything runs (the write would go to the file the link names)
+if [ -L "$results_file" ] || { [ -e "$results_file" ] && [ ! -f "$results_file" ]; }; then
+  echo "library-process: FAIL (results): $results_file is a symlink or not a regular file; refused before the container is created"
+  exit 1
+fi
 
 extra=""
 if [ "${LP_PLANT:-}" = extra-mount ]; then extra="-v glassbox-u6-extra:/extra"; fi
@@ -57,7 +71,7 @@ docker start -a "$name" &
 pid=$!
 echo "library-process: docker client pid $pid"
 cleanup() { kill "$pid" 2>/dev/null || true; docker kill "$name" > /dev/null 2>&1 || true; }
-trap 'cleanup; rm -f "$before" "$after"; exit 143' INT TERM
+trap 'cleanup; rm -f "$before" "$after" "$sbefore" "$safter"; exit 143' INT TERM
 ( sleep "$bound"; echo "library-process: TIMEOUT after ${bound}s, killing pid $pid and container $name" >&2; cleanup ) &
 wd=$!
 set +e
@@ -73,6 +87,18 @@ if ! diff "$before" "$after" > /dev/null; then
   rc=1
 else
   echo "library-process: the repository tree is unchanged (outside results/library-process.json)"
+fi
+special_listing > "$safter"
+if ! diff "$sbefore" "$safter" > /dev/null; then
+  echo "library-process: FAIL (special files): a symlink, fifo, socket or device node appeared in the output (it is not followed, not copied):"
+  diff "$sbefore" "$safter" | sed 's/^/   /'
+  rc=1
+else
+  echo "library-process: no symlink, fifo, socket or device node appeared in the tree"
+fi
+if [ -L "$results_file" ] || { [ -e "$results_file" ] && [ ! -f "$results_file" ]; }; then
+  echo "library-process: FAIL (results): $results_file is a symlink or not a regular file"
+  rc=1
 fi
 echo "library-process: exit $rc"
 exit "$rc"

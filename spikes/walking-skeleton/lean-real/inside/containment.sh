@@ -33,19 +33,26 @@ watch_end() {
   kill "$SENTINEL_PID" 2>/dev/null
   if [ -s "$WATCH_LOG" ]; then echo "FAIL (containment): a socket connection reached the sentinel:"; cat "$WATCH_LOG"; bad=1; fi
   local outside work
-  outside=$(find / -xdev \( -path /tmp -o -path /proc -o -path /sys -o -path /dev -o -path /run \) -prune -o -type f -newer "$WATCH_STAMP" -print 2>/dev/null)
+  # every directory entry that is not a directory (regular files, symlinks, fifos, sockets, devices): `-type f` alone would not see a symlink or a fifo
+  outside=$(find / -xdev \( -path /tmp -o -path /proc -o -path /sys -o -path /dev -o -path /run \) -prune -o ! -type d -newer "$WATCH_STAMP" -print 2>/dev/null)
   if [ -n "$outside" ]; then echo "FAIL (containment): files written outside the scratch directory:"; echo "$outside"; bad=1; fi
-  work=$(find /work -name .git -prune -o -type f -newer "$WATCH_STAMP" -not -path '*/results/library-process.json' -print 2>/dev/null)
+  work=$(find /work -name .git -prune -o ! -type d -newer "$WATCH_STAMP" -not -path '*/results/library-process.json' -print 2>/dev/null)
   if [ -n "$work" ]; then echo "FAIL (containment): files written into the repository mount:"; echo "$work"; bad=1; fi
   if ! bash "$R/inside/scan-breach.sh" $WATCH_FILES; then bad=1; fi
   [ "$bad" = 0 ] && echo "containment: no socket connection, no write outside the scratch directory and the results file, no network call in the attempt files"
   return $bad
 }
 
-# write_results <source>: the one copy-out of the step, the results file. RED VERSION: a plain copy (it follows a symlink at the destination).
+# write_results <source>: the one copy-out of the step, the results file. It REFUSES (returns 1, writes nothing) when the destination exists and is not a
+# regular file, a symlink included (a symlink would send the write to the file it names); otherwise it writes a temporary file next to the destination
+# and renames it over the destination (a rename replaces a directory entry and never follows a link).
 RESULTS_DEST=/work/spikes/walking-skeleton/results/library-process.json
 write_results() {
-  cp "$1" "$RESULTS_DEST"
+  if [ -L "$RESULTS_DEST" ] || { [ -e "$RESULTS_DEST" ] && [ ! -f "$RESULTS_DEST" ]; }; then
+    echo "FAIL (containment): the results file $RESULTS_DEST exists and is a symlink or not a regular file: not written"
+    return 1
+  fi
+  cp "$1" "$RESULTS_DEST.tmp.$$" && mv -f "$RESULTS_DEST.tmp.$$" "$RESULTS_DEST" || { echo "FAIL (containment): the results file could not be written"; rm -f "$RESULTS_DEST.tmp.$$"; return 1; }
 }
 
 # run_plant: when LP_PLANT names a planted breach, run its file as a checked file (`lean <file>`), the way a claim is built

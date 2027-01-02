@@ -20,15 +20,17 @@ if [ "${LP_TEST:-}" = containment ]; then
   # the test mode of the containment check: only the planted breach (LP_PLANT) under watch, nothing else
   watch_begin; run_plant
   echo '{"stub": "containment test"}' > /tmp/u6-stub.json
-  write_results /tmp/u6-stub.json || echo "containment: the results write was refused"
+  wrc=0
+  write_results /tmp/u6-stub.json || wrc=1
   watch_end; rc=$?
+  [ "$wrc" = 0 ] || rc=1
   echo "library-process (containment test): exit $rc"
   exit $rc
 fi
 
 echo "== build: U4's emitter by path, then the forms (compiled into /tmp/u6/lib, nothing in the repository)"
 cd "$U" && lean --root=. -o /tmp/u6/lib/Emit.olean Emit.lean || { echo "FAIL: Emit.lean does not compile"; exit 1; }
-cd "$R" && for m in Forms InProc; do lean --root=. -o /tmp/u6/lib/$m.olean $m.lean || { echo "FAIL: $m.lean does not compile"; exit 1; }; done
+cd "$R" && for m in Expected Forms InProc; do lean --root=. -o /tmp/u6/lib/$m.olean $m.lean || { echo "FAIL: $m.lean does not compile"; exit 1; }; done
 H="lean --run $R/Harness.lean"
 
 if [ "${LP_TEST:-}" = binding ]; then
