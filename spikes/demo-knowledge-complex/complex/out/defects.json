@@ -1,0 +1,182 @@
+{
+  "clean_turtle_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+  "defects": [
+    {
+      "description": "f2's boundary edge e5 is replaced by e1, so f2 = {e1, e3, e4}: the three edges do not close",
+      "edits": [
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#f2> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e1> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#f2> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e5> ."
+        }
+      ],
+      "file": "defects/open_triangle.ttl",
+      "name": "open_triangle",
+      "turtle_sha256": "438763586e9db2b8cea3b26b4a2e7fe1843af693eb964614ab52dcac54864db9"
+    },
+    {
+      "description": "edges e6 and e7, each joining v1 and v2, and a face f3 = {e1, e6, e7}: three distinct edges over two vertices",
+      "edits": [
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e6> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e7> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#f3> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e6> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/demo#relates> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e6> <https://w3id.org/kc#boundedBy> <https://example.org/demo#v1> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e6> <https://w3id.org/kc#boundedBy> <https://example.org/demo#v2> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e7> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/demo#relates> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e7> <https://w3id.org/kc#boundedBy> <https://example.org/demo#v1> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e7> <https://w3id.org/kc#boundedBy> <https://example.org/demo#v2> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#f3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/demo#cluster> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#f3> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e1> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#f3> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e6> ."
+        },
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#f3> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e7> ."
+        }
+      ],
+      "file": "defects/degenerate.ttl",
+      "name": "degenerate",
+      "turtle_sha256": "878de95e446d8ebc3faab61231d58d993fad209d336fb5961da2906547db6ac0"
+    },
+    {
+      "description": "e5 is typed as the vertex class demo:concept instead of the edge class demo:cites; it keeps its two boundedBy vertices and stays in f2's boundary",
+      "edits": [
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#e5> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/demo#concept> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#e5> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/demo#cites> ."
+        }
+      ],
+      "file": "defects/mistyped_edge.ttl",
+      "name": "mistyped_edge",
+      "turtle_sha256": "bdaeefaf5dff4c8cc91ed15216acb9c9346ac59218ee6045f10c472dd6c3103a"
+    },
+    {
+      "description": "f1's boundary edge e3 is replaced by e9, an edge that has no triples and is not in the complex",
+      "edits": [
+        {
+          "op": "add",
+          "triple": "<https://example.org/demo#f1> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e9> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#f1> <https://w3id.org/kc#boundedBy> <https://example.org/demo#e3> ."
+        }
+      ],
+      "file": "defects/dangling_boundary.ttl",
+      "name": "dangling_boundary",
+      "turtle_sha256": "d6afcde7486faf92e96d220c18af72dfd66a26480e2429730b49aec88229c321"
+    },
+    {
+      "description": "the kc:Complex node and every triple that mentions it (its type and its hasElement links) are removed; the elements remain",
+      "edits": [
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/kc#Complex> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e1> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e2> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e3> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e4> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#e5> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#f1> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#f2> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#v1> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#v2> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#v3> ."
+        },
+        {
+          "op": "remove",
+          "triple": "<https://example.org/demo#_complex> <https://w3id.org/kc#hasElement> <https://example.org/demo#v4> ."
+        }
+      ],
+      "file": "defects/vacuous_no_complex.ttl",
+      "name": "vacuous_no_complex",
+      "turtle_sha256": "9009d63477bf157fa4312b27c0140a9a65248bd1e53b530cec559ce6c495bb6d"
+    },
+    {
+      "description": "every triple is removed: the empty graph",
+      "edits": [
+        {
+          "op": "clear_graph",
+          "triples_removed": 95
+        }
+      ],
+      "file": "defects/vacuous_empty.ttl",
+      "name": "vacuous_empty",
+      "turtle_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    }
+  ],
+  "schema": "s0-wp25-defects-1"
+}

@@ -66,3 +66,143 @@ is needed. Scripts: `env/observations.py` (sha256 `2d489464fc7347127baccfafefbcc
    `run.sh env` (R1) does it.
 2. The worktree write guard blocked this unit from writing in `demo-knowledge-complex` (it ran from another worktree); the
    files were produced elsewhere and are handed over for placement.
+
+## U1: dispatcher, env target, the complex and its defects, the semantic-web records (python-developer, 2027-01-01)
+
+### What was run (every Python call: `UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project spikes/demo-knowledge-complex ...`)
+
+| Command | Exit | Result |
+|---|---|---|
+| `UV_PYTHON_PREFERENCE=only-managed uv lock --project spikes/demo-knowledge-complex` (the one step with the network) | 0 | pytest added in a `[dependency-groups] dev`; the optional extras are not added |
+| `run.sh env` | 0 | "env: all checks passed" (below) |
+| `run.sh build` (twice, the second under `PYTHONHASHSEED=12345`) | 0, 0 | the same Turtle hash both times |
+| `run.sh semweb` | 0 | four records written under `semweb/out/` |
+| `pytest spikes/demo-knowledge-complex/tests` | 0 | 84 passed (about 142 s) |
+
+Lock after the relock: `uv.lock` sha256 `d5f4779208a0144570f5864cfc41f58519863a8c911f72bbc30b11277f473d14` (was
+`b28a0ef0...`); `pyproject.toml` sha256 `7d5b631802f1dddb653341dc9e8cb437e61ae5223e3c5439c27db56007735632`. Packages added to the
+lock: pytest 9.2.0, pluggy 1.7.0, iniconfig 2.3.1, pygments 2.21.1, colorama 0.4.6 (Windows only). Nothing else changed;
+`knowledgecomplex` stays at 0.2.0. `run.sh env` pins the new lock hash.
+
+### U0's two open gaps, closed by `run.sh env`
+
+1. **Mathlib rev read from the volume.** `/cache/project/lake-manifest.json`, parsed as JSON (the package named `mathlib`), gives
+   `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`; the git HEAD of the checkout in the volume gives the same. Equal to the pin.
+2. **Export tool.** The toolchain bin (`/opt/elan/toolchains/leanprover--lean4---v4.37.0/bin`) holds: beam-daemon, cadical, clang,
+   con-leche, con-ron, lake, ld.lld, lean, lean-beam, lean-beam-mcp, lean4lean, leanc, leanchecker, leanchecker-paranoid,
+   **leanexport**, leanir, leanmake, leantar, llvm-ar, nanoda_bin. So `leanexport` is present (WP23's log was right); route (b)
+   can run without a download. Only its presence was read here, it was not run.
+
+Other `run.sh env` facts: image id `sha256:8fc5b498...82a6`, architecture arm64 (from `docker image inspect`); `uname -m`
+aarch64; Lean 4.37.0 (commit 8ace68f...); `/cache` mounted `ro` and a write probe refused; interfaces inside: `lo` only;
+CPython 3.13.11; each of the 23 locked package entries printed with its sdist hash and its arm64 or pure wheel hashes, and the installed
+version compared with the locked one (numpy is locked at two versions by Python marker; the installed 2.6.0 is one of them).
+The container is named `glassbox-wp25-env-<pid>`, `--rm --pull never --network none`, volume `:ro`, time-bounded (120 s), under a
+trap that removes exactly that container; it is not started if the image id is not the pin. Planted failures, each exit 1 with
+its named message (`env/test_env.sh`): `digest-mismatch`, `mount-writable`, `network-on`, `arch-mismatch`,
+`lean-version-mismatch`, `mathlib-rev-mismatch`, `file-too-large`, and `lock-hash-mismatch` for a lockfile with a line appended,
+for one with a package hash digit changed, and for a wrong pin. The wrong-digest plant is made by changing the expected digest
+(a second image with another id was not used); the lock plants edit a scratch copy of the real lock.
+
+### The complex and the defects (R2)
+
+`complex/build_complex.py` builds with `SchemaBuilder` (vertex types `concept`, `source`; edge types `relates`, `cites`; face type
+`cluster`) and `KnowledgeComplex`, every element added with the write-time check on, and writes canonical Turtle (rdflib's
+canonical graph, then its Turtle writer). The Turtle holds the schema (OWL, the library's merge of its core and ours) and the
+instance: vertices v1..v4, edges e1={v1,v2} e2={v2,v3} e3={v1,v3} e4={v3,v4} e5={v1,v4}, faces f1={e1,e2,e3} f2={e3,e4,e5}.
+
+- `complex/out/clean.ttl` sha256 `91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5`, library 0.2.0, rdflib 7.6.0,
+  pyshacl 0.40.2 (`complex/out/build.json`). Same hash across two runs and two hash seeds.
+- Counts read by SPARQL from the Turtle: 4 vertices, 5 edges, 2 faces, 1 `kc:Complex` node holding 11 elements; V - E + F = 1.
+
+| Defect | Recorded edit | sha256 |
+|---|---|---|
+| open_triangle | remove `f2 boundedBy e5`, add `f2 boundedBy e1` | `438763586e9d...` |
+| degenerate | add e6, e7 (each over v1, v2) and face f3 = {e1, e6, e7} (13 triples) | `878de95e446d...` |
+| mistyped_edge | **chosen: an edge typed as a vertex class.** e5: remove `a demo:cites`, add `a demo:concept`; it keeps its two vertices and stays in f2 | `bdaeefaf5dff...` |
+| dangling_boundary | remove `f1 boundedBy e3`, add `f1 boundedBy e9` (e9 has no triples, is not in the complex) | `d6afcde7486f...` |
+| vacuous_no_complex | remove the `kc:Complex` node and every triple that mentions it (12 triples) | `9009d63477bf...` |
+| vacuous_empty | remove every triple | `01ba4719c80b...` |
+
+Full hashes and the edits as N-Triples: `complex/out/defects.json`. Each defect file differs from the clean one by exactly its
+recorded edit (a test compares the ground triples both ways and the blank-node part by count).
+
+### The semantic-web records (R3), all on the packaged shapes
+
+Packaged files read from the installed library and hashed, never copied: `kc_core_shapes.ttl` sha256
+`3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae`, `kc_core.ttl` sha256
+`61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a`. pyshacl is called as the library calls it
+(`inference="rdfs"`, `abort_on_first=False`, data graph, shapes graph, ontology graph), and the verdict is read from the boolean
+and the results graph. A property-shape violation is attributed to the named node shape that owns it (the property shape's
+blank-node label changes per run).
+
+| Graph | SHACL status | Violations (focus node, shape, component) | `kc:Complex` nodes targeted |
+|---|---|---|---|
+| clean | conforms | none | 1 |
+| open_triangle | does not conform | f2, FaceShape, SPARQLConstraintComponent | 1 |
+| degenerate | **conforms** | none | 1 |
+| mistyped_edge | does not conform | f2, FaceShape, ClassConstraintComponent | 1 |
+| dangling_boundary | does not conform | f1, FaceShape, ClassConstraintComponent; _complex, ComplexShape, SPARQLConstraintComponent | 1 |
+| vacuous_no_complex | conforms | none | 0 |
+| vacuous_empty | conforms | none | 0 |
+
+**Witness (a), cited as knowledgecomplex issue 16 (filed upstream by the ACE): the degenerate face conforms.** It is a shapes
+result: the packaged shapes accept a face over three distinct edges that all join v1 and v2 (our query shows f3 has six boundary-vertex
+slots and only 2 distinct vertices, while f1 and f2 have 3). The Lean refutation of that complex is U2's, not claimed here. Status
+of the defect: 0.2.0 behaviour; fixed upstream in PR 17 (issue 16), not yet released. The pin stays at 0.2.0; it is not moved to an
+unreleased main.
+
+Witness (b) (no `kc:Complex` node conforms with nothing targeted) reproduces on the defect files: "conforms", 0 targeted.
+
+SPARQL tables (`semweb/out/sparql_tables.json`, clean): the library's `vertices`, `skeleton` (sizes 4, 9, 11), `boundary` and
+`coboundary` queries, and our own query listing each face's boundary vertex slots (12 rows, 6 per face, 3 distinct vertices each).
+The edge e3 has coboundary {f1, f2}. Counts 4, 5, 2 are also asserted by a test from the Turtle with rdflib directly.
+
+OWL RL (`semweb/out/owl_rl.json`, owlrl 7.6.2, `OWLRL_Semantics`, no axiomatic triples): on the clean graph it adds 273 triples
+(95 to 368) and reports no message; on the mistyped-edge graph it adds 272 and reports no message. It does not type the mistyped
+e5 as an edge: e5 ends as `demo:concept`, `kc:Vertex`, `kc:Element`, `owl:Thing`; the clean e5 ends as `kc:Edge`, `kc:Element`.
+Inference added and nothing was refused, as the scope expected.
+
+Record hashes: `shacl_record.json` `5b7a734a2ee3...`, `sparql_tables.json` `505db36bfd20...`, `owl_rl.json` `c142f588d016...`,
+`api_vs_raw.json` `f3b261f250cb...` (`semweb/out/`; `run.sh semweb` regenerates all four byte for byte: a test compares).
+
+### API route against raw route (R4)
+
+Raw route: pyshacl on the Turtle with the packaged shapes. API route: the same graph built with `add_vertex/add_edge/add_face`
+(write-time check on), then `KnowledgeComplex.audit()`. `deferred_verification()` was used only where the write-time check refused,
+and nowhere else:
+
+| Graph | Write-time check | `deferred_verification` | API audit() | Raw | Same graph in both routes |
+|---|---|---|---|---|---|
+| clean | accepted | no | conforms | conforms | yes (hash equal) |
+| open_triangle | refused at f2 | yes (needed: the write-time check refuses f2) | does not conform | does not conform | yes |
+| degenerate | accepted (the library's own write-time check lets it in) | no | conforms | conforms | yes |
+| mistyped_edge | refused at f2; **e5 itself was accepted** | yes | does not conform | does not conform | yes |
+| dangling_boundary | refused at f1 | yes | does not conform | does not conform | yes |
+| vacuous_no_complex | not applicable (`remove_element("_complex")` checks nothing) | no | conforms (0 targeted) | conforms (0 targeted) | yes |
+| vacuous_empty | not applicable | no | conforms (1 targeted) | conforms (0 targeted) | **no**: an empty `KnowledgeComplex` still holds the schema and a `kc:Complex` node |
+
+Statuses agree in all seven pairs. Differences recorded as findings, not resolved: (1) vacuous_empty: the API route's graph has
+1 `kc:Complex` node targeted, the raw route's has 0 (the API cannot hold an empty graph). (2) detail: `audit()`'s parsed violations
+have `element_id` None and an empty `constraint` in every defect case (see surprises), and for dangling_boundary it lists 1
+violation where the raw results graph has 2.
+
+### Surprises in the library (reported, not fixed; handed to the ACE)
+
+1. `add_edge(type=<a vertex type>)` is accepted: the Python-side guard checks only that the type is registered, so an edge can be
+   typed as a vertex class at write time. The write-time check caught the defect only later, at the face that cites it (f2).
+2. `KnowledgeComplex.audit()` returns violations with `element_id` None and `constraint` "" for all three defects here (its
+   regex parse of the pyshacl text does not match pyshacl 0.40.2's text); for dangling_boundary it lists one of the two
+   violations. The `conforms` boolean is right; the parsed list is not reliable. This package reads the results graph instead.
+3. `remove_element("_complex")` removes the `kc:Complex` node and all its `hasElement` links with no check, which is how the
+   no-complex graph is reachable through the API.
+4. `KnowledgeComplex.load` always re-creates the `kc:Complex` node, so a graph without one cannot be round-tripped through the
+   library.
+5. The library's SHACL result for a property constraint names an anonymous property shape whose blank-node label differs on every
+   run; a record that keeps it is not reproducible. This package names the owning node shape instead.
+
+### Notes for the units that follow
+
+- U3 reads `complex/out/clean.ttl` and `complex/out/defects/*.ttl`, and may re-run `run.sh build` (deterministic).
+- U2's matching data: the complex above; mistyped_edge is the Lean-side `unsupported` case for the emitter (e5 has a vertex type).
+- `run.sh env` pins the lock hash in `env/steps/env.sh` (`EXPECT_LOCK_SHA256`); a later relock must update it.
