@@ -1140,6 +1140,43 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
     mixing organisation records with product content.
     - A records writer drafts it in the scratchpad against `delivery.schema.yaml`. The PM places and commits it,
       then tells the ACE the sha.
+- Pushed `claude/demo-sign-loss-e95cb3` at ef19898. Gate request sent to the S0 delivery PM: product content, its
+  own run.
+- ACE: WP25 belongs to its own PM session now. This PM hands nothing more on it, and leaves the empty
+  `demo-knowledge-complex` worktree alone.
+  - The handover note already sent to the WP25 PM pointed only at the notes files and the learnings.
+  - The remaining WP23 work: the delivery record only. The two nits and the push are done.
+- Delivery PM accepted the gate request: a product run, alone, after run 30.
+  - PM pre-check of CI's steps at ef19898:
+    - ruff excludes `spikes/` at the root;
+    - the fixed-wait scan roots are org tools only;
+    - `uv lock --check` rc=0 (workspace members are `org/tools` only);
+    - lychee 0.24.2 `--offline --include-fragments` over the spike's 12 markdown files rc=0 (no relative links).
+  - Sent to the delivery PM.
+- Delivery record committed as cbfe556 on its own branch `claude/wp23-delivery-record` from origin/dev, pushed.
+  - `records.py check` rc=0, 0 findings. 39 items met. U9's missing unit review is named under `team`.
+  - Sha sent to the ACE.
+  - Done in this worktree: the worklog edit was set aside in a tagged stash, restored by its sha after switching back,
+    and the stash dropped.
+  - This entry stays uncommitted until the gate lands, so the gated commit ef19898 doesn't move. So does the LOG
+    "9 of 9" nit.
+- ACE: acceptance logged. The record was cherry-picked onto the ACE's records branch (ace/wp25-scope-approval
+  a092448).
+  - Waiting on two events:
+    - WP23's gate run lands: then fix LOG's "9 of 9" in a small follow-up and commit this worklog;
+    - a092448 lands on dev: then delete `claude/wp23-delivery-record`, locally and on origin.
+- The WP25 PM has placed the scope (5a51685) and U0 (d2c5e17). U0 passed its review, and U1 and U2 are running.
+  - The WP25 PM doesn't need the empty `demo-knowledge-complex` worktree. It stays until the ACE says to remove it,
+    because the ACE said to leave it alone.
+  - ACE: remove. Done.
+    - The worktree was clean (`status` empty) and is removed (rc=0).
+    - The local branch `claude/demo-knowledge-complex` is deleted (rc=0). It was at 85184d7, an ancestor of
+      origin/dev, with no commits of its own, and was never pushed.
+- WP23 is on dev: ac75632 (gate run 31, product only, green on the gate's full check set). CI on the head is still
+  running; the delivery PM reports only if it goes red.
+  - Follow-up: LOG's hygiene row now says 11 of 11 (merge ancestry, commit messages and docker runs added to its
+    description). It is committed with this worklog and pushed for a small product gate run.
+  - Still waiting: the ACE's records branch (a092448) landing on dev, then delete `claude/wp23-delivery-record`.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
