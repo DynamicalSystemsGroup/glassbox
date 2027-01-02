@@ -951,6 +951,60 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 - U11 recheck: PASS. `mutate.py` at 604df8a killed 10 of 10 (u6, u8 and u10 are now killed; u1 to u5, u7 and u9
   still killed). The new tests assert the literal injection, both forms, and the plain class. U11 is done and F1 is
   closed. Its stale docstring in `test_failures_gaps.py` is left to U10, who owns that file now.
+- U10 is done and committed as 0a0749b.
+  - The corrected-claim record is compiled, and `corrected_resolves : (∀ x, reconstructed x) = type_of%
+    cancellation := rfl` is checked by route (a) in two containers.
+  - Its binding, `reconstruct/out/corrected.json`, is hash-bound to the record, the generated text and
+    `Claims.lean`.
+  - Real run accepted. The real-Lean harness passes 11 plants: a dropped hypothesis and a flipped relation are
+    rejected.
+  - 20 planted overwrites are refused.
+  - PM test of the commit in a detached worktree: 824 passed, 1 failed (the hygiene scan read a test variable
+    named `secret` as a secret). The PM renamed it (5a-line commit). Retest: 825 passed. Worktree removed.
+- U8 fix pass done and committed as 38c054c (the PM corrected DELIVERY's F2 to fixed-pending-review by U10).
+  - Merge ancestry checked against `origin/main`.
+  - Row 4 needs an exact "rejected" with the file outcome rejected.
+  - Wrong-reason stand-ins for rows 3, 6 and 8.
+  - The docker check matches any `run` and refuses compose.
+  - Commit messages are scanned.
+  - `caveats` and `all_nine_caught_means` added to `results.json`. m2 and m7 fixed.
+  - Tests: 887 pass across the spike. Hygiene 11 of 11. Full `run.sh failures` 9 of 9, exit 0.
+- Started in parallel:
+  - U10 fresh trust review (own worktree `wt-u10-review` at 38c054c, `mutate.py`);
+  - U8 recheck (same reviewer, own worktree `wt-u8-recheck`);
+  - U12 builder (`intent/store.py` and `intent_status` only).
+- U12 is done and committed as 1679e77.
+  - `check_evidence` does safe per-link reads (`O_NOFOLLOW` at every component, lstat, fstat, non-blocking).
+    `confirmation_state` requires the root.
+  - Intent reads "not confirmed" with the evidence cause when any link changed. History is kept.
+  - Tests: 22 of 26 red before, all green after. Rows 9 and 10 unchanged. Delivered `status.json` is
+    byte-identical.
+  - Stated limit: a hard link at a linked path is hashed as it is.
+  - PM test of the commit in a detached worktree: 914 passed.
+  - Ruff: the spike is outside the root ruff config, so lint and format were not required. Noted for the debrief.
+  - Fresh U12 trust review started in its own worktree.
+- U8 recheck (38c054c): PASS. Both blockers are closed (merge smuggle fails closed; row 4 needs an exact
+  rejection).
+  - `mutate.py`: 22 of 29 killed. Survivors are equivalent or redundant, except n3 (the `main()` ancestry line is
+    unpinned) and n15 (`--name=` has no test).
+  - Non-blocking: the secret pattern misses unquoted digit-free values; `docker --context x run` is not matched; the
+    checker excludes its own two files as data.
+  - F12 is not in DELIVERY yet; the PM adds it in the final update.
+  - Short pass sent to the U8 builder: n3, n15 and the secret pattern. PM verifies; no re-review, since these are
+    hygiene tests and a pattern, not the demo's trust path.
+- U10 trust review: RETURN, U10's first.
+  - Fix-required: a binding forged to match a tampered record, with every hash recomputed, reads "established";
+    DELIVERY doesn't say so, and the page says "was accepted by Lean".
+  - Sound: all ACE plants, the Lean side (definitional equality, no record strings), isolation (15 overwrites
+    refused), regressions clean, the label line acceptable.
+  - `mutate.py`: 16 of 23, then 4 of 5. Real gaps: m12 (outer declaration) and n03 (claims path).
+  - Non-blocking: a route (b) note on the page; capture the harness log.
+  - Sent to the U10 builder.
+- Process notes for the debrief:
+  - `mutate.py`'s full spike test set is red at baseline in its sandbox, because some tests start uv or docker.
+    Reviewers narrow the test list.
+  - A reviewer worktree under `/private/tmp` can't run containers (Colima doesn't see it). Container plants need a
+    worktree under `$HOME`.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

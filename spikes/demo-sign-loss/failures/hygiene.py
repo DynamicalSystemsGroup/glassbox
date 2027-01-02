@@ -164,6 +164,9 @@ _PATTERNS = (
             r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
             # an assignment of a literal: a quoted string, or an unquoted token with a digit in it (`secret = tmp_path / ...` is code, not a secret)
             r"|(?i:\b(?:password|passwd|api[_-]?key|secret|token)\b\s*[:=]\s*(?:['\"][^\s'\"]{4,}|(?=[^\s'\"]*\d)[^\s'\"]{6,}))"
+            # env style `KEY=value` or `key: value`: the key names a secret, the value is ONE unquoted token of 12 or more characters that ends
+            # the line (or a comment): a value with spaces, operators, attribute access or a call is code, not a secret
+            r"|(?i:(?<![\w.])[a-z0-9_.-]*(?:secret|token|password|passwd|api[_-]?key)\s*[:=]\s*[A-Za-z0-9_-]{12,}(?=\s*(?:$|\#)))"
         ),
     ),
     ("personal name", re.compile("(?i)" + "zarg" + "ham")),
@@ -291,22 +294,24 @@ def _report(results, name, ok, detail=""):
     print(f"{'PASS' if ok else 'FAIL'} {name}" + (f": {detail}" if detail else ""))
 
 
-def main(argv=None) -> int:
+def main(argv=None, repo=None, start=None, main_ref=None) -> int:
+    """The CLI. `repo`, `start` and `main_ref` default to this repository's; the tests pass a planted temporary repository."""
     results: list[bool] = []
-    repo = REPO
+    repo = pathlib.Path(repo) if repo is not None else REPO
+    START_, MAIN_ = start or START, main_ref or MAIN_REF
     try:
-        got = scope(repo, START, main_ref=MAIN_REF)
+        got = scope(repo, START_, main_ref=MAIN_)
     except HygieneError as err:
         _report(results, "diff scope", False, f"no result: {err}")
         got = None
     if got is not None:
         m = got["merges"]
-        _report(results, f"diff scope: {len(got['branch_paths'])} paths over {got['commits']} commits ({START}..HEAD, first parents), all under {ZONE}",
+        _report(results, f"diff scope: {len(got['branch_paths'])} paths over {got['commits']} commits ({START_}..HEAD, first parents), all under {ZONE}",
                 not got["outside_zone"], ", ".join(got["outside_zone"][:10]))
         for item in m:
             print(f"     excluded: merge {item['merge'][:7]} brought {len(item['incoming_paths'])} main-side paths from {item['second_parent'][:7]} "
                   f"(a merge counts by its combined diff only, which is empty when it only merges)")
-        _report(results, f"every merge's second parent is in {MAIN_REF} ({len(m)} merge(s))", not got["foreign_merges"],
+        _report(results, f"every merge's second parent is in {MAIN_} ({len(m)} merge(s))", not got["foreign_merges"],
                 "; ".join(f"merge {x['merge'][:7]}, second parent {x['second_parent'][:7]}" for x in got["foreign_merges"]))
         _report(results, "merge cross-check: outside the zone, HEAD equals what the merge brought (the second parent)" if m else "merge cross-check: no merge, so outside the zone HEAD equals the start",
                 not got["outside_incoming"], ", ".join(got["outside_incoming"][:10]))
@@ -325,7 +330,7 @@ def main(argv=None) -> int:
     _report(results, f"no secret, host path, personal name, email address or AI attribution in {len(files)} files", not hits,
             "; ".join(f"{h['file']}:{h['line']} {h['kind']}" for h in hits[:10]))
     try:
-        msg_hits = scan_commit_messages(repo, START)
+        msg_hits = scan_commit_messages(repo, START_)
         _report(results, "no secret, host path, personal name, email address or AI attribution in the commit messages of the range (first parents)", not msg_hits,
                 "; ".join(f"{h['file']}:{h['line']} {h['kind']}" for h in msg_hits[:10]))
     except HygieneError as err:
