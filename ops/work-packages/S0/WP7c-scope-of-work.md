@@ -42,7 +42,7 @@ non_goals:
   - "the interface contracts and their fakes (S0/WPn+1a, S0/WPn+1b) and their acceptance: a contract is accepted on its own contract tests, fakes and adapter tests, never on a skeleton row (R5)"
   - "building or patching any Lean tool: the REPL, Lean Beam, Lean's own audit and Plausible are wrapped as shipped (B7); the re-check is Lean and Lake only (B13, R-18)"
   - "parity with lean-lsp-mcp (R-37): the Beam query serves only the wrapper question, and R-37 is not claimed"
-  - "building Mathlib, on the host or anywhere (R-14); any new binary fetch, which needs the delivery PM's approval first, and any package fetch not listed under Fetches"
+  - "building Mathlib, on the host or anywhere (R-14); any new binary fetch, which is the chief engineer's to approve through the ACE first, and any package fetch not listed under Fetches"
   - "authentication, hosting, a user-facing interface, the sandbox (R-20), the shipped image (S0/WP10)"
   - "any requirement data, trade study or decision record: a finding that calls for one is handed to its owner"
 deliverables:
@@ -352,14 +352,14 @@ of 21.
 
 ## Fetches this scope would need
 
-**Any new binary fetch needs the delivery PM's approval first; a package fetch needs the approval below.** The scope needs none by
+**Any new binary fetch is the chief engineer's to approve, through the ACE, first; a package fetch needs the approval below.** The scope needs none by
 default except F1 (approved), and names each so the approval is explicit. Nothing here fetches Mathlib, builds it, or changes the
 pinned image.
 
 | Id | What | Why | Status |
 |---|---|---|---|
 | F1 | PyYAML, jsonschema and what they depend on, from the Python package index, into `module-hook/`'s own `uv.lock` (pinned by hash) | U13 validates the stub manifest under S0/WP4a's schema; the root workspace already locks both, but a spike-local lock resolves them again from the index | **approved** by the ACE (PyPI into a locked spike project, register 2027-01-02T03:41:59Z). Had it been declined, the manifest-schema check would not run and its row would read `not exercised`; no second schema checker is written (rule 1) |
-| F2 | a crate from crates.io, for any of U11, U12, U15 | not planned: the Confirm recorder and the session code are std only and call `git` itself | none planned; needs the delivery PM's approval first if a unit finds it cannot go without (for example a hash library; the recorder takes the hash as an opaque string by default) |
+| F2 | a crate from crates.io, for any of U11, U12, U15 | not planned: the Confirm recorder and the session code are std only and call `git` itself | none planned; needs the ACE's approval first if a unit finds it cannot go without (for example a hash library; the recorder takes the hash as an opaque string by default) |
 | F3 | the Mathlib cache re-fetched into an empty volume (`lake exe cache get`, several gigabytes), for a cold run that includes the cache | the default cold run is a fresh container on the existing cache volume, so this is not needed | **declined** by the ACE (same register line); cold is a fresh container on the existing cache volume |
 | F4 | any change to the pinned image, or a pull of another base image | the image is S0/WP7's; it carries `git`, `procps` and the toolchain, and Lean Beam ships in the toolchain (no fetch: its command name is the one S0/WP7's step logs) | none: if a step finds a tool missing, it stops and reports (ACE ruling, same register line) |
 | (none) | `git`, the REPL, Lean Beam, the Lean toolchain, Mathlib's real-analysis modules | already in the image and the cache volume S0/WP7 built | no fetch |
