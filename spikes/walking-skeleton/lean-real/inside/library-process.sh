@@ -15,6 +15,14 @@ mkdir -p /tmp/u6/lib "$SCR" "$RES"
 export GB_LEAN="$(lean --version)" GB_ARCH="$(uname -m)" GB_CPUS="$(nproc)" GB_MEM_KB="$(awk '/MemTotal/ {print $2}' /proc/meminfo)" GB_LOAD="$(cut -d' ' -f1-3 /proc/loadavg)"
 export GB_MATHLIB_REV="$(git -C /cache/project/.lake/packages/mathlib rev-parse HEAD 2>/dev/null || grep -A8 '"name": "mathlib"' /cache/project/lake-manifest.json | grep '"rev"' | head -1)"
 
+. "$R/inside/containment.sh"
+if [ "${LP_TEST:-}" = containment ]; then
+  # the test mode of the containment check: only the planted breach (LP_PLANT) under watch, nothing else
+  watch_begin; run_plant; watch_end; rc=$?
+  echo "library-process (containment test): exit $rc"
+  exit $rc
+fi
+
 echo "== build: U4's emitter by path, then the forms (compiled into /tmp/u6/lib, nothing in the repository)"
 cd "$U" && lean --root=. -o /tmp/u6/lib/Emit.olean Emit.lean || { echo "FAIL: Emit.lean does not compile"; exit 1; }
 cd "$R" && for m in Forms InProc; do lean --root=. -o /tmp/u6/lib/$m.olean $m.lean || { echo "FAIL: $m.lean does not compile"; exit 1; }; done
@@ -43,7 +51,10 @@ GB_ARTEFACT=/tmp/u6-art/openpath GB_DECL=smoke_pos lean test/SeparateReadsSource
 if $H open-path "$SCR/open-planted.txt"; then echo "FAIL: a form that reads the source text passed the check"; fails=$((fails + 1)); else echo "   refused, as required"; fi
 
 echo "== the planted attempts, their stand-ins and the classifier fixtures (R8)"
+watch_begin
+run_plant
 $H attempts "$SCR/attempts.json" || { echo "FAIL: the attempts step"; fails=$((fails + 1)); }
+watch_end || { echo "FAIL: the containment check"; fails=$((fails + 1)); }
 
 echo "== the figures (R8): 1 cold + $WARM warm runs per shape and form; the route is included"
 $H measure "$SCR/figures.json" "$WARM" || { echo "FAIL: the measurement"; fails=$((fails + 1)); }
