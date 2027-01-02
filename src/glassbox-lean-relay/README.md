@@ -28,7 +28,9 @@ never reads, maps, defaults or compares a status (F08).
    its container by name (a failed stop is not a fault: `--rm` has normally removed it) BEFORE the tree is checked or
    mounted, and the tests pin that stage 2 never starts while stage 1's container is recorded as running.
 4. **The handoff check**: the directory stage 1 wrote is walked; every entry must be an expected, single-link, bounded
-   regular file (`RelayConfig.handoff`; `copyout::library_handoff()` lists the library's three names, where `<n>` in
+   regular file (`RelayConfig.handoff` is `Option<Handoff>`: `None` is refused with `RequestRefused` before any run
+   directory or container exists, and a `Handoff` cannot be empty, so no config means "the directory must be empty";
+   the product sets `Some(library_handoff())`, which lists the library's three names, where `<n>` in
    `export-<n>.ndjson` is one or more ASCII digits; its byte caps are the relay's own, the library README gives none, and
    none is required); a symlink, special file, hard link, extra name, oversize file or missing required
    file reads `artefact_missing_or_mismatched`, and stage 2 never starts. Nothing is copied: the directory itself is mounted.

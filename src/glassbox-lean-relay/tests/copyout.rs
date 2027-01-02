@@ -178,7 +178,7 @@ fn nothing_expected_and_nothing_found_is_fine_and_anything_found_is_refused() {
 
 #[test]
 fn the_librarys_handoff_allows_exactly_its_three_names_and_one_export_per_declaration() {
-    let allowed = library_handoff();
+    let allowed = library_handoff().specs().to_vec();
     let d = dirs();
     let h = d.root.join("handoff");
     for (n, c) in [

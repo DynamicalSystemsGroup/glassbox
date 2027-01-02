@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use glassbox_lean_relay::cause::{fault_reply, Cause};
-use glassbox_lean_relay::copyout::{library_handoff, ArtefactSpec};
+use glassbox_lean_relay::copyout::{library_handoff, ArtefactSpec, Handoff};
 use glassbox_lean_relay::policy::{self, LaunchSpec, Limits, PolicyRefusal};
 use glassbox_lean_relay::relay::*;
 use glassbox_lean_relay::runner::*;
@@ -32,11 +32,14 @@ fn world() -> World {
         executable: "/opt/glassbox/lean/.lake/build/bin/glassbox-status".into(),
         lean_path: "/cache/project/.lake/packages/mathlib/.lake/build/lib/lean:/cache/project/.lake/packages/batteries/.lake/build/lib/lean".into(),
         cpus: "1".into(),
-        handoff: vec![ArtefactSpec {
-            name: "handoff/elab.json".into(),
-            max_bytes: 4096,
-            required: true,
-        }],
+        handoff: Some(
+            Handoff::new(vec![ArtefactSpec {
+                name: "handoff/elab.json".into(),
+                max_bytes: 4096,
+                required: true,
+            }])
+            .unwrap(),
+        ),
         run_root,
     };
     World {
@@ -480,12 +483,25 @@ fn plant_handoff_symlink_fifo_socket_hard_link_oversize_extra_and_directory_neve
 }
 
 #[test]
-fn an_empty_handoff_list_means_an_empty_handoff_directory() {
+fn a_config_without_a_handoff_list_is_refused_and_nothing_starts() {
+    // RequestRefused, not a reply-level fault: it is a wrong configuration, found before any run directory or container
+    // exists, so there is no call to answer with a cause.
     let mut w = world();
-    w.config.handoff = vec![];
-    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(|_| {});
+    w.config.handoff = None;
+    let (e, stub) = refused_with(&w);
+    assert!(e.0.contains("handoff"), "{}", e.0);
+    assert!(stub.seen.borrow().is_empty());
+    assert_eq!(std::fs::read_dir(&w.config.run_root).unwrap().count(), 0);
+    // an empty list cannot be built at all
+    assert!(Handoff::new(vec![]).is_err());
+    // the library's three names work
+    w.config.handoff = Some(library_handoff());
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
     assert_eq!(call(&w, &stub, "smoke").cause, None);
-    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(handoff_ok);
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(|out| {
+        handoff_ok(out);
+        std::fs::write(out.join("handoff/other"), "x").unwrap();
+    });
     assert_fault(
         &call(&w, &stub, "smoke"),
         Cause::ArtefactMissingOrMismatched,
@@ -531,8 +547,16 @@ fn delegating(elaborate: &str, judge: &str, stop_program: &str) -> Delegating {
     }
 }
 
+/// For tests whose real processes write nothing: one optional name, so an empty directory passes the check.
 fn no_handoff(w: &mut World) {
-    w.config.handoff = vec![];
+    w.config.handoff = Some(
+        Handoff::new(vec![ArtefactSpec {
+            name: "handoff/elab.json".into(),
+            max_bytes: 4096,
+            required: false,
+        }])
+        .unwrap(),
+    );
 }
 
 #[test]
@@ -678,7 +702,7 @@ fn a_real_process_that_prints_a_valid_reply_passes_through_byte_identical() {
 #[test]
 fn stage_two_never_starts_while_stage_ones_container_is_running() {
     let mut w = world();
-    w.config.handoff = library_handoff();
+    w.config.handoff = Some(library_handoff());
     let stub = StubRunner::ok(&fixture("smoke").bytes);
     let o = call(&w, &stub, "smoke");
     assert_eq!(o.cause, None, "{}", o.detail);

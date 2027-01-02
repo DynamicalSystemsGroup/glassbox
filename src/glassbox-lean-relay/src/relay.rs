@@ -15,7 +15,7 @@
 //! Nothing here reads, maps, defaults or compares a status (F08).
 
 use crate::cause::{fault_reply, Cause};
-use crate::copyout::{check_tree, ArtefactSpec};
+use crate::copyout::{check_tree, Handoff};
 use crate::policy::{
     self, assert_exact, expected_argv, ImageKind, LaunchSpec, Limits, PolicyRefusal, Stage,
 };
@@ -38,8 +38,9 @@ pub struct RelayConfig {
     /// The value of `LEAN_PATH` inside both containers.
     pub lean_path: String,
     pub cpus: String,
-    /// What stage 1 may leave in the handoff directory; nothing else may be there. The relay returns no artefact.
-    pub handoff: Vec<ArtefactSpec>,
+    /// What stage 1 may leave in the handoff directory; nothing else may be there. The relay returns no artefact. `None`
+    /// is refused before anything starts (`RequestRefused`); the product sets `Some(library_handoff())`.
+    pub handoff: Option<Handoff>,
     /// A directory that exists and belongs to the relay: each run makes its own private run directory in it.
     pub run_root: PathBuf,
 }
@@ -145,6 +146,9 @@ impl<'a> Relay<'a> {
                 return Err(refused("both image_digest and image_id are set".into()))
             }
             (None, None) => return Err(refused("neither image_digest nor image_id is set".into())),
+        };
+        let Some(handoff) = &self.config.handoff else {
+            return Err(refused("no handoff list is configured".into()));
         };
         let root = std::fs::canonicalize(&self.config.run_root)
             .map_err(|e| refused(format!("run root: {e}")))?;
@@ -259,7 +263,7 @@ impl<'a> Relay<'a> {
         let _ = self.runner.stop(&name1);
 
         // ---- the handoff check, before stage 2 exists ----
-        if let Err(refusal) = check_tree(&out_dir, &self.config.handoff) {
+        if let Err(refusal) = check_tree(&out_dir, handoff.specs()) {
             return fault(
                 Cause::ArtefactMissingOrMismatched,
                 format!("handoff refused, the judge container was not started: {refusal:?}"),

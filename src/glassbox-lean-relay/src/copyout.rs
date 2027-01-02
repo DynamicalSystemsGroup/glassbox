@@ -18,17 +18,39 @@ pub struct ArtefactSpec {
 /// The names the Lean status library's stage 1 writes under `handoff/` (its README): the artefact, one export per
 /// declaration (`<n>` stands for one or more ASCII digits), and `elab.json`. None is required: the judge reads a missing
 /// file as a fault of its own. The byte caps are the relay's own (the README gives none): they bound what stage 2 mounts.
-pub fn library_handoff() -> Vec<ArtefactSpec> {
+pub fn library_handoff() -> Handoff {
     let spec = |name: &str, max_bytes: u64| ArtefactSpec {
         name: name.into(),
         max_bytes,
         required: false,
     };
-    vec![
+    Handoff(vec![
         spec("handoff/Claim.olean", 512 << 20),
         spec("handoff/export-<n>.ndjson", 256 << 20),
         spec("handoff/elab.json", 4 << 20),
-    ]
+    ])
+}
+
+/// A handoff list that is never empty: the type says so, so no config can mean "the directory must be empty" by leaving
+/// the list out. The product builds it with `library_handoff()`.
+#[derive(Clone, Debug)]
+pub struct Handoff(Vec<ArtefactSpec>);
+
+/// `Handoff::new` was given no names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EmptyHandoff;
+
+impl Handoff {
+    pub fn new(specs: Vec<ArtefactSpec>) -> Result<Handoff, EmptyHandoff> {
+        if specs.is_empty() {
+            Err(EmptyHandoff)
+        } else {
+            Ok(Handoff(specs))
+        }
+    }
+    pub fn specs(&self) -> &[ArtefactSpec] {
+        &self.0
+    }
 }
 
 /// A spec name matches a found name when they are equal, or when the spec holds `<n>` and the found name has one or more
