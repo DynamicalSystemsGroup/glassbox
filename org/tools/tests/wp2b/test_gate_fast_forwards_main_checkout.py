@@ -119,3 +119,11 @@ def test_a_red_check_touches_the_main_checkout_not_at_all(world):
     assert r.code == 5, r.text
     assert main_head(world) == before
     assert "main checkout" not in r.err
+
+
+def test_a_gate_run_from_the_main_checkout_itself_says_nothing_about_it(world):
+    r = world.run(
+        world.checks(), "unit-a"
+    )  # from the main checkout, as the older gate tests run
+    assert r.code == 0, r.text
+    assert "main checkout" not in r.err
