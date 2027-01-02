@@ -67,6 +67,7 @@ class Paths:
     comparator = property(lambda self: self.root / "audit/comparator.json")
     roundtrip = property(lambda self: self.root / "reconstruct/out/roundtrip.json")
     roundtrip_lean = property(lambda self: self.root / "reconstruct/out/Roundtrip.lean")
+    corrected_binding = property(lambda self: self.root / "reconstruct/out/corrected.json")
     rows = property(lambda self: self.root / "explore/out/rows.json")
     reflection = property(lambda self: self.root / "reflect/out/reflection.json")
     baseline_record = property(lambda self: self.root / "reflect/out/magnitude.json")
@@ -404,6 +405,140 @@ def _row_labels(scope) -> list[dict]:
 def declaration_formal(paths: Paths, name: str) -> dict:
     """One named declaration's own formal status (U5's intent loop reads the corrected claim's this way)."""
     return _declaration_row(paths, name, _load_formal(paths))
+
+
+def _corrected_lean():
+    """The reconstruction's pure generator (reconstruct/corrected_lean.py): the same code the driver ran, so freshness is a regeneration."""
+    recon = str(SPIKE / "reconstruct")
+    if recon not in sys.path:
+        sys.path.insert(0, recon)
+    import corrected_lean
+
+    return corrected_lean
+
+
+def binding_problems(paths: Paths, claim: dict) -> list[str]:
+    """Why the corrected claim's record is NOT bound to its declaration by a fresh, accepted Lean check (empty: it is). Each problem
+    names the failed condition. Host code only: the binding record is read, the live record is re-hashed and the Lean text regenerated."""
+    rel = paths.rel(paths.corrected_binding)
+    binding, cause = read_json(paths, paths.corrected_binding)
+    if binding is None:
+        return [f"binding: {cause} (run.sh corrected makes it)"]
+    cl = _corrected_lean()
+    problems: list[str] = []
+    if binding.get("record_type") != cl.RECORD_TYPE:
+        problems.append(f"binding: record_type is {binding.get('record_type')!r}")
+    inp = binding.get("input") if isinstance(binding.get("input"), dict) else {}
+    # the live record: the binding must name THIS record
+    live_rel = paths.rel(paths.cancellation_record)
+    try:
+        live_bytes = paths.cancellation_record.read_bytes()
+        live = json.loads(live_bytes)
+    except (OSError, ValueError) as err:
+        live_bytes, live = None, None
+        problems.append(f"binding: the corrected-claim record {live_rel} is unreadable ({type(err).__name__})")
+    if live is not None:
+        if not isinstance(live, dict) or live.get("record_sha256") != _record_hash(live):
+            problems.append(f"binding: {live_rel}: record_sha256 is not the hash of the record")
+        elif inp.get("record_sha256") != live["record_sha256"]:
+            problems.append("binding is stale: its record hash is not the live corrected-claim record's (the record changed after the check)")
+        if inp.get("record_file_sha256") != hashlib.sha256(live_bytes).hexdigest():
+            problems.append("binding is stale: its record file hash is not the live corrected-claim record file's")
+    # the declaration and the claim shown
+    if binding.get("declaration") != claim["declaration"] or inp.get("declaration") != claim["declaration"]:
+        problems.append(
+            f"binding is for the declaration {binding.get('declaration')!r} (record: {inp.get('declaration')!r}), not the claim's {claim['declaration']!r}"
+        )
+    if inp.get("claim_id") != claim["claim_id"] or inp.get("claim_version") != claim["claim_version"]:
+        problems.append(
+            f"binding is for the claim {inp.get('claim_id')!r} version {inp.get('claim_version')!r}, not the one shown "
+            f"({claim['claim_id']!r} version {claim['claim_version']!r})"
+        )
+    # the generated Lean text is what a fresh regeneration from the live record gives
+    if isinstance(live, dict):
+        try:
+            text, statement = cl.generate(live)
+        except cl.Refused as err:
+            problems.append(f"binding: the live record no longer compiles ({err.name}: {err.detail})")
+        else:
+            if binding.get("generated_file_sha256") != cl.sha256_text(text):
+                problems.append("binding is stale: its generated Lean hash is not a fresh regeneration from the live record's")
+            if binding.get("generated_statement") != statement:
+                problems.append("binding: its generated statement is not a fresh regeneration from the live record's")
+    source = binding.get("claims_source") if isinstance(binding.get("claims_source"), dict) else {}
+    claims_now = _sha256(paths.root / cl.CLAIMS_REL)
+    if source.get("path") != cl.CLAIMS_REL or claims_now is None or source.get("sha256") != claims_now:
+        problems.append(f"binding is stale: the claim file {cl.CLAIMS_REL} is not the one the check compiled")
+    # Lean's result
+    if binding.get("result") != "accepted":
+        problems.append(f"the Lean check's result is {binding.get('result')!r}, not 'accepted'")
+    if not _is_int(binding.get("exit_code"), 0):
+        problems.append(f"the Lean check's exit_code is {binding.get('exit_code')!r}, not the integer 0")
+    if not _is_int(binding.get("axioms_exit_code"), 0):
+        problems.append(f"the axiom inventory's exit code is {binding.get('axioms_exit_code')!r}, not the integer 0")
+    theorems = binding.get("theorems") if isinstance(binding.get("theorems"), list) else []
+    named = [t.get("name") for t in theorems if isinstance(t, dict)]
+    if sorted(map(str, named)) != sorted(cl.THEOREMS):
+        problems.append(f"the binding's theorems are {named!r}, not {list(cl.THEOREMS)!r}")
+    for t in theorems:
+        if not isinstance(t, dict):
+            continue
+        bad = []
+        if t.get("result") != "accepted":
+            bad.append(f"result {t.get('result')!r}")
+        if t.get("route") != "a":
+            bad.append(f"route {t.get('route')!r}")
+        if not _is_int(t.get("exit_code"), 0) or not _is_int(t.get("axioms_exit_code"), 0):
+            bad.append("an exit code that is not the integer 0")
+        if not isinstance(t.get("axioms"), list) or not set(t["axioms"]) <= ALLOWED_AXIOMS:
+            bad.append("axioms outside the allowlist")
+        if bad:
+            problems.append(f"binding theorem {t.get('name')}: " + ", ".join(bad))
+    # the tool and the image
+    if binding.get("version_problem") is not None:
+        problems.append(f"binding: version check: {binding.get('version_problem')}")
+    lean_v, rev = binding.get("lean_version"), binding.get("mathlib_rev")
+    if not isinstance(lean_v, str) or not isinstance(rev, str):
+        problems.append("binding names no Lean version or Mathlib revision")
+    else:
+        problems.extend(p.replace("results.json's", "corrected.json's") for p in pin_problems(paths, {"mathlib_rev": rev, "lean_version": lean_v}))
+    digest = binding.get("image_digest")
+    if not (isinstance(digest, str) and digest.startswith("sha256:") and len(digest) == 71):
+        problems.append(f"binding names no image digest ({digest!r})")
+    if binding.get("caveat") != cl.CAVEAT:
+        problems.append("binding carries no caveat, or not the one this check is labelled with")
+    return problems
+
+
+def corrected_formal(paths: Paths, claim: dict) -> dict:
+    """The corrected claim's formal status. `established` only if (1) its declaration is established, as `declaration_formal` says,
+    (2) the binding record (reconstruct/out/corrected.json: the record's statement, compiled and checked by Lean against the
+    declaration, route (a)) exists and is fresh and accepted with exit code 0, and (3) it is for the claim shown. Otherwise
+    `not established`, its cause naming what failed. So "checked by Lean" means Lean checked the statement the record states."""
+    row = declaration_formal(paths, claim["declaration"])
+    problems = binding_problems(paths, claim)
+    rel = paths.rel(paths.corrected_binding)
+    binding, _ = read_json(paths, paths.corrected_binding)
+    row = dict(row)
+    row["binding"] = {
+        "source": rel,
+        "bound": not problems,
+        "problems": problems,
+        "route": "a",
+        "statement": binding.get("generated_statement") if binding else None,
+        "result": binding.get("result") if binding else None,
+        "exit_code": binding.get("exit_code") if binding else None,
+        "lean_version": binding.get("lean_version") if binding else None,
+        "generated_file_sha256": binding.get("generated_file_sha256") if binding else None,
+        "caveat": binding.get("caveat") if binding else None,
+    }
+    if problems and row["state"] == labels.ESTABLISHED:
+        row["state"] = labels.NOT_ESTABLISHED
+        row["text"] = labels.NOT_ESTABLISHED
+        row["cause"] = "the record's statement is not bound to its declaration by a Lean check: " + "; ".join(problems)
+    elif not problems and isinstance(binding, dict) and isinstance(binding.get("caveat"), str):
+        row["labels"] = [*row.get("labels", []), labels.read_label(rel, "caveat", binding["caveat"])]
+    return row
 
 
 def formal_status(paths: Paths) -> dict:

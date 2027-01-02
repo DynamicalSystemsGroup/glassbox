@@ -11,7 +11,8 @@
 
 The excluded population is found by sample id (`selection_key`), from the claim's own hypotheses evaluated on the claim's
 own variable: nothing here knows a variable's name. The corrected claim's formal status is the `cancellation`
-declaration's own Lean results, read through `status.declaration_formal`; nothing here decides a Lean status.
+declaration's own Lean results AND the binding of the record's statement to that declaration (`status.corrected_formal`, U10:
+"checked by Lean" means Lean checked the statement the record states, not the name); nothing here decides a Lean status.
 """
 
 from __future__ import annotations
@@ -141,14 +142,20 @@ def classify_rows(loaded, provenance: dict) -> list[dict]:
     return out
 
 
+def corrected_claim(paths: status.Paths) -> dict:
+    """The corrected claim: the cancellation record's own hypotheses are its assumptions (U10: the reconstruction binding names it)."""
+    record_rel = paths.rel(paths.cancellation_record)
+    hypotheses = claim_from_record(paths.root, record_rel, ())["hypotheses"]
+    return claim_from_record(paths.root, record_rel, hypotheses)
+
+
 def _cancellation(paths: status.Paths, original: dict) -> dict:
     record_rel = paths.rel(paths.cancellation_record)
     try:
         loaded = loader.load(json.loads(paths.cancellation_record.read_text(encoding="utf-8")))
     except (OSError, ValueError, loader.ReflectionError) as err:
         raise ClaimError(f"{record_rel}: {type(err).__name__}: {err}") from err
-    hypotheses = claim_from_record(paths.root, record_rel, ())["hypotheses"]
-    claim = claim_from_record(paths.root, record_rel, hypotheses)
+    claim = corrected_claim(paths)
     provenance = {
         "expression": claim["expression"],
         "declaration": claim["declaration"],
@@ -182,7 +189,7 @@ def _cancellation(paths: status.Paths, original: dict) -> dict:
                 "original expectation, outside the corrected claim's domain; they are not violations of the corrected claim."
             ),
         },
-        "formal": status.declaration_formal(paths, claim["declaration"]),
+        "formal": status.corrected_formal(paths, claim),
         "original_formal": status.declaration_formal(paths, original["declaration"]),
     }
 

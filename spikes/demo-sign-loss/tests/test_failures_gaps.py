@@ -35,10 +35,6 @@ def test_a_nonnegative_assumption_on_the_symbol_at_ingestion_is_refused_by_the_o
     assert opening.get("state") == "not established" and "initial domain was altered" in str(opening.get("cause"))
 
 
-@pytest.mark.xfail(strict=True, reason="finding F2 (intent/choices.py `_cancellation` and intent/status.py `declaration_formal`, U5): the formal "
-                   "status of the corrected claim is looked up by the declaration NAME in the record. A corrected-claim record with its "
-                   "hypothesis dropped (resealed, so it loads) that still names `cancellation` reads `established` / `checked by Lean` "
-                   "beside 16 `violation` rows; the status is not tied to the statement the record states.")
 def test_a_corrected_claim_record_without_its_hypothesis_gets_no_established_formal_status(tmp_path):
     rows.copy_evidence(tmp_path)  # every record the statuses read, so the audit is fresh and only the record below differs
     assert status.Paths.under(tmp_path) and choices.choose(status.Paths.under(tmp_path), "cancellation")["formal"]["state"] == labels.ESTABLISHED

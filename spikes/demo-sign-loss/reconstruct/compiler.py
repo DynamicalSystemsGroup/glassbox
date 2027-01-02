@@ -265,3 +265,22 @@ def compile_definition(relation, variables) -> Compiled | Unsupported:
     return Compiled(
         f"def reconstructed ({' '.join(binder_names)} : ℝ) : Prop := {body}"
     )
+
+
+def compile_statement(hypotheses, relation, variables) -> Compiled | Unsupported:
+    """U10: `def reconstructed (x : ℝ) : Prop := h1 → ... → <relation>` for a claim with hypotheses (an implication chain, each
+    hypothesis a relation in the fragment), or Unsupported. With no hypothesis it is exactly `compile_definition`'s text, so a record
+    whose hypotheses were dropped compiles to the unrestricted statement (which Lean then refuses against the restricted constant)."""
+    try:
+        binder_names = []
+        for v in variables:
+            if type(v) is not Symbol or v.is_real is not True:
+                raise _Stop(_cls(v), "a bound variable must be a real Symbol")
+            binder_names.append(v.name)
+        comp = _Compiler(variables)
+        parts = [comp.relation(h) for h in hypotheses] + [comp.relation(relation)]
+    except _Stop as stop:
+        return stop.result
+    return Compiled(
+        f"def reconstructed ({' '.join(binder_names)} : ℝ) : Prop := {' → '.join(parts)}"
+    )

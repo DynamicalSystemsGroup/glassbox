@@ -68,6 +68,18 @@
     "selection_key": "sample_id"
    },
    "formal": {
+    "binding": {
+     "bound": true,
+     "caveat": "This shows that Lean's kernel, in route (a) (lake env lean in a process with the pinned Mathlib and a host copy of lean/SignLoss/Claims.lean), accepted, for this one generated statement, that it is the type of the constant `cancellation`: the statement compiled from the corrected-claim record by the restricted compiler, compared with `type_of% cancellation` (by reference, not retyped) by `rfl` and supplied by the constant itself. It is evidence about an honest file only. Limits of route (a), each a P2 hole as in the round trip: the generated file and the claim file are code checked by the process that runs them; the axiom inventory runs in a second process that imports the compiled module, which elaborator code in the first process could have forged; only U7's replay of an export closes that, and route (b) is not claimed by this check. It does not show that the compiler is correct in general, that SymPy or the plots are, or that the reflection is a proof.",
+     "exit_code": 0,
+     "generated_file_sha256": "87bb48bc8be74d2412862f70e365e0e8cf2fcbc61b0746757763eda880d76428",
+     "lean_version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+     "problems": [],
+     "result": "accepted",
+     "route": "a",
+     "source": "reconstruct/out/corrected.json",
+     "statement": "def reconstructed (x : ℝ) : Prop := (0 : ℝ) ≤ x → Real.sqrt (x ^ 2) = x"
+    },
     "cause": null,
     "file": "SignLoss/Claims.lean",
     "labels": [
@@ -80,6 +92,11 @@
       "field": "u1_claims",
       "source": null,
       "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+     },
+     {
+      "field": "caveat",
+      "source": "reconstruct/out/corrected.json",
+      "text": "This shows that Lean's kernel, in route (a) (lake env lean in a process with the pinned Mathlib and a host copy of lean/SignLoss/Claims.lean), accepted, for this one generated statement, that it is the type of the constant `cancellation`: the statement compiled from the corrected-claim record by the restricted compiler, compared with `type_of% cancellation` (by reference, not retyped) by `rfl` and supplied by the constant itself. It is evidence about an honest file only. Limits of route (a), each a P2 hole as in the round trip: the generated file and the claim file are code checked by the process that runs them; the axiom inventory runs in a second process that imports the compiled module, which elaborator code in the first process could have forged; only U7's replay of an export closes that, and route (b) is not claimed by this check. It does not show that the compiler is correct in general, that SymPy or the plots are, or that the reflection is a proof."
      }
     ],
     "name": "cancellation",

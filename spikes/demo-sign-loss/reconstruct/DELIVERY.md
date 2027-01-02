@@ -125,6 +125,31 @@ salvage stage runs) passes too, with `stage: salvage` present.
 - `out/Roundtrip.lean` is byte-identical (SHA-256 `362a34a5...` before and after).
 - Final: harness `ALL PASS`, 77 PASS rows, 0 FAIL; pytest 80 passed; a clean `run.sh roundtrip` exits 0 (`overall: pass`).
 
+## U10: `run.sh corrected` binds the corrected claim's record to its declaration (finding F2)
+
+`run.sh corrected` (`steps/corrected.sh`, `corrected.py`, `corrected_lean.py`, `inside/corrected.sh`; after `roundtrip` in `run.sh all`).
+- **Compiles** `reflect/out/cancellation.json` with the same compiler (new `compile_statement`: hypotheses and relation as an implication
+  chain; no hypothesis gives exactly `compile_definition`'s text) to `def reconstructed (x : ℝ) : Prop := (0 : ℝ) ≤ x → Real.sqrt (x ^ 2) = x`.
+  No record string enters the Lean text.
+- **Lean (route (a), two processes, as U3)** checks two theorems in `Corrected.lean`, which imports `SignLoss.Claims`:
+  `(∀ x : ℝ, reconstructed x) = type_of% cancellation := rfl` (the declaration's type by reference, never retyped) and
+  `∀ x : ℝ, reconstructed x := cancellation`. Process 1 compiles a host copy of `lean/SignLoss/Claims.lean`, then `Corrected.lean`;
+  process 2 (a new container) imports the compiled modules and prints the axioms of each theorem. Accepted only if process 1 is clean for
+  the theorem and process 2 gives allowlisted axioms; a crash, timeout or version mismatch is "no result", never accepted or rejected.
+  The verdict code is U3's (`compile_verdict`, `axioms_verdict`, `finalize`, `check_versions`), imported, not copied.
+- **Writes `out/corrected.json`**: record and record-file hashes, claim id and version, declaration, generated text hash, claim file hash,
+  result, exit codes, the Lean and Mathlib versions, the image digest, each theorem's row, and the caveat (the U3 limit). Also
+  `Corrected.lean`, `Corrected.Axioms.lean` and the two Lean logs.
+- **Isolation.** Each container's only writable mount is its own fresh scratch directory (under `reconstruct/.build`, removed in `finally`);
+  `--network none`, the volume read-only, `reconstruct/inside` read-only. The host copies named regular files out (no symlink, no hard
+  link, size capped, `O_NOFOLLOW`) and writes every trusted output through `explore/safeio` (refuses a symlink, a hard link, a directory
+  or a symlinked output directory at the name, leaving the victim untouched); `corrected.json` is written last. Exit 7 on a refusal.
+- **Exit codes:** 0 accepted; 1 rejected; 3 refused (record not loadable, not `cancellation`, not one variable `x`); 4 unsupported node;
+  5 no result; 7 unsafe output name.
+- Waits (in the driver, not in Lean) while another `glassbox-wp23-` container runs or the 1-minute load is above 25 (`CORRECTED_LOAD_LIMIT`).
+- Tests: `tests/test_corrected.py` (canned container, overwrite plants for every trusted output), `test_corrected.sh` (real Lean plants:
+  the F2 record and the flipped relation are rejected), and `tests/test_corrected_binding.py` at the spike level (status plants).
+
 ## The honest order of work
 
 1. pytest red first (no driver existed: `ModuleNotFoundError: No module named 'roundtrip'`), then the compiler, then the driver.

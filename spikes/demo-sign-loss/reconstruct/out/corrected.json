@@ -1,0 +1,65 @@
+{
+ "allowed_axioms": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_exit_code": 0,
+ "cause": null,
+ "caveat": "This shows that Lean's kernel, in route (a) (lake env lean in a process with the pinned Mathlib and a host copy of lean/SignLoss/Claims.lean), accepted, for this one generated statement, that it is the type of the constant `cancellation`: the statement compiled from the corrected-claim record by the restricted compiler, compared with `type_of% cancellation` (by reference, not retyped) by `rfl` and supplied by the constant itself. It is evidence about an honest file only. Limits of route (a), each a P2 hole as in the round trip: the generated file and the claim file are code checked by the process that runs them; the axiom inventory runs in a second process that imports the compiled module, which elaborator code in the first process could have forged; only U7's replay of an export closes that, and route (b) is not claimed by this check. It does not show that the compiler is correct in general, that SymPy or the plots are, or that the reflection is a proof.",
+ "claims_source": {
+  "path": "lean/SignLoss/Claims.lean",
+  "sha256": "73c70594a6fbd87c450ab08fd4ce609c041eecc80a3d94a59418080f42dfc9c6"
+ },
+ "command_axioms": "docker run --rm --pull never --name glassbox-wp23-corrected-465-axioms --network none -e CORRECTED_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/corrected.sh axioms /work/out",
+ "command_compile": "docker run --rm --pull never --name glassbox-wp23-corrected-465-compile --network none -e CORRECTED_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/corrected.sh compile /work/out",
+ "compiler_version": "glassbox-reconstruct/0.1",
+ "declaration": "cancellation",
+ "exit_code": 0,
+ "generated_file_sha256": "87bb48bc8be74d2412862f70e365e0e8cf2fcbc61b0746757763eda880d76428",
+ "generated_statement": "def reconstructed (x : ℝ) : Prop := (0 : ℝ) ≤ x → Real.sqrt (x ^ 2) = x",
+ "image_digest": "sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6",
+ "input": {
+  "claim_id": "claim:cancellation",
+  "claim_version": "2e4463eea35e52d6",
+  "declaration": "cancellation",
+  "record": "reflect/out/cancellation.json",
+  "record_file_sha256": "b1195c58a776a72a52e72ae3bba7078e73f0287ad347817196b91d80dacb13c8",
+  "record_sha256": "dfc73d53ff5d1b7a12a21c8247cbf9f29c873d6c508c3bfceb6b276a09af3c19",
+  "reflection_id": "reflect:cancellation:7296855af00767bd"
+ },
+ "lean_version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+ "mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+ "record_type": "glassbox.corrected-binding",
+ "result": "accepted",
+ "seconds": 5.7,
+ "theorems": [
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "axioms_exit_code": 0,
+   "detail": "",
+   "exit_code": 0,
+   "name": "corrected_resolves",
+   "result": "accepted",
+   "route": "a"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "axioms_exit_code": 0,
+   "detail": "",
+   "exit_code": 0,
+   "name": "corrected_check",
+   "result": "accepted",
+   "route": "a"
+  }
+ ],
+ "version_problem": null
+}

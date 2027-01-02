@@ -775,6 +775,36 @@ def _reflection_box(d: dict) -> str:
     return el("div", el("h3", "The reflection record"), *items, cls="box", id="reflection-box")
 
 
+def _binding_note(formal: dict) -> str:
+    """U10: what "checked by Lean" covers on the corrected claim. Said only when a fresh, accepted binding exists (route (a), one generated
+    statement), with the binding record's own limit words verbatim; else the cause is the only thing said (nothing is claimed)."""
+    binding = formal.get("binding") or {}
+    if formal.get("state") != labels.ESTABLISHED or not binding.get("bound"):
+        return ""  # the row above carries its own cause (the status names the failed condition); nothing is claimed here
+    limit = next((lab for lab in formal.get("labels", []) if lab.get("field") == "caveat" and lab.get("source") == binding.get("source")), None)
+    if limit is None:
+        return ""
+    return el(
+        "div",
+        el(
+            "p",
+            "This claim's record, compiled to ",
+            code("Lean", str(binding["statement"]).split(" := ", 1)[-1]),
+            ", was accepted by Lean (route (a), exit code ",
+            ns("record", str(binding["exit_code"])),
+            ", ",
+            ns("record", str(binding["lean_version"])),
+            ") against the type of the constant ",
+            code("Lean", formal["name"]),
+            ". That holds for this one generated text only.",
+            cls="note",
+            data_note="corrected-binding",
+        ),
+        label_box("caveat", limit["text"], source=limit["source"]),
+        id="corrected-binding",
+    )
+
+
 def _corrected(d: dict) -> str:
     ch = d["choices"]["cancellation"]
     cause = d["choice_cause"]["cancellation"]
@@ -797,6 +827,7 @@ def _corrected(d: dict) -> str:
             ),
             el("p", code("SymPy", claim["expression"]), f", premises: {', '.join(claim['hypotheses'])}"),
             formal_row(formal, ident="corrected-frow-" + formal["name"]),
+            _binding_note(formal),
             el("p", ns("record", ch["excluded_population"]["note"]), cls="note"),
         )
     return el("div", el("h3", "The corrected claim"), body, cls="box", id=CONFIG["corrected_id"], hidden=True)

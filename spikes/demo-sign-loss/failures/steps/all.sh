@@ -6,7 +6,7 @@
 # Bash 3.2 compatible.
 set -u
 SPIKE_DIR=${SPIKE_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
-ORDER="env lean lean-negative reflect roundtrip audit explore intent views failures hygiene"
+ORDER="env lean lean-negative reflect roundtrip corrected audit explore intent views failures hygiene"
 summary=""
 failed=0
 for target in $ORDER; do

@@ -41,6 +41,7 @@ EVIDENCE = (
     "audit/comparator.json",
     "reconstruct/out/roundtrip.json",
     "reconstruct/out/Roundtrip.lean",
+    "reconstruct/out/corrected.json",
     "explore/out/rows.json",
     "explore/out/curve.svg",
     "explore/out/curve.json",

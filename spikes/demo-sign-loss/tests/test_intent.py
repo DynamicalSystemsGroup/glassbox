@@ -30,6 +30,7 @@ EVIDENCE = (
     "lean/SignLoss/Claims.lean",
     "lean/SignLoss/Refutation.lean",
     "reconstruct/out/Roundtrip.lean",
+    "reconstruct/out/corrected.json",
     "lean/inside/statements.sh",
     "lean/lean-toolchain",
     "lean/lake-manifest.json",

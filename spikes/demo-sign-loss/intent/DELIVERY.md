@@ -143,3 +143,31 @@ Reviewer-run mutants, swapped in-process with no file edited, were each killed b
 - the export, tool and route (a) exit-code checks loosened;
 - `REQUIRED_EXTRA_INPUTS` without `image`, without `Statements.lean`, or with `Audit.lean` only;
 - `_corrected` made to see the audit as established (the last is U6's).
+
+## U10: the corrected claim's formal status is bound to its record's statement (finding F2)
+
+Before: the corrected claim's formal status was looked up by the declaration name `cancellation`, so a corrected-claim record with its
+`0 ≤ x` hypothesis dropped and resealed still read "established" / "checked by Lean". The seal is integrity only.
+
+Now `choices._cancellation` reads `status.corrected_formal(paths, claim)` (`declaration_formal` itself is unchanged, and the original
+claim and the formal status rows still use it). "established" needs all three:
+1. the declaration row is established, as before;
+2. the binding record `reconstruct/out/corrected.json` (written by `run.sh corrected`, see `reconstruct/DELIVERY.md`) exists and is
+   **fresh**: its `record_sha256` is the live record's (which must itself verify) and its `record_file_sha256` the live file's; its
+   `generated_file_sha256` and `generated_statement` equal a fresh regeneration from the live record (`reconstruct/corrected_lean.py`, the
+   same code the driver ran); the claim file's hash is the one compiled; the declaration matches; `result` is `accepted`, `exit_code` and
+   `axioms_exit_code` are the integer 0 (`type(x) is int`; `0.0`, `False` and `"0"` fail), both theorems accepted on route (a) with
+   allowlisted axioms; the Lean and Mathlib pins match the committed pins; an image digest and the fixed caveat are present;
+3. it is for the claim shown (`claim_id` and `claim_version` equal the live claim's).
+
+Otherwise the row reads "not established" with a cause that names the failed condition (`row["binding"]["problems"]` lists each).
+
+**Limits (labelled).** Route (a) only (U3's limit, carried in the binding's `caveat` and shown on the page beside the check): the
+check is for one generated text, the generated and claim files are code checked by the process that runs them, the axiom inventory is
+a second process that imports a module the first could have forged, and only U7's replay closes that; the binding is not route (b). The
+status re-hashes and regenerates on the host; it cannot re-run Lean, so "fresh" means "the inputs are the ones Lean was run on", not
+that Lean would say the same today. The image digest is recorded and required to be present; the status cannot recompute it (as for the
+audit's). Not claimed: that the compiler, SymPy or the plots are correct in general.
+
+Evidence lists of `test_intent.py` and `test_views.py` gained one line, `reconstruct/out/corrected.json` (the corrected claim now
+reads it).
