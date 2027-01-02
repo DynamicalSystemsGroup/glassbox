@@ -1,0 +1,28 @@
+[package]
+name = "glassbox-mcp"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "glassbox's binary: the status command and the MCP tool, one code path over the lean-status reply"
+publish = false
+
+[lib]
+name = "glassbox_mcp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "glassbox"
+path = "src/main.rs"
+
+[dependencies]
+# The official Rust MCP SDK, a source crate pre-approved by the ACE, pinned exactly (and in Cargo.lock).
+rmcp = { version = "=3.17.1", default-features = false, features = ["server", "macros", "transport-io"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
+
+[dev-dependencies]
+# The conformance test drives the built binary over stdio as an MCP client.
+rmcp = { version = "=3.17.1", default-features = false, features = ["server", "client", "macros", "transport-io", "transport-child-process"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "process", "time"] }
