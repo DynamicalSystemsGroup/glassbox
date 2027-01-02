@@ -10,5 +10,8 @@ dependencies = [
     "owlrl",
 ]
 
+[dependency-groups]
+dev = ["pytest"]
+
 [tool.uv]
 package = false

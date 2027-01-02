@@ -1,0 +1,763 @@
+{
+  "records": {
+    "clean": {
+      "axiomatic_triples": false,
+      "data_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+      "datatype_axioms": false,
+      "e5_typed_as_edge_by_inference": true,
+      "element_types_after": {
+        "e1": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#relates",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e2": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#relates",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e3": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#relates",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e4": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cites",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e5": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cites",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "f1": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cluster",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Face",
+          "(anonymous class expression) x1"
+        ],
+        "f2": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cluster",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Face",
+          "(anonymous class expression) x1"
+        ],
+        "v1": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#concept",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "v2": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#concept",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "v3": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#source",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "v4": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#source",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ]
+      },
+      "element_types_before": {
+        "e1": [
+          "https://example.org/demo#relates"
+        ],
+        "e2": [
+          "https://example.org/demo#relates"
+        ],
+        "e3": [
+          "https://example.org/demo#relates"
+        ],
+        "e4": [
+          "https://example.org/demo#cites"
+        ],
+        "e5": [
+          "https://example.org/demo#cites"
+        ],
+        "f1": [
+          "https://example.org/demo#cluster"
+        ],
+        "f2": [
+          "https://example.org/demo#cluster"
+        ],
+        "v1": [
+          "https://example.org/demo#concept"
+        ],
+        "v2": [
+          "https://example.org/demo#concept"
+        ],
+        "v3": [
+          "https://example.org/demo#source"
+        ],
+        "v4": [
+          "https://example.org/demo#source"
+        ]
+      },
+      "inferred_about_elements": [
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e1"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e2"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e3"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e4"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e5"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Face"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "f1"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Face"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "f2"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v1"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v2"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v3"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v4"
+        ]
+      ],
+      "inferred_triples": 273,
+      "owlrl_version": "7.6.2",
+      "rdflib_version": "7.6.0",
+      "reported_messages": [],
+      "schema": "s0-wp25-owlrl-1",
+      "semantics": "OWLRL_Semantics",
+      "source": "clean.ttl",
+      "triples_after": 368,
+      "triples_before": 95
+    },
+    "mistyped_edge": {
+      "axiomatic_triples": false,
+      "data_sha256": "bdaeefaf5dff4c8cc91ed15216acb9c9346ac59218ee6045f10c472dd6c3103a",
+      "datatype_axioms": false,
+      "e5_typed_as_edge_by_inference": false,
+      "element_types_after": {
+        "e1": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#relates",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e2": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#relates",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e3": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#relates",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e4": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cites",
+          "https://w3id.org/kc#Edge",
+          "https://w3id.org/kc#Element",
+          "(anonymous class expression) x1"
+        ],
+        "e5": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#concept",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "f1": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cluster",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Face",
+          "(anonymous class expression) x1"
+        ],
+        "f2": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#cluster",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Face",
+          "(anonymous class expression) x1"
+        ],
+        "v1": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#concept",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "v2": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#concept",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "v3": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#source",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ],
+        "v4": [
+          "http://www.w3.org/2002/07/owl#Thing",
+          "https://example.org/demo#source",
+          "https://w3id.org/kc#Element",
+          "https://w3id.org/kc#Vertex"
+        ]
+      },
+      "element_types_before": {
+        "e1": [
+          "https://example.org/demo#relates"
+        ],
+        "e2": [
+          "https://example.org/demo#relates"
+        ],
+        "e3": [
+          "https://example.org/demo#relates"
+        ],
+        "e4": [
+          "https://example.org/demo#cites"
+        ],
+        "e5": [
+          "https://example.org/demo#concept"
+        ],
+        "f1": [
+          "https://example.org/demo#cluster"
+        ],
+        "f2": [
+          "https://example.org/demo#cluster"
+        ],
+        "v1": [
+          "https://example.org/demo#concept"
+        ],
+        "v2": [
+          "https://example.org/demo#concept"
+        ],
+        "v3": [
+          "https://example.org/demo#source"
+        ],
+        "v4": [
+          "https://example.org/demo#source"
+        ]
+      },
+      "inferred_about_elements": [
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e1",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e1"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e2",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e2"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e3",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e3"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Edge"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e4",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e4"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "e5",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "e5"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Face"
+        ],
+        [
+          "f1",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "f1"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "(anonymous class expression)"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Face"
+        ],
+        [
+          "f2",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "f2"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v1",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v1"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v2",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v2"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v3",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v3"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "http://www.w3.org/2002/07/owl#Thing"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Element"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          "kc:Vertex"
+        ],
+        [
+          "v4",
+          "http://www.w3.org/2002/07/owl#sameAs",
+          "v4"
+        ]
+      ],
+      "inferred_triples": 272,
+      "owlrl_version": "7.6.2",
+      "rdflib_version": "7.6.0",
+      "reported_messages": [],
+      "schema": "s0-wp25-owlrl-1",
+      "semantics": "OWLRL_Semantics",
+      "source": "mistyped_edge.ttl",
+      "triples_after": 367,
+      "triples_before": 95
+    }
+  },
+  "schema": "s0-wp25-owlrl-set-1"
+}
