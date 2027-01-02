@@ -181,6 +181,54 @@ def test_the_steps_run_in_the_order_that_never_fails_obscurely():
     assert "build/image/project" in runs[first("cache-fill.sh")]
 
 
+CACHE_SHA = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+
+
+def named(fragment):
+    _, found = steps()
+    matches = [s for s in found if fragment in s.get("name", "")]
+    assert len(matches) == 1, (fragment, [s.get("name") for s in found])
+    return matches[0]
+
+
+def test_the_cache_step_is_pinned_and_keyed_per_architecture_and_recipe():
+    step = named("Cache the Mathlib volume")
+    assert step["uses"] == f"actions/cache@{CACHE_SHA}"
+    assert f"{CACHE_SHA} # v6.1.0" in WORKFLOW.read_text()
+    key = step["with"]["key"]
+    assert "matrix.arch" in key
+    for recipe in (
+        "build/image/project/lake-manifest.json",
+        "build/image/Dockerfile",
+        "build/image/installers.txt",
+        "build/image/cache-fill.sh",
+    ):
+        assert recipe in key, recipe
+    assert "restore-keys" not in step["with"]
+
+
+def test_a_cache_hit_restores_as_root_and_a_miss_fills_and_exports():
+    restore = named("Restore the Mathlib volume")
+    assert restore["if"] == "steps.cache.outputs.cache-hit == 'true'"
+    assert "--user 0" in restore["run"] and "docker volume create" in restore["run"]
+    fill = named("Fill the Mathlib cache volume")
+    assert fill["if"] == "steps.cache.outputs.cache-hit != 'true'"
+    export = named("Export the Mathlib volume")
+    assert export["if"] == "steps.cache.outputs.cache-hit != 'true'"
+    assert "zstd" in export["run"] and "--user 0" in export["run"]
+
+
+def test_the_restored_volume_is_verified_read_only_and_then_checked():
+    _, found = steps()
+    names = [s.get("name", "") for s in found]
+    restore = names.index(next(n for n in names if n.startswith("Restore the Mathlib")))
+    verify = names.index(next(n for n in names if n.startswith("Verify the volume")))
+    check = names.index(next(n for n in names if n.startswith("Check the image")))
+    assert restore < verify < check
+    assert ":ro" in found[verify]["run"] and "--user 0" in found[verify]["run"]
+    assert "if" not in found[verify] and "if" not in found[check]
+
+
 def test_the_job_only_fetches_and_never_publishes():
     text = WORKFLOW.read_text()
     for forbidden in ("docker push", "docker login", "--push", "secrets."):

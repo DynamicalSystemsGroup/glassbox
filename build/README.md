@@ -108,11 +108,15 @@ It runs on a manual trigger, on every push to `main`, and on a push or pull requ
 push does not run it. A push whose range cannot be read runs it. CI runs the rest on both architectures as before: rule
 R7, and the installer's fail-closed tests (`test_install_pinned.py`, no Docker).
 
-**Not cached between runs.** Every run refetches the cache (about 2 minutes of download on the Mac). Caching the volume
-with `actions/cache` is sized to fit (2.2 GB compressed per architecture, keyed on the hash of the manifest, the
-Dockerfile, `installers.txt` and `cache-fill.sh`) but is not wired: the action's commit SHA, which the pin rules require,
-was not available offline. Add it with the SHA, restoring through `docker run --user 0 ... tar -x` and keeping
-`check.sh` after the restore, so a cache hit still has to pass it.
+**The volume is cached between runs** with `actions/cache` (pinned at v6.1.0 by commit SHA). It holds one `tar.zst` of
+the volume, about 2.2 GB on arm64 (inside the 10 GB limit; amd64's size is unmeasured). The key is per architecture and
+carries the hash of the manifest (so the Mathlib revision), the Dockerfile, `installers.txt` and `cache-fill.sh`; there
+is no fallback key, so a near miss refills instead of restoring a volume made from other pins. On a hit the job restores
+the volume as root (`--user 0`, so file modes survive) and skips the fill; on a miss it fills, exports the volume, and
+the action saves it after a successful job only. Either way the job then verifies, as root, that a write through a
+`:ro` mount is refused and that the project is there, and then runs `check.sh`, so a hit must pass the same checks as a
+fill. Neither the restore nor the export has run anywhere yet; the first CI run on each architecture is a miss, the
+second is the test of a hit.
 
 **The amd64 path is untested here.** The first CI run on `ubuntu-24.04` is its test; nothing on the builder's machine
 proves it. If it fails, read in this order: the `Require free disk space` step (space, not the image); `Build the image`
