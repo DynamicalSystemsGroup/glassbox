@@ -20,9 +20,10 @@
 # (ops/briefs/S0-WP7-U5-review.md, U6, U7). Each such item says "READ" where it rests on them. No source was fetched. No Lean,
 # Rust or Lake command was run by this unit. The records suite (org/tools/tests) was not rerun here.
 #
-# UNMET ITEMS (four): S0/WP7-R2 (the smoke claim never ran end to end over MCP as one chain; each stage ran apart, finding F35),
-# team (no architecture-reviewer reading of U7 on record; no committed review of U1 to U4), worklog-closed (the worklog has no
-# line at all for S0/WP7 or any of its units), validation (G1's chain; the consumers' judgements are not on record).
+# UNMET ITEMS (three): S0/WP7-R2 (the smoke claim never ran end to end over MCP as one chain; each stage ran apart, finding F35),
+# team (no architecture-reviewer reading of U7 on record; no committed review of U1 to U4), validation (G1's chain; the
+# consumers' judgements are not on record). The worklog item was unmet in the first version of this record and is met after the
+# delivery PM appended the lifecycle, unit and delivered lines late (effort hours remain unrecorded).
 # Limits the ACE should read first: the time box was not checked (the unit logs record no agent hours); mutation of Lean and
 # shell units was not done (planted inputs stand in, by the ACE's ruling); the image has no Python, so the reflection ran on the
 # host under a network-denying sandbox (a deviation the ACE accepted); B6 is not exercised; the tip's CI run was not finished when
@@ -311,22 +312,22 @@ items:
       scope): U2's and U4's readings are in the unit logs, U5's in its review report; none of U1 to U4's is a committed
       report. (4) The trust reviewer's acceptance-time reading is not made (see verification).
   - ref: worklog-closed
-    status: unmet
+    status: met
     evidence: >-
-      RUN: `grep -n 'WP7' ops/logs/worklog.jsonl` finds eight lines, all `package: S0/WP1a` manifest notes (standup and audit
-      runs) that mention WP7; a search for `"package": "S0/WP7` finds none, and a search for WP7-U finds only those notes. So
-      there is no proposed, scoped, approved, staffed, started, planned or done line for any of U1 to U7 and no `delivered` line
-      for the package. The stand-ups flagged it (standups 20 and 29: "WP7-U1 ... have no done line", "WP7-U5 and U6 have no worklog
+      The worklog had no S0/WP7 line while the units ran (the first version of this record found it unmet). The delivery PM
+      appended the lines late, through records.py, on this branch: the package's proposed, scoped, approved, staffed and started
+      lines, a planned, started and done line for each of U1 to U7, and a `delivered` line (27 lines under S0/WP7; RUN: records.py
+      check rc 0). The lines are marked as appended late and carry the scope points, not effort: `realized` is null on every
+      unit (effort hours were never recorded); the `delivered` line carries 20, the scope points of the delivered units (the
+      worklog's estimate scale has no 4, so U6 is recorded at 5 with the scope's 4 in its note). Earlier finding, kept for the
+      record: the stand-ups flagged it (standups 20 and 29: "WP7-U1 ... have no done line", "WP7-U5 and U6 have no worklog
       lines"), and the register audit of line 159 says "the worklog has no WP7 line". The duration evidence that does exist is
       in the unit commits and the register (approved 2027-01-01T03:08:55Z, line 116; first unit commit 08:09Z; last unit merge
       d569b7a 2027-01-02T10:38Z, UTC committer times from `git log`), so wall clock from first commit to last merge is about
       26.5 hours; effort hours are not recorded.
     missing: >-
-      The worklog lines the protocol requires (`done` with est and realized for each unit, `delivered` for the package). The
-      ACE's call at register line 180 made worklog-closed n/a for S0/WP3, WP20 and WP22 (no backfill from transcripts, duration
-      evidence from commit and register timestamps) and required the worklog from WP23 and WP24 on; S0/WP7 is in neither
-      group, so the item stands unmet until the ACE extends that call to it (this record would then read n/a with that reason)
-      or the office appends the lines.
+      Effort hours and realized points per unit, which no line could carry because they were never recorded; the ACE may
+      prefer to read this item as n/a under the call of register line 180 (no backfill) instead of met on late lines.
   - ref: verification
     status: met
     evidence: >-
@@ -372,4 +373,4 @@ items:
       S0/WPn+1a's author and the ACE find what they need without running anything), R8 (the ACE can read the cost of the
       separate process from the figures: the figures and method are in the log and F13; the ACE's ruling is not affected by
       the outcomes). The LD1-failed-vs-open row needs the ACE's routing to the PM of S0/WP4a's decision.
-recommendation: return   # required by the schema, with no verdict. Reason: four items are unmet on the record (R2 as worded, team, worklog-closed, validation), each with a short path: the ACE can rule the end-to-end chain S10's (F35), extend the call of register line 180 to S0/WP7's worklog, and order the architecture reviewer's reading of U7 and the trust reviewer's acceptance-time reading. If the ACE rules those and the tip's CI run reads green, accept is the reading the evidence supports (every other requirement is met on origin/dev with the limits stated). The ACE decides
+recommendation: return   # required by the schema, with no verdict. Reason: three items are unmet on the record (R2 as worded, team, validation), each with a short path: the ACE can rule the end-to-end chain S10's (F35), and order the architecture reviewer's reading of U7 and the trust reviewer's acceptance-time reading; R8 reads met with one clause not met as written (the planted library that catches the reply-channel forgery was not built), which the ACE may rule on as well. If the ACE rules those and the tip's CI run reads green, accept is the reading the evidence supports (every other requirement is met on origin/dev with the limits stated). The ACE decides

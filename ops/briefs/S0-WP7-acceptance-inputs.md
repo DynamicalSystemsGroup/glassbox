@@ -13,9 +13,10 @@ the three packages, and the plan's purpose text for S0/WP7 still says 18 and 36.
 the audit at line 159 checks 18 to 20), so the scope now says 20, and 38 across the three packages. The scope file, read as it
 stands, is consistent at 20; plan.yaml and the approval line are at 18.
 
-**The points realised.** Not recorded. The worklog has no line for S0/WP7 or any of its units (RUN: no `package` of
-S0/WP7 in ops/logs/worklog.jsonl; only eight stand-up and audit notes under S0/WP1a that mention WP7), so there is no `done`
-line with `realized` for any unit. The unit logs record no agent hours (LOG.md says so). What the files do give is timing,
+**The points realised.** Not recorded as effort. The worklog had no line for S0/WP7 or any of its units while they ran; the
+delivery PM appended the package's lifecycle lines, a planned, started and done line per unit, and a `delivered` line late
+(27 lines, marked as appended late), carrying the scope points: `realized` is null on every unit and 20 on `delivered`. The
+worklog's estimate scale has no 4, so U6 is recorded at 5 with the scope's 4 in its note. The unit logs record no agent hours (LOG.md says so). What the files do give is timing,
 from commits (READ from `git log`, committer times in UTC; effort is not recorded): approved 2027-01-01T03:08Z (line 116);
 first unit commit 08:09Z; merges U1 14:00Z, U3 14:33Z, U2 20:09Z (two merges), U4 20:30Z, U6 07:46Z and U5 07:59Z on
 2027-01-02, U7 10:38Z; about 26.5 hours of wall clock from the first commit to the last merge. The scope's own guess was
@@ -143,7 +144,8 @@ else is an input. Only F12 is a reopening. S0/WP4a's module manifest and LD3 are
   HoleForgeReply); a forged .olean reads `proved`. The spike records it; it blocks any shipped path that runs the emitter.
 - **The attempts' `blocked` holds only for v4.37.0** and is not a proof; the planted library that catches the reply-channel
   forgery was not built.
-- **The worklog has no S0/WP7 line** (worklog-closed unmet), and no reviewer has made the acceptance-time readings; the
-  trust reviewer's R8 scope reads are recorded in the register only (audit line 159).
+- **The worklog was empty for S0/WP7 until the delivery PM appended lines late** (effort hours were never recorded), and no
+  reviewer has made the acceptance-time readings; the trust reviewer's R8 scope reads are recorded in the register only (audit
+  line 159).
 - **CI on the tip** (run 53286396325) was pending when read, and CI runs none of the spike's steps; U1's and U3's merges were
   red in the window of alarm A-S0-3 (read from the standup, not confirmed in the job logs).
