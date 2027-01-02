@@ -477,3 +477,5 @@ From U2b on, each unit writes its own log under `log/`; this file only gains one
   `KC/Basic.lean` (lean-engineer): [log/U2b.md](log/U2b.md)
 - U9 (planned as U3c; its first two commits carry that name), `run.sh hygiene` and one mount policy that builds every container
   launch and makes its scratch (test-engineer): [log/U9.md](log/U9.md)
+- U10, no back-flow between the emitter and the Lean-print reader, the B13 word scan and the bridge-import scan as hints, the
+  `KC/Cx.lean` pin agreement, and U9's five carry-overs as findings (python-developer): [log/U10.md](log/U10.md)

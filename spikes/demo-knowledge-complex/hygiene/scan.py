@@ -79,6 +79,108 @@ def check_text(files):
     return out
 
 
+# B13 floor (condition 3): words that let Lean code redefine meaning or escape the kernel, in the claim and data modules.
+B13_WORDS = ("notation", "macro", "macro_rules", "syntax", "elab", "implemented_by", "extern", "partial", "unsafe", "opaque")
+B13_RE = re.compile(r"(?<![A-Za-z0-9_.'])(%s)(?![A-Za-z0-9_'])" % "|".join(B13_WORDS))
+B13_HINT = (
+    "(hint: a text scan, not the guarantee; the guarantee is U2b's gate in lean/steps/statements.sh: structural Expr "
+    "comparison, the origin of each constant, the claim module's exact imports, and the pins; known misses: strings and "
+    "unterminated comments confuse the comment blanker, other words (axiom, initialize, infix, run_cmd, #eval, sorry) and "
+    "other files are not read)"
+)
+
+
+def _b13_target(rel):
+    return rel == "lean/KC/Claims.lean" or (rel.startswith("lean/KC/Data/") and rel.endswith(".lean") and rel.count("/") == 3)
+
+
+def b13_texts(root):
+    """{path relative to the spike root: text} for the claim module and the data modules under `root`."""
+    root = Path(root)
+    out = {}
+    for f in sorted((root / "lean" / "KC").rglob("*.lean")):
+        rel = f.relative_to(root).as_posix()
+        if _b13_target(rel) and f.is_file() and not f.is_symlink():
+            out[rel] = f.read_text(encoding="utf-8", errors="replace")
+    return out
+
+
+def _lean_code_lines(text):
+    """(line number, text with Lean comments blanked): `--` to end of line and nested `/- ... -/` blocks."""
+    depth, out = 0, []
+    for n, line in enumerate(text.splitlines(), 1):
+        kept, i = [], 0
+        while i < len(line):
+            two = line[i : i + 2]
+            if two == "/-":
+                depth += 1
+                i += 2
+            elif two == "-/" and depth:
+                depth -= 1
+                i += 2
+            elif depth:
+                i += 1
+            elif two == "--":
+                break
+            else:
+                kept.append(line[i])
+                i += 1
+        out.append((n, "".join(kept)))
+    return out
+
+
+def check_b13(files):
+    """files: {path: Lean text} of the claim module and the data modules. A hint, never the guarantee (see B13_HINT)."""
+    out = []
+    for path, text in files.items():
+        for n, line in _lean_code_lines(text):
+            for m in B13_RE.finditer(line):
+                out.append(_fail("b13-word", f"{path}:{n} has the word `{m.group(1)}` {B13_HINT}"))
+    return out
+
+
+# R6 (condition 6): a model client, or an import from lean/, in a bridge Python file.
+_CLIENT_MODULES = ["anth" + "ropic", "open" + "ai", "google.generativeai", "litellm", "langchain", "ollama", "cohere", "mistralai"]
+_LEAN_MODULES = ["lean", "KC"]
+BRIDGE_HINT = (
+    "(hint: a static scan of import statements, not the guarantee; the guarantee is the lock's pinned, hashed imports "
+    "(uv run --frozen from uv.lock) and the network being off)"
+)
+
+
+def _imported_modules(tree):
+    import ast
+
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                yield n.lineno, a.name
+        elif isinstance(n, ast.ImportFrom) and n.level == 0 and n.module:
+            yield n.lineno, n.module
+
+
+def check_bridge_imports(files):
+    """files: {path: text}. Only `bridge/*.py` (relative to the spike, or with the zone prefix) is read. A hint."""
+    import ast
+
+    out = []
+    for path, text in files.items():
+        rel = path[len(ZONE):] if path.startswith(ZONE) else path
+        if not (rel.startswith("bridge/") and rel.endswith(".py")):
+            continue
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            out.append(_fail("bridge-import", f"{path} does not parse, so its imports were not read {BRIDGE_HINT}"))
+            continue
+        for n, mod in _imported_modules(tree):
+            if any(mod == c or mod.startswith(c + ".") for c in _CLIENT_MODULES):
+                out.append(_fail("bridge-import", f"{path}:{n} imports `{mod}`, a model client {BRIDGE_HINT}"))
+            elif mod.split(".")[0] in _LEAN_MODULES:
+                out.append(_fail("bridge-import", f"{path}:{n} imports `{mod}` from lean/ {BRIDGE_HINT}"))
+    return out
+
+
 def _launch_exempt(path):
     rel = path[len(ZONE):] if path.startswith(ZONE) else path
     return rel.startswith(("tests/", "hygiene/")) or not rel.endswith((".sh", ".py"))
@@ -184,6 +286,8 @@ def run_checks(repo, base, containers):
         msgs += check_containers(containers)
     texts = read_texts(repo, zone)
     msgs += check_text(texts) + check_launches(texts)
+    msgs += check_b13(b13_texts(Path(repo) / ZONE))
+    msgs += check_bridge_imports(texts)
     return msgs
 
 
@@ -201,7 +305,7 @@ def main(argv):
     if msgs:
         print(f"hygiene: {len(msgs)} problem(s) (base {base})")
         return 1
-    print(f"hygiene: clean (base {base}; the host-path, vendor-name and launch-site checks are hints, not the guarantee)")
+    print(f"hygiene: clean (base {base}; the host-path, vendor-name, launch-site, b13-word and bridge-import checks are hints, not the guarantee)")
     return 0
 
 
