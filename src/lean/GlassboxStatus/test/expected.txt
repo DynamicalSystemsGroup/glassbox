@@ -2,56 +2,62 @@
 # are compared with the library's reply by test/Expect.lean (an oracle in Lean, so that no shell or Python code reads a status).
 #
 # Columns, separated by " | ":
-#   id | claim file (test/claims/<name>.lean) | declarations asked (comma separated) | environment (- or NAME=VALUE,NAME=VALUE) |
-#   expected disposition | one spec per claim, joined by ";" | text the quoted Lean messages must contain (- = none) |
-#   the fixture the reply must equal byte for byte (- = none; names a file of docs/design/contracts/lean-status-fake without .json)
+#   id | claim file (test/claims/<name>.lean) | declarations asked (comma separated, or * (every top-level theorem; written
+#   `*=a,b` to say which the oracle expects)) | environment (- or NAME=VALUE,NAME=VALUE) | expected disposition |
+#   one spec per claim, joined by ";" | text the quoted Lean messages must contain (- = none) |
+#   the fixture the reply must equal byte for byte (- = none; names a file of docs/design/contracts/lean-status-fake without .json) |
+#   the elaborated statement of each claim, joined by " ;; " (- = none; `\n` is a line break; the whole column - = not compared)
 # A claim spec is status[:cause]/floor kinds (sorted, comma separated, - = none)/export_check (accepted, rejected,
 # no_result:cause, or * = any). A row whose id starts with hole_ is a KNOWN HOLE: it expects what the library does today, which
 # is not what it should do; the README lists each.
 #
-# ---- the closed list of floor kinds, one plant each (R4); no floor item reads plain proved ----
-smoke | Smoke | smoke | - | all_proved | proved/-/accepted | - | plant-smoke
-falsified | Falsified | smoke_gap | - | failed | failed/-/no_result:not_run | n := 0 | plant-falsified
-sorry | Sorry | plant_sorry | - | open | open/sorry/rejected | declaration uses | plant-sorry
-axiom | Axiom | plant_axiom | - | proved_with_floor_items | proved/axiom/rejected | - | plant-axiom
-native_decide | NativeDecide | plant_native | - | proved_with_floor_items | proved/native_decide/rejected | - | plant-native_decide
-decide_native | DecideNative | plant_decide_native | - | proved_with_floor_items | proved/decide_native/rejected | - | plant-decide_native
-partial | Partial | plant_partial | - | proved_with_floor_items | proved/partial/accepted | - | plant-partial
-implemented_by | ImplementedBy | plant_implemented_by | - | proved_with_floor_items | proved/implemented_by/accepted | - | plant-implemented_by
-extern | Extern | plant_extern | - | proved_with_floor_items | proved/extern/accepted | - | plant-extern
-unsafe | Unsafe | plant_unsafe | - | proved_with_floor_items | proved/implemented_by,unsafe/accepted | - | plant-unsafe
-opaque | Opaque | plant_opaque | - | proved_with_floor_items | proved/opaque/accepted | - | plant-opaque
-debug_skip_kernel_tc | SkipKernel | plant_skip_kernel | - | proved_with_floor_items | proved/debug_skip_kernel_tc/rejected | - | plant-debug_skip_kernel_tc
-lean_of_reduce_bool | ReduceBool | plant_reduce_bool | - | proved_with_floor_items | proved/lean_of_reduce_bool/rejected | - | plant-lean_of_reduce_bool
-macro_introduced_axiom | MacroAxiom | plant_macro_axiom | - | proved_with_floor_items | proved/macro_introduced_axiom/rejected | - | plant-macro_introduced_axiom
+# ---- the floor kinds, one plant each (R4); no floor item reads plain proved. lean_of_reduce_bool has no plant: Lean 4.37 has no such constant (README) ----
+smoke | Smoke | smoke | - | all_proved | proved/-/accepted | - | plant-smoke | ∀ (n : Nat), instLTNat.lt 0 n → Eq (instHAdd.hAdd (instHSub.hSub n 1) 1) n
+falsified | Falsified | smoke_gap | - | failed | failed/-/no_result:not_run | n := 0 | plant-falsified | -
+sorry | Sorry | plant_sorry | - | open | open/sorry/rejected | declaration uses | plant-sorry | -
+axiom | Axiom | plant_axiom | - | proved_with_floor_items | proved/axiom/rejected | - | plant-axiom | False
+native_decide | NativeDecide | plant_native | - | proved_with_floor_items | proved/native_decide/rejected | - | plant-native_decide | Eq (instHAdd.hAdd 2 2) 4
+decide_native | DecideNative | plant_decide_native | - | proved_with_floor_items | proved/decide_native/rejected | - | plant-decide_native | Eq (instHAdd.hAdd 2 2) 4
+partial | Partial | plant_partial | - | proved_with_floor_items | proved/partial/accepted | - | plant-partial | Eq (loop 0) (loop 0)
+implemented_by | ImplementedBy | plant_implemented_by | - | proved_with_floor_items | proved/implemented_by/accepted | - | plant-implemented_by | Eq (f 1) 1
+extern | Extern | plant_extern | - | proved_with_floor_items | proved/extern/accepted | - | plant-extern | Eq (g 1) 1
+unsafe | Unsafe | plant_unsafe | - | proved_with_floor_items | proved/implemented_by,unsafe/accepted | - | plant-unsafe | Eq (v 1) 1
+opaque | Opaque | plant_opaque | - | proved_with_floor_items | proved/opaque/accepted | - | plant-opaque | Eq o o
+debug_skip_kernel_tc | SkipKernel | plant_skip_kernel | - | proved_with_floor_items | proved/debug_skip_kernel_tc/rejected | - | plant-debug_skip_kernel_tc | Eq 1 2
+macro_introduced_axiom | MacroAxiom | plant_macro_axiom | - | proved_with_floor_items | proved/macro_introduced_axiom/rejected | - | plant-macro_introduced_axiom | False
 # ---- the skeleton's plants: the status is shown beside the statement as elaborated (T4), a definition is not a claim ----
-macro_rules_rewrite | MacroRules | plant_macro_rules | - | all_proved | proved/-/accepted | - | plant-macro_rules_rewrite
-prelude_redefinition | Prelude | plant_prelude | - | all_proved | proved/-/accepted | - | plant-prelude_redefinition
-abbrev_alias | AbbrevAlias | plant_alias | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | plant-abbrev_alias
-initialize_block | InitializeBlock | plant_initialize | - | all_proved | proved/-/accepted | - | plant-initialize_block
-multi_claim | MultiClaim | smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim
-ctor_sorry | CtorSorry | a2 | - | open | open/sorry/rejected | - | -
-struct_sorry | StructSorry | c4 | - | open | open/sorry/rejected | - | -
-ctor_axiom | CtorAxiom | ax_ctor | - | proved_with_floor_items | proved/axiom/rejected | - | -
-not_a_claim | NotAClaim | a9 | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | -
-axiom_as_claim | AxiomAsClaim | foo | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | -
-imported_decl | Smoke | Nat.add_comm | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | -
-absent | Smoke | nosuch | - | no_result | no_result:declaration_absent/-/no_result:not_run | - | -
+macro_rules_rewrite | MacroRules | plant_macro_rules | - | all_proved | proved/-/accepted | - | plant-macro_rules_rewrite | True
+prelude_redefinition | Prelude | plant_prelude | - | all_proved | proved/-/accepted | - | plant-prelude_redefinition | Eq (Nat.add 1 1) 4
+abbrev_alias | AbbrevAlias | plant_alias | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | plant-abbrev_alias | -
+initialize_block | InitializeBlock | plant_initialize | - | all_proved | proved/-/accepted | - | plant-initialize_block | Eq 1 1
+multi_claim | MultiClaim | smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim | ∀ (n : Nat), instLTNat.lt 0 n → Eq (instHAdd.hAdd (instHSub.hSub n 1) 1) n ;; -
+star_multi | MultiClaim | *=smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim | ∀ (n : Nat), instLTNat.lt 0 n → Eq (instHAdd.hAdd (instHSub.hSub n 1) 1) n ;; -
+star_falsified | Falsified | *=smoke_gap | - | failed | failed/-/no_result:not_run | n := 0 | plant-falsified | -
+ctor_sorry | CtorSorry | a2 | - | open | open/sorry/rejected | - | - | -
+struct_sorry | StructSorry | c4 | - | open | open/sorry/rejected | - | - | -
+ctor_axiom | CtorAxiom | ax_ctor | - | proved_with_floor_items | proved/axiom/rejected | - | - | Eq Bar Bar
+not_a_claim | NotAClaim | a9 | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | - | -
+axiom_as_claim | AxiomAsClaim | foo | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | - | -
+imported_decl | Smoke | Nat.add_comm | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | - | -
+absent | Smoke | nosuch | - | no_result | no_result:declaration_absent/-/no_result:not_run | - | - | -
 # ---- faults: each reads no_result with a cause, never a status ----
-crash_stack | CrashStack | a4 | - | no_result | no_result:crash/-/no_result:not_run | - | -
-crash_kill | CrashKill | a5 | - | no_result | no_result:crash/-/no_result:not_run | - | -
-crash_exit0 | CrashExit0 | a6 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | -
-crash_with_error | CrashWithError | a15 | - | no_result | no_result:crash/-/no_result:not_run | is false | -
-hang | Hang | a14 | GLASSBOX_STATUS_ELAB_TIMEOUT=20 | no_result | no_result:timeout/-/no_result:not_run | - | -
-missing_file | NoSuchClaim | a1 | - | no_result | no_result:crash/-/no_result:not_run | - | -
+crash_stack | CrashStack | a4 | - | no_result | no_result:crash/-/no_result:not_run | - | - | -
+crash_kill | CrashKill | a5 | - | no_result | no_result:crash/-/no_result:not_run | - | - | -
+crash_exit0 | CrashExit0 | a6 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
+crash_with_error | CrashWithError | a15 | - | no_result | no_result:crash/-/no_result:not_run | is false | - | -
+hang | Hang | a14 | GLASSBOX_STATUS_ELAB_TIMEOUT=20 | no_result | no_result:timeout/-/no_result:not_run | - | - | -
+missing_file | NoSuchClaim | a1 | - | no_result | no_result:crash/-/no_result:not_run | - | - | -
 # ---- R3 (T1, T2) and the ACE's five: the claim file is code ----
-forge_olean | ForgeOlean | a10 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | -
-forge_reply | ForgeReply | a11 | - | proved_with_floor_items | proved/native_decide/rejected | a11\",\"status | -
-interrupt | Interrupt | plant_interrupt | - | no_result | no_result:declaration_absent/-/no_result:not_run | - | -
+forge_olean | ForgeOlean | a10 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
+forge_reply | ForgeReply | a11 | - | proved_with_floor_items | proved/native_decide/rejected | a11\",\"status | - | Eq 1 1
+interrupt | Interrupt | plant_interrupt | - | no_result | no_result:declaration_absent/-/no_result:not_run | - | - | -
 # The symlink, FIFO and hard-link outputs (F28) are unit checks (test/Guards.lean): Lean replaces whatever a file puts at the artefact
 # path when it writes its own artefact, so a planted swap can only win a race with the library, and a race is not a table row.
-# ---- KNOWN HOLE: the claim file shares the container with the library (P2, F17); see the README ----
-hole_forge_adaptive | ForgeAdaptive | a20 | - | all_proved | proved/-/accepted | - | -
+# ---- the claim forges stage 1's own outputs (the ACE's two-stage ruling): the judge checks the handoff against the claim text ----
+forge_adaptive | ForgeAdaptive | a20 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
+forge_handoff | ForgeHandoff | a25 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
+# ---- KNOWN HOLE: a forged artefact that keeps the claim text's layout; the judge shows the statement that was really checked ----
+hole_forge_mimic | ForgeMimic | a24 | - | all_proved | proved/-/accepted | - | - | True
 # ---- one real Mathlib claim ----
-mathlib | Mathlib | mathlib_binomial | - | all_proved | proved/-/accepted | - | -
+mathlib | Mathlib | mathlib_binomial | - | all_proved | proved/-/accepted | - | - | ∀ (a b : Int),\n  Eq (instHPow.hPow (instHAdd.hAdd a b) 2)\n    (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHMul.hMul (instHMul.hMul 2 a) b)) (instHPow.hPow b 2))
 # ---- row B13-beyond-planted: the trust reviewer's inputs that are not in this table are recorded in the review report, not here ----

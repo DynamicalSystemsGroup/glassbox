@@ -1,13 +1,22 @@
-/- The status library: one claim file and the declarations asked about in, one reply out (the lean-status v0 contract).
-   Nothing a model drafted sets a field: every value is computed here from what Lean's own processes produced.
+/- The status library, in two stages (S0/WP26, ACE option A).
 
-   THE CLAIM FILE IS CODE (F17). Lean elaborates it in a process of its own, with a timeout. This library reads only (1) the messages
-   that process printed, quoted as Lean printed them, (2) its exit code, and (3) the artefact it built, at a path this library chose
-   at random inside the scratch directory it was given, after refusing a link, a special file or a file with more than one link.
-   It imports that artefact to read the environment (it loads no initializer and runs none of the claim's code), and the export
-   route (Export.lean) runs in processes that never ran the claim. A file that prints a forged reply, or forges an artefact at a
-   path it could not know, changes nothing. What it can do from inside the container when it reads its own command line is the
-   KNOWN HOLE of the README. -/
+   STAGE 1, `elaborate` (its own container, claim read-only, one writable mount): Lean elaborates the claim file, which is CODE
+   (F17), in a child process with a timeout, its standard output and error captured and never forwarded. Afterwards, and only
+   afterwards, the library writes the handoff directory `<scratch>/handoff/`: the artefact `Claim.olean`, one export per asked
+   declaration (`export-<n>.ndjson`, made by `leanexport` from that artefact) and `elab.json` (Lean's exit code, its standard
+   output lines, the declaration list). Whatever the claim itself put in that directory is deleted first. The claim controls
+   everything stage 1 produces; nothing in it is trusted.
+
+   STAGE 2, `judge` (a fresh container the claim never ran in; the handoff and the claim file mounted read-only, no writable mount
+   but a tmpfs): treats the handoff as hostile data. It validates names, sizes, link counts and JSON, copies the artefact into its
+   own tmpfs, exports it again itself and requires the handoff's export to be byte-equal, replays its own export with
+   `leanchecker`, applies the axiom rule to the export's own records, reads the floor items and the elaborated statement from the
+   artefact it exported (the statement shown is the declaration's type in the export that was replayed, never a text stage 1 wrote),
+   and checks the artefact against the claim text read as DATA (where the declaration sits, and that a `sorry` in the text is
+   in the artefact). It then prints the ONE reply. Nothing from the claim file is executed: no initializer runs, no extension
+   loads.
+
+   `glassbox-status <claim> <decl>` runs both stages in one process, in separate directories, for the test oracle. -/
 import Lean
 import GlassboxStatus.Walk
 import GlassboxStatus.Export
@@ -27,6 +36,13 @@ def regularFile? (p : System.FilePath) (oneLink : Bool) : IO Bool := do
 
 def realDir? (p : System.FilePath) : IO Bool := do
   try pure ((← p.symlinkMetadata).type == .dir) catch _ => pure false
+
+def fileSize (p : System.FilePath) : IO Nat := do
+  try pure (← p.symlinkMetadata).byteSize.toNat catch _ => pure 0
+
+/-- A regular file with one link, of at most `maxBytes`: the only kind of file read from the handoff. -/
+def safeFile? (p : System.FilePath) (maxBytes : Nat) : IO Bool := do
+  pure ((← regularFile? p true) && (← fileSize p) ≤ maxBytes)
 
 /-- Remove a tree without following any link: a symlink is unlinked, never entered. -/
 partial def removeTree (p : System.FilePath) : IO Unit := do
@@ -51,13 +67,16 @@ def asMessage? (l : String) : Option Json :=
     let sev := (j.getObjValD "severity").getStr?.toOption
     let okSev := sev == some "error" || sev == some "warning" || sev == some "information"
     let okFile := (j.getObjValD "fileName").getStr?.toOption == some "Claim.lean"
-    let okPos := (j.getObjValAs? Nat "pos" |>.toOption).isSome || ((j.getObjValD "pos").getObjValAs? Nat "line").toOption.isSome
+    let okPos := ((j.getObjValD "pos").getObjValAs? Nat "line").toOption.isSome
     if okSev && okFile && okPos then some j else none
   | .error _ => none
 
 def quotedText (l : String) : Json :=
   Json.mkObj [("caption", Json.str "text the file's own code printed; not a Lean message"), ("data", Json.str l),
     ("fileName", Json.str "stdout"), ("severity", Json.str "information")]
+
+def libMessage (data : String) : Json :=
+  Json.mkObj [("data", Json.str data), ("fileName", Json.str "glassbox-status"), ("severity", Json.str "error")]
 
 def msgLine (j : Json) : Option Nat := ((j.getObjValD "pos").getObjValAs? Nat "line").toOption
 def isError (j : Json) : Bool := (j.getObjValD "severity").getStr?.toOption == some "error"
@@ -88,10 +107,47 @@ def regionOf (src : Array String) (starts : Array Nat) (short : String) : Option
       return some (s, e)
   return none
 
-/-! ## Reply pieces -/
+/-- The names the text declares with `theorem` or `lemma` (used only when there is no artefact to list them from). -/
+def textTheorems (src : Array String) : List String :=
+  (commandStarts src).toList.filterMap fun s =>
+    match ((src[s - 1]!).splitOn " ").filter (· != "") with
+    | "theorem" :: n :: _ => some n
+    | "lemma" :: n :: _ => some n
+    | "private" :: "theorem" :: n :: _ => some n
+    | _ => none
 
-structure Floors where
-  items : Array Floor
+def shortName (d : String) : String := match d.toName with | .str _ s => s | _ => d
+
+/-- The messages of the elaboration and the claims they belong to (by the text of the claim file, read as data). -/
+structure Attr where
+  src : Array String
+  decls : List String
+  msgs : Array (Json × Bool)
+
+def Attr.region (a : Attr) (d : String) : Option (Nat × Nat) := regionOf a.src (commandStarts a.src) (shortName d)
+
+def Attr.inAny (a : Attr) (m : Json × Bool) : Bool :=
+  match msgLine m.1 with
+  | some ln => m.2 && a.decls.any fun d => match a.region d with | some (x, y) => x ≤ ln && ln ≤ y | none => false
+  | none => false
+
+/-- The claim's own messages, and those that sit in no requested claim's text (a file-level message belongs to every claim). -/
+def Attr.msgsFor (a : Attr) (d : String) : Array Json :=
+  let r := a.region d
+  (a.msgs.filter fun m =>
+    match r, msgLine m.1 with
+    | some (x, y), some ln => (m.2 && x ≤ ln && ln ≤ y) || !a.inAny m
+    | _, _ => !a.inAny m).map (·.1)
+
+def Attr.hasOwnError (a : Attr) (d : String) : Bool :=
+  match a.region d with
+  | some (x, y) => a.msgs.any fun m => m.2 && isError m.1 && (match msgLine m.1 with | some ln => x ≤ ln && ln ≤ y | none => false)
+  | none => false
+
+def classify (lines : Array String) : Array (Json × Bool) :=
+  lines.map fun l => match asMessage? l with | some j => (j, true) | none => (quotedText l, false)
+
+/-! ## Reply pieces -/
 
 def claimJson (decl : String) (status : String) (noResult : Option (String × Json)) (floors : Array Floor) (msgs : Array Json)
     (exportJ : Json) (statement : Option String) : Json :=
@@ -126,8 +182,6 @@ def ppType (env : Environment) (ci : ConstantInfo) : IO String := do
     pure s
   catch e => pure s!"(raw term, pretty printing failed: {e}) {ci.type}"
 
-/-! ## One file -/
-
 structure Limits where
   elabSecs : Nat := 600
   expSecs : Nat := 900
@@ -141,100 +195,234 @@ def leanPathWith (dir : String) : IO String := do
   | some p => pure (if p == "" then dir else dir ++ ":" ++ p)
   | none => pure dir
 
-/-- The reply for a file. `decls` are the declarations asked about. Every path out is a reply; nothing is silent. -/
-def runFile (claimPath : String) (decls : List String) (scratchRoot : System.FilePath) (lim : Limits) : IO Json := do
+/-- The theorems of the claim module, in the order of the text (internal and macro-scoped names left out). -/
+def ownTheorems (env : Environment) : Array String :=
+  let all := env.constants.fold (init := (#[] : Array (Nat × String))) fun acc n ci =>
+    match ci with
+    | .thmInfo _ =>
+      if ownDecl env n && !n.isInternal && !n.hasMacroScopes then
+        acc.push ((declRangeExt.find? env n).map (·.range.pos.line) |>.getD 0, n.toString)
+      else acc
+    | _ => acc
+  (all.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)).map (·.2)
+
+def maxElabJson : Nat := 64 * 1024 * 1024
+def maxOlean : Nat := 2048 * 1024 * 1024
+def maxExport : Nat := 4096 * 1024 * 1024
+
+/-! ## Stage 1 -/
+
+/-- Elaborate the claim and write the handoff directory `<scratchRoot>/handoff`. Its output is the directory, not a reply. -/
+def stage1 (claimPath declArg : String) (scratchRoot : System.FilePath) (lim : Limits) : IO Unit := do
   let bin := (← findSysroot) / "bin"
-  let crashAll (why : String) : Json :=
-    reply (decls.toArray.map fun d => noResultClaim d "crash" #[Json.mkObj [("data", Json.str why), ("fileName", Json.str "glassbox-status"), ("severity", Json.str "error")]])
-  -- the claim text: a regular file only
+  IO.FS.createDirAll scratchRoot
+  let handoff := scratchRoot / "handoff"
+  let tmp := scratchRoot / s!"gbs-{hex (← IO.getRandomBytes 8)}"
+  IO.FS.createDir tmp
+  try
+    let mut fault := ""
+    let mut exitCode : Nat := 0
+    let mut lines : Array String := #[]
+    let mut olean : Option System.FilePath := none
+    if !(← regularFile? claimPath false) then fault := "claim_unreadable"
+    else
+      let text ← IO.FS.readFile claimPath
+      let work := tmp / "work"
+      IO.FS.createDir work
+      IO.FS.writeFile (work / "Claim.lean") text
+      -- the artefact path is random: a file that writes a forgery to a guessable path is not read
+      let outDir := tmp / s!"o-{hex (← IO.getRandomBytes 16)}"
+      IO.FS.createDir outDir
+      let o := outDir / "Claim.olean"
+      let out ← runTimed lim.elabSecs (bin / "lean").toString #["--json", "-o", o.toString, "Claim.lean"] work
+      exitCode := out.exitCode.toNat
+      lines := (out.stdout.splitOn "\n").filter (· != "") |>.toArray
+      olean := some o
+    -- the claim has exited: whatever it left in the handoff directory is deleted, and the directory is made afresh
+    removeTree handoff
+    IO.FS.createDir handoff
+    let dest := handoff / "Claim.olean"
+    if let some o := olean then
+      let _ ← (IO.FS.rename o dest).toBaseIO
+    let mut decls : Array String := if declArg == "*" then #[] else ((declArg.splitOn ",").filter (· != "")).toArray
+    let mut exports : Array Json := #[]
+    let hasErr := lines.any fun l => match asMessage? l with | some j => isError j | none => false
+    if fault == "" && exitCode == 0 && !hasErr && (← safeFile? dest maxOlean) then
+      let r ← (do
+        initSearchPath (← findSysroot) [handoff.toString]
+        importModules #[{ module := `Claim }] {} 0).toBaseIO
+      if let .ok env := r then
+        if declArg == "*" then decls := ownTheorems env
+        let lp ← leanPathWith handoff.toString
+        let mut i := 0
+        for d in decls do
+          i := i + 1
+          let file := s!"export-{i}.ndjson"
+          let ex ← runTimed lim.expSecs (bin / "leanexport").toString #["Claim", "--", d] tmp #[("LEAN_PATH", some lp)]
+          if ex.exitCode == 0 then
+            IO.FS.writeFile (handoff / file) ex.stdout
+            exports := exports.push (Json.mkObj [("declaration", Json.str d), ("file", Json.str file)])
+    IO.FS.writeFile (handoff / "elab.json") (Json.mkObj [("version", Json.str "0"), ("fault", Json.str fault),
+      ("exit_code", Json.num exitCode), ("lines", Json.arr (lines.map Json.str)), ("decls", Json.arr (decls.map Json.str)),
+      ("exports", Json.arr exports)]).compress
+  finally
+    removeTree tmp
+
+/-! ## Stage 2 -/
+
+/-- What the text of the claim says about a declaration, against where the artefact says it is. `none` = consistent. -/
+def textProblem (env : Environment) (src : Array String) (region : Option (Nat × Nat)) (name : Name) (hasSorryFloor : Bool) : Option String :=
+  let short := shortName name.toString
+  match declRangeExt.find? env name with
+  | none => some "the artefact has no source range for the declaration"
+  | some r =>
+    let ln := r.selectionRange.pos.line
+    let line := src[ln - 1]?.getD ""
+    let rest := String.ofList (line.toList.drop r.selectionRange.pos.column)
+    let tok := String.ofList (rest.toList.takeWhile fun c => !(c == ' ' || c == '(' || c == ':' || c == '{' || c == '[' || c == '\t'))
+    let (a, b) := region.getD (1, src.size)
+    if !(tok == short || tok.endsWith ("." ++ short)) then
+      some s!"the artefact places `{short}` at line {ln}, where the claim text reads `{tok}`"
+    else if region.isSome && (ln < a || ln > b) then
+      some s!"the artefact places `{short}` at line {ln}, outside the command that declares it in the claim text (lines {a} to {b})"
+    else
+      let body := String.intercalate "\n" (((src.toList.drop (a - 1)).take (b + 1 - a)).map fun l => (l.splitOn "--").headD "")
+      if (body.splitOn "sorry").length > 1 && !hasSorryFloor then
+        some "the claim text says `sorry` but the artefact does not depend on it"
+      else none
+
+def readElab (handoff : System.FilePath) : IO (Except String Json) := do
+  if !(← realDir? handoff) then return .error "artefact_missing_or_mismatched"
+  let p := handoff / "elab.json"
+  if !(← safeFile? p maxElabJson) then return .error "artefact_missing_or_mismatched"
+  match Json.parse (← IO.FS.readFile p) with
+  | .error _ => return .error "malformed_output"
+  | .ok j =>
+    let okLines := ((j.getObjValD "lines").getArr?.toOption.getD #[Json.null]).all fun l => l.getStr?.toOption.isSome
+    let okExports := ((j.getObjValD "exports").getArr?.toOption.getD #[Json.null]).all fun e =>
+      (e.getObjValD "declaration").getStr?.toOption.isSome && (e.getObjValD "file").getStr?.toOption.isSome
+    if (j.getObjValD "version").getStr?.toOption == some "0" && (j.getObjValD "exit_code").getNat?.toOption.isSome
+        && (j.getObjValD "lines").getArr?.toOption.isSome && (j.getObjValD "exports").getArr?.toOption.isSome
+        && (j.getObjValD "fault").getStr?.toOption.isSome && okLines && okExports then return .ok j
+    else return .error "malformed_output"
+
+/-- A handoff export file name: `export-<digits>.ndjson` and nothing else (no path separator can reach a path). -/
+def exportName? (s : String) : Bool :=
+  s.startsWith "export-" && s.endsWith ".ndjson" && (((s.drop 7).dropEnd 7).toString.toList.all Char.isDigit)
+
+/-- The reply for a claim file, from the handoff of stage 1. Every path out is a reply; nothing is silent. -/
+def judge (claimPath declArg : String) (handoff scratchRoot : System.FilePath) (lim : Limits) : IO Json := do
+  let bin := (← findSysroot) / "bin"
+  let asked : List String := if declArg == "*" then [] else (declArg.splitOn ",").filter (· != "")
+  let askedOr := if asked.isEmpty then ["*"] else asked
+  let allWith (cause : String) (why : String) (ds : List String) : Json :=
+    reply (ds.toArray.map fun d => noResultClaim d cause #[libMessage why])
   unless ← regularFile? claimPath false do
-    return crashAll "the claim file is missing, or is a link or a special file"
+    return allWith "crash" "the claim file is missing, or is a link or a special file" askedOr
   let text ← IO.FS.readFile claimPath
   let src := (text.splitOn "\n").toArray
-  -- the scratch directory: one fresh directory inside the one we were given, removed on every path out
-  let tmp := scratchRoot / s!"gbs-{hex (← IO.getRandomBytes 8)}"
+  let ej ← match ← readElab handoff with
+    | .ok j => pure j
+    | .error cause => return allWith cause "the handoff of stage 1 is missing, oversize or malformed" askedOr
+  let exitCode := (ej.getObjValD "exit_code").getNat?.toOption.getD 1
+  let lines := ((ej.getObjValD "lines").getArr?.toOption.getD #[]).filterMap fun l => l.getStr?.toOption
+  let decls0 : List String :=
+    if declArg == "*" then
+      (((ej.getObjValD "decls").getArr?.toOption.getD #[]).filterMap fun l => l.getStr?.toOption).toList
+    else asked
+  if (ej.getObjValD "fault").getStr?.toOption != some "" then
+    return allWith "crash" "stage 1 could not read the claim file" askedOr
+  let msgs := classify lines
+  let hasError := msgs.any fun m => m.2 && isError m.1
+  -- before any artefact is read: the exit code and the messages decide
+  let pre := if declArg == "*" && decls0.isEmpty then textTheorems src else decls0
+  let preDecls := if pre.isEmpty then ["*"] else pre
+  let at0 : Attr := { src, decls := preDecls, msgs }
+  let all (cause : String) : Json := reply (preDecls.toArray.map fun d => noResultClaim d cause (at0.msgsFor d))
+  if exitCode == 124 then return all "timeout"
+  if exitCode ≥ 128 then return all "crash"
+  if hasError || exitCode != 0 then
+    if !hasError then return all "crash"
+    return reply (preDecls.toArray.map fun d =>
+      if at0.hasOwnError d then claimJson d "failed" none #[] (at0.msgsFor d) (exportNoResult "not_run") none
+      else noResultClaim d "artefact_missing_or_mismatched" (at0.msgsFor d))
+  -- the artefact: one regular file with one link, copied into our own scratch before anything reads it
+  let tmp := scratchRoot / s!"gbj-{hex (← IO.getRandomBytes 8)}"
   IO.FS.createDirAll scratchRoot
   IO.FS.createDir tmp
   try
-    let work := tmp / "work"
-    IO.FS.createDir work
-    IO.FS.writeFile (work / "Claim.lean") text
-    -- the artefact path is random and outside the working directory: a file that writes a forgery to a guessable path is not read
-    let outDir := tmp / s!"o-{hex (← IO.getRandomBytes 16)}"
-    IO.FS.createDir outDir
-    let olean := outDir / "Claim.olean"
-    let out ← runTimed lim.elabSecs (bin / "lean").toString #["--json", "-o", olean.toString, "Claim.lean"] work
-    let lines := out.stdout.splitOn "\n" |>.filter (· != "")
-    let msgs : Array (Json × Bool) := lines.toArray.map fun l => match asMessage? l with | some j => (j, true) | none => (quotedText l, false)
-    let starts := commandStarts src
-    let regionFor (d : String) : Option (Nat × Nat) :=
-      let short := match d.toName with | .str _ s => s | _ => d
-      regionOf src starts short
-    let regions := decls.map regionFor
-    let inAny (m : Json × Bool) : Bool :=
-      match msgLine m.1 with
-      | some ln => m.2 && regions.any fun r => match r with | some (a, b) => a ≤ ln && ln ≤ b | none => false
-      | none => false
-    let msgsFor (d : String) : Array Json :=
-      let r := regionFor d
-      (msgs.filter fun m =>
-        match r, msgLine m.1 with
-        | some (a, b), some ln => m.2 && a ≤ ln && ln ≤ b || !inAny m
-        | _, _ => !inAny m).map (·.1)
-    let hasOwnError (d : String) : Bool :=
-      match regionFor d with
-      | some (a, b) => msgs.any fun m => m.2 && isError m.1 && (match msgLine m.1 with | some ln => a ≤ ln && ln ≤ b | none => false)
-      | none => false
-    let hasError := msgs.any fun m => m.2 && isError m.1
-    let all (cause : String) : Json := reply (decls.toArray.map fun d => noResultClaim d cause (msgsFor d))
-    if out.exitCode == 124 then return all "timeout"
-    if out.exitCode ≥ 128 then return all "crash"
-    if hasError || out.exitCode != 0 then
-      if !hasError then return all "crash"
-      return reply (decls.toArray.map fun d =>
-        if hasOwnError d then claimJson d "failed" none #[] (msgsFor d) (exportNoResult "not_run") none
-        else noResultClaim d "artefact_missing_or_mismatched" (msgsFor d))
-    -- Lean has exited. First move whatever is at the artefact path (a rename opens nothing, so a FIFO cannot block it) to a path
-    -- nobody knew before now, then look at the file's type: a real directory, one regular file with one link.
+    let art := handoff / "Claim.olean"
+    unless (← safeFile? art maxOlean) do return all "artefact_missing_or_mismatched"
     let sealDir := tmp / s!"s-{hex (← IO.getRandomBytes 16)}"
     IO.FS.createDir sealDir
     let sealed := sealDir / "Claim.olean"
-    let moved ← (IO.FS.rename olean sealed).toBaseIO
-    unless (← realDir? outDir) && moved.isOk && (← regularFile? sealed true) do return all "artefact_missing_or_mismatched"
+    let copied ← (do IO.FS.writeBinFile sealed (← IO.FS.readBinFile art)).toBaseIO
+    unless copied.isOk && (← regularFile? sealed true) do return all "artefact_missing_or_mismatched"
     let leanPath ← leanPathWith sealDir.toString
     let env? ← (do
       initSearchPath (← findSysroot) [sealDir.toString]
-      pure (some (← importModules #[{ module := `Claim }] {} 0))).toBaseIO
+      importModules #[{ module := `Claim }] {} 0).toBaseIO
     let env ← match env? with
-      | .ok (some e) => pure e
-      | r =>
-        let why := match r with | .error e => toString e | _ => "no environment"
-        return reply (decls.toArray.map fun d => noResultClaim d "artefact_missing_or_mismatched"
-          (msgsFor d ++ #[Json.mkObj [("data", Json.str s!"the built artefact could not be read: {why}"), ("fileName", Json.str "glassbox-status"), ("severity", Json.str "error")]]))
-    let skipKernel := (text.splitOn "skipKernelTC").length > 1
+      | .ok e => pure e
+      | .error e =>
+        return reply (preDecls.toArray.map fun d => noResultClaim d "artefact_missing_or_mismatched"
+          (at0.msgsFor d ++ #[libMessage s!"the built artefact could not be read: {e}"]))
+    let decls := if declArg == "*" then (ownTheorems env).toList else asked
+    if decls.isEmpty then
+      return reply #[noResultClaim "*" "declaration_absent" (at0.msgsFor "*")]
+    let attr : Attr := { src, decls, msgs }
+    let exports := (ej.getObjValD "exports").getArr?.toOption.getD #[]
     let mut claims : Array Json := #[]
     let mut i := 0
     for d in decls do
       i := i + 1
-      let msgs := msgsFor d
+      let m := attr.msgsFor d
       let name := d.toName
       match env.find? name with
-      | none => claims := claims.push (noResultClaim d "declaration_absent" msgs)
+      | none => claims := claims.push (noResultClaim d "declaration_absent" m)
       | some ci =>
-        if !ownDecl env name then claims := claims.push (noResultClaim d "not_a_claim" msgs)
+        if !ownDecl env name then claims := claims.push (noResultClaim d "not_a_claim" m)
         else match ci with
           | .thmInfo _ =>
             let names := (closure env [name] {}).toList
             let (axs, _) ← (collectAxioms name : CoreM (Array Name)).toIO { fileName := "<status>", fileMap := default } { env }
             let mut floors := reconcile name (floorItems env src names) axs
-            if skipKernel then floors := addFloor floors { kind := "debug_skip_kernel_tc", decl := name }
-            let status := if floors.any (·.kind == "sorry") then "open" else "proved"
-            let statement ← ppType env ci
-            let exportJ ← (exportRoute bin leanPath work s!"{i}" d lim.expSecs lim.chkSecs).toBaseIO
-            let exportJ := match exportJ with | .ok j => j | .error _ => exportNoResult "crash"
-            claims := claims.push (claimJson d status none floors msgs exportJ (if status == "proved" then some (if statement == "" then "?" else statement) else none))
-          | _ => claims := claims.push (noResultClaim d "not_a_claim" msgs)
+            if (text.splitOn "skipKernelTC").length > 1 then floors := addFloor floors { kind := "debug_skip_kernel_tc", decl := name }
+            let hasSorry := floors.any (·.kind == "sorry")
+            -- a file that names `skipKernelTC` says it adds declarations by metaprogram: they have no place in the text, so the
+            -- position check is not asked of it; the floor item `debug_skip_kernel_tc` is what the reader sees instead
+            let skipped := floors.any (·.kind == "debug_skip_kernel_tc")
+            match (if skipped then none else textProblem env src (attr.region d) name hasSorry) with
+            | some why => claims := claims.push (noResultClaim d "artefact_missing_or_mismatched" (m ++ #[libMessage why]))
+            | none =>
+              -- the statement is the type of the declaration in the artefact this process exported and replays
+              let statement ← ppType env ci
+              -- stage 1's export of this declaration, if any, must be byte-equal to our own
+              let theirs : Option System.FilePath := exports.findSome? fun e =>
+                if (e.getObjValD "declaration").getStr?.toOption == some d then
+                  (e.getObjValD "file").getStr?.toOption.bind fun f => if exportName? f then some (handoff / f) else none
+                else none
+              let exportJ ← (exportRoute bin leanPath tmp s!"{i}" d lim.expSecs lim.chkSecs theirs).toBaseIO
+              let exportJ := match exportJ with | .ok j => j | .error _ => exportNoResult "crash"
+              if (exportJ.getObjValD "cause").getStr?.toOption == some "artefact_missing_or_mismatched" then
+                claims := claims.push (noResultClaim d "artefact_missing_or_mismatched"
+                  (m ++ #[libMessage "the export stage 1 handed over is missing or differs from the export of the artefact"]))
+              else
+                claims := claims.push (claimJson d (if hasSorry then "open" else "proved") none floors m exportJ
+                  (if hasSorry then none else some (if statement == "" then "?" else statement)))
+          | _ => claims := claims.push (noResultClaim d "not_a_claim" m)
     return reply claims
+  finally
+    removeTree tmp
+
+/-- Both stages in one process, in separate directories of one scratch directory: for the test oracle. -/
+def runSingle (claimPath declArg : String) (scratchRoot : System.FilePath) (lim : Limits) : IO Json := do
+  IO.FS.createDirAll scratchRoot
+  let tmp := scratchRoot / s!"gbs1-{hex (← IO.getRandomBytes 8)}"
+  IO.FS.createDir tmp
+  try
+    stage1 claimPath declArg (tmp / "out") lim
+    judge claimPath declArg (tmp / "out" / "handoff") (tmp / "judge") lim
   finally
     removeTree tmp
 

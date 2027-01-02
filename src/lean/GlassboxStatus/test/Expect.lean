@@ -25,15 +25,18 @@ structure Row where
   claims : List String
   contains : String
   fixture : String
+  /-- the elaborated statement of each claim, in order (`-` for a claim that is not proved); empty = not compared. `\n` is a line break. -/
+  statements : List String := []
 
 def trim (s : String) : String := s.trimAscii.toString
 
 def parseRow (line : String) : Option Row :=
   match line.splitOn " | " with
-  | [id, file, decls, env, disposition, claims, contains, fixture] =>
-    some { id := trim id, file := trim file, decls := (decls.splitOn ",").map trim, env := trim env,
+  | [id, file, decls, env, disposition, claims, contains, fixture, statements] =>
+    some { id := trim id, file := trim file, decls := ((if (trim decls).startsWith "*=" then (trim decls).drop 2 |>.toString else decls).splitOn ",").map trim, env := trim env,
            disposition := trim disposition, claims := (claims.splitOn ";").map trim, contains := trim contains,
-           fixture := trim fixture }
+           fixture := trim fixture,
+           statements := if trim statements == "-" then [] else (trim statements |>.splitOn " ;; ") }
   | _ => none
 
 def str? (j : Json) (k : String) : Option String := (j.getObjValD k).getStr?.toOption
@@ -114,6 +117,10 @@ def checkRow (r : Row) (results fixtures proposed : System.FilePath) : IO (Array
           if statusTag c != st then bad := bad.push s!"{d}: status {statusTag c}, expected {st}"
           if floorKinds c != fl then bad := bad.push s!"{d}: floor items {floorKinds c}, expected {fl}"
           if ex != "*" && exportTag c != ex then bad := bad.push s!"{d}: export_check {exportTag c}, expected {ex}"
+          if !r.statements.isEmpty then
+            let want := (r.statements[i]?.getD "-").replace "\\n" "\n"
+            let got := (str? c "elaborated_statement").getD "-"
+            if got != want then bad := bad.push s!"{d}: elaborated statement `{got}`, expected `{want}`"
         | _ => bad := bad.push s!"claim {i}: the table's claim spec is malformed"
     if r.contains != "-" then
       let msgs := (Json.arr (claims.flatMap fun c => (c.getObjValD "messages").getArr?.toOption.getD #[])).compress

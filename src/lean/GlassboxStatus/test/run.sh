@@ -42,6 +42,7 @@ while IFS= read -r line; do
   file=$(echo "$line" | awk -F' [|] ' '{print $2}')
   decl=$(echo "$line" | awk -F' [|] ' '{print $3}')
   envs=$(echo "$line" | awk -F' [|] ' '{print $4}')
+  decl=${decl%%=*}
   if [ "$ONLY" != "  " ] && [[ "$ONLY" != *" $id "* ]]; then continue; fi
   (
     mkdir -p "$SCRATCH/$id"
@@ -59,7 +60,8 @@ done <<< "$table"
 wait
 
 # the scratch directories the library was given must be empty again: it writes only inside them and removes what it made
-leaks=$(find "$SCRATCH" -mindepth 2 2>/dev/null | head -n 5)
+# (row forge_handoff is the claim itself writing into that directory, which is what it plants; not the library's doing)
+leaks=$(find "$SCRATCH" -mindepth 2 -not -path "$SCRATCH/forge_handoff/*" 2>/dev/null | head -n 5)
 if [ -n "$leaks" ]; then echo "LEAK: the library left files in its scratch directory:"; echo "$leaks"; fi
 
 # the oracle reads only the rows that ran

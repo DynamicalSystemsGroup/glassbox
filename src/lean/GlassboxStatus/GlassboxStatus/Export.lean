@@ -70,7 +70,7 @@ def exportNoResult (cause : String) : Json := exportCheckJson "no_result" (some 
 /-- Export the declaration of the built `Claim` module (found through `leanPath`), replay it, and read the verdict. `accepted` also
     needs the declaration to be present in the export (LD1: an absent declaration is not accepted). -/
 def exportRoute (bin : System.FilePath) (leanPath : String) (work : System.FilePath) (tag : String) (decl : String)
-    (exportTimeout checkTimeout : Nat) : IO Json := do
+    (exportTimeout checkTimeout : Nat) (theirs : Option System.FilePath := none) : IO Json := do
   let file := work / s!"export-{tag}.ndjson"
   let chk := work / s!"check-{tag}"
   IO.FS.createDirAll chk
@@ -78,6 +78,15 @@ def exportRoute (bin : System.FilePath) (leanPath : String) (work : System.FileP
   let ex ← runTimed exportTimeout (bin / "leanexport").toString #["Claim", "--", decl] chk env
   if ex.exitCode == 124 then return exportNoResult "timeout"
   if ex.exitCode != 0 then return exportNoResult "crash"
+  -- an export handed over by another stage must be byte-equal to the one made here from the artefact (read only as a regular file)
+  if let some p := theirs then
+    let md ← (p.symlinkMetadata).toBaseIO
+    let same ← match md with
+      | .ok m => if m.type == .file && m.numLinks == 1 && m.byteSize.toNat == ex.stdout.utf8ByteSize then
+                   pure ((← IO.FS.readFile p) == ex.stdout)
+                 else pure false
+      | .error _ => pure false
+    if !same then return exportNoResult "artefact_missing_or_mismatched"
   IO.FS.writeFile file ex.stdout
   let records ← exportedRecords file.toString
   let present := records.any (·.2 == decl.toName)
