@@ -43,16 +43,17 @@ rows:
     scope: throwaway-skeleton
     did: >-
       A text scan over the Rust, Python and shell sources flags the planted files that compare, match or parse a status value
-      (its 83 planted cases behave), but over the real tree one line of the worker unit's reply checker still flags (it compares a
-      field of a worker reply named like a status word), so the step exits 1 on the development tip and a `holds` row cannot
-      cite it (finding F33).
-    verdict: not exercised
+      (its 83 planted cases behave) and is clean over the real tree (the scan itself is unchanged). The worker's reply checker
+      used to compare a reply field with a status word; by the ACE's ruling it now allow-lists the fields a worker reply may
+      carry, so it names no such word (finding F33).
+    verdict: holds
     version: "0.1"
-    reason: >-
-      run.sh no-status-parse exits 1 over the real tree on the development tip (one line of the worker's reply checker, entry E08),
-      so no run with exit status 0 exists to cite. Every other hit was a comment, a label or a name and was reworded; the one left
-      is code that reads a reply field, and whether it is a status parse, exempted or rewritten is the delivery PM's and the ACE's
-      call. The behavioural check (LD1-passthrough) does not depend on this scan.
+    planted: true
+    step: no-status-parse
+    log_entry: E08
+    command: run.sh no-status-parse
+    date: "2027-01-02"
+    exit_status: 0
     limits: A tripwire for the phrasings our own agents write, not a boundary; single lines only (the unit log lists what evades it).
   - id: LD1-faults
     decision: LD1

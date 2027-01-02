@@ -458,20 +458,22 @@ statement (F14), a scan that refused a plant for another pattern's reason, and a
 assert the expected text per plant and a plant-count floor, and a hole row that expects what the emitter does cannot turn red when a fix
 is missing (it pins a known hole).
 
-### F33 Three of the skeleton's own steps did not pass on the development tip; two are fixed, one line is left
+### F33 Three of the skeleton's own steps did not pass on the development tip; all three are fixed
 - calls: S0/WP7's delivery (the process), S0/WPn+1a
 - cites: E08, E16, E03, E26
 - sure: shown (the runs of 2027-01-02, before and after the fix round of S0/WP7-U7).
 
-1. `run.sh no-status-parse` exited 1 over the worker (U5) files; **one line is still open.** Each hit was classified first. Docstrings,
+1. `run.sh no-status-parse` exited 1 over the worker (U5) files; **fixed in two parts, the last by the ACE's ruling (c).** Each hit was classified first. Docstrings,
    labels and names were reworded in the worker's files with the scan untouched (nothing weakened, exempted or loosened): two docstrings that
    said "status", the labels of three shell steps, the network probe's `open|closed` argument (a network state, renamed `reachable|blocked`)
    and three planted reply files named after a status word (renamed). **`worker/checks/cli.py:62`, `if k == "confirmed" and v:`, is code:** the
    reply checker walks a worker's reply body and refuses it when a field named `confirmed` is true. It is not a parse of Lean's status from
    text, but the scan cannot tell a field name from a status word and rewording it would only hide a comparison from the scan, so it was
-   NOT changed. It is a B-boundary question for the delivery PM and the ACE (an exact-line exemption, a scan rule that tells a reply field
-   from a status, or a checker that does not name the field). The row `LD1-no-status-parse` stays `not exercised`; `run.sh all` exits 1 on it
-   and only on it.
+   held for a decision. The ACE chose (c), a checker that names no such word: the reply checker now allow-lists the fields a worker reply may
+   carry (exactly those the worker writes, at any depth, no wildcard, an object where a plain value belongs refused), so a forbidden field is
+   refused because it is unknown. The scan is unchanged (`git diff` on `server/` and `lean-status/` is empty) and the step exits 0 over the real
+   tree (E08); the row `LD1-no-status-parse` reads `holds`. Plants, red first: an unknown field at the top, one inside a list of objects, an
+   object where a plain value belongs, and the forbidden field set true.
 2. `run.sh real-claim` exited 1 because U6's plant table grew a claim (`stmt_rewritten`) that U5's expected-reflection table had no row for.
    The row was written by hand from the rule before the reflection was read (the macro rewrites the written `(1 : Nat) = 2` to `True`: statement
    `True`, no quantifier, `Eq` absent, the flag `trivial-conclusion`, nothing junk-prone); it equalled the deterministic output, so it is a

@@ -167,14 +167,27 @@ sends a reflection text with the planted marker `marker-7f3a`; all arrive at the
 field on success. A second test shows a value the server has never seen and one it might have are carried alike. Today: exit 0 in
 3 s. The stand-ins are U2's, and the real emitter is not wired through this server (finding F35).
 
-### E08 no-status-parse (reran; exit 1)
+### E08 no-status-parse (reran; exit 0 after the ACE's ruling, exit 1 before it)
 - command: `run.sh no-status-parse`
 - date: 2027-01-02
-- exit: 1
+- exit: 0
 - unit log: `server/log.md` (R2's scan).
 
+**Final fix (the ACE's ruling, option (c)).** The one line left, `worker/checks/cli.py:62`, was replaced: the reply checker now ALLOW-LISTS
+the fields a worker reply may carry (`REPLY_FIELDS` in `worker/checks/cli.py`, exactly the fields `gb_worker/worker.py` and
+`gb_worker/reflection.py` write, read from those files: no wildcard and no prefix rule) and refuses any field not on the list, at any depth
+(objects and lists of objects alike), and any object where a plain value belongs. So it names no status word (a forbidden field is refused
+because it is unknown, not because of what it says). U2's scan is unchanged (`git diff` on `server/` and `lean-status/` is empty). Plants, red
+first (4 failures, `u7-allow-red.txt`): an unknown field at the top (`reply-stray-top`), one inside a list of objects (`reply-stray-deep`),
+an object where a plain value belongs (`reply-object-in-leaf`), and a reply with the forbidden field set true (`reply-hidden-affirmed`, now
+refused as unknown); green, 86 host tests (82 before, plus four cases), with the honest full reply (`reply-honest-full`, every allowed
+field) and the honest minimal reply passing, and the earlier plants (a binder named as the forbidden field, a nested
+`confirmation` field, a says-affirmed reply, a forged newline) still behaving. The step `unconfirmed-walk` runs the checker over every
+reply of the real worker (19 requests, 15 replies, 0 failures), so every field the real worker writes is on the list. Then
+`run.sh no-status-parse` over the real tree: `PASS real tree: clean, exit 0`, 83 planted cases, 0 failures.
+
 `server/inside/scan.sh` scans every Rust, Python and shell file for a line that compares, matches or parses a status word or field;
-the step first scans the real tree (must be clean), then the planted cases made in a scratch directory. **Seen today: exit 1 in 6 s. The planted cases all behave (83 planted cases; every pattern has a case that names it) but the scan over the real tree flags files of
+the step first scans the real tree (must be clean), then the planted cases made in a scratch directory. **Before the final fix, seen today: exit 1 in 6 s. The planted cases all behave (83 planted cases; every pattern has a case that names it) but the scan over the real tree flags files of
 the worker (U5): a docstring (`worker/gb_worker/worker.py:6`), a comparison (`worker/checks/cli.py:62`, `:427`), a docstring
 (`worker/checks/cli.py:2`) and shell steps that pass a status word as an argument (`worker/steps/real-claim.sh`,
 `unconfirmed-walk.sh`, `b9-separation.sh`, `worker/lib.sh`).** **Fix round: each hit was classified before anything was changed.**
@@ -489,9 +502,11 @@ when all ends`; after it, the staged file was gone and `git status` showed no ch
 set, image/log.md not written`). Per step, exit and seconds: env-check-planted 0, 36; install-pinned-planted 0, 1; env-check 0, 49; beam-name 0, 0;
 rows 0, 0; rows-planted 0, 6; all-staging 0, 1; **no-status-parse 1, 6**; faults 0, 11; passthrough 0, 3; server-test 0, 21; pool 0, 22; smoke
 0, 93; planted-claims 0, 365; real-plants 0, 36; statement-binding 0, 12; containment-test 0, 33; library-process 0, 759; no-model 0, 1;
-b9-separation 0, 2; unconfirmed-walk 0, 111; real-claim 0, 61; hygiene 0, 4; findings-cite 0, 1. The one non-zero step is E08: a single line,
-`worker/checks/cli.py:62`, which is CODE, not a comment, a label or a name, and which U7 did not change (see E08). The whole of `all` is
-therefore NOT green; the unit says so rather than exempting or loosening the scan. Against the first pass below, the steps in both
+b9-separation 0, 2; unconfirmed-walk 0, 111; real-claim 0, 61; hygiene 0, 4; findings-cite 0, 1. The one non-zero step was E08: a single line,
+`worker/checks/cli.py:62`, which is CODE, not a comment, a label or a name. **It was fixed afterwards (the ACE's ruling (c), see E08), and
+only the steps that touch it were rerun (worker host tests, no-model, b9-separation, unconfirmed-walk, real-claim, no-status-parse, rows,
+rows-planted, hygiene, findings-cite), all exit 0; the whole of `all` was NOT rerun after that change, the delivery PM runs it on the merged
+tree.** The recorded exit of `all` (1) is that of this invocation. Against the first pass below, the steps in both
 (`smoke` 93 s against 85, `planted-claims` 365 against 313 (plus 17 percent), `library-process` 759 against 812) are within R3's 25 percent warm
 tolerance; the library-process figures of this run (cold, then warm median, ms): smoke separate 2,172 / 1,844 and in process 1,529 / 1,353;
 `native_decide` separate 1,327 / 1,113 and in process 933 / 578; real separate 20,531 / 20,246 and in process 18,836 / 17,555, inside the tolerance

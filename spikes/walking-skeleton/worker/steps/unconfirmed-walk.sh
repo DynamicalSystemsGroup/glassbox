@@ -21,7 +21,11 @@ wuv python -m checks.cli reply "$W/test/planted/walk/reply-binder-named-affirmed
 must_refuse "reply omits-field" "meaning.confirmation is None" wuv python -m checks.cli reply "$W/test/planted/walk/reply-omits-field.json" || fails=$((fails + 1))
 must_refuse "reply no-meaning" "no \`meaning\` object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-no-meaning.json" || fails=$((fails + 1))
 must_refuse "reply says-affirmed" "not 'unconfirmed'" wuv python -m checks.cli reply "$W/test/planted/walk/reply-says-affirmed.json" || fails=$((fails + 1))
-must_refuse "reply hidden-affirmed" ".confirmed is True" wuv python -m checks.cli reply "$W/test/planted/walk/reply-hidden-affirmed.json" || fails=$((fails + 1))
+wuv python -m checks.cli reply "$W/test/planted/walk/reply-honest-full.json" || { echo "FAIL: the honest full reply was turned away"; fails=$((fails + 1)); }
+must_refuse "reply stray-top" "\$.verdict is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-stray-top.json" || fails=$((fails + 1))
+must_refuse "reply stray-deep" ".flags[0].extra is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-stray-deep.json" || fails=$((fails + 1))
+must_refuse "reply object-in-leaf" ".statement must be a plain value" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-in-leaf.json" || fails=$((fails + 1))
+must_refuse "reply hidden-affirmed" ".confirmed is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-hidden-affirmed.json" || fails=$((fails + 1))
 must_refuse "reply forged-newline" "control character" wuv python -m checks.cli reply "$W/test/planted/walk/reply-forged-newline.json" || fails=$((fails + 1))
 must_refuse "reply file that does not exist" "REPLY-FILE-MISSING" wuv python -m checks.cli reply "$W/test/planted/walk/no-such-reply.json" || fails=$((fails + 1))
 echo "== Lean builds and exports the claims (container, network disabled)"
