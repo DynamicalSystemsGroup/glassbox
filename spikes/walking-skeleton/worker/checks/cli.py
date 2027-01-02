@@ -132,6 +132,11 @@ def plant_rows() -> list[tuple[str, str]]:
             continue
         cols = line.split("\t")
         rows.append((cols[1], cols[2]))
+    for line in (WORKER_DIR / "test" / "extra-claims.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        cols = line.split("\t")
+        rows.append((cols[0], cols[1]))
     return rows
 
 
@@ -205,8 +210,23 @@ def spec_rows() -> dict[str, list[list[str]]]:
 
 def spec_findings(refl: dict, rows: list[list[str]]) -> list[str]:
     out: list[str] = []
+    want_flags = sorted(r[1] for r in rows if r[0] == "flag")
+    got_flags = sorted(f["kind"] for f in refl["flags"])
+    if want_flags != got_flags:
+        out.append(f"flags: expected {want_flags}, got {got_flags}")
     for check, *a in rows:
-        if check == "quantifiers":
+        if check == "flag":
+            continue
+        if check == "statement":
+            if refl["statement"] != a[0]:
+                out.append(f"statement: expected [{a[0]}], got [{refl['statement']}]")
+        elif check == "constant_absent":
+            if a[0] in refl["constants"]:
+                out.append(f"constant {a[0]} is listed but must not be")
+        elif check == "no_quantifiers":
+            if refl["quantifiers"]:
+                out.append(f"quantifiers listed but none expected: {render_quantifiers(refl)}")
+        elif check == "quantifiers":
             got = render_quantifiers(refl)
             if got != a[0]:
                 out.append(f"quantifiers: expected [{a[0]}], got [{got}]")

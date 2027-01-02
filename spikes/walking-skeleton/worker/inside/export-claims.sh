@@ -13,7 +13,10 @@ echo "export-claims: $(lean --version | head -1); arch $(uname -m); $(nproc) CPU
 W=/tmp/u5-art
 rm -rf "$W"; mkdir -p "$W/out"
 want=("$@")
-table=$(grep -v '^#' "$D/test/expected.txt" | grep -v '^$')
+X=/work/spikes/walking-skeleton/worker
+# rows: group <TAB> file <TAB> decl <TAB> claims-dir ; U6's plant table (read by path) then this unit's own claims (test/extra-claims.txt)
+table=$( { grep -v '^#' "$D/test/expected.txt" | grep -v '^$' | awk -F'\t' -v d="$D/claims" '{print $1 "\t" $2 "\t" $3 "\t" d}'
+           grep -v '^#' "$X/test/extra-claims.txt" | grep -v '^$' | awk -F'\t' -v d="$X/claims" '{print "extra\t" $1 "\t" $2 "\t" d}'; } )
 files=$(printf '%s\n' "$table" | cut -f2 | awk '!seen[$0]++')
 for file in $files; do
   if [ ${#want[@]} -gt 0 ]; then
@@ -22,7 +25,8 @@ for file in $files; do
   fi
   decls=$(printf '%s\n' "$table" | awk -F'\t' -v f="$file" '$2 == f {print $3}' | tr '\n' ' ')
   P="$W/$file"; mkdir -p "$P"
-  cp "$D/claims/$file.lean" "$P/Claim.lean"
+  cdir=$(printf '%s\n' "$table" | awk -F'\t' -v f="$file" '$2 == f {print $4; exit}')
+  cp "$cdir/$file.lean" "$P/Claim.lean"
   cd "$P"
   printf '{"version": "1.3.0", "packagesDir": ".lake/packages", "packages": [], "name": "claim", "lakeDir": ".lake", "fixedToolchain": false}\n' > lake-manifest.json
   printf 'name = "claim"\ndefaultTargets = ["Claim"]\n[[lean_lib]]\nname = "Claim"\n' > lakefile.toml
@@ -43,4 +47,15 @@ for file in $files; do
   cp export.ndjson olean.sha256 build.exit messages.ndjson decls.txt "$W/out/$file/"
   cd /
 done
+# PLANT (test only, GB_PLANT=symlink|fifo|hardlink): what a hostile claim could leave in the output a host copies out of the container.
+# symlink: export.ndjson of the first file becomes a symlink to an absolute path (the host must never follow it); hardlink: a second name for another output file.
+if [ -n "${GB_PLANT:-}" ]; then
+  first=$(ls "$W/out" | head -1)
+  rm -f "$W/out/$first/export.ndjson"
+  case "$GB_PLANT" in
+    symlink) ln -s /etc/passwd "$W/out/$first/export.ndjson" ;;
+    fifo) mkfifo "$W/out/$first/export.ndjson" ;;
+    hardlink) ln "$W/out/$first/olean.sha256" "$W/out/$first/export.ndjson" ;;
+  esac
+fi
 tar -C "$W/out" -c .

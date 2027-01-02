@@ -38,12 +38,14 @@ env_facts() {
 # the background; a watchdog kills its pid and the named container at EXPORT_BOUND seconds or on interrupt (pid printed).
 export_claims() {
   dest=$1
+  shift
   bound=${EXPORT_BOUND:-900}
   name="glassbox-worker-export-$$"
   mkdir -p "$dest"
   docker run --rm --init --name "$name" --network none \
     -v "$CACHE_VOLUME:/cache:ro" -v "$REPO_ROOT:/work" -w /work \
-    "$IMAGE" bash /work/spikes/walking-skeleton/worker/inside/export-claims.sh > "$dest/claims.tar" &
+    ${GB_PLANT:+-e GB_PLANT="$GB_PLANT"} \
+    "$IMAGE" bash /work/spikes/walking-skeleton/worker/inside/export-claims.sh "$@" > "$dest/claims.tar" &
   dpid=$!
   echo "export: docker client pid $dpid, container $name, bound ${bound}s"
   kill_export() { kill "$dpid" 2> /dev/null || true; docker kill "$name" > /dev/null 2>&1 || true; }
@@ -56,6 +58,10 @@ export_claims() {
   set -e
   kill "$wdpid" 2> /dev/null || true
   if [ "$rc" != 0 ]; then echo "export: the container step exited $rc" >&2; return 1; fi
-  tar -x -C "$dest" -f "$dest/claims.tar"
+  # never `tar -x`: the stream is data from a container, and a symlink or special file in it must be refused, not followed
+  if ! wuv python -m checks.safe_untar "$dest/claims.tar" "$dest/out"; then echo "export: the copy-out was refused" >&2; rm -f "$dest/claims.tar"; return 1; fi
   rm -f "$dest/claims.tar"
+  for f in "$dest"/out/*; do mv "$f" "$dest/"; done
+  rmdir "$dest/out"
+  return 0
 }

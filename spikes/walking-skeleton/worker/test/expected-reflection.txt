@@ -11,6 +11,8 @@
 #   numeral          a numeral literal and the type it is read in: value, type
 #   constant         a constant the statement uses (the list of everything used)
 #   junk             a junk-prone operation that must be flagged: kind, carrier type (kinds: division, real-power, nat-subtraction)
+#   flag             a kind that must be in the reflection's `flags` (e.g. trivial-conclusion); no other row lists flags, so every other claim must have none (`no_flags` is implied)
+#   statement        the printed statement exactly; constant_absent: a constant the statement must NOT use
 #   no_junk          nothing is flagged as junk-prone
 #   operation        an operation the reflection lists: kind, carrier types as written there (power ℝ ℕ = the base ℝ, the exponent ℕ)
 #
@@ -65,3 +67,16 @@ cast_implicit	quantifiers	∀ n : ℕ ; ∀ x : ℝ
 cast_implicit	cast_count	ℕ	ℝ	2
 cast_implicit	cast_of	n	2
 cast_implicit	no_junk
+# P6 (trust review) statement rewrite: the file's global macro_rules turns `x ≤ x - 1` into `True`. The artefact's TYPE is `∀ x : ℝ, True`; the reflection must
+# list that type (not the text's), must NOT list the order relation the text wrote, and must flag the trivial conclusion. Checks added: `statement` (exact
+# printed statement), `constant_absent`, `flag` (a kind in the reflection's `flags`).
+# CORRECTION after the first run (recorded in the log): I wrote the expected type as `∀ x : ℝ, True`; the artefact's type is `ℝ → True`, because once the conclusion is `True`
+# the bound variable is no longer used, so Lean's binder is non-dependent. The reflection was right and my expectation was wrong; only this expectation changed, and the
+# row `no_quantifiers` is new (the artefact holds no quantifier at all: the ∀ the text wrote is gone).
+rewritten	statement	ℝ → True
+rewritten	no_quantifiers
+rewritten	binder	x	ℝ
+rewritten	constant	True
+rewritten	constant_absent	LE.le
+rewritten	flag	trivial-conclusion
+rewritten	no_junk
