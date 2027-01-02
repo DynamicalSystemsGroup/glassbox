@@ -90,3 +90,26 @@ def test_api_built_graph_is_the_graph_in_the_file(cmp):
     for name, c in cmp.items():
         if name != "vacuous_empty":
             assert c["api"]["graph_sha256"] == c["raw"]["data_sha256"], name
+
+
+def test_a_planted_disagreement_is_recorded_as_a_finding_and_neither_status_is_overwritten():
+    """R4's point, tested where the seven real pairs cannot: the API route's auditor reports conforms=True on
+    open_triangle, whose raw route does not conform. The two statuses stay as each route gave them and the
+    difference is a finding."""
+    from types import SimpleNamespace
+
+    from semweb.api_vs_raw import compare
+
+    c = compare(
+        "open_triangle",
+        DEFECTS / "open_triangle.ttl",
+        auditor=lambda kc: SimpleNamespace(conforms=True, violations=[]),
+    )
+    assert c["api"]["status"] == "conforms"
+    assert c["raw"]["status"] == "does not conform"
+    assert c["agree"] is False
+    assert c["finding"] is not None
+    assert "API route 'conforms'" in c["finding"] and "raw route 'does not conform'" in c["finding"]
+    # neither is resolved toward the other: the raw route's violations are still its own
+    assert c["raw"]["violations"]
+    assert c["api"]["violations"] == []

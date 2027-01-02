@@ -206,3 +206,16 @@ violation where the raw results graph has 2.
 - U3 reads `complex/out/clean.ttl` and `complex/out/defects/*.ttl`, and may re-run `run.sh build` (deterministic).
 - U2's matching data: the complex above; mistyped_edge is the Lean-side `unsupported` case for the emitter (e5 has a vertex type).
 - `run.sh env` pins the lock hash in `env/steps/env.sh` (`EXPECT_LOCK_SHA256`); a later relock must update it.
+
+### U1 review fix
+
+A reviewer's mutation run found two gaps in the tests; no production code changed.
+
+- m7 (`agree = True` in `semweb/api_vs_raw.py` `compare()`) survived, because all seven real pairs agree. New test in
+  `tests/test_api_vs_raw.py` plants a disagreement through the `auditor=` hook (conforms=True on open_triangle) and asserts
+  `agree is False`, a finding naming both statuses, and that neither route's status or violations were overwritten.
+- m12 (a defect edit applied to the wrong element in `complex/make_defects.py`) could be judged only by reading, since the
+  tests that exercise it start run.sh and uv. Two new tests in `tests/test_complex.py` check the recorded edits and the defect
+  Turtle against the fixed defect definitions written in the test (open_triangle, degenerate, mistyped_edge,
+  dangling_boundary): one on the committed `complex/out`, one on a fresh in-process `make_defects.make()` into a temporary
+  directory. The second is the one that sees a wrong-element edit in `make_defects.py`.
