@@ -7,11 +7,19 @@ STAND-INS, not the product image: the product image needs a fetch that the chief
 
 These tests need Docker, the local stand-in base image `glassbox-skeleton` and its cache volume
 `glassbox-skeleton-mathlib`; without them every test is skipped, and CI (which has neither) skips them.
-Every object they create is named `glassbox-u6-*` and is removed at the end.
+Every object they create is named `glassbox-u6-<pid>-*` and is removed at the end. They do not depend on how they are
+invoked: the pid suffix keeps the names of two xdist workers (separate processes) apart, and a file lock in the system
+temporary directory lets only one test (and one setup that copies the cache volume) run containers at a time, across
+workers and across separate invocations. A worker that waits for the lock waits; nothing times out or deadlocks,
+because no fixture takes the lock while a test holds it.
 """
 
+import contextlib
+import fcntl
+import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -19,8 +27,10 @@ import pytest
 CHECK = Path(__file__).resolve().parents[1] / "check.sh"
 BASE = "glassbox-skeleton"
 CACHE = "glassbox-skeleton-mathlib"
-COPY = "glassbox-u6-cache"
-EMPTY = "glassbox-u6-empty-cache"
+RUN = f"{os.getpid()}"
+COPY = f"glassbox-u6-{RUN}-cache"
+EMPTY = f"glassbox-u6-{RUN}-empty-cache"
+LOCK = Path(tempfile.gettempdir()) / "glassbox-u6-image-tests.lock"
 PROPERTIES = [
     "non-root",
     "no-network",
@@ -90,6 +100,21 @@ def docker(*args, input=None, check=True):
     )
 
 
+@contextlib.contextmanager
+def locked():
+    with open(LOCK, "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+
+
+@pytest.fixture(autouse=True)
+def one_container_at_a_time():
+    """Every test runs under the cross-process lock. (Session fixtures that run containers take it themselves, and
+    are set up before this one, so the two never nest.)"""
+    with locked():
+        yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def prerequisites():
     if docker("image", "inspect", BASE, check=False).returncode != 0:
@@ -103,7 +128,7 @@ def images(prerequisites, cache_volume):
     built = []
 
     def build(name, extra):
-        tag = f"glassbox-u6-{name}"
+        tag = f"glassbox-u6-{RUN}-{name}"
         docker("build", "-q", "-t", tag, "-", input=GOOD + extra)
         built.append(tag)
         return tag
@@ -124,12 +149,13 @@ def empty_volume(prerequisites):
 def cache_volume(prerequisites):
     """A local copy of the skeleton's cache with the fill procedure's last step applied (chmod a+rX): the cache
     files are unpacked mode 0600, which a non-root user cannot read."""
-    docker("volume", "create", COPY)
-    docker(
-        "run", "--rm", "--name", "glassbox-u6-copy", "--network", "none",
-        "-v", f"{CACHE}:/src:ro", "-v", f"{COPY}:/dst", BASE,
-        "sh", "-c", "cp -a /src/. /dst/ && chmod -R a+rX /dst",
-    )  # fmt: skip
+    with locked():
+        docker("volume", "create", COPY)
+        docker(
+            "run", "--rm", "--name", f"glassbox-u6-{RUN}-copy", "--network", "none",
+            "-v", f"{CACHE}:/src:ro", "-v", f"{COPY}:/dst", BASE,
+            "sh", "-c", "cp -a /src/. /dst/ && chmod -R a+rX /dst",
+        )  # fmt: skip
     yield COPY
     docker("volume", "rm", COPY, check=False)
 

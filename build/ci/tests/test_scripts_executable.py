@@ -23,7 +23,9 @@ def documented_scripts() -> list[str]:
 
 
 def test_the_scan_finds_the_documented_scripts():
-    assert len(documented_scripts()) >= 2, "the scan of the build documents found fewer than two scripts"
+    assert len(documented_scripts()) >= 2, (
+        "the scan of the build documents found fewer than two scripts"
+    )
 
 
 def test_every_documented_script_is_executable_on_disk():
@@ -36,6 +38,12 @@ def test_every_documented_script_is_executable_on_disk():
 def test_every_documented_script_is_executable_in_the_git_index():
     for rel in documented_scripts():
         out = subprocess.run(
-            ["git", "ls-files", "-s", "--", rel], cwd=ROOT, capture_output=True, text=True, check=True
+            ["git", "ls-files", "-s", "--", rel],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout
-        assert out.startswith("100755 "), f"{rel} is not mode 100755 in the index: {out!r}"
+        assert out.startswith("100755 "), (
+            f"{rel} is not mode 100755 in the index: {out!r}"
+        )
