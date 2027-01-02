@@ -61,7 +61,9 @@ The defect complexes (`complex/out/defects/`): open_triangle `438763586e9d...`, 
 
 ## The checks
 
-`run.sh all` reruns these in order, each with its rc, and stops at the first non-zero (on the last run: every rc 0).
+`run.sh all` reruns these in order, each with its rc, and stops at the first non-zero. Until F12 is fixed, `run.sh failures` exits 1
+(row 7 is partly caught), so `run.sh all` stops at `failures` and prints that it exited non-zero and that its output says why; every
+command before it exits 0.
 
 | Command | What it checks |
 |---|---|
@@ -81,6 +83,10 @@ The spike's own suites: `pytest spikes/demo-knowledge-complex/tests spikes/demo-
 
 ## The failure tests (R12), the runner's table
 
+**Result: `failures: 8 of 9 rows caught, 1 partly caught (row 7); row 10 not triggered`. `run.sh failures` exits non-zero for this
+reason, and so does `run.sh all`, which stops there (its last commands, `hygiene` among them, are not reached in that run).** A row
+that expects two observations and sees one is never counted caught.
+
 `run.sh failures`: each defect is injected into a scratch copy, never the committed tree, and shown red with the defect and green
 without; a row is caught only if the two differ. Rows 1 and 4 read the capture of the last `run.sh lean`, bound to the module by
 hash; row 6 runs a real Lean print in a container; row 9's audit half uses U5's small-export builder. [log/U7.md](log/U7.md) gives
@@ -94,7 +100,7 @@ the evidence per row.
 | 4 | degenerate triangle | SHACL conforms, Lean refutes; a difference is shown | conforms; `degenerate_not_wellFormed` accepted; the worlds differ; trust rows `shacl-1`, `shacl-7` hold | caught |
 | 5 | vacuous conformance (no complex node; empty graph) | conforms with 0 targeted; shape status no result; same complex not established | both: 0 complexes targeted, shape status no result, same complex not established | caught |
 | 6 | bridge drift (RDF changed; Lean changed) | not established, naming the element | both: not established, naming `e5` | caught |
-| 7 | provenance mismatch (complex hash, shapes hash, library version) | validation fails; status stale | validation fails in all three; stale for the two hashes; not stale for a library version (F12) | caught |
+| 7 | provenance mismatch (complex hash, shapes hash, library version) | validation fails; status stale | partly caught: validation fails, staleness not detected (library version); stale for the two hashes (F12) | partly caught |
 | 8 | checker crash or timeout | no result with its cause | pyshacl raising, a crash, a kill (exit 137), a timeout: all no result with the cause | caught |
 | 9 | export without the claim declaration | not covered; replay not established | audit not established, claim on route (a); replay status not established | caught |
 | 10 | a planted tenth, not injected | not triggered | nothing differs | not triggered |
@@ -158,5 +164,5 @@ Each links to the log that holds the reproduction. None is filed upstream from t
   [log/U7.md](log/U7.md#f10-the-same-complex-status-does-not-check-the-bridges-harness-hashes)
 - F11, U2b, done (A1): the pin override is confined to a test scratch copy and recorded (`pin_overridden`), and a run that used it is
   not ok: [log/U2b.md](log/U2b.md#review-follow-up-same-unit)
-- F12, U7: the shape status does not go stale on a library version, though validation fails:
+- F12, U7: staleness must key on the library version; R12 row 7 is partly caught (validation fails, the status does not go stale):
   [log/U7.md](log/U7.md#f12-the-shape-status-does-not-go-stale-on-a-library-version)
