@@ -579,7 +579,7 @@ differ, this section governs.
    guarantee: the guarantee is the gate that compares each declared type, as an `Expr`, with the harness's own, and checks where each of
    its constants comes from (U2, U2b). U2's global-notation hole is the case this floor names.
 4. **Isolation at Gate A.** The hygiene target and the writable-mount plant (R10's last check; R13's `run.sh hygiene`) move from U7 into
-   WP25a, as unit U3c (test-engineer, 3 points), because containers already run in WP25a. U7 keeps the failure runner and delivery notes.
+   WP25a, as unit U9 (test-engineer, 3 points), because containers already run in WP25a. U7 keeps the failure runner and delivery notes.
 5. **Definition of done.** "Open item" and route (b) "could not run" are defined in the definition of done above.
 6. **R6's scan.** The scan of `bridge/` for a model client and for imports from `lean/` is a hint; the guarantee is the pinned, hashed
    imports of the lock and the network being off.
@@ -589,10 +589,13 @@ differ, this section governs.
 | Unit | Role | Pts | What | Files |
 |---|---|---|---|---|
 | U2b | lean-engineer; trust-reviewer | 2 (+1) | the gate checks where each constant comes from and the claim module's exact imports, refuses `prelude`, and pins `KC/Cx.lean` and `KC/Basic.lean` (a forged-prelude claim file was accepted before) | `lean/`, `log/U2b.md` |
-| U3c | test-engineer | 3 | `run.sh hygiene`, one mount policy that every container launch passes, and the writable-mount plants (condition 4) | `hygiene/`, `tests/test_hygiene*`, launch call sites, `log/U3c.md` |
+| U9 | test-engineer | 3 | `run.sh hygiene`, one mount policy that every container launch passes, and the writable-mount plants (condition 4) | `hygiene/`, `tests/test_hygiene*`, launch call sites, `log/U9.md` |
 
-**Points.** WP25a realised is about 25 against 12 planned (28 with U3c), past the 21-point cap; the overrun is in the trust fixes
+Unit ids are numbers (`org/schemas/_defs.schema.yaml`: letters belong to packages); U2b keeps its name as merged, and later follow-ups
+take U10 and up. The LOG.md index maps each name to its log file.
+
+**Points.** WP25a realised is about 25 against 12 planned (28 with U9), past the 21-point cap; the overrun is in the trust fixes
 found in review (U2's output-folder leak and gate macro, U3's forged `Cx.lean`, the prelude hole). Under the cap rule above it went to
 the ACE, who raised WP25a's cap from 21 to 30 points (register line 207): the overrun is findings the spike exists to surface. WP25a
-adds nothing beyond U2b and U3c. WP25b stays at 15 planned until the Gate A report re-estimates it from WP25a's realised rates, and
+adds nothing beyond U2b and U9. WP25b stays at 15 planned until the Gate A report re-estimates it from WP25a's realised rates, and
 the ACE rules its cap at Gate A. DELIVERY.md gives the per-unit figures.
