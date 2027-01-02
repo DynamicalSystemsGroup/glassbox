@@ -4,3 +4,4 @@ target/
 __pycache__/
 .beam/
 .DS_Store
+.mutants/

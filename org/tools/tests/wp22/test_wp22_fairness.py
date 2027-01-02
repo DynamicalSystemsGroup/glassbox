@@ -111,6 +111,7 @@ DRIVER = textwrap.dedent(
             note("ACQ " + name)
             fifo()
             time.sleep(hold)
+            note("REL " + name)
             release(rec)
             if os.path.exists(stop):
                 break
@@ -120,6 +121,7 @@ DRIVER = textwrap.dedent(
         note("ACQ " + name)
         fifo()
         time.sleep(hold)
+        note("REL " + name)
         release(rec)
     """
 )
@@ -249,21 +251,33 @@ def between(lines, name):
 
 
 def wait_for_late_ticket(crowd, late):
-    """(tickets ahead of the late taker, lines of the order file) as its ticket appears; None if it never shows.
+    """(tickets ahead of the late taker, lines of the order file, owners of the tickets, the lock's holder) as its
+    ticket appears; None if it never shows.
 
     Tickets are read first and the lines after, so an acquisition by one of those ahead is counted or was before the
-    snapshot, never missed. None also when the taker was served before it could be seen (nothing ahead to measure)."""
+    snapshot, never missed. The one taker that holds the lock at that moment has no ticket and may not yet have noted
+    its `ACQ` (it notes after taking): `owners` and `holder` let the caller tell that one from a taker that overtook.
+    None also when the taker was served before it could be seen (nothing ahead to measure)."""
     repo = crowd.repo
+
+    def owner_of(n):
+        try:
+            rec = json.loads((repo.common / n).read_text("utf-8"))
+        except (OSError, ValueError):
+            return None
+        return str(rec.get("name", ""))
 
     def mine():
         for n in ticket_names(repo):
-            try:
-                rec = json.loads((repo.common / n).read_text("utf-8"))
-            except (OSError, ValueError):
-                continue
-            if str(rec.get("name", "")).endswith("late"):
+            if (owner_of(n) or "").endswith("late"):
                 return n
         return None
+
+    def holder():
+        try:
+            return str(json.loads(repo.lock_file.read_text("utf-8")).get("holder", ""))
+        except (OSError, ValueError):
+            return ""
 
     box = {}
 
@@ -271,13 +285,47 @@ def wait_for_late_ticket(crowd, late):
         box["late"] = mine()
         if box["late"]:
             box["names"] = ticket_names(repo)
+            box["owners"] = [owner_of(n) or "" for n in box["names"]]
             box["lines"] = len(crowd.lines())
+            box["holder"] = holder()
         return bool(box["late"]) or late.poll() is not None
 
     wait_for(seen, 30, every=0.005)
     if not box.get("late"):
         return None
-    return box["names"].index(box["late"]), box["lines"]
+    return (
+        box["names"].index(box["late"]),
+        box["lines"],
+        box["owners"],
+        box["holder"],
+    )
+
+
+def acquisitions_after_the_snapshot(lines, snap):
+    """The `ACQ` lines after the snapshot and before the late taker's own, less a holder whose note was in flight.
+
+    The taker that held the lock when the late ticket appeared is in nobody's queue, and a loaded machine can delay
+    its `ACQ` note past the snapshot of the order file. It is that one, and no other, that is not counted: the first
+    acquisition noted after the snapshot, by a taker with no ticket in the queue then, that the lock file showed as the
+    holder, and whose every take noted before the snapshot has its `REL` note (the driver notes `REL` before it
+    releases): so the take it holds is one whose `ACQ` the snapshot could not have seen. A holder with a noted `ACQ` it
+    has not released already had its note in the file: a second `ACQ` by it, past the queue, is a barge and is counted,
+    as is any other taker without a ticket."""
+    _ahead, seen_lines, owners, holder = snap
+    before = lines[:seen_lines]
+    after = [x for x in lines[seen_lines:] if x.startswith("ACQ ")]
+    after = after[: after.index("ACQ late")]
+    if after:
+        who = after[0].split(" ", 1)[1]
+        in_flight = before.count(f"ACQ {who}") == before.count(f"REL {who}")
+        if (
+            who != "late"
+            and holder.endswith(who)
+            and not any(o.endswith(who) for o in owners)
+            and in_flight
+        ):
+            after = after[1:]
+    return after
 
 
 def serve_a_late_taker(tmp_path, loopers, late_kind):
@@ -295,7 +343,15 @@ def serve_a_late_taker(tmp_path, loopers, late_kind):
         _out, err = late.communicate(timeout=HANG_GUARD)
         lines = crowd.lines()
         assert late.returncode == 0, f"the late taker was starved: {err.strip()}"
-        ahead = between(lines, "late")
+        # The bound counts from the moment the late taker has a ticket, the moment it is in the queue at all: what
+        # the others took between its `ARRIVE` note and its ticket is start-up time (a process, for `cli`), which a
+        # loaded machine stretches, and which no order of the queue covers. Served before its ticket was seen: from
+        # the note, as there is nothing to anchor on.
+        ahead = (
+            between(lines, "late")
+            if snap is None
+            else acquisitions_after_the_snapshot(lines, snap)
+        )
         assert len(ahead) <= len(loopers), (
             f"the late taker waited for {len(ahead)} acquisitions, more than the {len(loopers)} takers in the "
             f"queue ahead of it: {ahead}"
@@ -303,9 +359,8 @@ def serve_a_late_taker(tmp_path, loopers, late_kind):
         if (
             snap is not None
         ):  # the scope's bound: no more than the tickets ahead of it when it arrived
-            queued, seen_lines = snap
-            after = [x for x in lines[seen_lines:] if x.startswith("ACQ ")]
-            after = after[: after.index("ACQ late")]
+            queued = snap[0]
+            after = ahead
             assert len(after) <= queued, (
                 f"{queued} ticket(s) were ahead of the late taker at its arrival, yet {len(after)} acquisitions "
                 f"came before its own: {after}"
@@ -383,3 +438,67 @@ def test_six_waiting_takers_are_served_in_exactly_the_order_of_their_arrival(tmp
         assert ticket_names(repo) == []
     finally:
         crowd.cleanup()
+
+
+# ------------------------------------------------------------- the count of acquisitions after the snapshot, itself
+OWNERS = [
+    "looper-2",
+    "looper-3",
+    "late",
+]  # the tickets at the snapshot; looper-1 holds the lock, with none
+
+
+def test_a_holders_note_in_flight_at_the_snapshot_is_not_counted():
+    lines = ["ARRIVE late", "ACQ looper-1", "ACQ looper-2", "ACQ looper-3", "ACQ late"]
+    snap = (
+        2,
+        1,
+        OWNERS,
+        "looper-1",
+    )  # the snapshot saw the order file before looper-1 noted its take
+    assert acquisitions_after_the_snapshot(lines, snap) == [
+        "ACQ looper-2",
+        "ACQ looper-3",
+    ]
+
+
+def test_a_second_take_in_flight_after_a_noted_release_is_not_counted():
+    lines = [
+        "ACQ looper-1",
+        "REL looper-1",
+        "ARRIVE late",
+        "ACQ looper-1",
+        "ACQ looper-2",
+        "ACQ looper-3",
+        "ACQ late",
+    ]
+    snap = (
+        2,
+        3,
+        OWNERS,
+        "looper-1",
+    )  # released, and taken again before the late ticket: the note not yet written
+    assert len(acquisitions_after_the_snapshot(lines, snap)) == 2
+
+
+def test_a_holder_that_released_and_took_the_lock_again_past_the_queue_is_counted():
+    """The holder's note was already in the file at the snapshot, and it has no ticket: a second take is a barge."""
+    lines = [
+        "ARRIVE late",
+        "ACQ looper-1",
+        "ACQ looper-1",
+        "ACQ looper-2",
+        "ACQ looper-3",
+        "ACQ late",
+    ]
+    snap = (2, 2, OWNERS, "looper-1")
+    after = acquisitions_after_the_snapshot(lines, snap)
+    assert after == ["ACQ looper-1", "ACQ looper-2", "ACQ looper-3"]
+    assert len(after) > snap[0], (
+        "three acquisitions came before the late one, two were ahead of it"
+    )
+
+
+def test_a_taker_without_a_ticket_that_is_not_the_holder_is_counted():
+    lines = ["ARRIVE late", "ACQ looper-1", "ACQ looper-4", "ACQ late"]
+    assert len(acquisitions_after_the_snapshot(lines, (2, 2, OWNERS, "looper-1"))) == 1

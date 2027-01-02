@@ -31,6 +31,7 @@ records:
 - {path: ops/logs/worklog.jsonl, kind: jsonl, schema: worklog.schema.yaml, writers: [any-PM, ACE], via: append, merge: union, batch: hourly, section: "§10"}
 - {path: ops/logs/alarms.jsonl, kind: jsonl, schema: alarm.schema.yaml, writers: [any-agent], via: append, merge: union, batch: immediate, id: "A-<writer>-<n>", section: "§13", note: "closing records by the closer org/signals.yaml names"}
 - {path: ops/logs/learnings.jsonl, kind: jsonl, schema: learning.schema.yaml, writers: [any-PM], via: append, merge: union, batch: hourly, section: "§16"}
+- {path: ops/logs/lock-waits.jsonl, kind: jsonl, schema: lock-waits.schema.yaml, writers: [S0-gate], via: append, merge: union, batch: immediate, id: "LW-<first n>-<last n>", section: "§12", note: "folded by the merge gate's drain, on the stand-up's records merge (merge_gate.py --fold-lock-waits), from the lock helper's local measure (S0/WP22-R5); never written by hand"}
 - {path: ops/logs/human-tasks.jsonl, kind: jsonl, schema: human-task.schema.yaml, writers: [ACE], via: append, merge: union, batch: hourly, id: "HT-<n>", section: "§17", note: "defined by the PM that needs it; recorded and posted by the ACE"}
 # Lateral information
 - {path: "ops/postboard/<id>.yaml", kind: yaml, schema: postboard.schema.yaml, writers: [asker], via: post, id: "Q-<writer>-<n>", section: "§15"}

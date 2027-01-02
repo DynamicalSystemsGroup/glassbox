@@ -4,9 +4,28 @@
 
 Run it from the PM's own worktree. In order: refuse a bad command line (before any lock), take the merge lock
 (`records_lock.py take`, waiting at most `--wait` seconds), `git fetch <remote>`, detach on `<remote>/<base>`, require a
-clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, run the five checks in
-CHECKS, and if all five are green push the merged commit to `<base>`. The lock is released in every case, on normal exit,
-on an exception, and on SIGTERM and SIGINT (the running check is stopped too), but only if the script still holds it.
+clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
+checks of the tier it falls in (CHECKS holds the five the full tier runs), and if they are all green push the merged
+commit to `<base>`. The lock is released in every case, on normal exit, on an exception, and on SIGTERM and SIGINT (the
+running check is stopped too), but only if the script still holds it.
+
+The tiers (S0/WP20, R2 and R3). `ops/limits.yaml`, `testing.merge_gate_tiers`, maps each of the tiers `records` <
+`scheduled` < `full` to the path prefixes it owns (a directory ends in `/`, a file is a whole name) and the names of the
+checks it runs; `testing.merge_gate_pytest_workers` is the `pytest` check's `-n` count. The merged head's diff against
+`<remote>/<base>` (`git diff --name-only --no-renames -z`: a rename is a delete and an add) is classified path by path by
+the longest prefix, the highest tier touched wins, a path with no prefix is `full`, and so are an empty diff and a diff
+git cannot produce. The gate then runs exactly the checks of the tier, in the order of CHECKS; a red one in any tier is
+exit 5. The map that classifies is read from the base tree (`git show <remote>/<base>:ops/limits.yaml`), never from the
+branches being merged, so a merge cannot narrow its own checks; a map that is absent, unreadable or invalid there runs
+every check with one worker and says so on stderr. A merge that touches any path of FORCED_FULL (the map, its schema and
+this file) is `full` whatever the map says. Before it takes the lock the gate validates the map in its own worktree's
+`ops/limits.yaml` and refuses a bad one (a tier naming a check that does not exist, a `full` tier that lacks one, a
+prefix in two tiers, a tier running checks the next higher one lacks, a tier that does not run `records-check`) with
+exit 2. The workers argument is put on a copy of the `pytest` check's argv; CHECKS itself is never changed.
+
+The last line of stderr, printed after the lock is released, is `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait
+is the time from the start to holding the lock (to the refusal when it is never held), hold the time from holding it to
+the end (0 when never held), tier is `none` for a run that ends before it classifies (exit 2, 3, 4 or a signal).
 
 `--message` (`-m`) is required and is never defaulted: it is the merge commit subject, `S<n>/WP<id>-U<k>: <summary>` for a
 unit, `S<n>/WP<id>: <summary>` for a package or `S<n>/records: <summary>` for a records merge, checked against MESSAGE_RE (the one place the form is written). With
@@ -23,6 +42,14 @@ watchdog queued in its per-user spool, oldest first; the gate commits the inbox 
 (the watchdog's identity), so the checks run on the tree that is pushed. The applied request files are deleted only after the
 push succeeded: a red, lost or refused merge leaves every request in the spool. A request that cannot be applied is moved
 to `rejected/` and reported; a drain that fails or is too slow is reported and the merge goes on with the spool untouched.
+The lock waits (S0/WP22-R5), only with `--fold-lock-waits`, which the stand-up's records merge passes (every two hours;
+org/tools/scheduled/jobs/standup.yaml): an ordinary merge folds nothing, makes no summary commit and keeps the measure
+file growing for the next fold, so the per-merge path carries no extra work. Right after the drain, `fold_waits` writes one summary line of the local wait measure (the
+lock helper's `lock-waits.jsonl` in the per-user directory beside the spool) into `ops/logs/lock-waits.jsonl`: a `lock-wait-summary` request is made
+from the lines above the last folded `n` (the log's last line records it), queued in the spool and applied in process
+through the append tool's library path (`recordslib/append.py`) with this gate's lock token, and the gate commits the log as a commit of its
+own. Requests left by an earlier merge are applied first; the files are deleted after the push like the drain's. A line
+that `append` refuses for its `ts` or the lock stays in the spool for the next merge; another refusal moves it to `rejected/`.
 The merged HEAD is recorded; after each check HEAD must be unchanged and the tree still clean, else exit 5 naming the
 check, and nothing is pushed. What is pushed is that recorded commit.
 
@@ -55,6 +82,8 @@ Not registered in records.py: this is a standalone tool.
 import argparse
 import contextlib
 import importlib.util
+import io
+import itertools
 import json
 import os
 import re
@@ -63,6 +92,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -78,6 +109,9 @@ MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a 
 TAIL_LINES = 20
 DRAIN_SCRIPT = "org/tools/scheduled/watchdog.py"  # the merged tree's, run with `--drain-spool` (S0/WP22-R3)
 DRAIN_TIMEOUT = 60  # seconds: a slower drain is abandoned and the merge goes on
+LOCK_WAITS_LOG = "ops/logs/lock-waits.jsonl"  # folded by `fold_waits` (S0/WP22-R5)
+GATE_WRITER = "S0-gate"  # the writer org/records.yaml lists for that log
+FOLD_AUTHOR, FOLD_EMAIL = "glassbox-merge-gate", "glassbox-merge-gate@localhost"
 
 # The five checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. Each runs as its
 # own process, from the top of the worktree; its exit status alone decides.
@@ -124,6 +158,270 @@ CHECKS = [
     },
     {"name": "records-check", "argv": ["uv", "run", "org/tools/records.py", "check"]},
 ]
+
+
+# The tiers (S0/WP20-R2, R3), lowest to highest. The map is data, `testing.merge_gate_tiers` of ops/limits.yaml, the ACE's;
+# the names of the checks are those of CHECKS; this file holds only what the ACE's map cannot lower.
+TIERS = ("records", "scheduled", "full")
+LIMITS_FILE = "ops/limits.yaml"
+# A merge that touches any of these paths is `full` whatever the map says: the map, its schema and the gate itself.
+FORCED_FULL = (
+    "ops/limits.yaml",
+    "org/schemas/limits.schema.yaml",
+    "org/tools/merge_gate.py",
+)
+# No tier may skip this check: a map whose tier does not run it is refused (it is the one that keeps the records whole).
+NEVER_SKIPPED = "records-check"
+FAILSAFE = "running every check with one worker"
+
+
+class MapError(ValueError):
+    """The tier map is unusable. `refuse` is True for a map that is there and wrong (a typo that would skip a check):
+    the gate exits 2 on it before the lock; False for one that is absent or unreadable, or a bad workers count, which
+    only makes the gate run every check with one worker."""
+
+    def __init__(self, message, refuse=False, unreadable=False):
+        super().__init__(message)
+        self.refuse = refuse
+        self.unreadable = unreadable  # the file is there but is not YAML: the worktree's is refused, the base's runs full
+
+
+@dataclass(frozen=True)
+class TierMap:
+    tiers: dict  # tier name -> (tuple of path prefixes, tuple of check names)
+    workers: int
+
+
+def _names_list(value, what):
+    ok = isinstance(value, list) and all(isinstance(v, str) and v for v in value)
+    if not ok:
+        raise MapError(f"{what} must be a list of non-empty strings", refuse=True)
+    return value
+
+
+def _validate_tiers(raw, names):
+    """The tiers of `raw` checked against the check names `names`; returns {tier: (paths, checks)} or raises MapError."""
+    unknown = sorted(set(raw) - set(TIERS), key=str)
+    if unknown:
+        raise MapError(f"merge_gate_tiers names unknown tiers {unknown}", refuse=True)
+    for tier in TIERS:
+        if tier not in raw:
+            raise MapError(f"merge_gate_tiers has no `{tier}` tier", refuse=True)
+    tiers, owner = {}, {}
+    for tier in TIERS:
+        entry = raw[tier]
+        if not isinstance(entry, dict):
+            raise MapError(
+                f"tier {tier} must be a mapping of paths and checks", refuse=True
+            )
+        paths = _names_list(entry.get("paths"), f"tier {tier}: paths")
+        checks = _names_list(entry.get("checks"), f"tier {tier}: checks")
+        for p in paths:
+            if p.startswith("/") or ".." in p.split("/"):
+                raise MapError(
+                    f"tier {tier}: path {p!r} is not inside the repository", refuse=True
+                )
+            if p in owner:
+                raise MapError(
+                    f"the prefix {p!r} is listed in tiers {owner[p]} and {tier}",
+                    refuse=True,
+                )
+            owner[p] = tier
+        if not checks or len(set(checks)) != len(checks):
+            raise MapError(
+                f"tier {tier}: checks must be a non-empty list without repeats",
+                refuse=True,
+            )
+        missing = [c for c in checks if c not in names]
+        if missing:
+            raise MapError(
+                f"tier {tier} names checks that do not exist: {missing}", refuse=True
+            )
+        if NEVER_SKIPPED in names and NEVER_SKIPPED not in checks:
+            raise MapError(
+                f"tier {tier} does not run {NEVER_SKIPPED}, which no tier may skip",
+                refuse=True,
+            )
+        tiers[tier] = (tuple(paths), tuple(checks))
+    lacking = [n for n in names if n not in tiers["full"][1]]
+    if lacking:
+        raise MapError(
+            f"tier full lacks the checks {lacking}: it runs every check", refuse=True
+        )
+    for lower, higher in itertools.pairwise(TIERS):
+        extra = [c for c in tiers[lower][1] if c not in tiers[higher][1]]
+        if extra:
+            raise MapError(
+                f"tier {lower} runs {extra}, which tier {higher} lacks: a lower tier's checks must be a subset of the next higher tier's",
+                refuse=True,
+            )
+    return tiers
+
+
+def load_map(text, names):
+    """The tier map and workers count of the limits file `text`, validated against the check names `names`.
+
+    Raises MapError: with `refuse` for a tier map that is present and wrong; without it for a `testing` block that is
+    absent or unreadable, or a `merge_gate_pytest_workers` that is not a whole number of one or more (a YAML `true` is
+    not one): the caller then runs every check with one worker."""
+    import yaml
+
+    try:
+        doc = yaml.safe_load(text)
+    except (
+        yaml.YAMLError,
+        ValueError,
+        RecursionError,
+    ) as e:  # an impossible date is a ValueError
+        raise MapError(
+            f"{LIMITS_FILE} is not readable YAML ({e})", unreadable=True
+        ) from e
+    block = doc.get("testing") if isinstance(doc, dict) else None
+    if not isinstance(block, dict):
+        raise MapError(f"{LIMITS_FILE} has no `testing` block")
+    raw = block.get("merge_gate_tiers")
+    if not isinstance(raw, dict):
+        raise MapError("testing.merge_gate_tiers is absent or not a mapping")
+    tiers = _validate_tiers(raw, list(names))
+    workers = block.get("merge_gate_pytest_workers", 1)
+    if type(workers) is not int or workers < 1:
+        raise MapError(
+            f"testing.merge_gate_pytest_workers must be a whole number of one or more, not {workers!r}"
+        )
+    return TierMap(tiers, workers)
+
+
+def tier_of(path, tier_map):
+    """The tier of one path: that of the longest prefix it starts with, `full` when there is none."""
+    best, best_len = "full", -1
+    for tier in TIERS:
+        for prefix in tier_map.tiers[tier][0]:
+            hit = path.startswith(prefix) if prefix.endswith("/") else path == prefix
+            if hit and len(prefix) > best_len:
+                best, best_len = tier, len(prefix)
+    return best
+
+
+def classify(paths, tier_map):
+    """The tier of a merge's paths: the highest tier any path falls in. `full` for no paths (an empty diff, or a diff
+    git could not produce: None) and for any path of FORCED_FULL, which the map cannot lower."""
+    if not paths or any(p in FORCED_FULL for p in paths):
+        return "full"
+    return max((tier_of(p, tier_map) for p in paths), key=TIERS.index)
+
+
+def checks_for_tier(checks, tier_map, tier):
+    """The checks of `tier` out of `checks`, in the order of `checks`."""
+    wanted = set(tier_map.tiers[tier][1])
+    return [c for c in checks if c["name"] in wanted]
+
+
+def with_workers(checks, workers):
+    """`checks` with `-n <workers>` on a copy of the `pytest` check's argv when workers is above one; nothing else
+    changes and `checks` itself (CHECKS, in the real run) is never modified."""
+    if workers <= 1:
+        return checks
+    return [
+        {**c, "argv": [*c["argv"], "-n", str(workers)]} if c["name"] == "pytest" else c
+        for c in checks
+    ]
+
+
+def diff_paths(top, remote, base, head="HEAD"):
+    """The paths `head` changed against `<remote>/<base>`, renames counted as a delete and an add; None when git cannot
+    produce the diff."""
+    r = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--name-only",
+            "--no-renames",
+            "-z",
+            f"{remote}/{base}..{head}",
+        ],
+        cwd=str(top),
+        capture_output=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        return None
+    return [p.decode("utf-8", "surrogateescape") for p in r.stdout.split(b"\0") if p]
+
+
+def validate_worktree_map(top, names):
+    """Refuse (MapError with `refuse`) a tier map in this worktree's ops/limits.yaml that is present and wrong, before the
+    lock; an absent file or block, or a bad workers count, is left to the run (fail safe), as `records_lock` reads the ttl."""
+    path = Path(top) / LIMITS_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    try:
+        load_map(text, names)
+    except MapError as e:
+        if (
+            e.refuse or e.unreadable
+        ):  # a present-but-wrong file is refused early, as it always was
+            raise MapError(f"{LIMITS_FILE} in this worktree: {e}", refuse=True) from e
+
+
+def choose_checks(top, remote, base, all_checks, paths):
+    """(tier, checks to run) for a merge whose paths are `paths` (None: no diff could be produced; [] none changed).
+
+    The map is read from `<remote>/<base>`, never from the merged tree. An absent or invalid map runs every check with one
+    worker, and the stderr line says why."""
+    names = [c["name"] for c in all_checks]
+    try:
+        r = subprocess.run(
+            ["git", "show", f"{remote}/{base}:{LIMITS_FILE}"],
+            cwd=str(top),
+            capture_output=True,
+            check=False,
+        )
+        if r.returncode:
+            why = r.stderr.decode("utf-8", "replace").strip()
+            raise MapError(
+                f"{remote}/{base} has no readable {LIMITS_FILE}: {tail(why, 2)}"
+            )
+        try:
+            text = r.stdout.decode("utf-8")
+        except UnicodeDecodeError as e:
+            raise MapError(f"{LIMITS_FILE} is not UTF-8 text ({e})") from e
+        tier_map = load_map(text, names)
+    except (
+        MapError,
+        OSError,
+        ValueError,
+        RecursionError,
+    ) as e:  # never a crash: the fail-safe is a full run
+        say(f"the tier map of {remote}/{base} is unusable ({e}); {FAILSAFE}")
+        return "full", all_checks
+    tier = classify(paths, tier_map)
+    if paths is None:
+        say("git could not produce the diff of the merge; it is full")
+    elif not paths:
+        say("the merge changes no path; it is full")
+    say(f"tier {tier}: {len(paths or [])} path(s) changed, workers {tier_map.workers}")
+    return tier, with_workers(
+        checks_for_tier(all_checks, tier_map, tier), tier_map.workers
+    )
+
+
+class Run:
+    """The clock of one run, for the summary line (S0/WP20-R4)."""
+
+    def __init__(self):
+        self.started = time.monotonic()
+        self.locked = None
+        self.tier = "none"
+
+    def line(self, code):
+        end = time.monotonic()
+        wait = (self.locked if self.locked is not None else end) - self.started
+        hold = 0.0 if self.locked is None else end - self.locked
+        return (
+            f"merge-gate: tier={self.tier} wait={wait:.1f} hold={hold:.1f} exit={code}"
+        )
 
 
 class Stopped(BaseException):
@@ -258,7 +556,7 @@ def drain(top, merged):
         return merged, None
     try:
         r = subprocess.run(
-            [sys.executable, str(script), "--drain-spool", "--root", str(top)],
+            [sys.executable, "-B", str(script), "--drain-spool", "--root", str(top)],
             cwd=str(top),
             stdin=subprocess.DEVNULL,
             capture_output=True,
@@ -326,8 +624,229 @@ def drain(top, merged):
         return base, None
 
 
-def gate(args, top, common, token):
-    """Everything between take and release; returns the exit status."""
+def _log_lines(top):
+    """The readable lines of the tracked lock-waits log in the tree."""
+    try:
+        text = (Path(top) / LOCK_WAITS_LOG).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(doc, dict):
+            out.append(doc)
+    return out
+
+
+def _append_summary(top, token, doc):
+    """Append the summary of one request to the log through the append tool's library path (`recordslib/append.py`), in process, with the
+    gate's lock token. Returns ("written", None), ("known", None), ("rejected", reason) or ("left", reason): a refusal on
+    the line's `ts` (a gate clock ahead) or on the lock or the file system is left for the next drain; any other refusal
+    is final."""
+    from recordslib import append as records_append
+
+    if any(x.get("id") == doc["id"] for x in _log_lines(top)):
+        return (
+            "known",
+            None,
+        )  # applied before: a line with that id is never written twice
+    payload = doc["payload"]
+    line = {"ts": doc["ts"], "id": doc["id"], **payload}
+    out, err = io.StringIO(), io.StringIO()
+    argv = [
+        LOCK_WAITS_LOG,
+        json.dumps(line),
+        "--as",
+        GATE_WRITER,
+        "--root",
+        str(top),
+        "--lock-token",
+        token,
+        "--wait",
+        "0",
+    ]
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = records_append.main(argv)
+    why = err.getvalue().strip().replace("\n", "; ")
+    if code == 0:
+        return "written", None
+    if code == 1 and "/ts" not in why:
+        return "rejected", why
+    return "left", why
+
+
+def fold_waits(top, token, spool_dir, now=None):
+    """S0/WP22-R5: fold the local lock-wait measure into `ops/logs/lock-waits.jsonl`, through the spool, under the lock held.
+
+    First the `lock-wait-summary` requests already in the spool (left by a merge that did not push) are applied, oldest
+    first; then, from the measure file's lines with `n` above the last folded one (the last `last_n` in the tracked log, or
+    in a request still waiting), one new request is written to the spool and applied. Returns (paths changed in the tree,
+    names of the request files applied: the caller deletes them after its push). It never raises: a request the log
+    refuses for its `ts` or for the lock stays in the spool for the next drain; any other refusal moves it to `rejected/`.
+
+    A request whose `last_n` the log already covers is dropped (deleted after the push), never appended: a run killed
+    between its push and its deletion replays safely. Known limit: after a reset of the measure file (its `n` starts again
+    at 1) the fold starts from the file's start, and a new range whose id `LW-<first n>-<last n>` equals an already folded
+    one is taken as applied, so a reset can drop lines on such an id collision; a generation marker in the id and the
+    measure lines would be the real fix and is not built.
+
+    A second documented limit, an undetected reset: a reset is seen only while the file's highest `n` is below the last
+    folded one. If the reset file regrows past that before the next fold runs, it is not seen, and the new era's lines 1
+    to the old last folded `n` are never folded (last folded 6, then 8 new lines, gives `LW-1-6` and `LW-7-8`). It matters
+    most early in the log's life, when the last folded `n` is small and a regrowth passes it quickly. This is a measure,
+    not a control, and a generation marker would be the real fix; no detection is added here."""
+    top = Path(top)
+    if not (top / "org" / "records.yaml").is_file():
+        return [], []  # not a records tree: nothing to fold into
+    sp = _spool_module()
+    changed, applied = [], []
+    try:
+        sp.refuse_inside(spool_dir, top)
+        reqs, _ = sp.read_all(spool_dir)
+    except (sp.SpoolError, OSError) as e:
+        say(f"the lock-wait fold was skipped: {e}")
+        return [], []
+
+    def settle(req):
+        """True when the fold may go on after this request."""
+        try:
+            state, why = _append_summary(top, token, req.doc)
+        except Exception as e:  # noqa: BLE001 - the fold never stops the merge
+            state, why = "left", f"{type(e).__name__}: {e}"
+        if state in ("written", "known"):
+            if state == "written" and LOCK_WAITS_LOG not in changed:
+                changed.append(LOCK_WAITS_LOG)
+            applied.append(req.name)
+            return True
+        if state == "rejected":
+            say(f"spool: {req.name} rejected, moved to rejected/ ({why})")
+            sp.reject(spool_dir, req.name, why)
+            return False
+        say(f"spool: {req.name} left in place for the next drain ({why})")
+        return False
+
+    def last_folded():
+        """The `last_n` of the log's last line (the record the next fold starts above), 0 for an empty log."""
+        kept = [
+            x["last_n"] for x in _log_lines(top) if isinstance(x.get("last_n"), int)
+        ]
+        return kept[-1] if kept else 0
+
+    # the measure file is in the per-user directory beside the spool: the same setting finds both
+    valid = records_lock.read_waits(
+        Path(spool_dir).parent
+    )  # poisoned lines are not in it
+    reset = bool(valid) and max(x["n"] for x in valid) < last_folded()
+    if reset:
+        say(
+            f"the lock-wait measure was reset (its last n is {max(x['n'] for x in valid)}, below the log's last "
+            f"folded n {last_folded()}): folding from its start"
+        )
+    lowest = min((x["n"] for x in valid), default=None)
+    pending = sorted(
+        (r for r in reqs if r.doc["kind"] == sp.LOCK_WAIT and r.doc["v"] == sp.VERSION),
+        key=lambda r: (r.doc["ts"], r.doc["id"], r.name),
+    )
+
+    def absorbable(r):
+        """A leftover request whose lines are all still in the measure file and above the folded ones: the one new
+        summary covers it, so one append call does the work of all (the request file is deleted after the push)."""
+        p = r.doc["payload"]
+        first = p.get("first_n")
+        return (
+            not reset
+            and lowest is not None
+            and isinstance(first, int)
+            and lowest <= first
+            and first > last_folded()
+        )
+
+    absorbed = []
+    for r in pending:
+        covered = r.doc["payload"].get("last_n")
+        if not reset and isinstance(covered, int) and covered <= last_folded():
+            applied.append(
+                r.name
+            )  # the log already covers it (a killed run left the file): dropped, never appended
+        elif absorbable(r):
+            absorbed.append(r)
+        elif not settle(r):
+            return changed, applied
+    last = 0 if reset else last_folded()
+    rows = [x for x in valid if x["n"] > last]
+    stamp = records_lock.fmt((now or (lambda: datetime.now(UTC)))())
+    made = sp.lock_wait_request(rows, stamp)
+    if made is None:
+        for r in absorbed:  # nothing valid is left to summarise: each is settled on its own, none stays stranded
+            if not settle(r):
+                break
+        return changed, applied
+    rid, payload = made
+    path = sp.write(spool_dir, sp.LOCK_WAIT, rid, stamp, payload)
+    req = next(
+        (r for r in sp.read_all(spool_dir)[0] if r.path == path), None
+    )  # what was written, read back as the drain reads it
+    if req is not None and settle(req):
+        applied.extend(r.name for r in absorbed if r.name not in applied)
+    return changed, applied
+
+
+def fold(top, common, token, merged, drained):
+    """The fold as a step of the gate: a commit of its own on the merged head, before the checks.
+
+    Returns (head, drained): the head to check and push, and the spool's applied request files to delete after the push
+    (the watchdog drain's and the fold's). Never stops the merge: a failure puts the tree back and leaves the spool."""
+    spool_dir = (
+        Path(drained[0])
+        if drained
+        else _spool_module().resolve_dir(
+            None, os.environ, Path("~/.glassbox/watchdog-last-run").expanduser()
+        )
+    )
+    try:
+        changed, applied = fold_waits(top, token, spool_dir)
+        if not changed:
+            return merged, _joined(drained, spool_dir, applied)
+        msg = "S0/records: fold the lock waits into ops/logs/lock-waits.jsonl\n\nthe summary of the local wait measure, queued in the spool and written through the append tool under the merge lock"
+        identity = [
+            "-c",
+            f"user.name={FOLD_AUTHOR}",
+            "-c",
+            f"user.email={FOLD_EMAIL}",
+            "-c",
+            "commit.gpgsign=false",
+        ]
+        for step in (
+            ["add", "--", *changed],
+            [*identity, "commit", "-q", "-m", msg, "--", *changed],
+        ):
+            rc, text = git(top, *step)
+            if rc:
+                raise ValueError(f"git {step[0]} failed: {text}")
+        head = git(top, "rev-parse", "HEAD")[1]
+        if (state := dirty(top)) != "":
+            raise ValueError(f"the fold left a dirty tree:\n{state}")
+        return head, _joined(drained, spool_dir, applied)
+    except Exception as e:  # noqa: BLE001 - the fold never stops the merge, whatever it raises
+        say(
+            f"the fold of the lock waits failed ({type(e).__name__}: {e}); the spool is left for the next merge"
+        )
+        restore_tree(top, merged)
+        return merged, drained
+
+
+def _joined(drained, spool_dir, applied):
+    if not applied:
+        return drained
+    names = list(drained[1]) if drained else []
+    return (drained[0] if drained else str(spool_dir)), names + applied
+
+
+def gate(args, top, common, token, run=None):
+    """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
     for step in (["fetch", remote], ["checkout", "--detach", f"{remote}/{base}"]):
         rc, out = git(top, *step)
@@ -354,10 +873,24 @@ def gate(args, top, common, token):
     if (state := dirty(top)) != "":
         say(f"dirty tree after the merges, nothing was checked:\n{state}")
         return EXIT_USAGE
+    # the merge's own diff, taken before the drain's commit: an otherwise empty merge stays empty, so it stays `full`
+    paths = diff_paths(top, remote, base, merged)
+    drained_from = merged
     merged, drained = drain(
         top, merged
     )  # a commit of its own, before the checks: the tree checked is the tree pushed
-    for check in checks_for(args.checks_file):
+    if (
+        args.fold_lock_waits
+    ):  # only the stand-up's records merge: never the per-merge path (S0/WP22-R5)
+        merged, drained = fold(top, common, token, merged, drained)
+    if (
+        paths and merged != drained_from
+    ):  # the drain's and the fold's paths (inbox files, the lock-waits log) are classified with the merge's
+        paths = diff_paths(top, remote, base, merged)
+    tier, checks = choose_checks(top, remote, base, checks_for(args.checks_file), paths)
+    if run is not None:
+        run.tier = tier
+    for check in checks:
         say(f"running {check['name']}: {' '.join(check['argv'])}")
         status, last = run_check(top, check)
         signame, shown = describe_exit(status)
@@ -420,6 +953,12 @@ def build_parser():
         default=None,
         help="for the tests only; see the module docstring",
     )
+    p.add_argument(
+        "--fold-lock-waits",
+        action="store_true",
+        help="also fold the local lock-wait measure into ops/logs/lock-waits.jsonl (the stand-up's records merge, every "
+        "two hours; a merge without it folds nothing and makes no summary commit)",
+    )
     p.add_argument("branches", nargs="+", metavar="branch")
     return p
 
@@ -443,7 +982,28 @@ def own_lock_token(common):
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    run = Run()
+    code = 1  # what Python's own exit status is for an exception nobody handled
+    report = True
+    try:
+        try:
+            args = build_parser().parse_args(argv)
+        except SystemExit as e:  # argparse's usage error (2) still ends with the summary line; --help (0) does not
+            if not e.code:
+                report = False
+                raise
+            code = e.code if isinstance(e.code, int) else EXIT_USAGE
+            return code
+        code = _main(args, run)
+    finally:
+        if report:
+            print(
+                run.line(code), file=sys.stderr, flush=True
+            )  # the last line, after the lock is released
+    return code
+
+
+def _main(args, run):
     if args.wait < 0:
         say("--wait must be 0 or more seconds")
         return EXIT_USAGE
@@ -456,8 +1016,9 @@ def main(argv=None):
         say("--base main is refused: merges to main are the chief engineer's")
         return EXIT_USAGE
     try:
-        checks_for(args.checks_file)
+        names = [c["name"] for c in checks_for(args.checks_file)]
         top, common = records_lock.locate(Path.cwd())
+        validate_worktree_map(top, names)  # a bad map is refused here, before the lock
     except (ValueError, OSError, records_lock.ConfigError) as e:
         say(str(e))
         return EXIT_USAGE
@@ -474,12 +1035,13 @@ def main(argv=None):
             taking = False
             sys.stderr.write(r.stderr)
             return EXIT_HELD if r.returncode == 3 else EXIT_USAGE
+        run.locked = time.monotonic()
         try:
             token = json.loads(r.stdout)["token"]
         except (ValueError, KeyError, TypeError):
             say(f"the lock tool's take printed no readable token: {r.stdout!r}")
             return EXIT_USAGE
-        return gate(args, top, common, token)
+        return gate(args, top, common, token, run)
     except Stopped as s:
         say("stopped by a signal")
         code = s.code
