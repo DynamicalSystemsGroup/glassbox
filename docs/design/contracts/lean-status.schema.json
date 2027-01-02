@@ -177,8 +177,8 @@
       "required": ["version", "claim_path", "declaration", "limits"],
       "properties": {
         "version": {"$ref": "#/$defs/version"},
-        "claim_path": {"type": "string", "pattern": "^[^-\\x00\\n][^\\x00\\n]*$"},
-        "declaration": {"type": "string", "pattern": "^[^-\\s][^\\s]*$"},
+        "claim_path": {"type": "string", "pattern": "^[^-\\x00\\n][^\\x00\\n]*$(?!\\n)"},
+        "declaration": {"type": "string", "pattern": "^[^-\\s][^\\s]*$(?!\\n)"},
         "limits": {
           "type": "object",
           "additionalProperties": false,

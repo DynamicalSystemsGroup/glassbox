@@ -43,6 +43,16 @@ CAUSES = {
     "not_a_claim",
     "resource_limit",
 }
+EXPORT_CAUSES = {
+    "timeout",
+    "crash",
+    "malformed_output",
+    "declaration_absent",
+    "artefact_missing_or_mismatched",
+    "resource_limit",
+    "not_run",
+}
+DISPOSITIONS = {"all_proved", "proved_with_floor_items", "open", "failed", "no_result"}
 STATUSES = {"proved", "open", "failed", "no_result"}
 
 
@@ -295,6 +305,55 @@ def _mut_reply_concerns_not_strings(r):
     r["no_result"]["concerns"] = [1]
 
 
+def _mut_no_result_claim_without_object(r):
+    del r["claims"][0]["no_result"]
+
+
+def _mut_binding_on_failed(r):
+    r["claims"][0]["binding"] = "as_written"
+
+
+def _mut_statement_on_failed(r):
+    r["claims"][0]["elaborated_statement"] = "1 = 1"
+
+
+def _mut_failed_over_no_result(r):
+    r["claims"].append(copy.deepcopy(_NO_RESULT_CLAIM))
+
+
+def _mut_no_result_disposition_over_all_proved(r):
+    r["disposition"] = "no_result"
+
+
+def _mut_maybe_status_under_no_result(r):
+    r["claims"].append(copy.deepcopy(_NO_RESULT_CLAIM))
+    r["claims"][1]["status"] = "maybe"
+    r["disposition"] = "no_result"
+
+
+def _mut_emitted_by_library(r):
+    r["no_result"]["emitted_by"] = "library"
+
+
+def _mut_provenance_model(r):
+    r["claims"][0]["export_check"]["provenance"] = "model"
+
+
+def test_schema_closed_lists_equal_the_tests_constants(schema):
+    """A pass certifies the schema's closed lists equal this file's own: a member added to the schema alone is a new version."""
+    defs = schema["$defs"]
+    assert set(defs["floor_kind"]["enum"]) == FLOOR_KINDS
+    assert set(defs["cause"]["enum"]) == CAUSES
+    assert set(defs["export_check"]["properties"]["cause"]["enum"]) == (EXPORT_CAUSES)
+    assert set(defs["claim"]["properties"]["status"]["enum"]) == STATUSES
+    assert set(defs["file_reply"]["properties"]["disposition"]["enum"]) == DISPOSITIONS
+    assert set(defs["export_check"]["properties"]["value"]["enum"]) == {
+        "accepted",
+        "rejected",
+        "no_result",
+    }
+
+
 def _mut_open_over_failed(r):
     r["disposition"] = "open"
 
@@ -311,6 +370,34 @@ _NO_RESULT_CLAIM = load(FAKE / "plant-abbrev_alias.json")["claims"][0]
 
 
 REPLY_CASES = [
+    (
+        "abbrev_alias",
+        _mut_no_result_claim_without_object,
+        "a no_result claim with no no_result object",
+    ),
+    ("falsified", _mut_binding_on_failed, "binding beside a failed claim"),
+    (
+        "falsified",
+        _mut_statement_on_failed,
+        "elaborated_statement beside a failed claim",
+    ),
+    (
+        "falsified",
+        _mut_failed_over_no_result,
+        "the failed disposition over a no_result claim",
+    ),
+    (
+        "smoke",
+        _mut_no_result_disposition_over_all_proved,
+        "the no_result disposition over all-proved claims",
+    ),
+    (
+        "multi_claim",
+        _mut_maybe_status_under_no_result,
+        "a status word outside the enum under a no_result disposition",
+    ),
+    ("cause_timeout", _mut_emitted_by_library, "emitted_by other than relay"),
+    ("smoke", _mut_provenance_model, "export_check provenance other than lean_library"),
     ("smoke", _mut_accepted_without_presence, "accepted without declaration_in_export"),
     (
         "smoke",
@@ -416,6 +503,8 @@ def test_a_valid_request_is_accepted(schema):
         ("claim_path", "--help"),
         ("claim_path", ""),
         ("declaration", "-x"),
+        ("claim_path", "x\n"),
+        ("declaration", "a\n"),
         ("declaration", "a b"),
         ("version", "1"),
         ("limits", {"timeout_seconds": 0, "memory_mib": 2048, "pids": 256}),
