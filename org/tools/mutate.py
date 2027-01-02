@@ -10,7 +10,10 @@ so no wildcard):
 Run it from the worktree under review, after writing `.mutants/plan.json` there with the Write tool (`.mutants/` is
 ignored):
 
-    {"profile": "org" | "scheduled",          which environment: the org suite's project, or the scheduled suite's
+    {"profile": "org" | "scheduled" | "project",  the environment: the org suite's, the scheduled suite's, or
+                                               a named project's
+     "project": "spikes/x",                   project profile only: a folder with its own pyproject.toml and
+                                               uv.lock (e.g. a spike's), built --locked
      "tests": ["org/tools/tests/x", "-q"],    pytest's arguments (see below), run from the copy's top
      "mutants": [{"id": "m1", "path": "org/tools/x.py", "old": "a > 0", "new": "a >= 0"}],
      "timeout": 900}                           seconds per pytest run (optional, default 900)
@@ -42,8 +45,8 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
-PROFILES = ("org", "scheduled")
-PLAN_KEYS = {"profile", "tests", "mutants", "timeout"}
+PROFILES = ("org", "scheduled", "project")
+PLAN_KEYS = {"profile", "project", "tests", "mutants", "timeout"}
 MUTANT_KEYS = {"id", "path", "old", "new"}
 DEFAULT_TIMEOUT = 900
 FLAGS = {"-q", "-x", "-v"}
@@ -101,6 +104,7 @@ def load_plan(root: Path) -> dict:
         )
     if plan.get("profile") not in PROFILES:
         raise PlanError(f"profile must be one of {sorted(PROFILES)}")
+    project = check_project(root, plan)
     tests = plan.get("tests")
     if (
         not isinstance(tests, list)
@@ -145,10 +149,41 @@ def load_plan(root: Path) -> dict:
             raise PlanError(f"mutant {m['id']}: old must not be empty")
     return {
         "profile": plan["profile"],
+        "project": project,
         "tests": tests,
         "mutants": mutants,
         "timeout": timeout,
     }
+
+
+def check_project(root: Path, plan: dict) -> str | None:
+    """The `project` profile names a folder of the worktree holding its own pyproject.toml and uv.lock; no other
+    profile takes one."""
+    if plan["profile"] != "project":
+        if "project" in plan:
+            raise PlanError("project is given only with the project profile")
+        return None
+    project = plan.get("project")
+    if not isinstance(project, str) or not project:
+        raise PlanError("the project profile needs project: a folder of the worktree")
+    rel = PurePosixPath(project)
+    if (
+        rel.is_absolute()
+        or ".." in rel.parts
+        or rel == PurePosixPath(".")
+        or not (root / rel).is_dir()
+        or not no_symlink_on_the_way(root, rel)
+        or not (root / rel / "pyproject.toml").is_file()
+    ):
+        raise PlanError(
+            f"project {project!r} must be a folder inside the worktree, below its top, reached through no symlink,"
+            " holding a pyproject.toml"
+        )
+    if not (root / rel / "uv.lock").is_file():
+        raise PlanError(
+            f"project {project!r} has no uv.lock: its environment is built --locked"
+        )
+    return str(rel)
 
 
 def check_tests(root: Path, tests: list[str]) -> None:
@@ -177,17 +212,21 @@ def check_tests(root: Path, tests: list[str]) -> None:
         i += 1
 
 
-def prepare(copy: Path, scratch: Path, profile: str) -> Path:
+def prepare(
+    copy: Path, scratch: Path, profile: str, project: str | None = None
+) -> Path:
     """Build the test environment before any mutant exists, outside the sandbox (uv needs its cache and the network);
     return its python. The mutated runs then use that python directly, inside the sandbox."""
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if profile == "org":
+    if profile in ("org", "project"):
         env = {**os.environ, "UV_PYTHON_PREFERENCE": "only-managed"}
+        where = ["--locked", "--project", str(copy / project)] if project else []
         out = subprocess.run(
             [
                 "uv",
                 "run",
                 "--quiet",
+                *where,
                 "python",
                 "-c",
                 "import sys; print(sys.executable)",
@@ -337,7 +376,7 @@ def mutate(root: Path) -> int:
     try:
         copy = scratch / "repo"
         commit = clone(root, copy)
-        python = prepare(copy, scratch, plan["profile"])
+        python = prepare(copy, scratch, plan["profile"], plan["project"])
         if run_tests(copy, scratch, python, plan) != "pass":
             print(
                 f"mutate: the baseline is red at {commit[:12]}: the tests must pass unmutated",

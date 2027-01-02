@@ -11,6 +11,7 @@ Each test builds a throwaway repository with a two-line module and its tests, an
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -210,6 +211,13 @@ def test_no_temporary_directory_is_left(repo, tmp_path, monkeypatch):
         ({"tests": ["../repo/test_calc.py"]}, "tests"),
         ({"tests": ["@args.txt"]}, "tests"),
         ({"tests": ["test_calc.py", "-k"]}, "tests"),
+        ({"profile": "project"}, "project"),
+        ({"project": "calc.py"}, "project"),
+        ({"profile": "project", "project": "../repo"}, "project"),
+        ({"profile": "project", "project": "/tmp"}, "project"),
+        ({"profile": "project", "project": "calc.py"}, "project"),
+        ({"profile": "project", "project": "."}, "project"),
+        ({"profile": "project", "project": 3}, "project"),
     ],
     ids=[
         "unknown-profile",
@@ -229,6 +237,13 @@ def test_no_temporary_directory_is_left(repo, tmp_path, monkeypatch):
         "dot-dot-test-path",
         "args-file",
         "flag-without-value",
+        "project-profile-without-project",
+        "project-with-another-profile",
+        "project-through-dot-dot",
+        "absolute-project",
+        "project-not-a-folder",
+        "project-without-pyproject",
+        "non-string-project",
     ],
 )
 def test_a_bad_plan_is_refused_before_anything_runs(repo, change, words):
@@ -355,14 +370,98 @@ def test_a_mutant_path_through_a_committed_symlink_is_never_written(repo, tmp_pa
     assert not (repo / ".mutants" / "result.json").exists()
 
 
+SUB_PYPROJECT = """[project]
+name = "sub"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+"""
+
+
+@pytest.fixture
+def project_repo(repo):
+    """A repository holding its own uv project in sub/, with a module on the project's pythonpath."""
+    sub = repo / "sub"
+    (sub / "src").mkdir(parents=True)
+    (sub / "tests").mkdir()
+    (sub / "pyproject.toml").write_text(SUB_PYPROJECT)
+    (sub / "src" / "calc.py").write_text(MODULE)
+    (sub / "tests" / "test_calc.py").write_text(TESTS)
+    subprocess.run(
+        ["uv", "lock", "--quiet", "--project", str(sub)],
+        env={**os.environ, "UV_PYTHON_PREFERENCE": "only-managed"},
+        check=True,
+    )
+    subprocess.run([*GIT, "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run([*GIT, "-C", str(repo), "commit", "-qm", "sub"], check=True)
+    return repo
+
+
+SUB_KILLED = {**KILLED, "path": "sub/src/calc.py"}
+
+
+@needs_sandbox
+def test_the_project_profile_builds_the_named_project_and_runs_its_tests(project_repo):
+    plan(
+        project_repo,
+        [SUB_KILLED, {**SURVIVES, "path": "sub/src/calc.py"}],
+        tests=("sub/tests", "-q"),
+        profile="project",
+        project="sub",
+    )
+    r = run(project_repo)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert result(project_repo) == {"return-2": "killed", "ge-zero": "survived"}
+
+
+def test_a_project_without_a_lock_is_refused(project_repo):
+    (project_repo / "sub" / "uv.lock").unlink()
+    subprocess.run(
+        [*GIT, "-C", str(project_repo), "commit", "-qam", "no lock"], check=True
+    )
+    plan(
+        project_repo,
+        [SUB_KILLED],
+        tests=("sub/tests",),
+        profile="project",
+        project="sub",
+    )
+    r = run(project_repo)
+    assert r.returncode == 2
+    assert "uv.lock" in r.stderr, r.stderr
+
+
+def test_a_project_reached_through_a_symlink_is_refused(project_repo):
+    (project_repo / "linked").symlink_to(project_repo / "sub")
+    subprocess.run([*GIT, "-C", str(project_repo), "add", "linked"], check=True)
+    subprocess.run([*GIT, "-C", str(project_repo), "commit", "-qm", "link"], check=True)
+    plan(
+        project_repo,
+        [SUB_KILLED],
+        tests=("sub/tests",),
+        profile="project",
+        project="linked",
+    )
+    r = run(project_repo)
+    assert r.returncode == 2
+    assert "project" in r.stderr, r.stderr
+
+
 def test_a_missing_plan_is_refused(repo):
     r = run(repo)
     assert r.returncode == 2
     assert "plan.json" in r.stderr
 
 
-def test_reviewers_can_write_a_plan_and_are_told_to_use_the_tool():
-    role = (ROOT / ".claude" / "agents" / "reviewer.md").read_text()
+@pytest.mark.parametrize("name", ["reviewer", "trust-reviewer", "code-reviewer"])
+def test_reviewers_can_write_a_plan_and_are_told_to_use_the_tool(name):
+    role = (ROOT / ".claude" / "agents" / f"{name}.md").read_text()
     front = role.split("---")[1]
     tools = next(line for line in front.splitlines() if line.startswith("tools:"))
     assert "Write" in tools.split(":", 1)[1].replace(" ", "").split(",")
