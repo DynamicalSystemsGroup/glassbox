@@ -593,4 +593,6 @@ differ, this section governs.
 
 **Points.** WP25a realised is about 25 against 12 planned (28 with U3c), past the 21-point cap; the overrun is in the trust fixes
 found in review (U2's output-folder leak and gate macro, U3's forged `Cx.lean`, the prelude hole). Under the cap rule above it went to
-the ACE; DELIVERY.md gives the per-unit figures.
+the ACE, who raised WP25a's cap from 21 to 30 points (register line 207): the overrun is findings the spike exists to surface. WP25a
+adds nothing beyond U2b and U3c. WP25b stays at 15 planned until the Gate A report re-estimates it from WP25a's realised rates, and
+the ACE rules its cap at Gate A. DELIVERY.md gives the per-unit figures.
