@@ -34,8 +34,18 @@
 //! a status written inside a string that is itself parsed or formatted later (an embedded-literal form) is not seen;
 //! `include!` of a non-`.rs` file and any file not ending in `.rs` are not scanned.
 
+//!
+//! Scope: each crate owns its scan. This one covers this crate's own `src/` and never a sibling crate's (`own_src_dir`).
+//! The MCP crate is covered by its own scan, which allows the contract's disposition-to-exit-code map (Rust may map
+//! only the `disposition` field) and the tool and command name; neither crate may read a status word per claim.
+
 use crate::validate::schema_enum_words;
 use std::path::{Path, PathBuf};
+
+/// The one directory the repository scan covers: this crate's own `src/`, never the parent `src/` of the workspace.
+pub fn own_src_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Finding {
