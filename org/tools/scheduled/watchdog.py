@@ -525,6 +525,8 @@ def missing_from_ace(r):
         if r.age(al["ts"]) > lat and not any(mentions(i, al["id"]) for i in r.ace):
             out.append(("alarm", al["id"], "alarm {}".format(al["id"]), al))
     for e in r.register:
+        if not isinstance(e, dict) or _when(e) is None:  # a malformed line is skipped
+            continue
         if (
             e.get("decision") == "audit-exception"
             and r.age(e["ts"]) > lat
@@ -1183,11 +1185,18 @@ def run(args, root, now, notices):
         if n:
             notes.append((f.check, n))
     queued = queued_refs(sdir)
-    copied = [
-        m
-        for m in missing_from_ace(rec)
-        if "ops/logs/register.jsonl@" + m[1] not in queued
-    ]
+    try:
+        copied = [
+            m
+            for m in missing_from_ace(rec)
+            if "ops/logs/register.jsonl@" + m[1] not in queued
+        ]
+    except Exception:  # noqa: BLE001 - the copies are lost for this run, the rest of the run goes on
+        print(
+            "watchdog: could not read the records for the missing-from-ACE copies",
+            file=sys.stderr,
+        )
+        copied = []
     if copied:
         queue_exceptions(sdir, now, copied)
     notices.extend(notes)
