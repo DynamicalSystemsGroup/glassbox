@@ -50,7 +50,7 @@ def reply_findings(body: str) -> list[str]:
         findings.append(f"meaning.confirmation is {meaning.get('confirmation')!r}, not 'unconfirmed'")
 
     def bad_char(s: str) -> bool:
-        return any(ord(c) < 32 or ord(c) == 127 or c in "\u2028\u2029" for c in s)
+        return any(not c.isprintable() for c in s)
 
     def walk(node, path):
         # a VALUE equal to the word `confirmed` is data (a binder may be named so); what is refused is a field named `confirmed` that is truthy, or any `confirmation` field that is
@@ -161,10 +161,11 @@ def artefact_text(art: Path, file: str, decl: str) -> str:
     )
 
 
-def walk(cmd, requests, drain: float = 0.3, timeout: float = 240.0) -> tuple[list[str], int, int]:
+def walk(cmd, requests, drain: float = 0.3, timeout: float = 240.0, linger: float = 2.0) -> tuple[list[str], int, int]:
     """Drive a worker over `requests` (text, expected kind `reply` or `error`), one at a time, and read EVERY frame it writes, of any id or type. Each request must get exactly one final
     frame for its own id, of the expected kind; any other frame (another id, a second final frame, an unparsable line, a chunk) and any frame that arrives in the `drain` seconds after
-    a final frame is a `stray frame` failure. A reply body must carry the meaning as unconfirmed; an error frame carries no meaning. Returns (failures, replies read, errors read)."""
+    a final frame is a `stray frame` failure. After the last request the worker's input is closed and its output is read to EOF, or until `linger` seconds pass quietly (a worker that
+    stays alive and silent after EOF is waited for that long and no longer): a frame read then is a stray frame too. A reply body must carry the meaning as unconfirmed; an error frame carries no meaning. Returns (failures, replies read, errors read)."""
     w = Worker(cmd)
     print(f"walk: worker pid {w.pid}: {' '.join(cmd)}")
     fails: list[str] = []
@@ -207,6 +208,17 @@ def walk(cmd, requests, drain: float = 0.3, timeout: float = 240.0) -> tuple[lis
                     fails.append(f"request {rid}: expected a reply, got an error ({final.get('cause')!r})")
                 if "meaning" in final or "body" in final or "confirm" in json.dumps(final).lower():
                     fails.append(f"request {rid}: an error frame carries a meaning or a confirmation: {final}")
+        # after the last request: close the worker's input and keep reading until its output ends (EOF) or `linger` seconds pass with nothing more; anything read is a stray frame
+        try:
+            w.proc.stdin.close()
+        except OSError:
+            pass
+        end = time.time() + linger
+        while time.time() < end:
+            f = w.frame(max(0.05, end - time.time()))
+            if f is None:
+                break
+            fails.append(f"after the last request: stray frame {json.dumps(f)[:120]}")
     finally:
         w.close()
     return fails, replies, errors

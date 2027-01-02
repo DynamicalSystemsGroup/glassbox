@@ -140,6 +140,15 @@ class ExportBuilder:
     def pi(self, binder: str, ty: int, body: int, info: str = "default") -> int:
         return self._e({"forallE": {"binderInfo": info, "body": body, "name": self.name(binder), "type": ty}})
 
+    def lam(self, binder: str, ty: int, body: int, info: str = "default") -> int:
+        return self._e({"lam": {"binderInfo": info, "body": body, "name": self.name(binder), "type": ty}})
+
+    def strlit(self, s: str) -> int:
+        return self._e({"strVal": s})
+
+    def defn(self, parts: tuple, ty: int) -> None:
+        self.lines.append(self._j({"def": {"all": [], "levelParams": [], "name": self.name(*parts), "type": ty, "value": ty, "hints": "opaque", "safety": "safe"}}))
+
     def inductive(self, *n: str) -> None:
         nid = self.name(*n)
         self.lines.append(self._j({"inductive": {"ctors": [], "recs": [], "types": [{"all": [nid], "ctors": [], "name": nid, "type": self.const("Type")}]}}))
@@ -205,6 +214,43 @@ def export_hidden_cast() -> bytes:
     return b.data()
 
 
+def export_hidden_inst() -> bytes:
+    """`instSecret` is an ordinary explicit argument (a def whose name starts with inst); `Mul.mulish n <inst>` has a real instImplicit binder, so its second argument is elided."""
+    b = ExportBuilder()
+    _, nat, _ = _real_nat(b)
+    b.defn(("instSecret",), b.pi("n", nat, nat))
+    b.defn(("Mul", "mulish"), b.pi("n", nat, b.pi("i", nat, nat, "instImplicit")))
+    one = b.app(b.const("OfNat.ofNat"), nat, b.lit(1), b.const("instOfNatNat"))
+    b.thm(("hid_inst",), b.pi("n", nat, b.app(b.const("Eq"), nat, b.app(b.const("Nat.succ"), b.app(b.const("instSecret"), b.bvar(0))), one)))
+    b.thm(("elided",), b.pi("n", nat, b.app(b.const("Eq"), nat, b.app(b.const("Mul.mulish"), b.bvar(0), b.const("instHidden")), b.bvar(0))))
+    return b.data()
+
+
+def export_orders_and_powers() -> bytes:
+    """Quantifier order (∀ x, ∃ M versus ∃ M, ∀ x), real versus natural powers, natural subtraction, a string literal with invisible characters."""
+    b = ExportBuilder()
+    real, nat, _ = _real_nat(b)
+    b.inductive("String")
+
+    def le(x: int, m: int) -> int:
+        return b.app(b.const("LE.le"), real, b.const("instLEReal"), x, m)
+
+    b.thm(("qa",), b.pi("x", real, b.app(b.const("Exists"), real, b.lam("M", real, le(b.bvar(1), b.bvar(0))))))
+    b.thm(("qb",), b.app(b.const("Exists"), real, b.lam("M", real, b.pi("x", real, le(b.bvar(0), b.bvar(1))))))
+
+    def pw(exp_ty: int, x: int, y: int) -> int:
+        return b.app(b.const("HPow.hPow"), real, exp_ty, real, b.const("instHPow"), x, y)
+
+    b.thm(("pow_real",), b.pi("x", real, b.pi("y", real, b.app(b.const("Eq"), real, pw(real, b.bvar(1), b.bvar(0)), b.bvar(1)))))
+    b.thm(("pow_nat",), b.pi("x", real, b.pi("n", nat, b.app(b.const("Eq"), real, pw(nat, b.bvar(1), b.bvar(0)), b.bvar(1)))))
+    sub = b.app(b.const("HSub.hSub"), nat, nat, nat, b.const("instHSub"), b.bvar(1), b.bvar(0))
+    b.thm(("nat_sub",), b.pi("a", nat, b.pi("b", nat, b.app(b.const("Eq"), nat, sub, b.bvar(1)))))
+    s = b.const("String")
+    lit = b.strlit("a\u2028b\u202ec\u200bd")
+    b.thm(("strlit",), b.app(b.const("Eq"), s, lit, lit))
+    return b.data()
+
+
 def _strings(o):
     if isinstance(o, str):
         yield o
@@ -245,7 +291,7 @@ def run_reader_cases() -> list[str]:
 
     # 2. control characters in a drafter's name: escaped in every string; a forged line cannot be made
     r = reflection.reflect(export_newline_binder(), "forged")
-    bad = [s for s in _strings(r) if any(ord(c) < 32 or ord(c) == 127 or c in "\u2028\u2029" for c in s)]
+    bad = [s for s in _strings(r) if any(not c.isprintable() for c in s)]
     if bad:
         fails.append(f"newline-binder: {len(bad)} string(s) of the reflection hold a control character, e.g. {bad[0][:60]!r}")
     lines = r["readable"]
@@ -275,6 +321,41 @@ def run_reader_cases() -> list[str]:
         fails.append(f"hidden-cast: the ℕ to ℝ cast inside Real.toNNReal is not listed: {r['casts']}")
     if not any(j["kind"] == "division" for j in r["junk_prone"]):
         fails.append(f"hidden-cast: the division inside Real.toNNReal is not flagged: {r['junk_prone']}")
+    r = reflection.reflect(export_hidden_cast(), "hid_int_to_nat")
+    if r["statement"] != "∀ k : ℤ, (Finset.card ℕ (range (Int.toNat k))) = Nat.zero":
+        fails.append(f"hidden-cast: the statement reads {r['statement']!r}")
+    if "Int.toNat" not in r["constants"]:
+        fails.append(f"hidden-cast: Int.toNat is not among the constants {r['constants']}")
+
+    # 5. a function of the drafter's named inst... is an ordinary argument; an instImplicit binder of the callee is what elides
+    r = reflection.reflect(export_hidden_inst(), "hid_inst")
+    if r["statement"] != "∀ n : ℕ, (Nat.succ (instSecret n)) = 1" or "instSecret" not in r["constants"]:
+        fails.append(f"hidden-inst: {r['statement']!r}, constants {r['constants']}")
+    r = reflection.reflect(export_hidden_inst(), "elided")
+    if r["statement"] != "∀ n : ℕ, (Mul.mulish n _) = n" or "instHidden" in r["constants"]:
+        fails.append(f"elided-inst: {r['statement']!r}, constants {r['constants']}")
+
+    # 6. quantifier order, real versus natural power, natural subtraction (the table rows live in the container step; these run on the host)
+    data = export_orders_and_powers()
+    order = {d: [(q["kind"], q["name"]) for q in reflection.reflect(data, d)["quantifiers"]] for d in ("qa", "qb")}
+    if order["qa"] != [("∀", "x"), ("∃", "M")] or order["qb"] != [("∃", "M"), ("∀", "x")]:
+        fails.append(f"quantifier order: {order}")
+    real_pow = [j for j in reflection.reflect(data, "pow_real")["junk_prone"] if j["kind"] == "real-power"]
+    if len(real_pow) != 1 or real_pow[0].get("exponent_type") != "ℝ":
+        fails.append(f"real power not flagged: {reflection.reflect(data, 'pow_real')['junk_prone']}")
+    if reflection.reflect(data, "pow_nat")["junk_prone"]:
+        fails.append(f"a natural power is flagged: {reflection.reflect(data, 'pow_nat')['junk_prone']}")
+    if [j["kind"] for j in reflection.reflect(data, "nat_sub")["junk_prone"]] != ["nat-subtraction"]:
+        fails.append(f"natural subtraction: {reflection.reflect(data, 'nat_sub')['junk_prone']}")
+
+    # 7. a string literal with invisible characters (line separator, right-to-left override, zero-width space) is escaped in the statement and in every string
+    r = reflection.reflect(data, "strlit")
+    odd = [s for s in _strings(r) if any(not c.isprintable() for c in s)]
+    if odd:
+        fails.append(f"string literal: {len(odd)} string(s) hold a non-printable character, e.g. {odd[0][:60]!r}")
+    body = worker.build_reply_body(json.dumps({"declaration": "strlit", "export": data.decode()}))
+    if cli.reply_findings(body):
+        fails.append(f"string literal: the escaped reply has findings {cli.reply_findings(body)}")
     return fails
 
 

@@ -53,6 +53,21 @@ def test_planted_workers_are_refused_for_their_reason(worker, text):
     assert any(text in f for f in fails), fails
 
 
+@pytest.mark.parametrize(
+    "worker",
+    ["worker_late_stray.py", "worker_eof_frame.py", "worker_duplicate_reply.py"],
+)
+def test_a_frame_after_the_last_answer_is_refused(worker):
+    """Only one request, so nothing follows the answer except the linger after the last request: a frame at 1 s, at EOF, or a duplicate must still be read."""
+    fails, _, _ = cli.walk([sys.executable, str(WALK / worker)], _requests()[:1], drain=0.2)
+    assert any("stray frame" in f for f in fails), (worker, fails)
+
+
+def test_a_late_frame_during_a_later_request_is_refused():
+    fails, _, _ = cli.walk([sys.executable, str(WALK / "worker_late_stray.py")], _requests(), drain=0.2)
+    assert any("stray frame" in f for f in fails), fails
+
+
 def test_a_worker_that_answers_a_bad_request_with_a_reply_is_refused():
     worker = WALK / "worker_stray_confirmed.py"  # any worker that replies to everything
     fails, _, _ = cli.walk([sys.executable, str(worker)], [("this is not json", "error")], drain=0.2)

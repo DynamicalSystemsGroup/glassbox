@@ -84,6 +84,13 @@ rewritten	no_junk
 hid_int_to_nat	quantifiers	∀ k : ℤ
 hid_int_to_nat	cast_count	ℤ	ℕ	2
 hid_int_to_nat	junk	int-to-nat	ℤ
+hid_int_to_nat	statement	∀ k : ℤ, (Finset.card ℕ (range (Int.toNat k))) = (Int.toNat k)
+hid_int_to_nat	constant	Int.toNat
+# P10 (third review) a function of the drafter's whose NAME starts with `inst` is an ordinary explicit argument of `Nat.succ`: it is printed and listed. Elision is decided by the callee's
+# binder (instImplicit) in the export, not by a name prefix.
+hid_inst	statement	∀ n : ℕ, (Nat.succ (instSecret n)) = 1
+hid_inst	constant	instSecret
+hid_inst	no_junk
 # P8 (trust review) a user's own type called Real: printed by its own name and flagged, never as ℝ.
 fake_real	statement	∀ x : Real, x = x
 fake_real	quantifiers	∀ x : Real

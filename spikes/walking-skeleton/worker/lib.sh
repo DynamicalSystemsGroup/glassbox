@@ -54,6 +54,8 @@ wuv_nonet() { nonet uv run --frozen --offline --project "$W" --directory "$W" "$
 # (a crash, a missing file, a docker failure) is a FAILURE, printed with the reason it gave. Returns 1 on failure.
 must_refuse() {
   mr_label=$1; mr_pat=$2; shift 2
+  # an empty or blank expected text is contained in every output: it would pass any refusal, so it is itself a failure
+  if [ -z "$(printf '%s' "$mr_pat" | tr -d '[:space:]')" ]; then echo "FAIL: the planted $mr_label has an empty expected text (it would match any refusal)"; return 1; fi
   mr_rc=0
   mr_out=$("$@" 2>&1) || mr_rc=$?
   if [ "$mr_rc" = 0 ]; then echo "FAIL: the planted $mr_label was accepted"; return 1; fi

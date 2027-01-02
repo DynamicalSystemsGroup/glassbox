@@ -31,6 +31,17 @@ def test_planted_replies_are_refused_for_their_reason(name, text):
     assert any(text in f for f in _findings(name)), _findings(name)
 
 
+@pytest.mark.parametrize("bad", ["a\u2028b", "a\u202eb", "a\u200bb", "a\tb", "a\x7fb", "a\u00adb"])
+def test_any_non_printable_character_is_refused(bad):
+    body = '{"meaning":{"confirmation":"unconfirmed","reflection":{"statement":%s}}}' % __import__("json").dumps(bad)
+    assert any("control character" in f for f in cli.reply_findings(body)), bad
+
+
+def test_ordinary_unicode_is_not_refused():
+    body = '{"meaning":{"confirmation":"unconfirmed","reflection":{"statement":"∀ x : ℝ, x ≤ x"}}}'
+    assert cli.reply_findings(body) == []
+
+
 def test_a_body_that_is_not_json_is_refused():
     assert cli.reply_findings("not json")
 

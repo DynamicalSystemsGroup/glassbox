@@ -38,6 +38,8 @@ class Export:
         self._memo: dict[int, tuple] = {}
         self._inductive_lines: list[bytes] = []
         self._inductive_names: set[str] | None = None
+        self._decl_types: dict[str, int] | None = None
+        self._inst_cache: dict[str, frozenset[int] | None] = {}
         first = True
         for line in data.split(b"\n"):
             if not line:
@@ -104,6 +106,27 @@ class Export:
                     names.add(self.name(t["name"]))
             self._inductive_names = names
         return name in self._inductive_names
+
+    def inst_positions(self, shown_name: str) -> frozenset[int] | None:
+        """The argument positions of the constant `shown_name` (as printed: components escaped) whose binder in the constant's own type, as the export records it, is instance-implicit.
+        None when the constant has no declaration in the export (nothing is then elided: an argument is hidden only on the export's own word, never by a name)."""
+        if self._decl_types is None:
+            self._decl_types = {}
+            for _kind, body in self._decls:
+                self._decl_types.setdefault(self.safe_name(body["name"]), body["type"])
+            self._inst_cache = {}
+        if shown_name not in self._inst_cache:
+            tid = self._decl_types.get(shown_name)
+            if tid is None:
+                self._inst_cache[shown_name] = None
+            else:
+                e, i, pos = self.expr(tid), 0, set()
+                while e[0] == "pi":
+                    if e[2] == "instImplicit":
+                        pos.add(i)
+                    e, i = e[4], i + 1
+                self._inst_cache[shown_name] = frozenset(pos)
+        return self._inst_cache[shown_name]
 
     def statement(self, decl: str | list[str]) -> tuple:
         """The expression tree of the TYPE of the declaration `decl`, as Lean checked it. `decl` is a dotted string or a list of name components; a dotted string that more than one

@@ -11,13 +11,14 @@ NM_CASES = sorted(p for p in (WORKER / "test" / "planted" / "no-model").iterdir(
 
 
 def test_the_plant_directories_are_not_empty():
-    assert len(B9_CASES) >= 14
-    assert len(NM_CASES) >= 7
+    assert len(B9_CASES) >= 17
+    assert len(NM_CASES) >= 8
 
 
 @pytest.mark.parametrize("case", B9_CASES, ids=lambda p: p.name)
 def test_b9_plant_is_refused_for_its_reason(case):
     want = (case / "expect.txt").read_text(encoding="utf-8").strip()
+    assert want, f"{case.name}: the expected text is empty (an empty text is found in every finding)"
     found = scans.b9_scan(case / "gb_worker")
     assert found, f"{case.name} was accepted"
     assert any(want in f for f in found), f"{case.name} refused for another reason: {found}"
@@ -43,6 +44,7 @@ def test_b9_does_not_flag_projection_in_a_docstring_only(tmp_path):
 @pytest.mark.parametrize("case", NM_CASES, ids=lambda p: p.name)
 def test_no_model_plant_is_refused_for_its_reason(case):
     want = (case / "expect.txt").read_text(encoding="utf-8").strip()
+    assert want, f"{case.name}: the expected text is empty (an empty text is found in every finding)"
     found = scans.no_model_scan(case)
     assert found, f"{case.name} was accepted"
     assert any(want in f for f in found), f"{case.name} refused for another reason: {found}"

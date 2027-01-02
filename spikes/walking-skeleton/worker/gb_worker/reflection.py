@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from .export_reader import Export
+from .export_reader import Export, escape
 
 FORMAT = "throwaway-reflection-0"
 TYPE_NAMES = {"Nat": "ℕ", "Int": "ℤ", "Rat": "ℚ", "Real": "ℝ", "Complex": "ℂ"}
@@ -76,14 +76,9 @@ def head_name(e) -> str:
     return h[1] if h[0] == "const" else ""
 
 
-def inst_like(e) -> bool:
-    """An instance argument, by its name (`inst...`). Such an argument is not printed (shown `_`) and is walked QUIETLY (casts, operations and numerals inside it are recorded; its
-    constants and types are not listed). KNOWN BLIND SPOT: a drafter's own instance under another name is not recognised and a local instance that changes what `*` means is not shown."""
-    n = head_name(e)
-    last = n.rsplit(".", 1)[-1]
-    return bool(n) and (last.startswith("inst") or ".inst" in n)
-
-
+# An instance argument is decided by the EXPORT: the argument position is instance-implicit in the callee's own type (`Export.inst_positions`), never by a name. Such an argument is not
+# printed (shown `_`) and is walked QUIETLY (casts, operations and numerals inside it are recorded; its constants and types are not listed). KNOWN BLIND SPOT: an instance that is
+# elided is never compared with the library's (a local instance that changes what `*` means is not shown; the operator forms HAdd.hAdd, HMul.hMul ... skip their instance by position).
 PROP_HEADS = {"And", "Or", "Not", "Iff", "Exists", "True", "False", "Eq", "Ne", "LE.le", "LT.lt", "GE.ge", "GT.gt", "HasDerivAt"}
 
 
@@ -123,7 +118,7 @@ class Reader:
                 self.shadowed.add(e[1])
             return e[1]
         if k == "lit":
-            return e[2] if e[1] == "nat" else json.dumps(e[2], ensure_ascii=False)
+            return e[2] if e[1] == "nat" else escape(json.dumps(e[2], ensure_ascii=False))
         if k == "lam":
             s = f"fun {e[1]} : {self.pp(e[3], ctx)} => {self.pp(e[4], ctx + [e[1]])}"
             return f"({s})" if prec > 0 else s
@@ -169,10 +164,10 @@ class Reader:
             return wrap(s, 0)
         if n == "Finset.sum" and len(a) == 5 and a[4][0] == "lam":
             lam = a[4]
-            s = f"∑ {lam[1]} ∈ {self.pp(a[3], ctx, 100)}, {self.pp(lam[4], ctx + [lam[1]])}"
+            s = f"∑ {lam[1]} ∈ {self.pp(a[3], ctx, 0)}, {self.pp(lam[4], ctx + [lam[1]])}"
             return wrap(s, 0)
         if n == "Finset.range" and len(a) == 1:
-            return wrap(f"range {self.pp(a[0], ctx, 100)}", 100)
+            return wrap(f"range {self.pp(a[0], ctx, 100)}", 10)  # an application: parenthesised as an argument (`card ℕ (range n)`, not `card ℕ range n`)
         if n in UNARY and len(a) > UNARY[n][1]:
             kind = UNARY[n][0]
             sym = {"neg": "-", "inverse": "", "sqrt": "√", "log": "log "}[kind]
@@ -181,7 +176,8 @@ class Reader:
         if n == "HasDerivAt" and len(a) >= 8:
             return wrap("HasDerivAt " + " ".join(self.pp(x, ctx, 100) for x in a[-3:]), 10)
         head = self.pp(h, ctx, 100)
-        shown = ["_" if inst_like(x) else self.pp(x, ctx, 100) for x in a]
+        inst = self.x.inst_positions(n) if n else None
+        shown = ["_" if inst and i in inst else self.pp(x, ctx, 100) for i, x in enumerate(a)]
         return wrap(" ".join([head, *shown]), 10)
 
     # ---- reading
@@ -219,9 +215,10 @@ class Reader:
         elif k == "app":
             self.walk_app(e, ctx)
 
-    def walk_args(self, args, ctx):
-        for x in args:
-            if inst_like(x):
+    def walk_args(self, args, ctx, head: str = ""):
+        inst = self.x.inst_positions(head) if head else None
+        for i, x in enumerate(args):
+            if inst and i in inst:
                 self.quiet += 1
                 try:
                     self.walk(x, ctx)
@@ -296,7 +293,7 @@ class Reader:
                     self.constants.add(n)
             else:
                 self.walk(h, ctx)
-            self.walk_args(a, ctx)
+            self.walk_args(a, ctx, n)
 
 
 def _junk(ops: dict[tuple, int]) -> list[dict]:

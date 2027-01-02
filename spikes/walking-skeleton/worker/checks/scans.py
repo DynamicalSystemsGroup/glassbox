@@ -45,9 +45,10 @@ def _parse(path: Path) -> ast.AST:
     return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
-def imports_of(path: Path, pkg: str) -> tuple[list[str], list[str], list[str]]:
+def imports_of(path: Path, pkg: str, modpkg: str | None = None) -> tuple[list[str], list[str], list[str]]:
     """(candidates, unresolved, roots). Candidates: the dotted names a module may import (a `from` import gives the module and each `module.name`). Unresolved: dynamic loads whose target is not a
-    constant string, and star imports. Roots: `import pkg` forms that bind the package root."""
+    constant string, and star imports. Roots: `import pkg` forms that bind the package root. `modpkg` is the dotted package the file lives in (for relative imports); default `pkg`."""
+    modpkg = modpkg or pkg
     tree = _parse(path)
     cands: list[str] = []
     unresolved: list[str] = []
@@ -61,7 +62,9 @@ def imports_of(path: Path, pkg: str) -> tuple[list[str], list[str], list[str]]:
         elif isinstance(node, ast.ImportFrom):
             base = node.module or ""
             if node.level > 0:
-                base = pkg + ("." + base if base else "")
+                anchor = modpkg.split(".")
+                anchor = anchor[: max(1, len(anchor) - (node.level - 1))]
+                base = ".".join(anchor) + ("." + base if base else "")
             if node.module or node.level == 0:
                 cands.append(base)
             for a in node.names:
@@ -95,6 +98,11 @@ def references(path: Path, reach: set[str], token: str | None) -> list[str]:
     docs = _docstring_nodes(tree)
     out: list[str] = []
     for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            # `from importlib import import_module as im`: the alias hides the name from every later reference, so the import itself is the finding
+            for a in node.names:
+                if a.name in reach:
+                    out.append(f"{path.name}:{node.lineno}: uses {a.name} (imported as {a.asname or a.name}), which can reach a module by a route the scan cannot read")
         ident = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else None
         if ident is not None:
             if ident in reach:
@@ -112,25 +120,32 @@ def b9_scan(package_dir: Path, entry: str = "reflection") -> list[str]:
     pkg = package_dir.name
     findings: list[str] = []
     seen: set[str] = set()
-    stack = ["__init__", entry]
+    stack: list[tuple[str, ...]] = [("__init__",), (entry,)]
     while stack:
         mod = stack.pop()
         if mod in seen:
             continue
         seen.add(mod)
-        f = package_dir / f"{mod}.py"
-        if not f.is_file():
-            if mod == entry:
-                findings.append(f"{pkg}/{mod}.py is missing")
-            continue  # `__init__` may be absent (a namespace package); any other name that is no file is a name, not a module
-        cands, unresolved, roots = imports_of(f, pkg)
+        rel = "/".join(mod)
+        # a module is a file `a/b.py` or a package DIRECTORY `a/b/__init__.py`; importing a.b.c runs a, a.b and a.b.c, so every prefix is a module
+        if (package_dir / f"{rel}.py").is_file():
+            f, modpkg = package_dir / f"{rel}.py", ".".join([pkg, *mod[:-1]])
+        elif (package_dir / rel / "__init__.py").is_file():
+            f, modpkg = package_dir / rel / "__init__.py", ".".join([pkg, *mod])
+        else:
+            if mod == (entry,):
+                findings.append(f"{pkg}/{entry}.py is missing")
+            continue  # `__init__` may be absent (a namespace package); any other name that is no file or package is a name, not a module
+        shown = f"{pkg}/{f.relative_to(package_dir).as_posix()}"
+        cands, unresolved, roots = imports_of(f, pkg, modpkg)
         findings += unresolved + roots + references(f, REACH_B9, "projection")
         for c in cands:
             parts = c.split(".")
             if "projection" in parts:
-                findings.append(f"{pkg}/{mod}.py (reflection side) imports {c}, which is projection")
+                findings.append(f"{shown} (reflection side) imports {c}, which is projection")
             elif parts[0] == pkg and len(parts) > 1:
-                stack.append(parts[1])
+                for i in range(2, len(parts) + 1):
+                    stack.append(tuple(parts[1:i]))
     return findings
 
 

@@ -3,3 +3,4 @@ PlantMacroRewrite	rewritten
 PlantHiddenCast	hid_int_to_nat
 PlantLocalInstance	local_mul
 PlantFakeReal	fake_real
+PlantHidInst	hid_inst
