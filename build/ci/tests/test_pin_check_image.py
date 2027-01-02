@@ -39,9 +39,18 @@ INSTALLERS = (
     f"# comment\nelan 4.5.0 aarch64 {HEX} https://example.org/elan-aarch64.tar.gz\n"
     f"elan 4.5.0 x86_64 {HEX} https://example.org/elan-x86_64.tar.gz\n"
 )
+MAN = "build/image/project/lake-manifest.json"
+REV = "b1" * 20
+MANIFEST = (
+    '{"version": "1.3.0", "packages": [\n'
+    f'  {{"name": "plausible", "rev": "{"c2" * 20}", "inputRev": "main"}},\n'
+    f'  {{"name": "mathlib", "rev": "{REV}", "inputRev": "v4.37.0"}}\n'
+    '], "name": "glassbox_cache"}\n'
+)
 PINS_MD = (
     base.BASE["build/pins.md"]
     + "| `build/image/Dockerfile` | base | by hand | 0 |\n| `build/image/installers.txt` | elan | by hand | 0 |\n"
+    + f"| `build/image/project/lake-manifest.json` | Mathlib `{REV}` | by hand | 0 |\n"
 )
 
 GOOD = {
@@ -49,6 +58,7 @@ GOOD = {
     "build/pins.md": PINS_MD,
     DF: DOCKERFILE,
     INST: INSTALLERS,
+    MAN: MANIFEST,
 }
 
 # (id, rule, file named in the finding, planted defect, clean twin)
@@ -194,6 +204,62 @@ CASES = [
         base.edit(DF, "FROM base AS product", "FROM fill AS mid\nFROM mid AS product"),
         base.edit(
             DF, "FROM base AS product", "FROM toolchain AS mid\nFROM mid AS product"
+        ),
+    ),
+    (
+        "manifest-rev-not-documented",
+        "R7/manifest-rev",
+        MAN,
+        base.edit(MAN, REV, "d3" * 20),
+        base.edit(
+            MAN,
+            '"plausible", "rev": "' + "c2" * 20,
+            '"plausible", "rev": "' + "e4" * 20,
+        ),
+    ),
+    (
+        "manifest-input-rev-not-the-toolchain",
+        "R7/manifest-rev",
+        MAN,
+        base.edit(MAN, '"inputRev": "v4.37.0"', '"inputRev": "v4.36.0"'),
+        base.edit(MAN, '"inputRev": "main"', '"inputRev": "master"'),
+    ),
+    (
+        "manifest-without-mathlib",
+        "R7/manifest-rev",
+        MAN,
+        base.edit(MAN, '"name": "mathlib"', '"name": "mathlib-not"'),
+        base.edit(MAN, '"name": "plausible"', '"name": "plausible2"'),
+    ),
+    (
+        "manifest-rev-not-a-commit",
+        "R7/manifest-rev",
+        MAN,
+        base.edit(MAN, REV, "v4.37.0"),
+        base.edit(MAN, '"version": "1.3.0"', '"version": "1.4.0"'),
+    ),
+    (
+        "manifest-not-json",
+        "R7/manifest-rev",
+        MAN,
+        base.edit(
+            MAN,
+            '"packages": [',
+            '"packages" [',
+        ),
+        base.edit(MAN, "\n", "\n\n"),
+    ),
+    (
+        "pins-md-lacks-manifest",
+        "R6/pins-md",
+        "build/pins.md",
+        base.edit(
+            "build/pins.md", "`build/image/project/lake-manifest.json`", "the manifest"
+        ),
+        base.edit(
+            "build/pins.md",
+            "`build/image/project/lake-manifest.json`",
+            "build/image/project/lake-manifest.json",
         ),
     ),
     (

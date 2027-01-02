@@ -18,6 +18,7 @@ R7  the product image definition (S0/WP26-U6), when `build/image/` has one: ever
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -628,7 +629,8 @@ def check_pins_page(root: Path, found: Findings) -> None:
 
 IMAGE_DOCKERFILE = "build/image/Dockerfile"
 IMAGE_INSTALLERS = "build/image/installers.txt"
-IMAGE_PIN_FILES = [IMAGE_DOCKERFILE, IMAGE_INSTALLERS]
+IMAGE_MANIFEST = "build/image/project/lake-manifest.json"
+IMAGE_PIN_FILES = [IMAGE_DOCKERFILE, IMAGE_INSTALLERS, IMAGE_MANIFEST]
 HEX64_RE = re.compile(r"[0-9a-f]{64}")
 # Python (with its package tools and uv) and bubblewrap are in no stage of the image; git is in no stage the last stage
 # descends from. This is a text HINT, not the guarantee: it names the common spellings (python3*, python3-minimal,
@@ -655,6 +657,43 @@ def dockerfile_instructions(text: str) -> list[tuple[int, str, str]]:
         keyword, _, args = cur.strip().partition(" ")
         out.append((start + 1, keyword.upper(), args.strip()))
     return out
+
+
+def check_manifest(root: Path, found: Findings) -> None:
+    """R7, when the cache project's manifest exists: its `mathlib` package is pinned by a full commit that
+    `build/pins.md` records, and was asked for by the tag of `lean-toolchain`."""
+    text = read(root / IMAGE_MANIFEST)
+    if text is None:
+        return
+
+    def finding(message: str) -> None:
+        found.add(IMAGE_MANIFEST, None, "R7/manifest-rev", message)
+
+    try:
+        data = json.loads(text)
+        packages = data["packages"]
+    except (ValueError, KeyError, TypeError):
+        finding("not a Lake manifest: no readable `packages` list")
+        return
+    mathlib = next(
+        (p for p in packages if isinstance(p, dict) and p.get("name") == "mathlib"),
+        None,
+    )
+    if mathlib is None:
+        finding("no `mathlib` package")
+        return
+    rev = mathlib.get("rev")
+    if not isinstance(rev, str) or not SHA_RE.fullmatch(rev):
+        finding(f"the mathlib rev {rev!r} is not a full commit")
+    elif rev not in (read(root / PINS_MD) or ""):
+        finding(f"the mathlib rev {rev} is not recorded in {PINS_MD}")
+    lean = (read(root / "lean-toolchain") or "").strip()
+    if LEAN_RE.fullmatch(lean):
+        tag = "v" + lean.rsplit(":v", 1)[1]
+        if mathlib.get("inputRev") != tag:
+            finding(
+                f"the mathlib inputRev is {mathlib.get('inputRev')!r}, lean-toolchain's tag is {tag!r}"
+            )
 
 
 def check_image(root: Path, found: Findings) -> None:
@@ -720,6 +759,7 @@ def check_image(root: Path, found: Findings) -> None:
                         "R7/forbidden",
                         "the shipped stage and the stages it builds from carry no git",
                     )
+    check_manifest(root, found)
     pins = read(root / IMAGE_INSTALLERS)
     if pins is not None:
         for number, raw in enumerate(pins.splitlines(), 1):

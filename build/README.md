@@ -42,9 +42,11 @@ mounted read-only at run time (`-v glassbox-mathlib-cache:/cache:ro`); no run wr
 
 Fill it (a download; it refuses to run without the chief engineer's approval, `GLASSBOX_FETCH_APPROVED=yes`):
 
-    GLASSBOX_FETCH_APPROVED=yes build/image/cache-fill.sh PROJECT_DIR
+    GLASSBOX_FETCH_APPROVED=yes build/image/cache-fill.sh build/image/project
 
-`PROJECT_DIR` holds the Lake project (`lakefile.toml`, `lake-manifest.json`, `lean-toolchain`) whose manifest pins
+[`image/project/`](image/project) is the checked-in Lake project the cache is filled from (Mathlib at the commit
+`lake-manifest.json` pins; rule R7 keeps that commit in step with `pins.md` and with `lean-toolchain`); it is replaced
+by the repository's own manifest at M1. In general, `PROJECT_DIR` holds the Lake project (`lakefile.toml`, `lake-manifest.json`, `lean-toolchain`) whose manifest pins
 Mathlib's revision; its `lean-toolchain` must equal the repository's. The script builds the `fill` stage, copies the
 project into the volume, runs `lake exe cache get` (which downloads prebuilt files, never compiles Mathlib, and fails
 the fill if its output shows a Mathlib build line), and ends with `chmod -R a+rX` so the image's non-root user can read
@@ -80,9 +82,41 @@ there. Rule R7 of the pin checker is a text hint over the Dockerfile (base by di
 and bubblewrap in any stage, git in any stage the last stage builds from, every installer hashed); it names the common
 spellings only (`python3*`, `python3-minimal`, `python3-pip`, `git`, `git-core`) and is not a proof.
 
-CI does not build the image yet. The Lean archive is now hash-pinned, but the apt packages of the non-shipped build
-stages and Mathlib's cache are fixed by version or by revision, not by hash (`pins.md`, Exceptions), the cache fill is
-a download that needs the chief engineer's approval, and a build needs about 0.7 GB of toolchain and a 7.8 GB cache per
-architecture. CI runs what the pins do allow: rule R7 and its tests, and the installer's fail-closed tests
-(`build/ci/tests/test_install_pinned.py`, no Docker), on both architectures. The image check runs locally on
-linux/arm64 and is to move into CI on both architectures when the cache volume has a home in CI.
+## The first real build (linux/arm64, measured)
+
+From commit 679caf3, built first time: image `glassbox-lean:v4.37.0`, id `5fc529a6e8c1`, 3.65 GB; `check.sh` 11 of 11
+`PASS`. The cache fill from an empty volume downloaded 9,211 files through Mathlib's own tool, and the volume holds
+151,369 files, 7.8 GB (the unpacked files plus the package clones). Compressed, the volume is 2,202,773,006 bytes
+(`tar` piped through `zstd -3`, about 6 minutes on the same Mac): it fits GitHub's 10 GB per-repository cache limit on
+each architecture, two entries together are 4.4 GB.
+
+## CI: the image workflow
+
+[`.github/workflows/image.yml`](../.github/workflows/image.yml) is a workflow of its own so that it can be filtered by
+path and leaves `ci.yml` alone. On each of `ubuntu-24.04` (linux/amd64) and `ubuntu-24.04-arm` (linux/arm64) its `image`
+job: frees disk by removing preinstalled toolchains it does not use, each by exact path (`/usr/share/dotnet`,
+`/usr/local/lib/android`, `/opt/ghc`, `/usr/local/share/boost`, `/opt/hostedtoolcache/CodeQL`); prints `df -h` before and
+after; stops with a message unless 24 GB are free (`build/ci/require_free_disk.sh`: the image layers about 7.3 GB, the
+cache 7.8 GB, about 1 GB of download and scratch, half again as margin); builds `glassbox-lean:v4.37.0`; fills
+`glassbox-mathlib-cache` from `build/image/project`; runs `check.sh`; and writes the image id to `GLASSBOX_IMAGE_ID` in
+`$GITHUB_ENV`, so later steps of the same job (the integration test of S0/WP26-U4) can use it. Nothing is pushed or
+published. Its downloads are the approved list only: the base image by digest, the Lean archive at the pinned hash, the
+Mathlib cache through its own tool, and apt in the non-shipped stages.
+
+It runs on a manual trigger, on every push to `main`, and on a push or pull request that changes `build/`, `src/`,
+`tests/slice/` or the workflow (`build/ci/image_changed.sh`, tested in `build/ci/tests/test_image_job.py`); a records-only
+push does not run it. A push whose range cannot be read runs it. CI runs the rest on both architectures as before: rule
+R7, and the installer's fail-closed tests (`test_install_pinned.py`, no Docker).
+
+**Not cached between runs.** Every run refetches the cache (about 2 minutes of download on the Mac). Caching the volume
+with `actions/cache` is sized to fit (2.2 GB compressed per architecture, keyed on the hash of the manifest, the
+Dockerfile, `installers.txt` and `cache-fill.sh`) but is not wired: the action's commit SHA, which the pin rules require,
+was not available offline. Add it with the SHA, restoring through `docker run --user 0 ... tar -x` and keeping
+`check.sh` after the restore, so a cache hit still has to pass it.
+
+**The amd64 path is untested here.** The first CI run on `ubuntu-24.04` is its test; nothing on the builder's machine
+proves it. If it fails, read in this order: the `Require free disk space` step (space, not the image); `Build the image`
+(the amd64 archive URL and its pinned sha256 in `installers.txt` for `x86_64`, `tar --zstd` on the archive, the base
+digest resolving to an amd64 manifest, `lean --version` on the bare base); `Fill the Mathlib cache volume` (whether
+Mathlib's cache exists for amd64 at the pinned commit, the file mode of the unpacked files); `Check the image` (which
+named property printed `FAIL`). The arm64 job is the same steps and was run by hand first.

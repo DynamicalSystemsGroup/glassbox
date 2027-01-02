@@ -1,0 +1,192 @@
+"""Tests of the image job's pieces (S0/WP26-U6): the change filter, the free-space guard, and the workflow's shape.
+
+No Docker and no network. The scripts are run as the workflow runs them; the workflow file is read as data.
+"""
+
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+CI_DIR = ROOT / "build" / "ci"
+WORKFLOW = ROOT / ".github" / "workflows" / "image.yml"
+ZERO = "0" * 40
+
+
+def git(repo: Path, *args: str) -> str:
+    out = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={
+            **os.environ,
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@example.org",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@example.org",
+        },
+    )
+    return out.stdout.strip()
+
+
+def commit(repo: Path, rel: str) -> str:
+    target = repo / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(rel + os.urandom(4).hex())
+    git(repo, "add", rel)
+    git(repo, "commit", "-q", "-m", rel)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def changed(repo: Path, event: str, ref: str, before: str, sha: str) -> str:
+    done = subprocess.run(
+        ["bash", str(CI_DIR / "image_changed.sh")],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={
+            **os.environ,
+            "EVENT_NAME": event,
+            "REF": ref,
+            "BEFORE": before,
+            "SHA": sha,
+        },
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout.strip()
+
+
+@pytest.fixture
+def repo(tmp_path):
+    git(tmp_path, "init", "-q")
+    commit(tmp_path, "README.md")
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "path,expected",
+    [
+        ("build/image/Dockerfile", "run=true"),
+        ("build/pins.md", "run=true"),
+        ("src/glassbox-lean-relay/lib.rs", "run=true"),
+        ("tests/slice/smoke.rs", "run=true"),
+        (".github/workflows/image.yml", "run=true"),
+        ("ops/logs/x.jsonl", "run=false"),
+        ("docs/users.md", "run=false"),
+        ("tests/design/test_x.py", "run=false"),
+        ("org/PROTOCOL.md", "run=false"),
+        (".github/workflows/ci.yml", "run=false"),
+        ("builder/notes.md", "run=false"),
+    ],
+)
+def test_a_push_runs_only_for_the_paths_that_matter(repo, path, expected):
+    before = git(repo, "rev-parse", "HEAD")
+    sha = commit(repo, path)
+    assert changed(repo, "push", "refs/heads/dev", before, sha) == expected
+
+
+def test_a_push_of_several_commits_runs_if_any_touches_a_path(repo):
+    before = git(repo, "rev-parse", "HEAD")
+    commit(repo, "build/pins.md")
+    sha = commit(repo, "ops/logs/x.jsonl")
+    assert changed(repo, "push", "refs/heads/dev", before, sha) == "run=true"
+
+
+def test_a_push_to_main_always_runs(repo):
+    before = git(repo, "rev-parse", "HEAD")
+    sha = commit(repo, "ops/logs/x.jsonl")
+    assert changed(repo, "push", "refs/heads/main", before, sha) == "run=true"
+
+
+def test_a_manual_trigger_always_runs(repo):
+    sha = git(repo, "rev-parse", "HEAD")
+    assert changed(repo, "workflow_dispatch", "refs/heads/dev", "", sha) == "run=true"
+
+
+def test_a_new_branch_or_an_unknown_base_runs(repo):
+    sha = commit(repo, "ops/logs/x.jsonl")
+    assert changed(repo, "push", "refs/heads/dev", ZERO, sha) == "run=true"
+    assert changed(repo, "push", "refs/heads/dev", "1" * 40, sha) == "run=true"
+    assert changed(repo, "push", "refs/heads/dev", "", sha) == "run=true"
+
+
+def test_the_free_space_guard_passes_and_fails_with_its_threshold(tmp_path):
+    script = CI_DIR / "require_free_disk.sh"
+    ok = subprocess.run(
+        ["bash", str(script), "0", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ok.returncode == 0, ok.stderr
+    assert "free" in ok.stdout
+    bad = subprocess.run(
+        ["bash", str(script), "99999999", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert bad.returncode == 1
+    assert "99999999 GB" in bad.stderr and "image" in bad.stderr
+
+
+def test_the_free_space_guard_refuses_a_bad_argument(tmp_path):
+    done = subprocess.run(
+        ["bash", str(CI_DIR / "require_free_disk.sh"), "lots", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2
+
+
+def steps():
+    data = yaml.safe_load(WORKFLOW.read_text())
+    return data, data["jobs"]["image"]["steps"]
+
+
+def test_the_workflow_triggers_and_runs_on_both_architectures():
+    data, _ = steps()
+    triggers = data.get("on", data.get(True))
+    assert "workflow_dispatch" in triggers
+    assert "push" in triggers
+    job = data["jobs"]["image"]
+    runners = {m["runner"] for m in job["strategy"]["matrix"]["include"]}
+    assert runners == {"ubuntu-24.04", "ubuntu-24.04-arm"}
+    assert job["needs"] == "changes"
+    assert "needs.changes.outputs.run" in job["if"]
+
+
+def test_the_steps_run_in_the_order_that_never_fails_obscurely():
+    _, found = steps()
+    runs = [s.get("run", "") for s in found]
+
+    def first(needle):
+        return next(i for i, r in enumerate(runs) if needle in r)
+
+    assert (
+        first("df -h")
+        < first("require_free_disk.sh")
+        < first("docker build")
+        < first("cache-fill.sh")
+        < first("check.sh")
+        < first("docker image inspect")
+    )
+    assert "GITHUB_ENV" in runs[first("docker image inspect")]
+    assert "build/image/project" in runs[first("cache-fill.sh")]
+
+
+def test_the_job_only_fetches_and_never_publishes():
+    text = WORKFLOW.read_text()
+    for forbidden in ("docker push", "docker login", "--push", "secrets."):
+        assert forbidden not in text
+
+
+def test_the_scripts_are_executable():
+    for name in ("image_changed.sh", "require_free_disk.sh"):
+        assert os.access(CI_DIR / name, os.X_OK), name
