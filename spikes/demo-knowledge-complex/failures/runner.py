@@ -476,12 +476,15 @@ ROWS = (
 # --------------------------------------------------------------------------------------------------------- the runner
 
 
+PS_TIMEOUT = 60  # seconds `docker ps` may take before the wait reads it as could not run
+
+
 def docker_kc_containers():
     """The ids of the running glassbox-kc- containers. FAILS CLOSED: if `docker ps` cannot be run, exits non-zero or answers with
     anything but container ids, that is `Busy` with the cause (the rows that need a container read `could not run`), never 'none'."""
     try:
-        p = subprocess.run(["docker", "ps", "-q", "--filter", "name=glassbox-kc-"], capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError) as e:
+        p = subprocess.run(["docker", "ps", "-q", "--filter", "name=glassbox-kc-"], capture_output=True, text=True, timeout=PS_TIMEOUT)
+    except (OSError, subprocess.SubprocessError) as e:  # a TimeoutExpired is a SubprocessError: it reads as could not run
         raise Busy(f"docker ps could not be run ({type(e).__name__}): no Lean container was started")
     if p.returncode != 0:
         raise Busy(f"docker ps exited {p.returncode} ({p.stderr.strip()[:120]}): no Lean container was started")

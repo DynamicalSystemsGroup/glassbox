@@ -268,6 +268,17 @@ def test_the_wait_reads_container_ids_and_an_empty_answer(tmp_path, monkeypatch)
     assert runner.docker_kc_containers() == ["3f2a9c1d4e5b"]
 
 
+def test_a_docker_ps_that_times_out_is_busy_then_row_6_could_not_run_then_non_zero(tmp_path, monkeypatch):
+    """w4: a stub `docker` that sleeps past the runner's timeout. Not a traceback: `Busy`, then `could not run`, then exit 1."""
+    stub_docker(tmp_path, monkeypatch, "sleep 5\nexit 0\n")
+    monkeypatch.setattr(runner, "PS_TIMEOUT", 1)
+    with pytest.raises(runner.Busy, match="docker ps could not be run"):
+        runner.docker_kc_containers()
+    res = runner.run(spike=SPIKE, printer=runner.real_printer, rows=[6])
+    assert res[0].status == "could not run" and "docker ps" in res[0].observed
+    assert runner.exit_code(res) != 0
+
+
 def test_no_docker_on_the_host_is_could_not_run(monkeypatch):
     monkeypatch.setenv("PATH", "/nonexistent")
     with pytest.raises(runner.Busy, match="docker ps"):
