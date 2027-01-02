@@ -1,0 +1,1 @@
+{"export_check":{"no_result":{"cause":"not run"}},"floor_items":[{"decl":"plant_sorry","kind":"sorry"}],"lean_messages":["Claim.lean:2:8: warning: declaration uses `sorry`\n'plant_sorry' depends on axioms: [sorryAx]\n"],"status":{"value":"open"}}

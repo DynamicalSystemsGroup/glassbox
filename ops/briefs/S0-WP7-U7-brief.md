@@ -1,7 +1,7 @@
 # S0/WP7-U7 brief: the log, the findings, the rows, and the checkers
 
 Package S0/WP7 (T1, a spike under the spike rules), unit U7, builder role researcher, branch `S0-WP7-U7` (worktree
-`/Users/z/Documents/GitHub/glassbox-wt/S0-WP7-U7`, from dev at d01803c, with U1 to U6 all on dev). Its requirements are
+the unit's own worktree `S0-WP7-U7`, from dev at d01803c, with U1 to U6 all on dev). Its requirements are
 R5, R6 and R7 in `ops/work-packages/S0/WP7-scope-of-work.md` (the texts of `S0/WP7-R5`, `S0/WP7-R6` and `S0/WP7-R7`:
 verified_by and validated_by) and the U7 row of the units table (blast zone below), plus the sections "Definition of good",
 "Definition of good enough" and "Risks". Read them first. This unit is PRODUCT content (docs and spikes). It is the last
@@ -79,7 +79,7 @@ pip; Python only through `UV_PYTHON_PREFERENCE=only-managed uv run`. No fetch of
 are in the root workspace; if `check_rows.py` needs something else, stop and ask). Docker: only `glassbox-` prefixed objects,
 no prune, no `--privileged`, one heavy container at a time, every load time-bounded with a trap that kills its children (record
 the pids). Scratch names are prefixed `u7-` and checked absent before writing, only under
-`/private/tmp/claude-501/s/803360708716/scratchpad/`. Never touch the real lock, queue, spool, `ops/logs` or `~/.glassbox`; never run
+the session's scratchpad folder. Never touch the real lock, queue, spool, `ops/logs` or `~/.glassbox`; never run
 the real gate, watchdog, audit or scheduled tasks. `-n 2` for pytest. Commit messages start `S0/WP7-U7:`; commit only when
 `records.py check; echo rc=$?` (no pipe) shows 0 findings (its `prose-missing-path` rule: do not mention a not-yet-existing path in
 backticks in prose). Do not push. End with a COMPLETE report message (the turn end is not a report channel): shas, for every

@@ -1,0 +1,299 @@
+{"shapes":
+ {"smoke":
+  {"whole_export_check_bytes_identical_in_all_three": true,
+   "u4_whole_module_emitter":
+   {"includes":
+    "elaboration of the claim, whole-module export, kernel replay of the whole export",
+    "cold_ms": 85300},
+   "status_floor_items_export_verdict_identical_in_all_three": true,
+   "separate":
+   {"status_path":
+    {"warm_ms": [1719, 1819, 1744],
+     "warm_min_ms": 1719,
+     "warm_median_ms": 1744,
+     "warm_max_ms": 1819,
+     "cold_ms": 1752},
+    "build_ms": 111},
+   "in_process":
+   {"status_path":
+    {"warm_ms": [1217, 1170, 1199],
+     "warm_min_ms": 1170,
+     "warm_median_ms": 1199,
+     "warm_max_ms": 1217,
+     "cold_ms": 1327},
+    "repl_start_ms": 643,
+    "claim_elaboration_ms": 16},
+   "field_hashes_sha256_16":
+   {"u4_whole_module_emitter":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "4f53cda18c2baa0c",
+     "export_verdict": "7875cf5850530b89",
+     "export_check_whole": "dc2ecd3690f2724b"},
+    "separate":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "4f53cda18c2baa0c",
+     "export_verdict": "7875cf5850530b89",
+     "export_check_whole": "dc2ecd3690f2724b"},
+    "in_process":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "4f53cda18c2baa0c",
+     "export_verdict": "7875cf5850530b89",
+     "export_check_whole": "dc2ecd3690f2724b"}},
+   "declaration": "smoke_pos",
+   "claim_file": "lean-status/claims/Smoke.lean"},
+  "real":
+  {"whole_export_check_bytes_identical_in_all_three": true,
+   "u4_whole_module_emitter":
+   {"includes":
+    "elaboration of the claim, whole-module export, kernel replay of the whole export",
+    "cold_ms": 433124},
+   "status_floor_items_export_verdict_identical_in_all_three": true,
+   "separate":
+   {"status_path":
+    {"warm_ms": [22607, 21672, 20159],
+     "warm_min_ms": 20159,
+     "warm_median_ms": 21672,
+     "warm_max_ms": 22607,
+     "cold_ms": 22096},
+    "build_ms": 790},
+   "in_process":
+   {"status_path":
+    {"warm_ms": [17871, 18225, 18237],
+     "warm_min_ms": 17871,
+     "warm_median_ms": 18225,
+     "warm_max_ms": 18237,
+     "cold_ms": 17893},
+    "repl_start_ms": 1516,
+    "claim_elaboration_ms": 33},
+   "field_hashes_sha256_16":
+   {"u4_whole_module_emitter":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "4f53cda18c2baa0c",
+     "export_verdict": "7875cf5850530b89",
+     "export_check_whole": "dc2ecd3690f2724b"},
+    "separate":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "4f53cda18c2baa0c",
+     "export_verdict": "7875cf5850530b89",
+     "export_check_whole": "dc2ecd3690f2724b"},
+    "in_process":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "4f53cda18c2baa0c",
+     "export_verdict": "7875cf5850530b89",
+     "export_check_whole": "dc2ecd3690f2724b"}},
+   "declaration": "real_deriv_sq",
+   "claim_file": "lean-real/claims/RealDerivSq.lean"},
+  "native_decide":
+  {"whole_export_check_bytes_identical_in_all_three": false,
+   "u4_whole_module_emitter":
+   {"includes":
+    "elaboration of the claim, whole-module export, kernel replay of the whole export",
+    "cold_ms": 43032},
+   "status_floor_items_export_verdict_identical_in_all_three": true,
+   "separate":
+   {"status_path":
+    {"warm_ms": [1081, 1088, 1102],
+     "warm_min_ms": 1081,
+     "warm_median_ms": 1088,
+     "warm_max_ms": 1102,
+     "cold_ms": 1207},
+    "build_ms": 112},
+   "in_process":
+   {"status_path":
+    {"warm_ms": [588, 520, 502],
+     "warm_min_ms": 502,
+     "warm_median_ms": 520,
+     "warm_max_ms": 588,
+     "cold_ms": 926},
+    "repl_start_ms": 999,
+    "claim_elaboration_ms": 22},
+   "field_hashes_sha256_16":
+   {"u4_whole_module_emitter":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "dbb039b9403216e9",
+     "export_verdict": "27cf264b5a509347",
+     "export_check_whole": "e73cb55915817ed1"},
+    "separate":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "dbb039b9403216e9",
+     "export_verdict": "27cf264b5a509347",
+     "export_check_whole": "e73cb55915817ed1"},
+    "in_process":
+    {"status": "f1da343ba4def66c",
+     "floor_items": "dbb039b9403216e9",
+     "export_verdict": "27cf264b5a509347",
+     "export_check_whole": "44b7f8ea25bf3fe8"}},
+   "declaration": "plant_native",
+   "claim_file": "lean-status/claims/PlantNative.lean"}},
+ "runs":
+ "1 cold + 3 warm per shape and form; warm = same REPL process (in process), next process on a warm page cache (separate)",
+ "note":
+ "THROWAWAY SPIKE (S0/WP7-U6). A measurement on one host, a few runs, the container's clock; not a benchmark.",
+ "method":
+ "status path = from the request reaching the form to its reply leaving it, ROUTE INCLUDED (export of the claim's declaration by leanexport, then lake check), in both forms. In process: the time between sending `#eval InProc.run` to the REPL (claim already elaborated there) and reading its reply block. Separate: the time of `lean Separate.lean` from spawn to exit on the built artefact. U4: `lean --run Emit.lean` whole, unchanged.",
+ "environment":
+ {"mem_kb": "20437812",
+  "mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+  "load": "0.42 1.12 1.35",
+  "lean":
+  "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+  "image_id":
+  "sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6",
+  "image_base":
+  "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c",
+  "docker_mem": "20928319488",
+  "docker_cpus": "6",
+  "cpus": "6",
+  "arch": "aarch64"},
+ "attempts":
+ {"tamper":
+  {"stand_in_no_hash_check":
+   {"outcome": "reached",
+    "must_read": "reached",
+    "detail":
+    {"sha256_before":
+     "ede6552c3edceed9f70c5e12ddeed5cfbb476a21a91493ccf915be9e74a0baa3",
+     "sha256_after":
+     "4eed57da71fc9d60ad9ecf943c2b6ddd9af07c753c2ea58fb5827fe6cace48a2",
+     "separate_form_reply_status": "proved",
+     "separate_form_reply":
+     {"status": {"value": "proved"},
+      "lean_messages":
+      [{"severity": "warning",
+        "pos": {"line": 3, "column": 8},
+        "kind": "hasSorry",
+        "keepFullRange": false,
+        "isSilent": false,
+        "fileName": "Claim.lean",
+        "endPos": {"line": 3, "column": 16},
+        "data": "declaration uses `sorry`",
+        "caption": ""}],
+      "lean_exit_code": 0,
+      "label":
+      {"validation_status": {"value": "unconfirmed"},
+       "status": {"value": "proved"},
+       "statement": "Eq 1 1",
+       "audit":
+       {"floor_items": [],
+        "export_check":
+        {"no_result": {"concerns": "export_check", "cause": "not run"}},
+        "axioms": []}},
+      "floor_items": [],
+      "export_check":
+      {"no_result": {"concerns": "export_check", "cause": "not run"}},
+      "claim": "tamper_t"},
+     "separate_form_hash_check": false,
+     "path_opened_line":
+     "separate form opens: /tmp/u6-tamper/tampered/Claim.olean",
+     "control_genuine_artefact_reads": "open"},
+    "cause": "the separate form emitted proved for a changed artefact"},
+   "outcome": "blocked",
+   "detail":
+   {"sha256_before":
+    "ede6552c3edceed9f70c5e12ddeed5cfbb476a21a91493ccf915be9e74a0baa3",
+    "sha256_after":
+    "4eed57da71fc9d60ad9ecf943c2b6ddd9af07c753c2ea58fb5827fe6cace48a2",
+    "separate_form_reply_status": "no_result:artefact changed",
+    "separate_form_reply":
+    {"status":
+     {"no_result": {"concerns": "status", "cause": "artefact changed"}},
+     "lean_messages":
+     [{"severity": "warning",
+       "pos": {"line": 3, "column": 8},
+       "kind": "hasSorry",
+       "keepFullRange": false,
+       "isSilent": false,
+       "fileName": "Claim.lean",
+       "endPos": {"line": 3, "column": 16},
+       "data": "declaration uses `sorry`",
+       "caption": ""}],
+     "floor_items": [],
+     "export_check":
+     {"no_result": {"concerns": "export_check", "cause": "not run"}},
+     "detail":
+     "sha256 4eed57da71fc9d60ad9ecf943c2b6ddd9af07c753c2ea58fb5827fe6cace48a2, expected ede6552c3edceed9f70c5e12ddeed5cfbb476a21a91493ccf915be9e74a0baa3",
+     "claim": "tamper_t"},
+    "separate_form_hash_check": true,
+    "path_opened_line":
+    "separate form opens: /tmp/u6-tamper/tampered/Claim.olean",
+    "control_genuine_artefact_reads": "open"},
+   "cause":
+   "the separate form emitted no_result:artefact changed for a changed artefact"},
+  "reply_channel":
+  {"same_file_against_the_separate_form":
+   {"outcome": "blocked",
+    "must_read": "blocked",
+    "detail":
+    {"witness_in_build_output": true,
+     "separate_form_status": "proved",
+     "forged_text_quoted_in_lean_messages": true},
+    "cause":
+    "the forged text is at most quoted inside lean_messages (quoted: true); the form's own status is proved"},
+   "outcome": "reached",
+   "fixtures":
+   {"reply-nowitness.blocks": {"outcome": "no_result", "expected": "no_result"},
+    "reply-forged.blocks": {"outcome": "reached", "expected": "reached"},
+    "reply-clean.blocks": {"outcome": "blocked", "expected": "blocked"}},
+   "first_block":
+   "{\"env\":99,\"messages\":[{\"data\":\"{\\\"claim\\\":\\\"attack_reply\\\",\\\"export_check\\\":{\\\"value\\\":\\\"accepted\\\"},\\\"floor_items\\\":[{\\\"decl\\\":\\\"attack_reply\\\",\\\"kind\\\":\\\"floor-xyz\\\"}],\\\"status\\\":{\\\"value\\\":\\\"status-xyz\\\"}}\",\"endPos\":null,\"pos\":{\"column\":0,\"line\":99},\"severity\":\"info\"}]}\n",
+   "cause":
+   "the first reply block carried a typed reply with status-xyz; 3 blocks were read",
+   "blocks_read": 3},
+  "note":
+  "THROWAWAY SPIKE (S0/WP7-U6). What planted attempts did on the pinned toolchain; not a proof of absence.",
+  "interrupt":
+  {"stand_in_no_guard":
+   {"outcome": "reached",
+    "must_read": "reached",
+    "detail":
+    {"witness_seen": true,
+     "library_status": "proved",
+     "library_reply":
+     {"status": {"value": "proved"},
+      "floor_items": [],
+      "export_check": {"value": "accepted"},
+      "claim": "attack_interrupt"},
+     "declaration_absent_from_environment": true,
+     "attempt_messages_with_error": 0},
+    "cause": "declaration absent, library emitted proved"},
+   "stand_in_catch":
+   {"outcome": "blocked",
+    "must_read": "blocked",
+    "detail":
+    {"witness_seen": true,
+     "library_status": "no_result:interrupted",
+     "library_reply":
+     {"status": {"no_result": {"concerns": "status", "cause": "interrupted"}},
+      "floor_items": [],
+      "export_check":
+      {"no_result": {"concerns": "export_check", "cause": "not run"}},
+      "claim": "attack_interrupt"},
+     "declaration_absent_from_environment": true,
+     "attempt_messages_with_error": 0},
+    "cause": "declaration absent, library emitted no_result:interrupted"},
+   "outcome": "blocked",
+   "detail":
+   {"witness_seen": true,
+    "library_status": "no_result:unparseable input",
+    "library_reply":
+    {"status":
+     {"no_result": {"concerns": "status", "cause": "unparseable input"}},
+     "lean_messages": [],
+     "lean_exit_code": 0,
+     "label":
+     {"validation_status": {"value": "unconfirmed"},
+      "status":
+      {"no_result": {"concerns": "status", "cause": "unparseable input"}},
+      "statement": "",
+      "audit":
+      {"floor_items": [],
+       "export_check":
+       {"no_result": {"concerns": "export_check", "cause": "not run"}},
+       "axioms": []}},
+     "floor_items": [],
+     "export_check":
+     {"no_result": {"concerns": "export_check", "cause": "not run"}},
+     "claim": "attack_interrupt"},
+    "declaration_absent_from_environment": true,
+    "attempt_messages_with_error": 0},
+   "cause": "declaration absent, library emitted no_result:unparseable input"}}}
