@@ -180,6 +180,22 @@ def test_a_hung_post_merge_hook_is_stopped_at_the_timeout(world, capsys):
     assert "main checkout: not fast-forwarded" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("error", [FileNotFoundError, UnicodeDecodeError, OSError])
+def test_anything_the_step_raises_is_one_line_never_an_exception(world, capsys, error):
+    mod = load_module()
+
+    def boom(*_args):
+        if error is UnicodeDecodeError:
+            raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "planted")
+        raise error("planted")
+
+    mod._ff_merge = boom
+    target = git(world.work, "rev-parse", "unit-a")
+    mod.fast_forward_main_checkout(world.pm, "dev", target)  # raises nothing
+    err = capsys.readouterr().err
+    assert f"main checkout: not fast-forwarded ({error.__name__})" in err
+
+
 def test_a_refused_push_touches_the_main_checkout_not_at_all(world):
     hook(world.origin, "pre-receive", "exit 1")
     before = main_head(world)
