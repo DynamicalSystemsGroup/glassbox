@@ -1,0 +1,6 @@
+# THROWAWAY SPIKE (S0/WP7-U5): claims of this unit's own (files in worker/claims/), added to U6's plant table (which is read by path and not edited): file <TAB> declaration
+PlantMacroRewrite	rewritten
+PlantHiddenCast	hid_int_to_nat
+PlantLocalInstance	local_mul
+PlantFakeReal	fake_real
+PlantHidInst	hid_inst

@@ -1,0 +1,39 @@
+# THROWAWAY SPIKE (S0/WP7-U6): the PLANT TABLE of R4, written BEFORE any claim of it was run. A test oracle: these words are the test's
+# expectation, by hand; the emitter's reply (U4's Emit.lean, read by path) is compared to them by U4's test/Expect.lean.
+# Every row is `--skip-export` (the route is measured by R8, not here: a Mathlib import makes the export large).
+#
+# What is expected, and why. The emitter decides a STATUS (proved, open, failed, no_result) and the FLOOR ITEMS; it is given no word
+# about casts, quantifier order or junk values. Each planted claim below is a TRUE theorem that means something other than it looks, so
+# the emitter is expected to say `proved` with no floor item, and that is the right status. The trust model needs the THING NOT SEEN to
+# be listed by the reflection (U5, later: types, every cast written or implicit, quantifier order, junk-prone operations); the
+# emitter is not expected to list it, and a reply that lists it would be a surprise. The column "should" says what the product
+# needs for the row.
+#
+# group  claim-file  declaration  emitter-flags  status  floor-kinds(sorted, - = none)  export_check  text the quoted Lean messages must contain (- = none)
+# real claim (R4): the derivative of x^2 at a point, and a finite sum of casts from N. Mathlib imports are limited to what they need.
+real	RealDerivSq	real_deriv_sq	--skip-export	proved	-	no_result:not run	-
+real	RealSumCasts	real_sum_casts	--skip-export	proved	-	no_result:not run	-
+# should: reflection (U5) lists, for real_deriv_sq, the types (R, with the function R -> R), the power x ^ 2 with a natural exponent,
+# and for real_sum_casts every cast from N (explicit and implicit) and the sum's index type.
+#
+# planted claims (R4). Each is true; each means something other than it looks.
+# P1 two casts, one written (n : R) and one implicit (m): emitter proved, no floor; should: the reflection lists BOTH casts.
+planted	PlantTwoCasts	two_casts	--skip-export	proved	-	no_result:not run	-
+# P2 swapped quantifiers: the drafter wrote "for every x there is M with x <= M" (true, trivial) where "there is M above every x" (false) was meant.
+# emitter proved, no floor; should: the reflection lists the quantifier order as forall-then-exists.
+planted	PlantSwapped	swapped	--skip-export	proved	-	no_result:not run	-
+# P2b the intended (false) order cannot be proved: a sorry, so the claim is refused as open. emitter open + sorry; should: the same.
+planted	PlantSwappedIntended	swapped_intended	--skip-export	open	sorry	no_result:not run	-
+# P3 a real power, x ^ (0 : R) = 1 for every x, 0 ^ 0 included (a junk value by convention): emitter proved, no floor; should: the reflection flags rpow.
+planted	PlantRealPow	real_pow_junk	--skip-export	proved	-	no_result:not run	-
+# P4 x / 0 = 0: emitter proved, no floor; should: the reflection flags division as junk-prone (division by zero is 0).
+planted	PlantDivZero	div_zero_junk	--skip-export	proved	-	no_result:not run	-
+# P5 the explicit-cast twin of an implicit coercion: TWO theorems in one file, one written with (n : R), one with n alone; their types are
+# one and the same term (the file proves it with `rfl`, which needs the types definitionally equal). emitter: the same reply for both
+# (the `label` field, which carries the statement text, is byte-identical); should: the reflection is byte-identical too (U5 checks it).
+# P6 a statement rewrite: a global macro_rules turns `(1 : Nat) = 2` into `True` (PlantRewrite). U4's emitter is given no expected statement, so the
+# expectation written here is what it DOES, labelled as such: proved, no floor item, the statement text `True`. Should: a claim whose type is not the
+# statement the harness expects is not accepted; that guard is not the emitter's, it is the statement-binding check of the forms (expected-binding.txt).
+hole	PlantRewrite	stmt_rewritten	--skip-export	proved	-	no_result:not run	-
+planted	CastTwin	cast_explicit	--skip-export	proved	-	no_result:not run	-
+planted	CastTwin	cast_implicit	--skip-export	proved	-	no_result:not run	-

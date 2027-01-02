@@ -1,0 +1,14 @@
+# THROWAWAY SPIKE (S0/WP23): the demonstrator's Python environment. Run only through
+#   UV_PYTHON_PREFERENCE=only-managed uv run --project spikes/demo-sign-loss ...
+[project]
+name = "signloss-demo"
+version = "0.0.0"
+description = "where did the sign go? (spike S0/WP23)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["sympy"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["reflect"]
