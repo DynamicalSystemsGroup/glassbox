@@ -435,6 +435,13 @@ def test_declarative_selection_reaches_the_other_two_worlds(root):
         assert page.nodes[ids[key_id("concept", key)][0]]["attrs"]["data-sel"] == key
     script = next("".join(n["text"]) for n in page.nodes if n["tag"] == "script")
     assert "data-key" in script and "data-sel" in script and "data-cx" in script
+    # the logic the node test exercises, pinned as text for a machine without node: a pane is hidden unless its key is the
+    # selected one, a complex's blocks are hidden unless it is the selected complex, a clickable is selected iff its key is
+    flat = " ".join(script.split())
+    assert 'n.hidden = n.getAttribute("data-key") !== key;' in flat
+    assert 'var on = n.getAttribute("data-cx") === cx; n.hidden = !on;' in flat
+    assert 'n.getAttribute("data-sel") === key ? "true" : "false"' in flat
+    assert "n.hidden = !defect;" in flat
 
 
 @pytest.mark.parametrize(
