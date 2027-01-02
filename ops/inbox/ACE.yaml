@@ -1118,3 +1118,18 @@ items:
   - ops/logs/register.jsonl@2027-01-01T23:14:38Z
   pile: queue
   state: open
+- id: IN-ACE-69
+  ts: '2027-01-02T01:23:54Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T23:27:05Z copied by the watchdog: Claimed: done, four fresh reviews in all,
+    review 4 pass, merged to dev. Found: gate checks green and zone, team, --no-ff and attribution hold, but no fresh review
+    record exists for U2 anywhere committed (no brief, no review event in the worklog), so the passing review cannot be checked;
+    also the fe3cda8 follow-up reached dev by 107eb8b, 23 s after the done line, under the subject of U3 not U2. Rules: PROTOCOL
+    7 and 8 (a fresh passing review is on record before merge) and the merge subject rule of merge_gate.py (a unit''s merge
+    carries its own unit id). The missing reviews are already named in the WP4a record and register line 160; this entry adds
+    the merge-subject and timing points.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T23:27:05Z
+  pile: queue
+  state: open
