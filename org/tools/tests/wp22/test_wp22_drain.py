@@ -96,7 +96,11 @@ class World:
         self.git(self.work, "config", "user.name", "t")
         self.git(self.work, "config", "user.email", "t@example.invalid")
         self.git(self.work, "config", "commit.gpgsign", "false")
-        for rel in ("org/tools/scheduled/watchdog.py", "org/tools/recordslib/spool.py"):
+        for rel in (
+            "org/tools/scheduled/watchdog.py",
+            "org/tools/recordslib/spool.py",
+            "org/tools/redact.py",
+        ):
             (self.work / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, self.work / rel)
         (self.work / "ops" / "inbox").mkdir(parents=True)

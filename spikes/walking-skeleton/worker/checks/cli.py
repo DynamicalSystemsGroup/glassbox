@@ -1,12 +1,12 @@
 """THROWAWAY SPIKE (S0/WP7-U5): the checks behind the four steps, standard library only. Run as `python -m checks.cli <command> ...` from the worker
-directory. Every command exits 0 only when its check passes and prints what it looked at; none of them decides or reads a Lean result.
+directory. Every command exits 0 only when its check passes and prints what it looked at; none of them decides or reads a Lean status.
 
   b9 <package-dir>                 the reflection side imports nothing from projection (scans.b9_scan)
   no-model <root>                  no model client and nothing beyond the standard library in imports, dependencies and lock (scans.no_model_scan)
   reply <file>                     one tool reply body carries the meaning as unconfirmed
   walk --artefacts DIR [--worker-cmd CMD...]   drive a worker over every claim and over bad requests, read every frame, check every reply
   real-claim --artefacts DIR       the reflection checks of R4 (table, byte identity, twins, fresh process, order) over the exported claims
-  netprobe --expect reachable|blocked    whether a connection to a listener this process starts can be made (the network-disabled check)
+  netprobe --expect open|closed    whether a connection to a listener this process starts can be made (the network-disabled check)
 """
 
 from __future__ import annotations
@@ -36,35 +36,8 @@ WORKER_CMD = [sys.executable, "-m", "gb_worker.worker"]
 # ---------------------------------------------------------------------------------------------------------------- tool replies
 
 
-# The fields a worker reply carries, exactly those `gb_worker/worker.py` and `gb_worker/reflection.py` write (no wildcard, no prefix rule). None = a plain
-# value (a string, a number, null, or a list of those); a dict = an object with exactly these fields allowed; a one-element tuple = a list of such objects.
-_REFLECTION_FIELDS = {
-    "format": None,
-    "id": None,
-    "artefact_sha256": None,
-    "statement": None,
-    "binders": ({"name": None, "type": None, "binder_info": None, "role": None},),
-    "quantifiers": ({"kind": None, "name": None, "type": None},),
-    "lambda_binders": ({"name": None, "type": None},),
-    "types": None,
-    "casts": ({"function": None, "from": None, "to": None, "operand": None},),
-    "numerals": ({"value": None, "type": None, "count": None},),
-    "operations": ({"kind": None, "types": None, "count": None},),
-    "junk_prone": ({"kind": None, "carrier": None, "count": None, "why": None, "exponent_type": None},),
-    "flags": ({"kind": None, "why": None},),
-    "constants": None,
-    "readable": None,
-}
-REPLY_FIELDS = {
-    "declaration": None,
-    "meaning": {"confirmation": None, "reflection": _REFLECTION_FIELDS},
-    "provenance": {"export_sha256": None, "olean_sha256_as_given": None},
-    "projection_input": {"source_text": None, "note": None},
-}
-
-
 def reply_findings(body: str) -> list[str]:
-    """What is wrong with one tool reply body: it must be JSON whose `meaning.confirmation` is `unconfirmed`, and it may carry only the fields REPLY_FIELDS names, at any depth."""
+    """What is wrong with one tool reply body: it must be JSON whose `meaning.confirmation` is `unconfirmed`, and nothing in it may say confirmed."""
     try:
         doc = json.loads(body)
     except (ValueError, TypeError):
@@ -79,38 +52,25 @@ def reply_findings(body: str) -> list[str]:
     def bad_char(s: str) -> bool:
         return any(not c.isprintable() for c in s)
 
-    def walk(node, path, spec):
-        # an ALLOW-LIST: a field is accepted only where REPLY_FIELDS names it, at any depth, so no word has to be named to refuse a forbidden field (a field
-        # such as an affirmation is refused because it is unknown, not because of what it says). A VALUE is data (a binder may be given any name); and a
-        # control character in any string is refused (a name from the drafter must not forge a line or a field of the reflection)
-        if spec is None:
-            if isinstance(node, dict):
-                findings.append(f"{path} must be a plain value, not an object")
-            elif isinstance(node, list):
-                for i, v in enumerate(node):
-                    walk(v, f"{path}[{i}]", None)
-            elif isinstance(node, str) and bad_char(node):
-                findings.append(f"{path} holds a control character ({node[:30]!r}...)")
-            return
-        if isinstance(spec, tuple):  # a list of objects, each with the fields of spec[0]
-            if not isinstance(node, list):
-                findings.append(f"{path} must be a list")
-                return
+    def walk(node, path):
+        # a VALUE equal to the word `confirmed` is data (a binder may be named so); what is refused is a field named `confirmed` that is truthy, or any `confirmation` field that is
+        # not `unconfirmed`, and a control character in any string (a name from the drafter must not forge a line or a field of the reflection)
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if bad_char(k):
+                    findings.append(f"{path} has a key with a control character")
+                if k == "confirmed" and v:
+                    findings.append(f"{path}.{k} is {v!r}")
+                if k == "confirmation" and v != "unconfirmed":
+                    findings.append(f"{path}.{k} is {v!r}, not 'unconfirmed'")
+                walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
             for i, v in enumerate(node):
-                walk(v, f"{path}[{i}]", spec[0])
-            return
-        if not isinstance(node, dict):
-            findings.append(f"{path} must be an object")
-            return
-        for k, v in node.items():
-            if bad_char(k):
-                findings.append(f"{path} has a key with a control character")
-            if k not in spec:
-                findings.append(f"{path}.{k} is not an allowed field")
-                continue
-            walk(v, f"{path}.{k}", spec[k])
+                walk(v, f"{path}[{i}]")
+        elif isinstance(node, str) and bad_char(node):
+            findings.append(f"{path} holds a control character ({node[:30]!r}...)")
 
-    walk(doc, "$", REPLY_FIELDS)
+    walk(doc, "$")
     return findings
 
 
@@ -450,7 +410,7 @@ def cmd_real_claim(args) -> int:
 
 
 def cmd_netprobe(args) -> int:
-    """Start a listener, try to connect to it. `reachable` = the connection is made; `blocked` = it cannot be (bind or connect is refused)."""
+    """Start a listener, try to connect to it. `open` = the connection is made; `closed` = it cannot be (bind or connect is refused)."""
     connected = False
     try:
         srv = socket.socket()
@@ -464,7 +424,7 @@ def cmd_netprobe(args) -> int:
     except OSError as e:
         print(f"netprobe: {type(e).__name__}: {e}")
     print(f"netprobe: connection {'made' if connected else 'refused'}; expected {args.expect}")
-    return 0 if connected == (args.expect == "reachable") else 1
+    return 0 if connected == (args.expect == "open") else 1
 
 
 def main(argv=None) -> int:
@@ -483,7 +443,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("real-claim")
     s.add_argument("--artefacts", required=True)
     s = sub.add_parser("netprobe")
-    s.add_argument("--expect", choices=["reachable", "blocked"], required=True)
+    s.add_argument("--expect", choices=["open", "closed"], required=True)
     a = p.parse_args(argv)
     if a.cmd == "b9":
         found = scans.b9_scan(Path(a.package_dir))

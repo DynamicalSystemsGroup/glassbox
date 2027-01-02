@@ -64,6 +64,7 @@ from pathlib import Path
 
 import records_lock
 import yaml
+from redact import redact_json
 
 from recordslib.check import run_check
 from recordslib.cutoff import load_cutoff, parse_ts
@@ -637,6 +638,9 @@ def _append(args) -> str:
         line = json.loads(args.json, parse_constant=_no_constant)
     except ValueError as e:
         raise Refusal(2, f"the line is not JSON: {e}") from e
+    line = redact_json(
+        line, root
+    )  # the repository is public: no local path or host name enters a record
     catalogue = load_catalogue(root)
     rel, spec = _find_record(root, catalogue, args.record)
     _no_escape(root, rel)
