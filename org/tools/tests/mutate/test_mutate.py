@@ -361,6 +361,17 @@ def test_a_missing_plan_is_refused(repo):
     assert "plan.json" in r.stderr
 
 
+def test_reviewers_can_write_a_plan_and_are_told_to_use_the_tool():
+    role = (ROOT / ".claude" / "agents" / "reviewer.md").read_text()
+    front = role.split("---")[1]
+    tools = next(line for line in front.splitlines() if line.startswith("tools:"))
+    assert "Write" in tools.split(":", 1)[1].replace(" ", "").split(",")
+    assert ".mutants/plan.json" in role
+    assert (
+        "UV_PYTHON_PREFERENCE=only-managed uv run --quiet org/tools/mutate.py" in role
+    )
+
+
 def test_the_exact_command_is_allowed_and_mutants_are_ignored():
     settings = json.loads((ROOT / ".claude" / "settings.json").read_text())
     assert (
