@@ -4,9 +4,34 @@
 
 Run it from the PM's own worktree. In order: refuse a bad command line (before any lock), take the merge lock
 (`records_lock.py take`, waiting at most `--wait` seconds), `git fetch <remote>`, detach on `<remote>/<base>`, require a
-clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
-checks of the tier it falls in (CHECKS holds the five the full tier runs), and if they are all green push the merged
-commit to `<base>`. The lock is released in every case, on normal exit, on an exception, and on SIGTERM and SIGINT (the
+clean tree, merge `<remote>/main` first if it has commits the base lacks (`merge_upstream`: a commit of its own,
+`S0/records: main into dev (automatic)`, so governance the chief engineer merges to `main` reaches `dev` with the next run;
+a `main` that does not merge cleanly is skipped and said; the early pass does not include it, the verdict does), `git
+merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
+checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green (in a fresh checkout of the merged commit, for a real run), push the merged
+commit to `<base>`, then fast-forward the repository's main checkout to it (`fast_forward_main_checkout`: only when it is
+on `<base>` and the update touches none of its work; otherwise it is left as it is and said).
+
+Two passes (S0/WP24-R1). Before the lock is taken, and before the taker enters the queue, an early pass merges the branches
+as given onto the local view of `<remote>/<base>` (no fetch) in a separate scratch clone (its own git directory, never a
+worktree of the real repository), removed after a green, red or SIGTERM run, and runs the tier's checks there: an early signal, not a verdict. A red check stops the gate there (exit 5, the
+check named, the lock never taken); a pass decides nothing. Under the lock only the fresh-checkout pass runs, on the merged
+commit that is pushed, and it is the verdict: it runs every check of the tier. Every real run makes both; only a test run
+(`--checks-file`) can leave them out (`fresh_pass_required`).
+
+The checks are CI's (S0/WP24-R1). Each runs in an environment the gate builds, not the caller's (`scrubbed_env`: a fixed PATH,
+a fresh empty HOME made for the run and removed after it, no global git configuration, `PYTHONDONTWRITEBYTECODE` unset, and
+only uv's cache and Python directories and LANG passed through), so a defect the developer's shell hides is red here as it is
+in CI. The gate's own git calls keep the caller's environment. Under the lock the checks run in a fresh checkout of the
+merged commit, in a separate clone made by `git init` and a local fetch (so no check can reach the real repository's lock,
+queue or spool through the git common directory), removed after the run, with the clean-tree and unchanged-HEAD rules, so a
+file that is ignored or untracked in the merging worktree cannot make a check pass. Each scratch directory (`glassbox-gate-
+early-*`, `-fresh-*`, `-home-*`) carries a marker file with the gate's signature, pid and host; a gate sweeps at its start the
+ones whose owner is dead (a SIGKILL cannot clean up), by the lock tool's own pid rule, and nothing else. What the gate does not run of CI, it
+names on stderr at every run (CI_ONLY, with why): the amd64 runner, the architecture echo, the checkout and uv setup, the
+markdown listing. The link check runs the pinned `lychee` when it is on PATH; else the gate says `link-check: not run (lychee
+absent)`, never a silent pass. A test compares the gate's steps with ci.yml's, so a step added to CI fails it until the gate
+runs the step or lists it in CI_ONLY. The lock is released in every case, on normal exit, on an exception, and on SIGTERM and SIGINT (the
 running check is stopped too), but only if the script still holds it.
 
 The tiers (S0/WP20, R2 and R3). `ops/limits.yaml`, `testing.merge_gate_tiers`, maps each of the tiers `records` <
@@ -24,7 +49,7 @@ prefix in two tiers, a tier running checks the next higher one lacks, a tier tha
 exit 2. The workers argument is put on a copy of the `pytest` check's argv; CHECKS itself is never changed.
 
 The last line of stderr, printed after the lock is released, is `merge-gate: tier=<t> wait=<s> hold=<s> exit=<n>`: wait
-is the time from the start to holding the lock (to the refusal when it is never held), hold the time from holding it to
+is the time from entering the queue to holding the lock (to the refusal when it is never held; the early pass is not in it), hold the time from holding it to
 the end (0 when never held), tier is `none` for a run that ends before it classifies (exit 2, 3, 4 or a signal).
 
 `--message` (`-m`) is required and is never defaulted: it is the merge commit subject, `S<n>/WP<id>-U<k>: <summary>` for a
@@ -73,8 +98,9 @@ HEAD or the tree (it is named, with its last lines); 6 the push was refused (fet
 stopped by SIGTERM or SIGINT.
 
 `--checks-file FILE` exists for the tests only. It replaces CHECKS by a JSON list of `{"name": ..., "argv": [...]}`, so
-that the tests need not run the real five, and it prints a loud `TEST MODE` line on stderr. Nothing sets it by accident:
-it is an option, there is no environment variable, and the real list is the module constant.
+that the tests need not run the real checks, and it prints a loud `TEST MODE` line on stderr. Nothing sets it by accident:
+it is an option, there is no environment variable, and the real list is the module constant. With it the fresh-checkout
+re-run is off unless `--with-fresh-checkout` is given (also for the tests only); a real run always makes it.
 
 Not registered in records.py: this is a standalone tool.
 """
@@ -87,8 +113,10 @@ import itertools
 import json
 import os
 import re
+import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -107,19 +135,62 @@ HOLDER_NAME = "merge-gate"
 MESSAGE_RE = re.compile(r"^(S\d+/WP\w+(-U\d+)?|S\d+/records): \S")
 MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a package), or S<n>/records: <summary>"
 TAIL_LINES = 20
+UPSTREAM = "main"  # merged into the base first when it is ahead (merge_upstream)
+UPSTREAM_SUBJECT = "S0/records: main into dev (automatic)"
+FF_TIMEOUT = 60  # seconds: the main checkout's fast-forward, its own hooks included (fast_forward_main_checkout)
 DRAIN_SCRIPT = "org/tools/scheduled/watchdog.py"  # the merged tree's, run with `--drain-spool` (S0/WP22-R3)
 DRAIN_TIMEOUT = 60  # seconds: a slower drain is abandoned and the merge goes on
 LOCK_WAITS_LOG = "ops/logs/lock-waits.jsonl"  # folded by `fold_waits` (S0/WP22-R5)
 GATE_WRITER = "S0-gate"  # the writer org/records.yaml lists for that log
 FOLD_AUTHOR, FOLD_EMAIL = "glassbox-merge-gate", "glassbox-merge-gate@localhost"
 
-# The five checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. Each runs as its
-# own process, from the top of the worktree; its exit status alone decides.
+# The environment of a check is built, never inherited (S0/WP24-R1): `env -i` in effect. Fixed values, the few variables
+# passed through from the caller (the checks run without downloading), and a fresh HOME made for the run. Nothing else
+# reaches a check, PYTHONDONTWRITEBYTECODE least of all; a check that needs another variable is a defect of that check.
+CHECK_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"  # with the directories of `uv` and `lychee`, found on the caller's PATH
+CHECK_ENV_FIXED = {
+    "UV_PYTHON_PREFERENCE": "only-managed",  # ci.yml's job environment
+    "GIT_CONFIG_GLOBAL": "/dev/null",  # no global or system git configuration, so no identity
+    "GIT_CONFIG_SYSTEM": "/dev/null",
+}
+CHECK_ENV_PASSED = ("LANG", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR")
+UV_DIRS = {
+    "UV_CACHE_DIR": ["cache", "dir"],
+    "UV_PYTHON_INSTALL_DIR": ["python", "dir"],
+}  # asked of uv when unset
+GATE_ARCH = "arm64"  # the architecture the gate runs; the other architectures of ci.yml's matrix are in CI_ONLY
+LYCHEE_VERSION = (
+    "0.24.2"  # the version ci.yml pins (`lycheeVersion`); a test compares the two
+)
+LYCHEE_FLAGS = (
+    "--no-progress",
+    "--offline",
+    "--include-fragments",
+)  # ci.yml's args, less the file list
+LINK_CHECK = "link-check"
+
+# The gate's scratch directories (S0/WP24-R1) each carry a marker file, so that a later gate can remove the ones a dead gate
+# left (a SIGKILL cannot clean up) and nothing else: see `scratch_dir` and `sweep_stale`.
+GATE_MARKER = ".glassbox-gate-owner"
+GATE_SIGNATURE = "glassbox-merge-gate/1"
+MARKER_MAX = 4096  # bytes; a marker is a few dozen
+SCRATCH_PREFIXES = (
+    "glassbox-gate-early-",
+    "glassbox-gate-fresh-",
+    "glassbox-gate-home-",
+)
+
+# The checks, the only place they are written down (S0/WP2b-R11), so that two PMs cannot drift. They are the steps of
+# `.github/workflows/ci.yml` that run here (S0/WP24-R1; a test compares the two), each written as CI writes it. Each runs
+# as its own process, from the top of the worktree, in the environment `scrubbed_env` builds; its exit status alone decides.
 CHECKS = [
-    {"name": "ruff-check", "argv": ["uv", "run", "ruff", "check", "org/tools"]},
+    {"name": "uv-lock", "argv": ["uv", "lock", "--check"]},
+    {"name": "ruff-check", "argv": ["uv", "run", "ruff", "check"]},
+    {"name": "ruff-format", "argv": ["uv", "run", "ruff", "format", "--check"]},
+    {"name": "pin-check", "argv": ["uv", "run", "build/ci/pin_check.py"]},
     {
-        "name": "ruff-format",
-        "argv": ["uv", "run", "ruff", "format", "--check", "org/tools"],
+        "name": "pin-tests",
+        "argv": ["uv", "run", "pytest", "build/ci/tests", "-q"],
     },
     {
         "name": "pytest",
@@ -132,6 +203,10 @@ CHECKS = [
             "org/tools/tests",
             "-q",
         ],
+    },
+    {
+        "name": "design-tests",
+        "argv": ["uv", "run", "pytest", "tests/design", "-q"],
     },
     {
         "name": "scheduled-pytest",
@@ -157,7 +232,31 @@ CHECKS = [
         ],
     },
     {"name": "records-check", "argv": ["uv", "run", "org/tools/records.py", "check"]},
+    {
+        "name": "link-check",
+        "argv": [
+            "sh",
+            "-c",
+            # the listing goes to a file first, as in CI, and a failing `git ls-files` stops the `&&` (a pipe would hide it);
+            # the file is in the check's own HOME, which the gate removes after the pass
+            (
+                "git ls-files '*.md' > \"$HOME/markdown-files.txt\" && "
+                f'lychee {" ".join(LYCHEE_FLAGS)} --files-from "$HOME/markdown-files.txt"'
+            ),
+        ],
+    },
 ]
+
+# What CI runs that the gate does not, each with why (S0/WP24-R1). A key is a `run:` command of ci.yml as written, `uses:<action>`,
+# or `matrix:<arch>`; a test requires that every step and architecture of ci.yml is a CHECKS argv or a key here, and that no
+# key is stale. The gate names them on stderr at every run.
+CI_ONLY = {
+    "matrix:amd64": "CI runs amd64 on a hosted runner; the gate runs on the developer's arm64 machine, and CI's result is the only check of amd64",
+    "uname -m": "CI echoes the runner's architecture for its log; nothing to check here",
+    "uses:actions/checkout": "CI checks the tree out on its runner; the gate works in the merged worktree and then a fresh checkout of it",
+    "uses:astral-sh/setup-uv": "CI installs uv on its runner; the gate uses the uv already on the machine",
+    "git ls-files '*.md' > \"$RUNNER_TEMP/markdown-files.txt\"": "CI lists the tracked markdown for its link check; the gate writes the same listing to a file in its own HOME and gives that file to lychee",
+}
 
 
 # The tiers (S0/WP20-R2, R3), lowest to highest. The map is data, `testing.merge_gate_tiers` of ops/limits.yaml, the ACE's;
@@ -411,13 +510,16 @@ class Run:
     """The clock of one run, for the summary line (S0/WP20-R4)."""
 
     def __init__(self):
-        self.started = time.monotonic()
+        self.started = None  # set where the taker enters the queue: the early pass before it is not waiting
         self.locked = None
         self.tier = "none"
 
     def line(self, code):
         end = time.monotonic()
-        wait = (self.locked if self.locked is not None else end) - self.started
+        if self.started is None:
+            wait = 0.0
+        else:
+            wait = (self.locked if self.locked is not None else end) - self.started
         hold = 0.0 if self.locked is None else end - self.locked
         return (
             f"merge-gate: tier={self.tier} wait={wait:.1f} hold={hold:.1f} exit={code}"
@@ -481,13 +583,83 @@ def tail(text, n=TAIL_LINES):
     return "\n".join(text.splitlines()[-n:])
 
 
-def run_check(top, check):
-    """Run one check in its own process group; (exit status, last lines of its output). Never reads output for a verdict."""
+def _uv_dir(name, caller):
+    """The uv directory `name` of the caller: its own setting, else what `uv` says it is; None when neither answers."""
+    if caller.get(name):
+        return caller[name]
+    try:
+        r = subprocess.run(
+            ["uv", *UV_DIRS[name]],
+            capture_output=True,
+            text=True,
+            env=caller,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+
+
+def scrubbed_env(home, caller=None):
+    """The environment of every check (S0/WP24-R1): built from CHECK_PATH, CHECK_ENV_FIXED, the few variables of
+    CHECK_ENV_PASSED, uv's two directories (so that nothing is downloaded), and `home`. The gate's own git calls keep the
+    caller's environment; only the checks are scrubbed."""
+    caller = dict(os.environ if caller is None else caller)
+    path = CHECK_PATH.split(":")
+    for tool in (
+        "uv",
+        "lychee",
+    ):  # found where the caller has them, and only their directories are added
+        found = shutil.which(tool, path=caller.get("PATH"))
+        if found and str(Path(found).parent) not in path:
+            path.append(str(Path(found).parent))
+    env = {"PATH": ":".join(path), "HOME": str(home), **CHECK_ENV_FIXED}
+    for name in CHECK_ENV_PASSED:
+        value = _uv_dir(name, caller) if name in UV_DIRS else caller.get(name)
+        if value:
+            env[name] = value
+    return env
+
+
+def link_check_skip(env):
+    """Why the link check cannot run here, or None when the pinned lychee is on the checks' PATH."""
+    exe = shutil.which("lychee", path=env["PATH"])
+    if exe is None:
+        return "lychee absent"
+    try:
+        r = subprocess.run(
+            [exe, "--version"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "lychee could not be run"  # a fixed phrase: no caller path, no system error text on stderr
+    if r.returncode != 0:
+        return f"lychee could not be run (exit status {r.returncode})"
+    words = r.stdout.split()
+    found = (
+        words[-1]
+        if words and re.fullmatch(r"\d+\.\d+\.\d+", words[-1])
+        else "of unknown version"
+    )
+    if found != LYCHEE_VERSION:
+        return f"lychee {found} found, ci.yml pins {LYCHEE_VERSION}"
+    return None
+
+
+def run_check(top, check, env=None):
+    """Run one check in its own process group, in `env` (the caller's, when None); (exit status, last lines of its output).
+    Never reads output for a verdict."""
     with tempfile.TemporaryFile() as out:
         try:
             proc = subprocess.Popen(
                 check["argv"],
                 cwd=str(top),
+                env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=subprocess.STDOUT,
@@ -845,6 +1017,356 @@ def _joined(drained, spool_dir, applied):
     return (drained[0] if drained else str(spool_dir)), names + applied
 
 
+def run_checks(top, checks, merged, env, skipped, where=""):
+    """Run `checks` one by one in `top`, each in `env`; EXIT_OK, or EXIT_RED at the first check that is red, moves HEAD off
+    `merged` or leaves the tree dirty. `skipped` maps a check name to why it is not run (already said on stderr); `where`
+    names the checkout when it is not the merging worktree."""
+    for check in checks:
+        name = f"{check['name']}{where}"
+        if check["name"] in skipped:
+            continue
+        say(f"running {name}: {' '.join(check['argv'])}")
+        status, last = run_check(top, check, env)
+        signame, shown = describe_exit(status)
+        if signame:
+            say(f"check {name} ended by {signame} (exit status {shown})")
+        else:
+            say(f"check {name} exited with status {shown}")
+        status = shown
+        if status != 0:
+            say(f"check {name} was red (exit status {status}); last lines:")
+            say(last or "(no output)")
+            return EXIT_RED
+        if git(top, "rev-parse", "HEAD")[1] != merged:
+            say(
+                f"check {name} moved HEAD off the merged commit {merged}; nothing is pushed"
+            )
+            return EXIT_RED
+        if (state := dirty(top)) != "":
+            say(f"check {name} left a dirty tree; nothing is pushed:\n{state}")
+            return EXIT_RED
+    return EXIT_OK
+
+
+def scratch_dir(prefix):
+    """A new temp directory that carries the gate's marker (its signature, pid and host), so that a later gate can tell a
+    directory left by a dead gate from anything else (`sweep_stale`)."""
+    d = Path(tempfile.mkdtemp(prefix=prefix))
+    marker = {
+        "signature": GATE_SIGNATURE,
+        "pid": os.getpid(),
+        "host": socket.gethostname(),
+    }
+    (d / GATE_MARKER).write_text(json.dumps(marker), encoding="utf-8")
+    return d
+
+
+def sweep_stale(top):
+    """Remove the scratch directories of gates that died (a SIGKILL cannot clean up after itself): only a directory whose
+    name has one of SCRATCH_PREFIXES, that carries this gate's own marker (its signature, this host) and whose owner pid is
+    dead by the lock tool's own rule (`records_lock.pid_alive`). Nothing is removed by name alone; a directory without the
+    marker, of another host or with a live owner is left. The marker is read only when it is a regular file (not a symlink,
+    FIFO, socket or device) of at most MARKER_MAX bytes, and anything odd about a directory leaves that directory: the sweep
+    never raises, and says only fixed phrases, never what a marker holds. It registers and prunes no worktree (the passes are
+    clones). Returns the names removed, those that are gone after the removal."""
+    swept = []
+    left = 0
+    try:
+        entries = sorted(Path(tempfile.gettempdir()).iterdir())
+    except OSError:
+        return swept
+    for d in entries:
+        try:
+            if not d.name.startswith(SCRATCH_PREFIXES) or d.is_symlink():
+                continue
+            if not d.is_dir() or not dead_gate_marker(d):
+                continue
+            shutil.rmtree(d, ignore_errors=True)
+            if d.exists():
+                left += 1
+            else:
+                swept.append(d.name)
+        except Exception:  # noqa: BLE001, S112 - one odd directory must not stop the sweep, or the gate
+            continue
+    if swept or left:
+        say(
+            f"swept {len(swept)} scratch directory(ies) of dead gates: {', '.join(swept) or 'none'}"
+            + (f"; left {left} that could not be removed" if left else "")
+        )
+    return swept
+
+
+def dead_gate_marker(d):
+    """True when `d` carries this gate's marker, of this host, naming a pid that is dead. Reads the marker only as a regular
+    file of at most MARKER_MAX bytes, opened without following a symlink or blocking; False for anything else."""
+    marker = d / GATE_MARKER
+    st = os.lstat(marker)
+    if not stat.S_ISREG(st.st_mode) or st.st_size > MARKER_MAX:
+        return False
+    fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as f:
+        raw = f.read(MARKER_MAX + 1)
+    if len(raw) > MARKER_MAX:
+        return False
+    doc = json.loads(raw.decode("utf-8"))
+    if not isinstance(doc, dict):
+        return False
+    pid = doc.get("pid")
+    return (
+        doc.get("signature") == GATE_SIGNATURE
+        and doc.get("host") == socket.gethostname()
+        and type(pid) is int
+        and 1 < pid < 2**31
+        and not records_lock.pid_alive(pid)
+    )
+
+
+def clone_into(top, path, refspecs):
+    """A separate clone of `top`'s objects and the refs in `refspecs`, in `path` (S0/WP24-R1): its git directory is its own, so
+    nothing a check runs there can resolve the real repository's lock, queue or spool through the git common directory. It is
+    made by `git init` and a fetch (a local, copying one), never by `git worktree add`. Returns (status, output)."""
+    rc, out = git(top, "init", "-q", str(path))
+    if rc:
+        return rc, out
+    return git(
+        path,
+        "fetch",
+        "-q",
+        "--no-tags",
+        "--upload-pack=git -c uploadpack.allowAnySHA1InWant=true upload-pack",
+        str(top),
+        *refspecs,
+    )
+
+
+def fresh_checkout_run(top, checks, merged, env, skipped):
+    """The checks again, in a separate clone holding the merged commit, checked out detached, removed after the run
+    (S0/WP24-R1): a file that is ignored or untracked in the merging worktree cannot make a check pass here, and no check
+    shares the real repository's git directory. The clean-tree and unchanged-HEAD rules of `run_checks` apply to it too."""
+    parent = scratch_dir("glassbox-gate-fresh-")
+    path = parent / "tree"
+    try:
+        rc, out = clone_into(top, path, [merged, "+refs/remotes/*:refs/remotes/*"])
+        if rc == 0:
+            rc, out = git(path, "checkout", "-q", "--detach", merged)
+        if rc:
+            say(f"the fresh clone could not be made:\n{out}")
+            return EXIT_USAGE
+        say(f"the checks again, in a fresh clone of {merged}")
+        return run_checks(path, checks, merged, env, skipped, " (fresh checkout)")
+    finally:
+        shutil.rmtree(parent, ignore_errors=True)
+
+
+def fresh_pass_required(args):
+    """True for every real run, whatever its flags: only `--checks-file` (tests) can make the two-pass design optional, and
+    then `--with-fresh-checkout` asks for it again."""
+    return args.checks_file is None or args.with_fresh_checkout
+
+
+def in_built_env(fn):
+    """Call `fn(env, skipped)` with the checks' built environment and a HOME made for the call and removed after it. Names
+    on stderr what CI runs that the gate does not, and the link check when it cannot run."""
+    for key, why in CI_ONLY.items():
+        say(f"CI only, not run here: {key} ({why})")
+    parent = scratch_dir(
+        "glassbox-gate-home-"
+    )  # the marker sits beside HOME, so that HOME itself stays empty
+    home = parent / "home"
+    home.mkdir()
+    try:
+        env = scrubbed_env(home)
+        skipped = {}
+        if why := link_check_skip(env):
+            skipped[LINK_CHECK] = why
+            say(f"{LINK_CHECK}: not run ({why})")
+        return fn(env, skipped)
+    finally:
+        shutil.rmtree(parent, ignore_errors=True)
+
+
+def verify(top, args, merged, checks):
+    """S0/WP24-R1, under the lock: the verdict. A real run (`fresh_pass_required`) runs the checks only in a fresh checkout of
+    `merged`; a test-mode run without `--with-fresh-checkout` runs them in the merging worktree, as it always did."""
+    if fresh_pass_required(args):
+        return in_built_env(
+            lambda env, skipped: fresh_checkout_run(top, checks, merged, env, skipped)
+        )
+    return in_built_env(
+        lambda env, skipped: run_checks(top, checks, merged, env, skipped)
+    )
+
+
+def early_pass(args, top, run=None):
+    """S0/WP24-R1, before the lock: an early local signal and not a verdict. The branches as given are merged onto the local
+    view of `<remote>/<base>` (no fetch) in a scratch clone of their own, removed after the run whatever its end, and the
+    checks of the tier run there in the built environment. A red check is EXIT_RED, named, and the gate stops before the lock
+    is taken; a pass decides nothing, the fresh pass under the lock still runs every check. Anything that stops the setup (no
+    such ref, a conflict) is said and skipped: the locked run reports it as it always did."""
+    if not fresh_pass_required(args):
+        return EXIT_OK
+    remote, base = args.remote, args.base
+    base_ref = f"refs/remotes/{remote}/{base}"
+    for branch in args.branches:
+        if git(top, "rev-parse", "-q", "--verify", f"refs/heads/{branch}^{{commit}}")[
+            0
+        ]:
+            say(f"no early pass: no such local branch {branch}")
+            return EXIT_OK
+    if git(top, "rev-parse", "-q", "--verify", f"{base_ref}^{{commit}}")[0]:
+        say(f"no early pass: no {remote}/{base} here")
+        return EXIT_OK
+    parent = scratch_dir("glassbox-gate-early-")
+    path = parent / "tree"
+    try:
+        # a separate clone: the base as the local view has it, and the named branches, under refs of its own
+        wants = [f"{base_ref}:{base_ref}"] + [
+            f"refs/heads/{b}:refs/gate/{i}" for i, b in enumerate(args.branches)
+        ]
+        rc, out = clone_into(top, path, wants)
+        if rc == 0:
+            rc, out = git(path, "checkout", "-q", "--detach", base_ref)
+        if rc:
+            say(f"no early pass: the scratch clone could not be made:\n{out}")
+            return EXIT_OK
+        identity = [
+            "-c",
+            f"user.name={FOLD_AUTHOR}",
+            "-c",
+            f"user.email={FOLD_EMAIL}",
+            "-c",
+            "commit.gpgsign=false",
+        ]
+        for i, branch in enumerate(args.branches):
+            rc, out = git(
+                path,
+                *identity,
+                "merge",
+                "--no-ff",
+                "-m",
+                args.message,
+                f"refs/gate/{i}",
+            )
+            if rc:
+                git(path, "merge", "--abort")
+                say(f"no early pass: the merge of {branch} does not go through here")
+                return EXIT_OK
+        merged = git(path, "rev-parse", "HEAD")[1]
+        paths = diff_paths(path, remote, base, merged)
+        tier, checks = choose_checks(
+            path, remote, base, checks_for(args.checks_file), paths
+        )
+        if run is not None:
+            run.tier = tier
+        say(
+            f"the early pass, before the lock: the checks of tier {tier} on the merge in a scratch clone"
+        )
+        code = in_built_env(
+            lambda env, skipped: run_checks(
+                path, checks, merged, env, skipped, " (early pass)"
+            )
+        )
+        if code == EXIT_RED:
+            sha = git(top, "rev-parse", base_ref)[1]
+            say(
+                f"early pass on {remote}/{base} {sha}: a stale local view can give a false red: git fetch first"
+            )
+        return code
+    finally:
+        shutil.rmtree(parent, ignore_errors=True)
+
+
+def merge_upstream(top, remote, base):
+    """Bring `<remote>/main` into the base first when it has commits the base lacks: governance reaches `main` by the chief
+    engineer's merge, and the sessions read `dev`. A commit of its own, checked and pushed with the units (a red check
+    pushes neither). A `main` that does not merge cleanly is aborted, said, and left to a person; the units still merge.
+    No `main` on the remote, or a `main` already in the base: nothing. (A base of `main` never gets here: the parser
+    refuses `--base main` before the lock.)"""
+    ref = f"refs/remotes/{remote}/{UPSTREAM}"
+    if git(top, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]:
+        return
+    if git(top, "merge-base", "--is-ancestor", ref, "HEAD")[0] == 0:
+        return
+    sha = git(top, "rev-parse", ref)[1]
+    rc, out = git(
+        top, "merge", "--no-ff", "-m", f"{UPSTREAM_SUBJECT} at {sha[:12]}", ref
+    )
+    if rc:
+        if git(top, "rev-parse", "-q", "--verify", "MERGE_HEAD")[0] == 0:
+            git(top, "merge", "--abort")
+        say(
+            f"{UPSTREAM} does not merge into {base} cleanly at {sha[:12]}; skipped, the units merge without it, a person "
+            f"resolves it:\n{tail(out)}"
+        )
+        return
+    say(
+        f"{UPSTREAM} into {base}: merged {remote}/{UPSTREAM} at {sha[:12]} first, as a commit of its own"
+    )
+
+
+def fast_forward_main_checkout(top, base, merged):
+    """After a push: the sessions read settings and role files from the repository's main checkout, so bring it to the
+    pushed commit when it is on the base branch and the update cannot touch work there. `git merge --ff-only`: never a
+    merge commit, a rebase or a reset; git itself refuses when an uncommitted edit would be overwritten, and keeps the
+    others. Any other state is left as it is and said. A gate run from the main checkout itself has nothing to do.
+    The push has happened: nothing here may change the gate's exit or hide the pushed sha, so any failure is one line.
+    The merge runs the checkout's own hooks (post-merge), while the lock is held, so it is stopped at FF_TIMEOUT."""
+    try:
+        _fast_forward_main_checkout(top, base, merged)
+    except Exception as e:  # noqa: BLE001 - after the push: said, never raised
+        say(f"main checkout: not fast-forwarded ({type(e).__name__}); pull it yourself")
+
+
+def _ff_merge(main, merged):
+    """`git merge --ff-only` in the main checkout, in a session of its own so a hung hook and its children are killed at
+    FF_TIMEOUT; output to a file, not a pipe, so a child left holding it cannot block the read. None on a timeout."""
+    with tempfile.TemporaryFile() as out:
+        p = subprocess.Popen(
+            ["git", "merge", "--ff-only", "-q", merged],
+            cwd=str(main),
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            rc = p.wait(timeout=FF_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            return None
+        out.seek(0)
+        return rc, out.read().decode("utf-8", errors="replace").strip()
+
+
+def _fast_forward_main_checkout(top, base, merged):
+    common = Path(
+        git(top, "rev-parse", "--path-format=absolute", "--git-common-dir")[1]
+    )
+    main = common.parent
+    if common.name != ".git" or main.resolve() == Path(top).resolve():
+        return
+    branch = git(main, "symbolic-ref", "-q", "HEAD")[1]
+    if branch != f"refs/heads/{base}":
+        say(
+            f"main checkout: not fast-forwarded, it is on {branch or 'a detached HEAD'}, not {base}; pull it yourself"
+        )
+        return
+    result = _ff_merge(main, merged)
+    if result is None:
+        say(
+            f"main checkout: not fast-forwarded cleanly, stopped after {FF_TIMEOUT} s (a hook of its own hung); check it yourself"
+        )
+        return
+    rc, out = result
+    if rc:
+        say(
+            f"main checkout: not fast-forwarded (its work would be touched); pull it yourself:\n{tail(out)}"
+        )
+        return
+    say(f"main checkout: fast-forwarded to {merged[:12]}")
+
+
 def gate(args, top, common, token, run=None):
     """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
@@ -856,6 +1378,7 @@ def gate(args, top, common, token, run=None):
     if (state := dirty(top)) != "":
         say(f"dirty tree, nothing was merged or checked; clean it first:\n{state}")
         return EXIT_USAGE
+    merge_upstream(top, remote, base)
     for branch in args.branches:
         ref = f"refs/heads/{branch}"
         if git(top, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]:
@@ -890,27 +1413,8 @@ def gate(args, top, common, token, run=None):
     tier, checks = choose_checks(top, remote, base, checks_for(args.checks_file), paths)
     if run is not None:
         run.tier = tier
-    for check in checks:
-        say(f"running {check['name']}: {' '.join(check['argv'])}")
-        status, last = run_check(top, check)
-        signame, shown = describe_exit(status)
-        if signame:
-            say(f"check {check['name']} ended by {signame} (exit status {shown})")
-        else:
-            say(f"check {check['name']} exited with status {shown}")
-        status = shown
-        if status != 0:
-            say(f"check {check['name']} was red (exit status {status}); last lines:")
-            say(last or "(no output)")
-            return EXIT_RED
-        if git(top, "rev-parse", "HEAD")[1] != merged:
-            say(
-                f"check {check['name']} moved HEAD off the merged commit {merged}; nothing is pushed"
-            )
-            return EXIT_RED
-        if (state := dirty(top)) != "":
-            say(f"check {check['name']} left a dirty tree; nothing is pushed:\n{state}")
-            return EXIT_RED
+    if (code := verify(top, args, merged, checks)) != EXIT_OK:
+        return code
     if not still_holds(common, token):
         say("the merge lock was lost (reclaimed by another taker); nothing is pushed")
         return EXIT_HELD
@@ -927,6 +1431,7 @@ def gate(args, top, common, token, run=None):
             say(
                 f"the applied requests could not be deleted ({e}); a later drain applies them again, to no effect"
             )
+    fast_forward_main_checkout(top, base, merged)
     print(merged)
     return EXIT_OK
 
@@ -958,6 +1463,11 @@ def build_parser():
         action="store_true",
         help="also fold the local lock-wait measure into ops/logs/lock-waits.jsonl (the stand-up's records merge, every "
         "two hours; a merge without it folds nothing and makes no summary commit)",
+    )
+    p.add_argument(
+        "--with-fresh-checkout",
+        action="store_true",
+        help="for the tests only: a run with --checks-file skips the fresh-checkout re-run unless this is given; a real run always makes it",
     )
     p.add_argument("branches", nargs="+", metavar="branch")
     return p
@@ -1029,6 +1539,14 @@ def _main(args, run):
     taking = False
     code = EXIT_USAGE
     try:
+        try:
+            sweep_stale(top)
+        except Exception:  # noqa: BLE001 - a failed sweep warns and never stops a gate
+            say("the sweep of stale scratch directories failed; going on without it")
+        if (code := early_pass(args, top, run)) != EXIT_OK:
+            return code
+        code = EXIT_USAGE
+        run.started = time.monotonic()
         taking = True
         r = lock_cli(top, "take", "--as", HOLDER_NAME, "--wait", str(args.wait))
         if r.returncode != 0:

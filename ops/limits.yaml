@@ -61,7 +61,7 @@ testing:                          # the testing layers (S0/WP20-R2); the gate re
       checks: [ruff-check, ruff-format, records-check, scheduled-pytest]
     full:
       paths: []
-      checks: [ruff-check, ruff-format, pytest, scheduled-pytest, records-check]
+      checks: [uv-lock, ruff-check, ruff-format, pin-check, pin-tests, pytest, design-tests, scheduled-pytest, records-check, link-check]
   merge_gate_pytest_workers: 4    # the ACE's, from S0/WP20-U1's measurement (470 s with one process, 135 to 166 s with four); below half of the 10 cores
   ci_on_dev: full, both architectures, every push   # unchanged; the backstop for the gate's narrowing
   full_suite_schedule: cadence.clean_rebuild        # the 6-hourly full run on dev's head; names the cadence, does not restate it

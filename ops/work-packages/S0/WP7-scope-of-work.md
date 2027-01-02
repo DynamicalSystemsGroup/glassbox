@@ -344,8 +344,8 @@ include the planted cases or the unit reviews. The cap is not lifted.
 Dependencies follow: S0/WP7c depends on S0/WP7; S0/WPn+1a depends on S0/WP7 and S0/WP7c (status, reflection, Confirm);
 S0/WPn+1b depends on S0/WP7, S0/WP7b and S0/WP7c (sessions, modules, Loogle, the client matrix). S0/WP12 (standing simulated
 user tests on the running skeleton) needs the Confirm and the sessions and also depends on S0/WP7c (plan.yaml). S0/WP7c
-edits files this package owns (`server/` for the Confirm recorder, the assembly of `LOG.md`, the `all` and `hygiene` steps) and runs
-after it, so no two packages in flight share a file; its scope lists them, and the hygiene check names both packages' zones.
+runs after it and edits none of this package's `server/`, `all` or `hygiene` files; it only appends to `LOG.md`, so no two
+packages in flight share a file; its scope says so, and the hygiene check names both packages' zones.
 
 ## Which parts can run before the weekly reset (2027-01-04T01:00Z), and which wait
 

@@ -1,4 +1,4 @@
-# The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
+# The ACE's inbox (org/PROTOCOL.md §10). Written by S0's gate PM, by records.py's append of a raised alarm (the alarm's item, under the lock) and by the watchdog's pickup of a missing alarm item or auditor exception (through the spool and the merge gate's drain). Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
 gate_pm_stamp: '2027-01-01T16:54:57Z'
 items:
@@ -1099,5 +1099,93 @@ items:
     notes the form slip, and the PM merges units with their own subject in future; no rewrite of dev.'
   refs:
   - ops/logs/register.jsonl@2027-01-01T18:05:17Z
+  pile: queue
+  state: open
+- id: IN-ACE-68
+  ts: '2027-01-02T00:23:52Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T23:14:38Z copied by the watchdog: Register-audit run 4 of 2027-01-01, register
+    line 174: claimed a call moving the WP22 lock-wait measure file to glassbox-merge-waits.jsonl in the common directory,
+    with no WP2b change and the filter reverted. Found what landed on dev is a different placement (the per-user directory),
+    because the entry''s premise, that the lock''s glob is the only thing the WP2b tests check, was false: common_listing
+    lists the whole directory. Line 175 supersedes it 51 seconds later, but names lines 164 and 165, not 174, and the cited
+    evidence 8753b40 is the commit being reverted, not support for the call. Rule broken: PROTOCOL section 8 and the evidence
+    rule (a decision stands only if its evidence shows what it says); a superseded call should be named by the line that supersedes
+    it. Low severity, no product effect, scope and holder fine. Remedy: the ACE notes that line 175 also supersedes line 174.
+    1 entry audited, exception.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T23:14:38Z
+  pile: queue
+  state: open
+- id: IN-ACE-69
+  ts: '2027-01-02T01:23:54Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T23:27:05Z copied by the watchdog: Claimed: done, four fresh reviews in all,
+    review 4 pass, merged to dev. Found: gate checks green and zone, team, --no-ff and attribution hold, but no fresh review
+    record exists for U2 anywhere committed (no brief, no review event in the worklog), so the passing review cannot be checked;
+    also the fe3cda8 follow-up reached dev by 107eb8b, 23 s after the done line, under the subject of U3 not U2. Rules: PROTOCOL
+    7 and 8 (a fresh passing review is on record before merge) and the merge subject rule of merge_gate.py (a unit''s merge
+    carries its own unit id). The missing reviews are already named in the WP4a record and register line 160; this entry adds
+    the merge-subject and timing points.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T23:27:05Z
+  pile: queue
+  state: open
+- id: IN-ACE-70
+  ts: '2027-01-02T06:24:26Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-02T05:15:01Z copied by the watchdog: Claimed: WP7b scope approved by the ACE
+    on the ACE read alone, reviewers []. Found: the scope touches B3, B4 and B7, but no fresh trust review (nor architecture
+    review of the subsystem scope) is on record anywhere committed; the scope itself frames trust attendance as limited to
+    U9 text, which the protocol does not allow. Rule broken: org/PROTOCOL.md section 4 (trust reviewer attends every scope
+    touching B1 to B13) and org/gates.yaml work-package-approval reviewers. Severity: moderate, trust-touching approval without
+    the trust gate; execution is gated on WP7 acceptance so no unit has started on it. Remedy: dispatch a fresh trust-reviewer
+    (and architecture-reviewer) pass on the WP7b scope, record it as an ops/briefs review, and re-approve or record the ACE
+    call that the B3/B4/B7 touch is nominal. 1 entry audited'
+  refs:
+  - ops/logs/register.jsonl@2027-01-02T05:15:01Z
+  pile: queue
+  state: open
+- id: IN-ACE-71
+  ts: '2027-01-02T06:24:26Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-02T05:15:02Z copied by the watchdog: Claimed: ACE approved the scope on the
+    ACE read, reviewers []; SCOPE.md says the trust-reviewer attended. Found: the scope touches B1 to B13 (seven boundaries
+    listed, a trust-path spike) yet no trust-reviewer review of the scope exists anywhere committed, and the register line
+    names none; the worklog carries no estimate line for WP25 although U0 was merged (d2c5e17). Held: gate holder (ACE for
+    S0''s own work, self_approval does not apply to a T1 with trust boundaries), T1 needs no specialist, scope is fresh-authored
+    by the demonstrator PM, the blast zone (spikes/demo-knowledge-complex/**), trace note (R-1, R-34, R-7, R-20, R-21, B1)
+    and rulings are stated and none is left open. Rules broken: PROTOCOL 4 (the trust reviewer attends every scope touching
+    B1 to B13; the gate holder records the approval with its evidence and appends the estimate to the worklog before execution
+    starts) and org/gates.yaml work-package-approval reviewers. Severity: moderate, procedural; execution has started (U0
+    merged) without the recorded trust review or worklog estimate. Remedy: the trust-reviewer reviews the scope now and the
+    ACE records it (or records why the attendance was the ACE''s read), appends the WP25 estimate line to the worklog, and
+    the next WP25 scope-level register line carries the reviewer. Observation: entry ts is 13 min after its commit. 1 entry
+    audited.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-02T05:15:02Z
+  pile: queue
+  state: open
+- id: IN-ACE-72
+  ts: '2027-01-02T06:24:26Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-02T05:15:04Z copied by the watchdog: Claimed: WP7c scope approved by the ACE
+    on the ACE read, with empty reviewers. Found: the scope touches B3 to B5, B8, B11 to B13 and is a T1 spike feeding contracts,
+    and it says the architecture and trust reviewers attend its approval, yet no fresh trust or architecture review of the
+    WP7c scope is recorded anywhere (no brief, no worklog event, no register reviewers); the approval rests on the ACE read
+    alone. Other checks held: ACE is the own_work gate holder, T1 has no specialist reviewer, trace and team fit the scope
+    text, the cited commit exists and matches the file, and the declined fetch (F3) is stated. Rule broken: PROTOCOL section
+    4 and org/gates.yaml work-package-approval (trust reviewer attends every scope touching B1 to B13; architecture reviewer
+    attends every subsystem scope). Severity: medium, trust-touching approval without the trust reviewer; execution is gated
+    on WP7 acceptance so no work has started on it yet. Remedy: run fresh trust and architecture reviews of the WP7c scope
+    and record them (or record why the WP7 scope reviews, which covered the WP7c split, are taken to suffice) before execution
+    starts. 1 entry audited.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-02T05:15:04Z
   pile: queue
   state: open
