@@ -189,6 +189,21 @@ def test_the_expectation_operators(root, expect, ok):
     assert by_id(trust.build(root, spec=[row]))["x"]["holds"] is ok
 
 
+def test_an_equals_witness_does_not_treat_a_boolean_as_a_number(root):
+    edit_json(
+        root / "lean/captures/results.json", lambda d: d.update(pin_overridden=True)
+    )
+    w = {
+        "file": "lean/captures/results.json",
+        "select": ["pin_overridden"],
+        "expect": {"equals": 1},
+    }
+    r = {"id": "b", "column": "lean", "does": "does_not", "text": "t", "witnesses": [w]}
+    assert by_id(trust.build(root, spec=[r]))["b"]["holds"] is False
+    w["expect"] = {"equals": True}
+    assert by_id(trust.build(root, spec=[r]))["b"]["holds"] is True
+
+
 def test_the_table_is_deterministic_and_plain_data(root):
     a, b = trust.build(root), trust.build(root)
     assert a == b

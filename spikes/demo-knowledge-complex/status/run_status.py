@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from status import verdict
+from status import trust, verdict
 
 LABEL = {
     "formal": "formal claim checked",
@@ -44,7 +44,10 @@ def main(argv=None) -> int:
     statuses = verdict.statuses_from(json.loads(out.read_text(encoding="utf-8")), paths)
     for key in verdict.KEYS:
         print(line(statuses[key]))
-    return 0
+    problems = trust.problems(record["trust"])
+    for p in problems:
+        print(f"trust problem: {p}")
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

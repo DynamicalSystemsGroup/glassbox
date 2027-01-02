@@ -38,7 +38,18 @@ def root(tmp_path):
     from semweb.shapes_pkg import SHAPES_NAME, packaged
 
     (r / "shapes" / SHAPES_NAME).write_text(packaged()["shapes_text"], encoding="utf-8")
+    # the capture U5 is adding carries a `sources` map; the committed one does not yet (a test below uses that)
+    edit_json(
+        r / "lean/captures/results.json", lambda d: d.update(sources=lean_sources(r))
+    )
     return r
+
+
+def lean_sources(r):
+    return {
+        p.relative_to(r).as_posix(): verdict.sha256_hex(p.read_bytes())
+        for p in sorted((r / "lean" / "KC").rglob("*.lean"))
+    }
 
 
 def paths_for(r):
@@ -449,13 +460,181 @@ def test_a_record_that_names_no_clean_complex_is_no_result(root):
     assert run(root)[1]["shape"]["word"] == "no result"
 
 
-def test_a_vacuous_conformance_says_so(root):
+def test_a_vacuous_conformance_is_no_result_and_says_why(root):
     edit_json(
         root / "semweb/out/shacl_record.json",
         lambda d: set_clean_shacl(d, complex_nodes_targeted=0),
     )
     st = run(root)[1]["shape"]
-    assert st["word"] == "conforms" and "0 complexes targeted" in st["note"]
+    assert st["word"] == "no result" and "0 complexes targeted" in st["cause"]
+
+
+@pytest.mark.parametrize("bad", ["missing", None, "1", True, -1, 1.0])
+def test_conforms_needs_a_positive_integer_count_of_targeted_complexes(root, bad):
+    def fn(d):
+        for rec in d["records"]:
+            if rec["label"] == "clean":
+                if bad == "missing":
+                    del rec["complex_nodes_targeted"]
+                else:
+                    rec["complex_nodes_targeted"] = bad
+
+    edit_json(root / "semweb/out/shacl_record.json", fn)
+    st = run(root)[1]["shape"]
+    assert st["word"] == "no result" and "targeted" in st["cause"]
+
+
+def test_the_committed_capture_without_sources_is_not_established(root):
+    edit_json(root / "lean/captures/results.json", lambda d: d.pop("sources"))
+    st = run(root)[1]["formal"]
+    assert st["word"] == "not established"
+    assert "capture carries no sources" in st["cause"]
+
+
+@pytest.mark.parametrize(
+    "how", ["subset", "extra", "empty", "not-a-map", "extra-and-missing"]
+)
+def test_formal_sources_must_equal_exactly_the_current_lean_files(root, how):
+    def fn(d):
+        s = d["sources"]
+        if how == "subset":
+            s.pop("lean/KC/Basic.lean")
+        elif how == "extra":
+            s["lean/KC/Ghost.lean"] = "0" * 64
+        elif how == "empty":
+            d["sources"] = {}
+        elif how == "not-a-map":
+            d["sources"] = ["lean/KC/Cx.lean"]
+        else:
+            s.pop("lean/KC/Basic.lean")
+            s["lean/KC/Ghost.lean"] = "0" * 64
+
+    edit_json(root / "lean/captures/results.json", fn)
+    st = run(root)[1]["formal"]
+    assert st["word"] == "not established"
+    if how in ("subset", "extra", "extra-and-missing"):
+        assert ("Basic" if how != "extra" else "Ghost") in st["cause"]
+
+
+def test_a_formal_source_hash_that_is_not_the_current_file_is_stale(root):
+    edit_json(
+        root / "lean/captures/results.json",
+        lambda d: d["sources"].update({"lean/KC/Cx.lean": "f" * 64}),
+    )
+    st = run(root)[1]["formal"]
+    assert st["word"] == "stale, not established" and "Cx.lean" in st["cause"]
+
+
+def test_a_lean_source_edited_before_the_record_is_stale_for_formal(root):
+    cx = root / "lean/KC/Cx.lean"
+    cx.write_text(cx.read_text() + "\n-- edited after the capture\n")
+    assert run(root)[1]["formal"]["word"] == "stale, not established"
+
+
+@pytest.mark.parametrize("how", ["partial", "extra", "empty"])
+def test_replay_sources_must_equal_exactly_the_current_lean_files(root, how):
+    doc = good_audit(root)
+    if how == "partial":
+        doc["sources"] = {"lean/KC/Cx.lean": doc["sources"]["lean/KC/Cx.lean"]}
+    elif how == "extra":
+        doc["sources"]["lean/KC/Ghost.lean"] = "0" * 64
+    else:
+        doc["sources"] = {}
+    write_audit(root, doc)
+    st = run(root)[1]["replay"]
+    assert st["word"] == "not established"
+    if how != "empty":
+        assert ("Basic" if how == "partial" else "Ghost") in st["cause"]
+
+
+def test_a_repeated_claim_name_is_not_established_on_formal(root):
+    def fn(d):
+        i = next(
+            i
+            for i, c in enumerate(d["claims"])
+            if c["name"] == "KC.Claims.clean_counts"
+        )
+        bad = dict(d["claims"][i], result="rejected")
+        d["claims"].insert(i, bad)  # rejected first, the accepted one after it
+
+    edit_json(root / "lean/captures/results.json", fn)
+    st = run(root)[1]["formal"]
+    assert st["word"] == "not established" and "repeated" in st["cause"]
+
+
+def test_a_repeated_claim_name_is_not_established_on_replay(root):
+    doc = good_audit(root)
+    doc["claims"].insert(0, dict(doc["claims"][0], in_export=False))
+    write_audit(root, doc)
+    st = run(root)[1]["replay"]
+    assert st["word"] == "not established" and "repeated" in st["cause"]
+
+
+@pytest.mark.parametrize("field", ["in_export", "type_matches"])
+@pytest.mark.parametrize("value", ["missing", "true", 1, None])
+def test_replay_claim_flags_must_be_the_boolean_true(root, field, value):
+    doc = good_audit(root)
+    if value == "missing":
+        del doc["claims"][0][field]
+    else:
+        doc["claims"][0][field] = value
+    write_audit(root, doc)
+    assert run(root)[1]["replay"]["word"] == "not established"
+
+
+@pytest.mark.parametrize("code", [1, None, "0", False, "missing"])
+def test_an_accepted_replay_needs_exit_code_zero(root, code):
+    doc = good_audit(root)
+    if code == "missing":
+        del doc["replays"][1]["exit_code"]
+    else:
+        doc["replays"][1]["exit_code"] = code
+    write_audit(root, doc)
+    st = run(root)[1]["replay"]
+    assert st["word"] == "not established" and "exit_code" in st["cause"]
+
+
+@pytest.mark.parametrize("result", ["rejected", "could not run"])
+def test_the_p2_caveat_stays_on_a_formal_rejected_or_could_not_run(root, result):
+    edit_json(
+        root / "lean/captures/results.json",
+        lambda d: d["claims"][1].update(result=result),
+    )
+    st = run(root)[1]["formal"]
+    assert (
+        st["word"] == result and st["route"] == "a" and st["caveat"].startswith("P2:")
+    )
+
+
+@pytest.mark.parametrize("how", ["empty", "missing-cx", "extra", "missing-data"])
+def test_same_complex_needs_the_cited_lean_source_hashes(root, how):
+    def fn(d):
+        for a in d["agreement"]:
+            if a["complex"] == "Clean":
+                if how == "empty":
+                    a["inputs"] = {}
+                elif how == "missing-cx":
+                    del a["inputs"]["KC/Cx.lean"]
+                elif how == "missing-data":
+                    del a["inputs"]["KC/Data/Clean.lean"]
+                else:
+                    a["inputs"]["KC/Ghost.lean"] = "0" * 64
+
+    edit_json(root / "bridge/out/bridge.json", fn)
+    st = run(root)[1]["same"]
+    assert st["word"] == "not established" and "Lean source" in st["cause"]
+
+
+def test_the_status_target_fails_and_names_a_trust_row_that_does_not_hold(root, capsys):
+    from status import run_status
+
+    args = [str(root), "--shapes", "shapes/kc_core_shapes.ttl"]
+    assert run_status.main(args) == 0
+    assert "trust" not in capsys.readouterr().out.lower()
+    (root / "semweb/out/owl_rl.json").unlink()
+    assert run_status.main(args) == 1
+    out = capsys.readouterr().out
+    assert "trust problem: shacl-3-owl" in out
 
 
 @pytest.mark.parametrize(

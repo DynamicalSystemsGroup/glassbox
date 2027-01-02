@@ -10,6 +10,9 @@
     }
    ],
    "facts": {
+    "cited": {
+     "lean_sources": "<missing>"
+    },
     "claims": [
      {
       "axioms": [

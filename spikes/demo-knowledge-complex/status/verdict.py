@@ -157,6 +157,7 @@ def facts_formal(doc):
             for c in doc.get("claims", [])
             if isinstance(c, dict)
         ],
+        "cited": {"lean_sources": doc.get("sources", MISSING)},
     }
 
 
@@ -301,9 +302,31 @@ def stale_cause(entry, live_inputs, live_evidence):
         return "the evidence cites another shapes hash than the current one"
     if isinstance(cited.get("lean_sources"), dict):
         for path, h in cited["lean_sources"].items():
-            if live_inputs["lean_sources"].get(path) != h:
+            # a key that is not a current file is not stale: the key-set rule in the derive step names it
+            live = live_inputs["lean_sources"]
+            if path in live and live[path] != h:
                 return f"the evidence cites another Lean source hash for {path} than the current one"
     return None
+
+
+BRIDGE_SOURCES = ("lean/KC/Cx.lean", "lean/KC/Data/Clean.lean")
+
+
+def sources_problem(cited, expected, what):
+    """None if the cited map has exactly the expected keys; else the cause. Hash equality is the stale check's."""
+    if not isinstance(cited, dict):
+        return f"{what} carries no sources"
+    if not cited:
+        return f"{what}'s sources map (the Lean source hashes) is empty"
+    missing = sorted(set(expected) - set(cited))
+    extra = sorted(set(cited) - set(expected))
+    if missing or extra:
+        return f"{what}'s cited Lean source hashes are not the Lean files: missing {missing}, extra {extra}"
+    return None
+
+
+def repeated(names):
+    return sorted({n for n in names if names.count(n) > 1}, key=str)
 
 
 def lean_word(results: list):
@@ -339,6 +362,18 @@ def derive_formal(entry):
             NOT_EST,
             cause=f"the capture names route {f['route']!r}, not a",
             entry=entry,
+        )
+    why = sources_problem(
+        f["cited"]["lean_sources"],
+        entry["speaks_about"]["lean_sources"],
+        "the capture",
+    )
+    if why:
+        return status("formal", NOT_EST, cause=why, entry=entry)
+    dup = repeated([c["name"] for c in f["claims"]])
+    if dup:
+        return status(
+            "formal", NOT_EST, cause=f"repeated claim name(s): {dup}", entry=entry
         )
     claims = {c["name"]: c for c in f["claims"]}
     absent = [n for n in REQUIRED_CLAIMS if n not in claims]
@@ -413,8 +448,19 @@ def derive_shape(entry):
             cause="the record's word and its conforms flag disagree",
             entry=entry,
         )
-    note = "0 complexes targeted" if f["targeted"] == 0 else None
-    return status("shape", word, note=note, entry=entry)
+    t = f["targeted"]
+    if not isinstance(t, int) or isinstance(t, bool) or t < 1:
+        return status(
+            "shape",
+            NO_RESULT,
+            cause=(
+                "0 complexes targeted: nothing was checked"
+                if t == 0 and not isinstance(t, bool)
+                else f"complex_nodes_targeted is {t!r}, not a positive integer"
+            ),
+            entry=entry,
+        )
+    return status("shape", word, entry=entry)
 
 
 def derive_same(entry):
@@ -437,6 +483,11 @@ def derive_same(entry):
             cause=f"the lists differ: {f['differences']!r}, result {f['result']!r}",
             entry=entry,
         )
+    why = sources_problem(
+        f["cited"]["lean_sources"], BRIDGE_SOURCES, "the bridge record"
+    )
+    if why:
+        return status("same", NOT_EST, cause=why, entry=entry)
     if f["recorded_sha256"] != f["cited"]["complex_ttl"]:
         return status(
             "same",
@@ -458,14 +509,13 @@ def derive_replay(entry):
             cause=f"the report names route {f['route']!r}, not b",
             entry=entry,
         )
-    srcs = f["cited"]["lean_sources"]
-    if not isinstance(srcs, dict) or not srcs:
-        return status(
-            "replay",
-            NOT_EST,
-            cause="the report does not name the sources its export was made from",
-            entry=entry,
-        )
+    why = sources_problem(
+        f["cited"]["lean_sources"],
+        entry["speaks_about"]["lean_sources"],
+        "the report",
+    )
+    if why:
+        return status("replay", NOT_EST, cause=why, entry=entry)
     reps = f["replays"]
     if not isinstance(reps, list) or not all(isinstance(r, dict) for r in reps):
         return status(
@@ -478,6 +528,17 @@ def derive_replay(entry):
             cause="the default and paranoid replays are not both reported",
             entry=entry,
         )
+    for r in reps:
+        code = r.get("exit_code")
+        if r.get("result") == "accepted" and (
+            not isinstance(code, int) or isinstance(code, bool) or code != 0
+        ):
+            return status(
+                "replay",
+                NOT_EST,
+                cause=f"the {r.get('mode')} replay is accepted with exit_code {code!r}, not 0",
+                entry=entry,
+            )
     results = [r.get("result") for r in reps]
     word = lean_word(results)
     if word is None:
@@ -504,6 +565,11 @@ def derive_replay(entry):
     if not isinstance(claims, list):
         return status(
             "replay", NOT_EST, cause="the report has no claim list", entry=entry
+        )
+    dup = repeated([c.get("name") for c in claims if isinstance(c, dict)])
+    if dup:
+        return status(
+            "replay", NOT_EST, cause=f"repeated claim name(s): {dup}", entry=entry
         )
     by = {c.get("name"): c for c in claims if isinstance(c, dict)}
     for n in REQUIRED_CLAIMS:
