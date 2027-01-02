@@ -6,6 +6,8 @@ PlantRewrite	stmt_rewritten	eq_1_2	no_result:statement mismatch
 # control: no rewrite, the type is the expected term: accepted (proved).
 PlantRewriteControl	stmt_control	eq_1_1	proved
 # P7 (round 2, trust review): a `prelude` file declares its own Nat, OfNat, Eq: the type equals the term by NAME, but no constant is core's: NOT accepted, in both forms.
+# P8 (round 3, trust re-check): the POSITIVE row. A true claim over the reals, bound to the hand-built `forall x : Real, x = x`: accepted in both forms.
+RealRefl	real_refl_t	real_refl	proved
 # The optional fifth column is what the IN-PROCESS form reads when it differs: the harness builds that form's environment from the header it chooses
 # (`import InProc`), so the `prelude` of the claim is a command after the header, an error, and the claim is not proved: `open`, never `proved`.
 PlantPrelude	stmt_bypass	eq_1_2	no_result:statement constant not from core	open
