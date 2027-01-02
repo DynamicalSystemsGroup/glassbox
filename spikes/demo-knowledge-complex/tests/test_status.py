@@ -516,6 +516,13 @@ def test_formal_sources_must_equal_exactly_the_current_lean_files(root, how):
         assert ("Basic" if how != "extra" else "Ghost") in st["cause"]
 
 
+def test_an_empty_sources_map_is_not_a_tie_even_when_there_are_no_lean_files(root):
+    shutil.rmtree(root / "lean" / "KC")
+    edit_json(root / "lean/captures/results.json", lambda d: d.update(sources={}))
+    st = run(root)[1]["formal"]
+    assert st["word"] == "not established" and "empty" in st["cause"]
+
+
 def test_a_formal_source_hash_that_is_not_the_current_file_is_stale(root):
     edit_json(
         root / "lean/captures/results.json",
