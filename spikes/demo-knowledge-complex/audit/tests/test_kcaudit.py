@@ -373,6 +373,10 @@ def test_u4_fields_when_things_go_wrong(tmp_path):
     rep = kcaudit.build_report(f, c, t, NAMES)
     assert u4_problems(rep) == []
     assert rep["freshness"]["export_matches_source"] is False
+    assert [x["result"] for x in rep["replays"]] == ["no result", "no result"] and all(x["cause"] for x in rep["replays"])   # stale: none is read
+    f["freshness"] = {"fresh": True, "reasons": []}
+    rep = kcaudit.build_report(f, c, t, NAMES)
+    assert u4_problems(rep) == [] and rep["freshness"]["export_matches_source"] is True
     assert [x["result"] for x in rep["replays"]] == ["rejected", "no result"] and all(x["cause"] for x in rep["replays"])
     rep = kcaudit.build_report(dict(good_facts(), could_not_run="no tool", sources={"lean/KC/Cx.lean": "a" * 64}), None, None, NAMES)
     assert u4_problems(rep) == []
@@ -410,6 +414,74 @@ def test_the_axiom_check_reads_the_claims_export_only(tmp_path):
     rep = kcaudit.build_report(good_facts(), c, load(tb, tmp_path, "t3.ndjson"), NAMES)
     assert rep["axioms"]["outside"] == {} and rep["axioms"]["ok"] is True
     assert "kc_bogus" not in json.dumps(rep["axioms"]["per_claim"])
+
+
+def test_a_stale_run_reports_no_replay_no_membership_and_no_axioms(tmp_path):
+    # the previous run's replays are on disk, accepted; the export is stale now: nothing of them may show as true
+    c, t = fresh_good(tmp_path)
+    f = good_facts()
+    f["freshness"] = {"fresh": False, "reasons": ["KC/Claims.lean changed since the export"]}
+    f["sources"] = {"lean/KC/Cx.lean": "a" * 64}
+    rep = kcaudit.build_report(f, c, t, NAMES)
+    assert rep["status"] == "not established"
+    assert [(r["result"], r["cause"]) for r in rep["replays"]] == [("no result", "stale export; no replay ran")] * 2
+    assert all(r["exit_code"] is None for r in rep["replays"])
+    assert rep["axioms"]["ok"] is False and rep["axioms"]["per_claim"] == {}
+    assert all(c["in_export"] is False and c["type_matches"] is False and c["axioms"] == [] for c in rep["claims"])
+    assert all(c["route"] == "a" for c in rep["claims"])
+    assert u4_problems(rep) == []
+
+
+def test_a_replay_that_did_not_run_in_this_invocation_is_no_result(tmp_path):
+    c, t = fresh_good(tmp_path)
+    f = good_facts()
+    del f["replays"]["leanchecker"]
+    rep = kcaudit.build_report(f, c, t, NAMES)
+    assert rep["replays"][0]["result"] == "no result" and "did not run" in rep["replays"][0]["cause"]
+    assert rep["status"] == "not established"
+
+
+@pytest.mark.parametrize("axiom", ["sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"])
+def test_sorry_and_native_decide_axioms_are_outside_the_list(tmp_path, axiom):
+    b = Builder()
+    P = b.const("P")
+    b.definition("P", b.const("Prop"), b.const("True"))
+    b.axiom(axiom, P)
+    b.thm("KC.Claims.c1", P, b.const(axiom))
+    b.thm("KC.Claims.c2", P, b.const(axiom))
+    e = load(b, tmp_path, "c.ndjson")
+    assert kcaudit.axioms_outside(kcaudit.axiom_inventory(e, NAMES)["KC.Claims.c1"]) == [axiom]
+    rep = kcaudit.build_report(good_facts(), e, load(trusted_builder(), tmp_path, "t.ndjson"), NAMES)
+    assert rep["status"] == "not established" and rep["axioms"]["ok"] is False
+    assert [c["result"] for c in rep["claims"]] == ["rejected", "rejected"]
+    assert axiom not in kcaudit.ALLOWED_AXIOMS
+
+
+@pytest.mark.parametrize("rc", [2, 3, 5, 100])
+def test_a_nonzero_exit_other_than_the_named_ones_is_rejected_not_accepted(rc):
+    # leanchecker documents no code beyond 0 (accepted) and 1 (kernel rejection or malformed export). Any other small non-zero exit is
+    # an unexplained refusal and fails closed: rejected, with the code in the cause. 124 is the time limit, 125 to 127 cannot start,
+    # 128 and above is a signal.
+    res, cause = kcaudit.classify_replay({"rc": rc, "report_text": "Lean default kernel accepts the solution\n", "hash_ok": True})
+    assert res == "rejected" and str(rc) in cause
+
+
+def test_symlinks_under_kc_are_found_and_make_the_report_not_established(tmp_path):
+    import os
+    tree = make_tree(tmp_path / "lean")
+    assert kcaudit.symlinks_under(tree) == []
+    os.symlink(str(tree / "KC" / "Basic.lean"), str(tree / "KC" / "Alias.lean"))
+    os.symlink(str(tree / "KC" / "Data"), str(tree / "KC" / "DataLink"))
+    assert kcaudit.symlinks_under(tree) == ["KC/Alias.lean", "KC/DataLink"]
+    c, t = fresh_good(tmp_path)
+    f = good_facts()
+    f["symlinks"] = kcaudit.symlinks_under(tree)
+    rep = kcaudit.build_report(f, c, t, NAMES)
+    assert rep["status"] == "not established" and any("symlink" in r and "KC/Alias.lean" in r for r in rep["reasons"])
+
+
+def test_does_not_certify_names_the_unpinned_data_modules():
+    assert "data modules" in kcaudit.DOES_NOT and "forge both" in kcaudit.DOES_NOT
 
 
 def test_a_repeated_claim_name_is_not_established(tmp_path):

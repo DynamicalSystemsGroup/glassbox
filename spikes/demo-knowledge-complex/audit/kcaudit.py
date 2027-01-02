@@ -46,8 +46,10 @@ CERTIFIES = (
 DOES_NOT = (
     "It does not certify the library (Mathlib, and the KC definitions, which are the same in both exports by construction), the "
     "emitter that wrote the data modules, SHACL, or that the complex means what its domain meant (the user's meaning). It certifies "
-    "no modified artefact: that must be re-exported. The replay is all-or-nothing, so it says nothing per claim that it does not say "
-    "for the whole export."
+    "no modified artefact: that must be re-exported. The data modules (KC/Data/*.lean) are not hash-pinned: the trusted reference "
+    "compiles them too, and they are code, so a compromised data module runs in both the build and the stmts container and could "
+    "forge both exports consistently; hash-pinning them to the emitter's output would close this (a product requirement, not done in "
+    "this spike). The replay is all-or-nothing, so it says nothing per claim that it does not say for the whole export."
 )
 
 _INTERN = {}
@@ -336,6 +338,18 @@ def _hash_of(p):
     return sha256_file(p) if os.path.isfile(p) and not os.path.islink(p) else "not a regular file"
 
 
+def symlinks_under(lean_dir):
+    """Every symlink (file or directory) under KC/, relative to lean_dir, sorted. os.walk does not follow a linked directory, so the
+    sources hashed would miss what it holds: the audit refuses a linked source instead."""
+    out = []
+    for root, dirs, files in os.walk(os.path.join(str(lean_dir), "KC")):
+        for n in dirs + files:
+            p = os.path.join(root, n)
+            if os.path.islink(p):
+                out.append(os.path.relpath(p, str(lean_dir)))
+    return sorted(out)
+
+
 def _extra_key(p, lean_dir):
     try:
         return os.path.relpath(p, lean_dir) if os.path.abspath(p).startswith(os.path.abspath(lean_dir) + os.sep) else "%s/%s" % (os.path.basename(os.path.dirname(p)), os.path.basename(p))
@@ -405,6 +419,12 @@ def _route_a_word(s):
 
 def build_report(facts, claims_exp, trusted_exp, names, tools=None):
     reasons = []
+    # A stale export says nothing: the replays, the membership and the axioms on disk belong to an earlier state of the sources, so none
+    # of them may show (the replays are not even read; the exports are not consulted for membership or axioms).
+    stale = not facts.get("freshness", {}).get("fresh") and not facts.get("could_not_run")
+    if stale:
+        claims_exp = trusted_exp = None
+        facts = dict(facts, replays={})
     rep = {"unit": UNIT, "route": "b", "names": list(names), "certifies": CERTIFIES, "does_not_certify": DOES_NOT,
            "tools": tools or {}, "commands": facts.get("stages", []), "export": facts.get("export", {}),
            "trusted_export": facts.get("trusted_export", {}), "freshness": facts.get("freshness", {}),
@@ -429,7 +449,11 @@ def build_report(facts, claims_exp, trusted_exp, names, tools=None):
         fr = facts.get("freshness", {})
         if not fr.get("fresh"):
             reasons.append("freshness: the export is stale or absent (%s)" % "; ".join(fr.get("reasons", [])[:3]))
-        if claims_exp is None or trusted_exp is None:
+        if facts.get("symlinks"):
+            reasons.append("symlink under KC/: %s (the audit refuses a linked source)" % ", ".join(facts["symlinks"][:5]))
+        if stale:
+            pass
+        elif claims_exp is None or trusted_exp is None:
             reasons.append("an export could not be read")
         else:
             member = membership(claims_exp, names)
@@ -485,7 +509,7 @@ def build_report(facts, claims_exp, trusted_exp, names, tools=None):
         if cnr:
             res, cause = "could not run", cnr
         elif r is None:
-            res, cause = "no result", "%s did not run" % t
+            res, cause = "no result", ("stale export; no replay ran" if stale else "%s did not run in this invocation" % t)
         else:
             res, cause = classify_replay(r)
             rep["replay_details"][t] = {"command": r.get("command"), "seconds": r.get("seconds"), "report_sha256": r.get("report_sha256"),
@@ -652,7 +676,7 @@ def cmd_finish(a):
         route_a[c["name"]] = c.get("result", "")
     man = _read_json(os.path.join(a.exports, "manifest.json"))
     srcs = (man or {}).get("sources") or current_inputs(a.lean_dir, [], {}, {})["sources"]   # what the export was made from
-    facts = {"sources": {"lean/" + k: v for k, v in srcs.items()}, "replays": replays, "freshness": {"fresh": fresh, "reasons": why}, "pins_ok": a.pins_ok == "1",
+    facts = {"sources": {"lean/" + k: v for k, v in srcs.items()}, "symlinks": symlinks_under(a.lean_dir), "replays": replays, "freshness": {"fresh": fresh, "reasons": why}, "pins_ok": a.pins_ok == "1",
              "stages": stages.get("stages", []), "export": stages.get("export", {}), "trusted_export": stages.get("trusted_export", {}),
              "route_a": route_a, "could_not_run": could}
     rep = build_report(facts, claims_exp, trusted_exp, names, tools)

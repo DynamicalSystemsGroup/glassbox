@@ -39,6 +39,9 @@ if [ "$ARC" -eq 3 ]; then pass "stale: exit 3"; else fail "stale: exit 3 (rc=$AR
 if [ "$(rget "d['freshness']['fresh']")" = False ]; then pass "stale: report.json freshness.fresh is false"; else fail "stale: freshness.fresh is false"; fi
 if [ "$(rget "d['status']")" = "not established" ]; then pass "stale: status is not established"; else fail "stale: status is not established"; fi
 if grep -q 'replay container' "$d/audit.out"; then fail "stale: no replay may run"; else pass "stale: no replay ran"; fi
+# the run before this one replayed and accepted; none of that may show on the stale report
+if [ "$(rget "[(r['result'], r['cause'], r['exit_code']) for r in d['replays']]")" = "[('no result', 'stale export; no replay ran', None), ('no result', 'stale export; no replay ran', None)]" ]; then pass "stale: both replays read no result, cause 'stale export; no replay ran', no exit code"; else fail "stale: the replays still show the previous run: $(rget "d['replays']")"; fi
+if [ "$(rget "d['axioms']['ok'], any(c['in_export'] or c['axioms'] or c['type_matches'] for c in d['claims'])")" = "(False, False)" ]; then pass "stale: axioms.ok is false and no claim shows in_export, axioms or type_matches"; else fail "stale: the report still shows the previous run's membership or axioms"; fi
 run_audit "$d" --reexport
 if [ "$ARC" -eq 0 ]; then pass "stale: --reexport makes a new export and it is established"; else fail "stale: --reexport (rc=$ARC)"; fi
 
@@ -57,6 +60,21 @@ run_audit "$d"
 expect_not_established "extra axiom"
 if [ "$(rget "[a.endswith('kc_bogus') for a in d['axioms']['outside'].get('KC.Claims.clean_counts', [])]")" = "[True]" ]; then pass "extra axiom: kc_bogus is named outside the list"; else fail "extra axiom: kc_bogus is named outside the list"; fi
 if [ "$(claim_of clean_counts route),$(claim_of clean_counts result)" = "b,rejected" ]; then pass "extra axiom: clean_counts is rejected on route b"; else fail "extra axiom: clean_counts is rejected on route b"; fi
+
+# ---- plant: sorry (the axiom sorryAx is outside the list, whatever the kernels say)
+d=$(newcopy sorry)
+edit "$d/lean/KC/Claims.lean" '/^theorem clean_counts / { print "theorem clean_counts : Counts Data.Clean.cx := sorry"; next } { print }'
+run_audit "$d"
+expect_not_established "sorry"
+if [ "$(rget "'sorryAx' in d['axioms']['outside'].get('KC.Claims.clean_counts', [])")" = True ]; then pass "sorry: sorryAx is named outside the list"; else fail "sorry: sorryAx is named outside the list"; fi
+if [ "$(claim_of clean_counts route),$(claim_of clean_counts result)" = "b,rejected" ]; then pass "sorry: clean_counts is rejected on route b"; else fail "sorry: clean_counts is rejected on route b"; fi
+
+# ---- plant: native_decide (it adds Lean.ofReduceBool, which trusts compiled code: outside the list)
+d=$(newcopy native)
+edit "$d/lean/KC/Claims.lean" '/^theorem clean_counts / { print "theorem clean_counts : Counts Data.Clean.cx := by native_decide"; next } { print }'
+run_audit "$d"
+expect_not_established "native_decide"
+if [ "$(rget "[a for a in d['axioms']['outside'].get('KC.Claims.clean_counts', []) if 'ofReduceBool' in a or 'native' in a]")" != "[]" ]; then pass "native_decide: the reduce-bool axiom is named outside the list"; else fail "native_decide: the reduce-bool axiom is named outside the list: $(rget "d['axioms']['outside']") / $(rget "d['reasons']")"; fi
 
 # ---- plant: an exported statement with a different type
 d=$(newcopy different)
