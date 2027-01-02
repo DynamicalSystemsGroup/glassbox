@@ -1,0 +1,376 @@
+# The draft delivery record of S0/WP7 (org/PROTOCOL.md section 8), written by a records unit with no points (role researcher,
+# branch S0-WP7-record) for the ACE's decision. It carries NO verdict (no decided_by, no decided_at): the ACE decides acceptance.
+# The scope read is the AMENDED one at ops/work-packages/S0/WP7-scope-of-work.md on origin/dev (last edited by 157c3e9): the
+# reflection round-trip candidate (register line 124, audit line 137) and R8 with U6 at 4 points (register line 143, audit line
+# 159), which made the units total 20 where the approval (register line 116) said 18. The schema's recommendation field takes
+# accept or return only, so this record says return, for the reasons at the end; the ACE may rule each unmet item otherwise.
+#
+# What was RUN by this unit and what was READ. Tree: branch S0-WP7-record, whose content is origin/dev at d569b7a (the tip when
+# read, confirmed equal to `git rev-parse origin/dev` after `git fetch`) plus the record's brief. RUN here on 2027-01-02,
+# UV_PYTHON_PREFERENCE=only-managed, exit status read directly before any pipe: `uv run org/tools/records.py check` (rc 0,
+# "checked: 0 finding(s), 117 superseded"); `spikes/walking-skeleton/run.sh rows` (rc 0: check_rows.py over the rows file, then
+# --landed-form over landed.yaml); `uv run docs/design/skeleton-checks/check_rows.py` over the rows file (rc 0); `run.sh
+# rows-planted` (rc 0, "51 plants and controls behaved, 0 failure(s)"); `run.sh hygiene` (rc 0, "35 plants behaved", the
+# repository checks ok); `run.sh findings-cite` (rc 0, "37 finding(s), 28 log entries: ok"); `git merge-base --is-ancestor` on every
+# commit named below (rc 0 each); `git log` and `git show --name-only` over the WP7 commits; `gh run list` and `gh run view`.
+# READ, not run: every other step (env-check, env-check-planted, image-build, cache-get, pool, faults, passthrough, server-test,
+# no-status-parse, smoke, planted-claims, real-plants, statement-binding, library-process, containment-test, no-model,
+# b9-separation, unconfirmed-walk, real-claim, all): they are docker steps, and their exit status, date and figures are read from
+# spikes/walking-skeleton/LOG.md (entries E01 to E28), from the unit logs and from the review reports of U5, U6 and U7
+# (ops/briefs/S0-WP7-U5-review.md, U6, U7). Each such item says "READ" where it rests on them. No source was fetched. No Lean,
+# Rust or Lake command was run by this unit. The records suite (org/tools/tests) was not rerun here.
+#
+# UNMET ITEMS (three): S0/WP7-R2 (the smoke claim never ran end to end over MCP as one chain; each stage ran apart, finding F35),
+# team (no architecture-reviewer reading of U7 on record; no committed review of U1 to U4), validation (G1's chain; the
+# consumers' judgements are not on record). The worklog item was unmet in the first version of this record and is met after the
+# delivery PM appended the lifecycle, unit and delivered lines late (effort hours remain unrecorded).
+# Limits the ACE should read first: the time box was not checked (the unit logs record no agent hours); mutation of Lean and
+# shell units was not done (planted inputs stand in, by the ACE's ruling); the image has no Python, so the reflection ran on the
+# host under a network-denying sandbox (a deviation the ACE accepted); B6 is not exercised; the tip's CI run was not finished when
+# read; CI never runs the spike's steps. Details in the items and in ops/briefs/S0-WP7-acceptance-inputs.md.
+package: S0/WP7
+reviewed_at: "2027-01-02T10:48Z"
+# The merge commits on origin/dev that delivered it, each confirmed with `git merge-base --is-ancestor <sha> origin/dev` (rc 0
+# for every sha here and for every unit tip named in the items). By unit, merge (second parent, the branch tip): U1 ab8119b
+# (aec0fd9); U3 ea0854d (7bc391d); U2 c177835 (e4bc2d0), then its hardening follow-up c33e91f (df02270); U4 26fcb0c (87f435a);
+# U6 46580f3 (5f557fd); U5 d01803c (cbe2092); U7 d569b7a (ec3fe6d). Scope approval and revisions are not delivery commits:
+# approved by the ACE at register line 116 (ad7bf63 is the merge that carried it), R8 revision line 143. This record is written
+# by a records unit with no points, which is not one of the scope's units.
+commits: ["ab8119b", "ea0854d", "c177835", "c33e91f", "26fcb0c", "46580f3", "d01803c", "d569b7a"]
+files:
+  - spikes/walking-skeleton/run.sh
+  - spikes/walking-skeleton/LOG.md
+  - spikes/walking-skeleton/image/log.md
+  - spikes/walking-skeleton/pool/log.md
+  - spikes/walking-skeleton/server/log.md
+  - spikes/walking-skeleton/lean-status/log.md
+  - spikes/walking-skeleton/lean-real/log.md
+  - spikes/walking-skeleton/worker/log.md
+  - docs/design/skeleton-findings.md
+  - docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml
+  - docs/design/skeleton-checks/skeleton-checks.schema.yaml
+  - docs/design/skeleton-checks/check_rows.py
+  - docs/design/skeleton-checks/landed.yaml
+  - ops/briefs/S0-WP7-U5-brief.md
+  - ops/briefs/S0-WP7-U5-review.md
+  - ops/briefs/S0-WP7-U6-brief.md
+  - ops/briefs/S0-WP7-U6-review.md
+  - ops/briefs/S0-WP7-U7-brief.md
+  - ops/briefs/S0-WP7-U7-review.md
+  - ops/briefs/S0-WP7-acceptance-inputs.md
+  - ops/records/S0/WP7.yaml
+ci_run: >-
+  NOT YET GREEN ON THE TIP when read (2027-01-02T10:48Z to 10:54Z, `gh run list --branch dev` then `gh run view <id>`):
+  run 53286396325 (push to dev, headSha d569b7ac30a8d9fbd77a62c029da4c0719262aa4, created 10:44:47Z) was `pending` at 10:48Z
+  and `in_progress` on both legs at 10:54Z, behind run 53285692072 (headSha 3e54317, in_progress). The run on the tip must be
+  read again to completion before acceptance. Runs on the delivering merges, both legs `check (arm64)` and `check (amd64)` read with `gh run view
+  <id> --json jobs`: U2 c33e91f run 53193500014 success; U4 26fcb0c run 53196019582 success; U6 46580f3 run 53268675163
+  success; U5 d01803c run 53269966103 success (each success on both legs). U1 ab8119b (push run 53149691191, pull-request run
+  53149695624) and U3 ea0854d (push run 53153630742, pull-request run 53153636753) are FAILURE on both legs, at the step
+  'Records suite' in both jobs: that is the window of alarm A-S0-3 (ops/logs/channel.jsonl, standup 21: CI on dev failed on
+  every push since 110ebac while the local gate stayed green, fixed at f5c20ce); this unit did not read those job logs, so the
+  cause is READ from the standup and not confirmed. CI does not run the spike's steps (no job for the spike, by the scope's
+  shared_file_requests): a green CI run says nothing about run.sh steps. The merge c177835 (U2's first merge) has no run in
+  the last 200 listed.
+reviewers: [reviewer, trust-reviewer]
+items:
+  - ref: S0/WP7-D1
+    status: met
+    evidence: >-
+      spikes/walking-skeleton/: 423 tracked files (`git ls-files spikes/walking-skeleton`, RUN), all under the folder, with its own
+      pins: pool/Cargo.lock and server/Cargo.lock (the scope names the server's lock as the one lock; the pool crate carries its
+      own as well), worker/pyproject.toml and worker/uv.lock, lean-project/lake-manifest.json with lean-toolchain and lakefile.toml,
+      image/installers.txt. Delivered by U1 (ab8119b), U3 (ea0854d), U2 (c177835, c33e91f), U4 (26fcb0c), U6 (46580f3), U5
+      (d01803c) and U7 (d569b7a). `run.sh hygiene` rc 0 (RUN): every one of 423 source files listed begins with the throwaway
+      notice (two planted input files of U6 are exempt by exact path), nothing under the spike is referenced from outside it.
+      Observations, not defects of the scope: the tree also tracks run outputs under results/ (U1, U3 and the emitter's rows)
+      and findings-draft.md, a draft the file itself says is not a deliverable and was not reviewed; both are inside the
+      blast zone.
+  - ref: S0/WP7-D2
+    status: met
+    evidence: >-
+      spikes/walking-skeleton/LOG.md, 646 lines: the question, the calls it informs, the time box, the environment table, a unit
+      table, 28 experiments E01 to E28 (each with command, date, exit; `grep -c '^### E'` prints 28, RUN), the R8 wording, the
+      glue sizes in lines and what a Lean or Mathlib bump breaks, two notes on findings, the not-exercised list and the
+      rerun line. Assembled by U7 from the six unit logs. The log says of itself that the unit logs record no agent hours and
+      the time box was NOT checked. E26 (`all`) records exit 1 as it was in that invocation, with the later fix named; the
+      rows cite no entry that records a non-zero exit as a hold.
+  - ref: S0/WP7-D3
+    status: met
+    evidence: >-
+      docs/design/skeleton-findings.md, 534 lines, 37 findings F01 to F37 (`grep -c '^### F'` prints 37, RUN), each with its calls,
+      its cites and a stated sureness (measured, shown, read or open), grouped under the calls of S0/WP4b, LD1, LD2 and the
+      reflection contract, the image, and tools and process. `run.sh findings-cite` rc 0 (RUN): "37 finding(s), 28 log entries:
+      ok", each finding cites an existing entry, and the LD1 library finding (F13) carries the three R8 sentences (pinned
+      v4.37.0 only, not a proof, the separate process is the default). LIMIT (the log's own): the check does not certify that
+      a cited entry supports its finding; the U7 reviewer sampled 18 findings against the unit logs (READ, U7 review).
+  - ref: S0/WP7-D4
+    status: met
+    evidence: >-
+      docs/design/skeleton-checks/rows/walking-skeleton.rows.yaml, 400 lines, 28 rows: 13 `holds` (every one with planted: true,
+      a step, a log entry, the same command, date 2027-01-02 and exit 0), 1 `contradicted` (LD1-failed-vs-open, E27), 14 `not
+      exercised` (counts by `grep -c` on the verdict lines, RUN). `run.sh rows` rc 0 and `check_rows.py` rc 0 (RUN): "1 rows
+      file(s): ok". LD2's Confirm half, LD3 and the module manifest read `not exercised (moved to S0/WP7c)`; LD2's
+      view-integrity half reads `not exercised (S0/WP7b)` by the ACE's ruling. The rows are findings, never acceptance evidence.
+  - ref: S0/WP7-D5
+    status: met
+    evidence: >-
+      docs/design/skeleton-checks/skeleton-checks.schema.yaml, 101 lines: the rows-file form (scope, verdict list, version 0.x, the
+      fields a `holds`, `contradicted` and `not exercised` row needs) and a landed_file section. Every check of it that R5
+      names is exercised by a plant of `rows-planted` (51 plants and controls, rc 0, RUN).
+  - ref: S0/WP7-D6
+    status: met
+    evidence: >-
+      docs/design/skeleton-checks/check_rows.py, 423 lines, run as `UV_PYTHON_PREFERENCE=only-managed uv run
+      docs/design/skeleton-checks/check_rows.py <rows file>` rc 0, and with `--landed-form` rc 0 (RUN). Guarded by the planted
+      files of `rows-planted`, not by a pytest file; the org mutation tool runs only pytest, so a reviewer's mutation of it read
+      0 of 3 killed and was uninformative (finding F37, READ from the U7 review).
+  - ref: S0/WP7-D7
+    status: met
+    evidence: >-
+      docs/design/skeleton-checks/landed.yaml, 17 lines: `decisions: []`, as_of d01803c, source the plan entry of S0/WP4b (state
+      proposed). The list is EMPTY because no decision of S0/WP4b has landed (no scope, register line, worklog line or record);
+      the checker says each time that an empty list "proves nothing beyond 'none listed'". `check_rows.py --landed-form` rc 0
+      (RUN). So R5's requirement that every listed WP4b decision has a row holds vacuously.
+  - ref: S0/WP7-R1
+    status: met
+    evidence: >-
+      READ (LOG.md E01 to E04, E20, E21; image/log.md), the image steps are docker and were not run here. `run.sh env-check` rc 0
+      on 2027-01-02 in 49 s (E03, run by U7; the U7 review says the reviewer ran `all` with it rc 0): the base
+      `debian:bookworm-slim@sha256:8fc23199...` (the index digest), each of uv 0.9.18, rustup-init 1.28.2 and elan v4.5.0
+      pinned by version and hash (elan moved from v4.1.2, which publishes no checksum, by the ACE's ruling), the Mathlib
+      revision b19a33db3379b26e9dd8e640ee93c4f0548fca0a matching lean-toolchain v4.37.0, image `uname -m` aarch64 in the log,
+      the cache fetch recorded as "no compilation" (E02: 9,211 files, zero Mathlib build lines, volume glassbox-skeleton-mathlib
+      7.787 GB, not in the image layers). `run.sh env-check-planted` rc 0 (E04): the four planted inputs of the scope (tag-only
+      FROM, installer with no hash, a `lake build Mathlib` line, a host `cargo build` line) and the phrasing variants each fail
+      with a named message. `run.sh beam-name` rc 0 (E20): beam-daemon, lean-beam, lean-beam-mcp confirmed against the pinned
+      toolchain. Date of the first image build and cache fetch (E01, E02): 2027-01-01, by the PM under OD-34, exit 0.
+      LIMITS (the log's own, READ): the scans are text scans against our own agents, not a security boundary, with four
+      phrasing gaps found in review and not fixed; `env-check` on its own needs the untracked cache-get results file (`all`
+      stages the tracked copy); the compressed cache download size was not measured; the 105 s versus 44 s
+      clean-to-first-result difference is unexplained; the cold-cache figure with no image and no volume was not re-measured
+      by U7. U1 has no committed review or brief. The scope's validation (a reviewer on a machine that has never seen Mathlib
+      reaches a working skeleton from the log) is not on record; the TC-5 input (105 s, 44 s) is.
+  - ref: S0/WP7-R2
+    status: unmet
+    evidence: >-
+      READ for all of it (docker steps), except the scan plants are counted in the log. What is met, each rc 0 on 2027-01-02 in
+      LOG.md: `run.sh smoke` (E10, 85 s): `smoke_pos` (with `0 < n`) reads proved, export_check accepted, and the gap claim reads
+      failed with Lean's counterexample `n := 0` quoted, status and floor items emitted by the Lean program only;
+      `run.sh planted-claims` (E11, 313 s): sorry reads open with a sorry floor item, a user axiom foo : False reads proved
+      with floor item axiom and export_check rejected, native_decide reads proved with floor item native_decide, a partial def
+      reads proved with floor item partial_def and export_check accepted, and the partial def claim goes red against an emitter
+      that runs only `#print axioms` (the swap test); `run.sh no-status-parse` (E08): 83 planted cases (Rust, Python, shell) behave and the real
+      tree is clean, after the ACE's ruling (c) that the worker's reply checker allow-lists fields (exit 1 before it); `run.sh
+      passthrough` (E07): a value no component has seen (status-xyz), a floor item and a reflection marker arrive byte for byte.
+      The trust reviewer read U4 (three rounds) and U2's hardening.
+    missing: >-
+      The requirement's first sentence and its validated_by: the smoke claim goes end to end over MCP, client to Rust server to
+      pool to Lean emitter, with the worker receiving the artefact, and "the status field equals the emitter's (by hash of
+      the field)" at the client. That chain was never run (finding F35, read from the steps: `smoke` and `planted-claims` run the
+      emitter directly in the container, not through the server; the server's tests use stand-ins for the emitter and the worker
+      and the real REPL only with header `import Lean`; the worker is driven over Lean's exports by a walk). So the
+      byte-for-byte passthrough is shown for stand-ins, not for the real emitter through the real server. Also: three known
+      trust holes stand (the claim file is code: a forged .olean reads proved, rows HoleForge, HoleSkipKernel, HoleForgeReply;
+      the ACE's call at register line 162), and a claim on an axiom, native_decide or a partial def reads `proved` with the floor
+      item beside it (F11), the audit half of LD1 ran for axioms, floor items and export_check only (F10). The ACE may rule
+      the chain S10's, in which case this item reads met with a recorded deviation.
+  - ref: S0/WP7-R3
+    status: met
+    evidence: >-
+      READ (docker steps). `run.sh pool` rc 0 on 2027-01-02 in 21 s (E05; 9 tests against the real REPL: one process per key, the
+      reply is the REPL's text unchanged, a timeout kills the group and respawns, a late reply never answers the next call,
+      recycling after N uses, a crash gives an error and a respawn, a cancel leaves no orphan, streaming by lines, increasing call
+      ids); it writes results/pool.json. Figures (header `import Mathlib.Tactic`): U3's two runs on 4 CPUs and 8 GiB and U7's
+      rerun on 6 CPUs and 20 GiB: RSS of one REPL 3.25 and 3.29 then 3.36 GB, PSS 2.66 and 2.78 then 2.86 GB (within 4 and 8
+      percent, inside the 25 percent tolerance); three REPLs on one header PSS about 3 GB together; orphans 0 after timeout and
+      cancel. `run.sh faults` rc 0 on 2027-01-02 in 13 s (E06): REPL timeout, worker timeout, worker crash, malformed reply and
+      wrong-shape reply with a valid status word each give `no_result` with a cause label and no status; a planted renderer that
+      maps `no_result` to proved, failed or unknown is caught in all six forms; a late reply and a duplicate are dropped by
+      request id and the next call gets its own answer; the wrong-shape check is structural. `run.sh server-test` rc 0 (E09).
+      LIMITS (READ, the findings F02 to F04, F36): the start and respawn times did not reproduce within 25 percent (they spread
+      16 to 367 percent between two consecutive runs; U7's rerun was on a faster runtime and is not compared), and the scope's
+      defaults say a rerun outside the tolerance is a finding, not a failure; the three-REPL figures are three pools of one
+      REPL on one header, not replicas of one key; the REPL's wire has no request id, so the id rule holds structurally for the
+      worker half and by kill-and-replace for the REPL half; a cancelled call is answered `no_result (cause: cancelled)`
+      where MCP says not to answer (a deviation, F04). U3's review passed at 026ccd9 with no blockers (pool log, READ).
+  - ref: S0/WP7-R4
+    status: met
+    evidence: >-
+      READ (docker steps; the worker ran on the host). `run.sh real-claim` rc 0 on 2027-01-02 in 61 s (E16, exit 1 before the
+      U7 fix round, which wrote the missing `stmt_rewritten` row by hand from the rule before the output was read): the
+      derivative claim `HasDerivAt (fun x : ℝ => x ^ 2) (2 * a) a` and a finite sum of casts with a division; 15 plant rows
+      match the hand-written table (written before the code); the explicit-cast claim and the implicit one, one artefact, give
+      byte-identical reflections; the derivative's reflection is byte-identical across two runs, after another claim and in
+      fresh processes under two hash seeds; the reflection is read from Lean's export, never the claim text, and carries an id
+      and the export hash. `run.sh no-model` rc 0 (E17, 10 or more plants), `run.sh b9-separation` rc 0 (E18, 20 or more
+      plants), `run.sh unconfirmed-walk` rc 0 (E19: 14 claims and 4 bad requests, every frame read, each reply carries
+      `meaning.confirmation = unconfirmed`, a planted worker that omits it is refused). `run.sh real-plants` rc 0 (E12).
+      B6 is recorded `not exercised` (row B6-reflected-object-into-proof), as the scope says.
+      DEVIATION (ACE accepted, recorded in the U5 review and LOG.md E16 and F27): the image has no Python, so the worker ran on
+      the host under a network-denying sandbox with a uv-managed interpreter (a bare host interpreter is refused by a plant), not in
+      the container "with the container's network disabled" as the verified_by says. That clause is `not exercised` in the
+      container; what was shown is that this run made no network use. I found no register line for the acceptance: it is in
+      the U5 review report. LIMITS (READ): the reflection lists casts but cannot say which were written (F21); the blind spots of
+      the throwaway reflection (local instance, user-defined Real, alias carriers, axiom claims read as ordinary statements, F22);
+      `trivial-conclusion` catches only a literal True (F23); B9 and no-model are scans of what is written (F25). The scope's
+      validation (a reviewer who is not a Lean expert reads the derivative reflection) is not on record. The round-trip
+      candidate was not built.
+  - ref: S0/WP7-R5
+    status: met
+    evidence: >-
+      RUN here: `run.sh rows` rc 0, `check_rows.py` rc 0, `run.sh rows-planted` rc 0 (51 plants and controls, including each
+      plant the scope names: a missing LD, a verdict outside the list, a 1.0 version, a row without scope, a holds row with
+      no command, view-integrity holds without the accepted header or the file, a holds row whose entry has a different command
+      or an exit 1, a holds LD3 row, a malformed landed.yaml, a B13 holds row for an unplanted case; and `--landed` failing a
+      listed decision with no row). Every LD and the external-interface list have a row; LD2's Confirm half, LD3 and the module
+      manifest read `not exercised (moved to S0/WP7c)`; B3, B5, B8 and B13 read `holds` only for planted cases or `not exercised`.
+      READ: the U7 review says the reviewer reproduced three `holds` rows with one command each (passthrough, faults,
+      b9-separation), rc 0, same date and exit as the entry, which is the scope's validation. LIMITS: the list of S0/WP4b's
+      landed decisions is empty, so that half is vacuous; the contradicted row LD1-failed-vs-open cites an entry run by hand
+      once (E27, no step), so it cannot be reproduced with one command; the row for LD2's view-integrity half stays `not
+      exercised` by ruling.
+  - ref: S0/WP7-R6
+    status: met
+    evidence: >-
+      RUN here: `run.sh hygiene` rc 0 (35 planted inputs behave: a file without the notice, a home path in two forms, a vendor
+      name, a personal name, paths outside the zone, a reference from outside, bare Python commands; then the repository: the
+      diff inside the blast zone, 423 source files with the notice, no vendor name, home path or personal name in 428 files of the
+      spike and the design documents, nothing under the spike referenced from outside, every Python command in 8 logs
+      prefixed, and `records.py check` rc 0). `uv run org/tools/records.py check` rc 0 (RUN). The glue sizes are in LOG.md
+      (a table of each piece in lines with what a Lean or Mathlib bump breaks: the spike folder 10,481 source lines, 10,904 with
+      check_rows.py, counted with `wc -l` on the tip of the U7 branch) for the custom-code ledger. LIMITS: the hygiene
+      blast-zone check ran over the diff at the time (one path, this unit's brief) and reads the package's files and
+      `ops/briefs/S0-WP7-*.md`; it does NOT allow ops/records/S0/WP7.yaml, so it would flag this record if rerun on this branch
+      after the record is written (it is the ACE's record, not the spike's); it does not search ops/briefs (a finding of the U7
+      reviewer); a scan is a tripwire for our phrasings, never a boundary (F34).
+  - ref: S0/WP7-R7
+    status: met
+    evidence: >-
+      LOG.md (D2) states the question, the calls, the time box and each experiment with its command, date, exit and what was
+      seen, with failures and dead ends (E03, E08, E16, E26 carry their red runs). `run.sh findings-cite` rc 0 and exits non-zero
+      on its planted findings (RUN: 35 plants behave, "37 finding(s), 28 log entries: ok"). READ: `run.sh all` reruns every step
+      but image-build and cache-get; the U7 review says the reviewer ran it on the merged tree in two invocations, 22 steps in
+      827 s then containment-test and library-process in 809 s, all rc 0, about 27 minutes against the one-hour bound
+      (R7's default); the U7 fix-round invocation of `all` (E26: 24 steps, 1,634 s, exit 1 on one step, later fixed and the
+      affected steps rerun) is the only single invocation the log records. LIMITS: the time box was NOT checked, because the
+      unit logs record no agent hours (the log says so); a single invocation of `all` with exit 0 on the final tree is not
+      recorded; the validated_by (the consumers find what they needed without running anything) is not judged here.
+  - ref: S0/WP7-R8
+    status: met
+    evidence: >-
+      READ (docker steps). `run.sh library-process` rc 0 on 2027-01-02 in 812 s (E14, by U7; it writes
+      results/library-process.json): all six figure cells present (smoke, native_decide and real-number shapes, each in the
+      worker's process and as a separate process), milliseconds cold then warm median (range), U7's rerun: smoke in process
+      1,595 / 1,402 (1,399 to 1,404), separate 1,992 / 1,947 (1,913 to 1,971); native_decide in process 1,024 / 609 (561 to 617),
+      separate 1,437 / 1,225 (1,135 to 1,230); real in process 17,849 / 17,327 (17,139 to 17,464), separate 21,429 / 20,893
+      (19,678 to 21,277); inside the R3 tolerance of U6's run 2; status, floor items and export verdict byte-identical across
+      both forms. Attempts (reproduced exactly on rerun): reply channel REACHED in the worker's process (a forged typed reply
+      with `status-xyz` was the first block) and BLOCKED in the separate process; interrupt (17691 class) BLOCKED (the
+      theorem is dropped, the library emits `no_result` for the absent declaration, by the emitter's presence guard); tamper
+      of the .olean BLOCKED (`no_result`, cause artefact changed); the stand-ins read as required for the interrupt and
+      tamper. `run.sh containment-test` rc 0 (E15, 48 s): each planted breach (a socket, a write outside scratch, a write into
+      the repository mount, an extra mounted volume, a symlink, a fifo, a symlinked results file, a guessed temporary name) is
+      noticed or refused, and a no-plant control exits 0. The finding F13 carries the three sentences (RUN: findings-cite rc 0)
+      and the log says the figures are a measurement on one host and not a benchmark and that `blocked` is not a proof.
+      LIMITS (READ): the planted library that catches the reply-channel forgery (emits `no_result`, must read `blocked`) was NOT
+      BUILT, because no library code stands between a raw write and the client (LOG.md E14); that is a clause of the scope's
+      verified_by not met as written. The inside-the-container watches are tripwires; the boundary is the host-side facts (mounts,
+      no network, read-only root); the pid-guessing plant cannot show the old copy-out red (F29); three warm runs per shape and form
+      (the scope allows up to five); the ACE's ruling keeps the separate process as the default whatever the outcomes. The
+      log names no recommended form, as the scope requires.
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      RUN: `git show --name-only` over the 80 non-merge commits of origin/dev whose subject begins `S0/WP7-U<n>:` or `S0/WP7:`
+      lists, outside spikes/walking-skeleton/, only docs/design/skeleton-findings.md, docs/design/skeleton-checks/ (the schema,
+      check_rows.py, landed.yaml and the rows file) and ops/briefs/S0-WP7-U5, U6 and U7 briefs and review reports: all inside the
+      scope's blast zone (plus the units' briefs). Nothing under src/, crates, .github, the root pyproject or uv.lock, or any
+      other package's rows file is in those commits. `git log --no-merges origin/dev -- spikes/walking-skeleton
+      docs/design/skeleton-checks docs/design/skeleton-findings.md` lists no commit without a WP7 subject. The U7 blast zone was
+      widened by the delivery PM to exactly the files involved in the fix round (U7 review round 2, READ); those files are inside
+      spikes/walking-skeleton/ in any case. `run.sh hygiene` rc 0 (RUN) for the zone check at the time. LIMITS: the
+      check is by commit subject; U1 to U4 have no committed unit brief (only U5, U6 and U7 do), so their zones are read
+      from the commits; the WP7 scope (ops/work-packages/S0/WP7-scope-of-work.md) and ops/logs were changed by records commits
+      that are not units (register lines 124 and 143, the approvals), outside the spike's zone by nature.
+  - ref: team
+    status: unmet
+    evidence: >-
+      The scope's team is rust-developer (U2, U3, 5 points), lean-engineer (U1, U4, U6, 9), python-developer (U5, 3), researcher
+      (U7, 3), reviewer, architecture-reviewer, trust-reviewer. Checked on the basis of the ACE's call at register line 180
+      (briefs, unit commits and review reports, not the worklog): U5 (python-developer), U6 (lean-engineer) and U7 (researcher)
+      name their builder roles and their reviewers in ops/briefs/S0-WP7-U5-review.md, U6 and U7: a fresh reviewer and a trust
+      reviewer each (U5: a reviewer using mutation plus a trust reviewer; U6 and U7: the same, each re-checking only the delta
+      after a fix round); the builder never approved its own work. U4 had trust reviews (three rounds, and the ACE's call on
+      P2 at register line 162, trust-reviewer); U2 a trust and code review then a hardening round (server/log.md); U3 one review
+      that passed at 026ccd9 (pool/log.md); U1 "found by review" in image/log.md. All READ.
+    missing: >-
+      (1) The architecture reviewer "attends approval and reads U7" (the scope's Team): no architecture reading of U7 (the rows and
+      findings, which are about contracts) is on record; the U7 review names a fresh reviewer and a trust reviewer only. (2)
+      No committed brief or review report exists for U1, U2, U3 or U4, so who built and who reviewed each is known only from
+      the unit logs; no `done` line names them (see worklog-closed). (3) The trust reviewer was to read U2, U4 and U5 (the
+      scope): U2's and U4's readings are in the unit logs, U5's in its review report; none of U1 to U4's is a committed
+      report. (4) The trust reviewer's acceptance-time reading is not made (see verification).
+  - ref: worklog-closed
+    status: met
+    evidence: >-
+      The worklog had no S0/WP7 line while the units ran (the first version of this record found it unmet). The delivery PM
+      appended the lines late, through records.py, on this branch: the package's proposed, scoped, approved, staffed and started
+      lines, a planned, started and done line for each of U1 to U7, and a `delivered` line (27 lines under S0/WP7; RUN: records.py
+      check rc 0). The lines are marked as appended late and carry the scope points, not effort: `realized` is null on every
+      unit (effort hours were never recorded); the `delivered` line carries 20, the scope points of the delivered units (the
+      worklog's estimate scale has no 4, so U6 is recorded at 5 with the scope's 4 in its note). Earlier finding, kept for the
+      record: the stand-ups flagged it (standups 20 and 29: "WP7-U1 ... have no done line", "WP7-U5 and U6 have no worklog
+      lines"), and the register audit of line 159 says "the worklog has no WP7 line". The duration evidence that does exist is
+      in the unit commits and the register (approved 2027-01-01T03:08:55Z, line 116; first unit commit 08:09Z; last unit merge
+      d569b7a 2027-01-02T10:38Z, UTC committer times from `git log`), so wall clock from first commit to last merge is about
+      26.5 hours; effort hours are not recorded.
+    missing: >-
+      Effort hours and realized points per unit, which no line could carry because they were never recorded; the ACE may
+      prefer to read this item as n/a under the call of register line 180 (no backfill) instead of met on late lines.
+  - ref: verification
+    status: met
+    evidence: >-
+      RUN here (details in the header): records.py check rc 0; run.sh rows, rows-planted, hygiene and findings-cite each rc 0;
+      check_rows.py rc 0; `git merge-base --is-ancestor` rc 0 for every merge and every unit tip named; CI read with `gh`
+      (see ci_run: green both legs on the merges of U2, U4, U5 and U6; red on the merges of U1 and U3 in the alarm A-S0-3
+      window; the tip's run not finished when read). READ: every docker step above, each rc 0 on 2027-01-02 in LOG.md (E03 to
+      E25), run by U7 and, per the U7 review, by the reviewer as well. The scope's "good enough" conditions against this:
+      R1 to R8 met (R2 unmet as worded), all seven units reviewed and merged (yes), `run.sh all` rc 0 (two invocations by the
+      reviewer, see R7), R3's figures reproduce within tolerance (RSS, PSS and the median yes; start times no, a finding),
+      check_rows.py and records.py check rc 0 (yes, RUN), every contradicted row handed to the PM of the decision's package
+      (LD1-failed-vs-open is reopened "through change control after acceptance, the ACE routes it": not yet handed), no
+      Mathlib built and no host Python used (the log shows it; the worker ran on host uv-managed CPython, a recorded
+      deviation).
+    missing: >-
+      What this unit did not run or judge: (1) the CI run on the tip d569b7a, pending when read; (2) the trust reviewer's and
+      the architecture reviewer's acceptance-time readings (the scope's good enough says they are recorded in this record; none
+      exists; the trust reviewer's scope-level readings of R8 are in the register lines, not in a committed review brief: the
+      audit line 159 notes that); (3) a single `run.sh all` invocation rc 0 on the final tree; (4) the time box (no hours
+      recorded); (5) mutation of the Lean and shell units (U1, U4, U6, U7's shell steps): the org mutation tool refuses a
+      project with no pyproject.toml, and by the ACE's ruling planted inputs stand in (finding F30); the Python reply
+      checker was mutated (7 of 7 killed after the fix round; 10 of 14 of the trust reviewer's before it) and the worker suite
+      ran through the tool; (6) the image's missing Python, so any "in the container with the network disabled" claim for the
+      reflection is not exercised; (7) any check that the MCP chain runs end to end (R2).
+  - ref: validation
+    status: unmet
+    evidence: >-
+      The goals read against what is on dev (the schema takes no goal ids as items, so they are here). G1 (the half-skeleton
+      runs end to end over MCP; the status passes through; every fault reads as no result; first measured facts on transport
+      and pool): the stages run and the faults read `no_result` (D2, R3, E05, E06, E09 to E11) and the measured facts are in
+      F01 to F04, but the chain did not run as one (R2, F35). G2 (the first part of D-13's widening: a Mathlib real-number claim
+      through reflection with a sum or a derivative, the reflection derived from the artefact and complete about what the drafter
+      chose; each property shown by a planted case): R4 and E16, with the reflection's blind spots (F21 to F23). G3 (the findings
+      and the rows file, `holds` only for planted cases with a reproduced run, a contradicted row reopening the decision):
+      D3 to D7, R5; one contradicted row, LD1-failed-vs-open, and 13 holds rows for planted cases; never evidence of a
+      product property. G4 (throwaway, code under the spike folder only, never promoted): R6, blast-radius.
+    missing: >-
+      G1's chain end to end (R2). None of the validated_by judgements is on record, and only the ACE and the consuming packages
+      can make them: R1 (a reviewer on a machine that has never seen Mathlib reaches a working skeleton from the log), R3
+      (S0/WP4b's author can choose the pool keys, recycling, request-id rule and cancellation from the figures; S0/WP4a's PM
+      told whether LD1 has the `unknown` variant the skeleton avoids: F08 says LD1 has none), R4 (a reviewer who is not a Lean
+      expert reads the derivative reflection), R5 (S0/WPn+1a's author takes LD1 and LD2's rows), R7 (S0/WP4b's author,
+      S0/WPn+1a's author and the ACE find what they need without running anything), R8 (the ACE can read the cost of the
+      separate process from the figures: the figures and method are in the log and F13; the ACE's ruling is not affected by
+      the outcomes). The LD1-failed-vs-open row needs the ACE's routing to the PM of S0/WP4a's decision.
+recommendation: return   # required by the schema, with no verdict. Reason: three items are unmet on the record (R2 as worded, team, validation), each with a short path: the ACE can rule the end-to-end chain S10's (F35), and order the architecture reviewer's reading of U7 and the trust reviewer's acceptance-time reading; R8 reads met with one clause not met as written (the planted library that catches the reply-channel forgery was not built), which the ACE may rule on as well. If the ACE rules those and the tip's CI run reads green, accept is the reading the evidence supports (every other requirement is met on origin/dev with the limits stated). The ACE decides
