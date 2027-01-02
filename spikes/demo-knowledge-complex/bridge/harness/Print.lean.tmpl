@@ -2,16 +2,17 @@ import KC.Data.@NAME@
 
 open KC.Data.@NAME@ in
 #eval show IO Unit from do
+  let out ← IO.getStdout
   let c := cx
-  IO.println s!"V {c.V}"
-  IO.println s!"E {c.E}"
-  IO.println s!"F {c.F}"
+  out.putStrLn (String.append "V " (Nat.repr c.V))
+  out.putStrLn (String.append "E " (Nat.repr c.E))
+  out.putStrLn (String.append "F " (Nat.repr c.F))
   for i in [0:c.E] do
     if h : i < c.E then
       let e : Fin c.E := ⟨i, h⟩
-      IO.println s!"end {i} {(c.ends e 0).val} {(c.ends e 1).val}"
+      out.putStrLn (String.intercalate " " ["end", Nat.repr i, Nat.repr (c.ends e 0).val, Nat.repr (c.ends e 1).val])
   for i in [0:c.F] do
     if h : i < c.F then
       let f : Fin c.F := ⟨i, h⟩
-      IO.println s!"face {i} {(c.faces f 0).val} {(c.faces f 1).val} {(c.faces f 2).val}"
-  IO.println "END"
+      out.putStrLn (String.intercalate " " ["face", Nat.repr i, Nat.repr (c.faces f 0).val, Nat.repr (c.faces f 1).val, Nat.repr (c.faces f 2).val])
+  out.putStrLn "END"

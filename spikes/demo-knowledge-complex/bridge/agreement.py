@@ -13,6 +13,7 @@ The RDF-side lists here come from their own SPARQL queries, separate from the em
 whether the Turtle is a supported complex at all. The Lean lists come only from `leanprint` (the elaborated constant).
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -22,7 +23,10 @@ from bridge import emit, leanprint
 
 CERTIFIES = (
     "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, "
-    "and the Turtle's SHA-256 equals the recorded one. Not certified: that either is right, a Lean proof, or SHACL conformance."
+    "and the Turtle's SHA-256 equals the recorded one; the data module is exactly the emitter's closed grammar, and every Lean "
+    "input behind the print (KC/Cx.lean, the harness template and script) has the pinned SHA-256. Not certified: that either "
+    "world is right, a Lean proof, or SHACL conformance. Still trusted as written: the pinned Cx.lean and harness, the Lean and "
+    "Mathlib in the image, and the container's output channel (a forged output is guarded only by the regular-file rule)."
 )
 
 Q_KINDS = (
@@ -79,12 +83,14 @@ def _diffs(kind, names, rdf_rows, lean_count, lean_rows, field):
     return out
 
 
-def check(ttl, recorded_sha256, printed, module_problems=()):
+def check(ttl, recorded_sha256, printed, module_problems=(), input_problems=()):
     ttl = Path(ttl)
     sha = emit.sha256_file(ttl)
     causes, differences = [], []
     for p in module_problems:
         causes.append(f"the data module is outside the closed grammar (so what Lean printed cannot be trusted): {p}")
+    for p in input_problems:
+        causes.append(f"a Lean input behind the print is not the bound one: {p}")
     if sha != recorded_sha256:
         causes.append(f"complex hash differs: the Turtle is {sha}, the recorded hash is {recorded_sha256}")
     model = emit.read_model(ttl)
@@ -118,6 +124,7 @@ def check(ttl, recorded_sha256, printed, module_problems=()):
         "recorded_sha256": recorded_sha256,
         "lean_print": printed.status,
         "lean_print_cause": printed.cause,
+        "inputs": dict(printed.inputs),
         "certifies": CERTIFIES,
     }
 
@@ -127,18 +134,30 @@ def run_agreement(name, ttl, recorded_sha256, lean_dir, printer=None, hard_secon
     model = emit.read_model(ttl)
     if isinstance(model, emit.Unsupported):
         printed = leanprint.PrintResult("not run", "the RDF side is unsupported, so no data module exists", None)
+        return dict(check(ttl, recorded_sha256, printed), complex=name)
+    # The data module is read as BYTES and decoded strictly, so the text checked is exactly the text Lean elaborates (no
+    # newline translation). An imported module can carry a macro or notation that changes what the harness prints; the data
+    # module is generated data, so anything but the closed grammar of the emitter is not agreement.
+    key = f"KC/Data/{name}.lean"
+    got = leanprint.read_inputs(name, lean_dir)
+    module_problems, data_sha = [], None
+    if isinstance(got, str):
+        module_problems = [f"{got} is not a regular file"]
     else:
-        kw = {} if hard_seconds is None else {"hard_seconds": hard_seconds}
-        printed = (printer or leanprint.print_cx)(name, lean_dir, **kw)
-    # An imported module can carry a macro or notation that changes what the harness prints. The data module is generated
-    # data: anything but the closed grammar of the emitter (no macro, notation, option or extra declaration) is not agreement.
-    problems = []
-    if not isinstance(model, emit.Unsupported):
-        mod = Path(lean_dir) / "KC" / "Data" / f"{name}.lean"
+        data_sha = hashlib.sha256(got[key]).hexdigest()
         try:
-            problems = emit.check_module_text(mod.read_text(encoding="utf-8"), name)
-        except (OSError, UnicodeDecodeError) as e:
-            problems = [f"the data module cannot be read: {e}"]
-    r = check(ttl, recorded_sha256, printed, problems)
+            module_problems = emit.check_module_text(got[key].decode("utf-8"), name)
+        except UnicodeDecodeError as e:
+            module_problems = [f"the data module is not UTF-8: {e}"]
+    kw = {} if hard_seconds is None else {"hard_seconds": hard_seconds}
+    printed = (printer or leanprint.print_cx)(name, lean_dir, **kw)
+    # Bind every Lean input that stands behind the print: what ran must be the pinned definitions and harness, and the data
+    # module the print used must be the bytes checked above.
+    bound = []
+    if printed.status == "ok":
+        bound = leanprint.input_problems(name, printed.inputs)
+        if printed.inputs.get(key) != data_sha:
+            bound.append(f"{key}: the module printed is not the module checked")
+    r = check(ttl, recorded_sha256, printed, module_problems, bound)
     r["complex"] = name
     return r

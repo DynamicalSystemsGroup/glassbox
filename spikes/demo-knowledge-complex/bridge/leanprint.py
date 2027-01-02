@@ -12,6 +12,7 @@ directory (a symlink, a fifo, a socket or a device rejects the whole output, bef
 A result is one of: ok | missing | crashed | timeout | unsafe_output | malformed. Only "ok" carries lists.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -28,8 +29,18 @@ from pathlib import Path
 BRIDGE_DIR = Path(__file__).resolve().parent
 IMAGE = "glassbox-skeleton"
 CACHE_VOLUME = "glassbox-skeleton-mathlib"
-MODULE_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+MODULE_RE = re.compile(r"[A-Z][A-Za-z0-9]*")  # used with fullmatch: `$` would accept a trailing newline
+INT_RE = re.compile(r"(?:0|[1-9][0-9]*)")  # ASCII digits only, no leading zero
 MAX_READ = 1_000_000
+
+# The Lean inputs that stand behind the print, bound by SHA-256 (of the bytes that are staged into the container). The
+# hand-written definitions (KC/Cx.lean, reviewed in U2) and the harness (template and inside script, reviewed in U3) are
+# pinned; the data module is the emitter's output, whose hash is recorded and whose text must match the closed grammar.
+PINS = {
+    "KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+    "harness/Print.lean.tmpl": "af242da29cbb72d82f34b9aa44031bc4a0b3aed0c83d24af7a68397dca32f4b8",
+    "harness/print_inside.sh": "29561a871d13250a25206528dd4976c4d6c20bacf177b72805d51739f953434b",
+}
 
 
 @dataclass(frozen=True)
@@ -46,6 +57,42 @@ class PrintResult:
     status: str
     cause: str
     lists: object
+    inputs: dict = field(default_factory=dict)  # file -> sha256 of the bytes staged into the container
+
+
+def _sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def read_inputs(name, lean_dir):
+    """{file: bytes} of every Lean input behind the print, each read once from a regular file (no symlink), or a string
+    naming the file that is not one."""
+    lean_dir = Path(lean_dir)
+    files = {
+        "KC/Cx.lean": lean_dir / "KC" / "Cx.lean",
+        f"KC/Data/{name}.lean": lean_dir / "KC" / "Data" / f"{name}.lean",
+        "harness/Print.lean.tmpl": BRIDGE_DIR / "harness" / "Print.lean.tmpl",
+        "harness/print_inside.sh": BRIDGE_DIR / "harness" / "print_inside.sh",
+    }
+    out = {}
+    for rel, p in files.items():
+        if p.is_symlink() or not p.is_file():
+            return rel
+        out[rel] = _read_regular(p)
+    return out
+
+
+def input_problems(name, hashes):
+    """Why the inputs are not the ones the check was written for: each pinned file whose hash differs, naming the file; and
+    the data module, which must be present. [] when every pinned input is as pinned."""
+    out = []
+    for rel, pin in PINS.items():
+        got = hashes.get(rel)
+        if got != pin:
+            out.append(f"{rel}: sha256 {got} is not the pinned {pin}")
+    if f"KC/Data/{name}.lean" not in hashes:
+        out.append(f"KC/Data/{name}.lean: no hash recorded")
+    return out
 
 
 @dataclass
@@ -102,7 +149,7 @@ def _steps(text):
     rows = {}
     for ln in text.splitlines():
         parts = ln.split("\t")
-        if len(parts) == 2 and parts[1].isdigit():
+        if len(parts) == 2 and INT_RE.fullmatch(parts[1]):
             rows[parts[0]] = int(parts[1])
     return rows
 
@@ -114,20 +161,20 @@ def _parse(lines):
         counts = []
         for tag in ("V", "E", "F"):
             t, n = next(it).split(" ")
-            if t != tag or not n.isdigit():
+            if t != tag or not INT_RE.fullmatch(n):
                 return None
             counts.append(int(n))
         V, E, F = counts
         ends = []
         for i in range(E):
             t, *xs = next(it).split(" ")
-            if t != "end" or len(xs) != 3 or not all(x.isdigit() for x in xs) or int(xs[0]) != i:
+            if t != "end" or len(xs) != 3 or not all(INT_RE.fullmatch(x) for x in xs) or int(xs[0]) != i:
                 return None
             ends.append((int(xs[1]), int(xs[2])))
         faces = []
         for i in range(F):
             t, *xs = next(it).split(" ")
-            if t != "face" or len(xs) != 4 or not all(x.isdigit() for x in xs) or int(xs[0]) != i:
+            if t != "face" or len(xs) != 4 or not all(INT_RE.fullmatch(x) for x in xs) or int(xs[0]) != i:
                 return None
             faces.append((int(xs[1]), int(xs[2]), int(xs[3])))
         if next(it) != "END" or list(it):
@@ -216,39 +263,49 @@ def default_runner(ctx):
 _COUNTER = [0]
 
 
-def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None):
-    """Print the lists of KC.Data.<name>.cx from Lean in the container."""
-    if not isinstance(name, str) or not MODULE_RE.match(name):
+def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None, scratch_root=None):
+    """Print the lists of KC.Data.<name>.cx from Lean in the container.
+
+    Every Lean input is read once, hashed, checked against PINS (KC/Cx.lean and the harness), and the very bytes hashed are
+    staged into this run's scratch and mounted (a later edit of lean_dir cannot change what runs). A pinned input that is
+    not as pinned gives "input_mismatch" naming the file, and no container is started."""
+    if not isinstance(name, str) or not MODULE_RE.fullmatch(name):
         raise ValueError(f"module name {name!r} is outside the closed alphabet")
-    lean_dir = Path(lean_dir).resolve()
-    for rel in ("KC/Cx.lean", f"KC/Data/{name}.lean"):
-        p = lean_dir / rel
-        if p.is_symlink() or not p.is_file():
-            return PrintResult("missing", f"{rel} is not a regular file: there is no data module to print", None)
+    got = read_inputs(name, lean_dir)
+    if isinstance(got, str):
+        return PrintResult("missing", f"{got} is not a regular file: there is nothing to print", None)
+    hashes = {rel: _sha(b) for rel, b in got.items()}
+    bad = input_problems(name, hashes)
+    if bad:
+        return PrintResult("input_mismatch", "; ".join(bad), None, hashes)
     limit = limit_seconds()
     hard = hard_seconds if hard_seconds is not None else limit * 3 + 60
     if wait_load:
         wait_for_load()
-    scratch = Path(tempfile.mkdtemp(prefix=".scratch.print.", dir=BRIDGE_DIR))
+    scratch = Path(tempfile.mkdtemp(prefix=".scratch.print.", dir=scratch_root or BRIDGE_DIR))
     try:
-        in_dir, out_dir = scratch / "in", scratch / "out"
+        in_dir, out_dir, lean_stage = scratch / "in", scratch / "out", scratch / "lean"
+        (lean_stage / "KC" / "Data").mkdir(parents=True)
         in_dir.mkdir()
         out_dir.mkdir()
-        tmpl = (BRIDGE_DIR / "harness" / "Print.lean.tmpl").read_text()
-        (in_dir / "Print.lean").write_text(tmpl.replace("@NAME@", name))
-        shutil.copyfile(BRIDGE_DIR / "harness" / "print_inside.sh", in_dir / "print.sh")
+        (lean_stage / "KC" / "Cx.lean").write_bytes(got["KC/Cx.lean"])
+        (lean_stage / "KC" / "Data" / f"{name}.lean").write_bytes(got[f"KC/Data/{name}.lean"])
+        tmpl = got["harness/Print.lean.tmpl"].decode("utf-8")
+        (in_dir / "Print.lean").write_text(tmpl.replace("@NAME@", name), encoding="utf-8")
+        (in_dir / "print.sh").write_bytes(got["harness/print_inside.sh"])
         _COUNTER[0] += 1
         container = f"glassbox-kc-print-{os.getpid()}-{_COUNTER[0]}"
         ctx = RunCtx(
-            docker_argv(container, in_dir, out_dir, lean_dir, limit, name),
+            docker_argv(container, in_dir, out_dir, lean_stage, limit, name),
             container, in_dir, out_dir, sorted(os.listdir(in_dir)), hard,
         )  # fmt: skip
         rc = (runner or default_runner)(ctx)
         if rc is None:
-            return PrintResult("timeout", f"the container hit the host time bound ({hard} s) and was removed", None)
+            return PrintResult("timeout", f"the container hit the host time bound ({hard} s) and was removed", None, hashes)
         if rc != 0:
-            return PrintResult("crashed", f"the container exited {rc}", None)
-        return collect(out_dir)
+            return PrintResult("crashed", f"the container exited {rc}", None, hashes)
+        r = collect(out_dir)
+        return PrintResult(r.status, r.cause, r.lists, hashes)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

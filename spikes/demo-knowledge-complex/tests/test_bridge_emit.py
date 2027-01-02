@@ -6,10 +6,8 @@ Each test states the sentence it certifies. Order is natural (a text prefix, the
 import ast
 import hashlib
 import re
-import shutil
 import subprocess
 import sys
-import uuid
 from pathlib import Path
 
 import pytest
@@ -70,11 +68,9 @@ def make_ttl(vertices, edges, faces, members=None, types=None, complex_node=True
 
 
 @pytest.fixture
-def scratch():
-    d = BRIDGE / f".scratch.test.{uuid.uuid4().hex[:8]}"
-    d.mkdir(parents=True)
-    yield d
-    shutil.rmtree(d, ignore_errors=True)
+def scratch(tmp_path):
+    """A writable directory outside the checkout: these tests are pure Python and run under the mutation tool's sandbox."""
+    return tmp_path
 
 
 def _write(d, name, text):
@@ -172,6 +168,11 @@ def test_generated_text_passes_the_closed_grammar():
         CLEAN_EXPECTED.replace("E := 5", "E := 6"),  # count does not match the list
         CLEAN_EXPECTED.replace("![0, 3]]", "![0, 9]]"),  # index out of range
         CLEAN_EXPECTED.replace("vertices: v1", "vertices: -/ theorem t : True := trivial /- v1"),
+        CLEAN_EXPECTED.replace("V := 4", "V := \u0664"),  # an Arabic-Indic digit is not an ASCII numeral
+        CLEAN_EXPECTED.replace("V := 4", "V := 04"),  # no leading zero
+        CLEAN_EXPECTED.replace("E := 5", "E := 05"),
+        CLEAN_EXPECTED.replace("![0, 3]]", "![0, 03]]"),
+        CLEAN_EXPECTED.replace("\n", "\r\n"),  # CRLF is not the text the emitter writes
     ],
 )
 def test_grammar_rejects_anything_beyond_def_cx(plant):
@@ -286,8 +287,22 @@ def test_two_complex_nodes_are_unsupported(scratch):
     assert isinstance(r, emit.Unsupported) and r.code == "several_complexes"
 
 
+def test_an_element_iri_ending_in_a_newline_is_unsupported_and_the_element_is_named(scratch):
+    text = make_ttl(["v1", "v2"], {"e1": ["v1", "v2"]}, {}).replace("demo:v2", "<https://example.org/demo#v2\\u000A>")
+    r = emit.read_model(_write(scratch, "t.ttl", text))
+    assert isinstance(r, emit.Unsupported), r
+    assert r.element is not None and "v2" in r.element, r
+    assert r.code == "bad_name"
+    assert "v2" in r.message()
+
+
+def test_the_name_and_module_alphabets_are_matched_whole_not_up_to_a_trailing_newline():
+    assert emit.NAME_RE.fullmatch("v1") and not emit.NAME_RE.fullmatch("v1\n")
+    assert emit.MODULE_RE.fullmatch("Clean") and not emit.MODULE_RE.fullmatch("Clean\n")
+
+
 def test_module_name_outside_the_closed_alphabet_is_refused(scratch):
-    for bad in ("../Clean", "clean", "A.B", "A B", ""):
+    for bad in ("../Clean", "clean", "A.B", "A B", "", "Bad\n", "Bad\r\n"):
         with pytest.raises(ValueError):
             emit.emit(CX_OUT / "clean.ttl", bad, scratch)
     assert list(scratch.iterdir()) == []

@@ -2,9 +2,15 @@
   "agreement": [
     {
       "causes": [],
-      "certifies": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one. Not certified: that either is right, a Lean proof, or SHACL conformance.",
+      "certifies": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one; the data module is exactly the emitter's closed grammar, and every Lean input behind the print (KC/Cx.lean, the harness template and script) has the pinned SHA-256. Not certified: that either world is right, a Lean proof, or SHACL conformance. Still trusted as written: the pinned Cx.lean and harness, the Lean and Mathlib in the image, and the container's output channel (a forged output is guarded only by the regular-file rule).",
       "complex": "Clean",
       "differences": [],
+      "inputs": {
+        "KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+        "KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+        "harness/Print.lean.tmpl": "af242da29cbb72d82f34b9aa44031bc4a0b3aed0c83d24af7a68397dca32f4b8",
+        "harness/print_inside.sh": "29561a871d13250a25206528dd4976c4d6c20bacf177b72805d51739f953434b"
+      },
       "lean_print": "ok",
       "lean_print_cause": "",
       "recorded_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
@@ -13,9 +19,15 @@
     },
     {
       "causes": [],
-      "certifies": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one. Not certified: that either is right, a Lean proof, or SHACL conformance.",
+      "certifies": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one; the data module is exactly the emitter's closed grammar, and every Lean input behind the print (KC/Cx.lean, the harness template and script) has the pinned SHA-256. Not certified: that either world is right, a Lean proof, or SHACL conformance. Still trusted as written: the pinned Cx.lean and harness, the Lean and Mathlib in the image, and the container's output channel (a forged output is guarded only by the regular-file rule).",
       "complex": "OpenTriangle",
       "differences": [],
+      "inputs": {
+        "KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+        "KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5",
+        "harness/Print.lean.tmpl": "af242da29cbb72d82f34b9aa44031bc4a0b3aed0c83d24af7a68397dca32f4b8",
+        "harness/print_inside.sh": "29561a871d13250a25206528dd4976c4d6c20bacf177b72805d51739f953434b"
+      },
       "lean_print": "ok",
       "lean_print_cause": "",
       "recorded_sha256": "438763586e9db2b8cea3b26b4a2e7fe1843af693eb964614ab52dcac54864db9",
@@ -24,9 +36,15 @@
     },
     {
       "causes": [],
-      "certifies": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one. Not certified: that either is right, a Lean proof, or SHACL conformance.",
+      "certifies": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one; the data module is exactly the emitter's closed grammar, and every Lean input behind the print (KC/Cx.lean, the harness template and script) has the pinned SHA-256. Not certified: that either world is right, a Lean proof, or SHACL conformance. Still trusted as written: the pinned Cx.lean and harness, the Lean and Mathlib in the image, and the container's output channel (a forged output is guarded only by the regular-file rule).",
       "complex": "Degenerate",
       "differences": [],
+      "inputs": {
+        "KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+        "KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+        "harness/Print.lean.tmpl": "af242da29cbb72d82f34b9aa44031bc4a0b3aed0c83d24af7a68397dca32f4b8",
+        "harness/print_inside.sh": "29561a871d13250a25206528dd4976c4d6c20bacf177b72805d51739f953434b"
+      },
       "lean_print": "ok",
       "lean_print_cause": "",
       "recorded_sha256": "878de95e446d8ebc3faab61231d58d993fad209d336fb5961da2906547db6ac0",
@@ -62,11 +80,11 @@
       "code": "dangling",
       "complex_nodes": 1,
       "element": "e9",
-      "emitter": "unsupported: e9: cited in a boundary but not an element of the complex: the name cannot be resolved",
+      "emitter": "unsupported: 'e9': cited in a boundary but not an element of the complex: the name cannot be resolved",
       "files_written": [],
       "same_complex": "not established",
       "same_complex_causes": [
-        "the RDF side is not a complex the emitter supports: unsupported: e9: cited in a boundary but not an element of the complex: the name cannot be resolved",
+        "the RDF side is not a complex the emitter supports: unsupported: 'e9': cited in a boundary but not an element of the complex: the name cannot be resolved",
         "lean print not run: the RDF side is unsupported, so no data module exists"
       ]
     },
@@ -75,11 +93,11 @@
       "code": "vertex_with_boundary",
       "complex_nodes": 1,
       "element": "e5",
-      "emitter": "unsupported: e5: typed as a vertex class but has a boundary: its type is not an edge type",
+      "emitter": "unsupported: 'e5': typed as a vertex class but has a boundary: its type is not an edge type",
       "files_written": [],
       "same_complex": "not established",
       "same_complex_causes": [
-        "the RDF side is not a complex the emitter supports: unsupported: e5: typed as a vertex class but has a boundary: its type is not an edge type",
+        "the RDF side is not a complex the emitter supports: unsupported: 'e5': typed as a vertex class but has a boundary: its type is not an edge type",
         "lean print not run: the RDF side is unsupported, so no data module exists"
       ]
     },
