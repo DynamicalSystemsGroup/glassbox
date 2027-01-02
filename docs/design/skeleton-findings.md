@@ -141,8 +141,9 @@ crash, a malformed reply and a reply of the wrong shape that holds a valid statu
 word) goes to the event log and never to the client. The wrong-shape check is structural and a reply of the right shape that holds a
 status word in its body is passed through. A planted renderer that maps `no_result` to proved, failed or unknown was caught in all six
 forms. LD1 has no `unknown` variant and the skeleton renders none. The scan over the sources found no comparison of a status in the
-server, the pool or the emitter's glue and flagged its planted cases, but it exits non-zero over the real tree on the development tip
-because it flags files of the worker (F33).
+server, the pool or the emitter's glue and flagged its planted cases, and it now exits 0 over the real tree. On the
+development tip it first exited 1 because it flagged files of the worker; the comments and labels were reworded and the reply checker
+was changed to an allow-list by the ACE's ruling, with the scan unchanged (F33, E08).
 
 ### F09 The reply carries no provenance between Lean's part and the worker's part
 - calls: S0/WPn+1a (the tool reply), LD1
@@ -519,3 +520,15 @@ The pool, server and emitter figures were taken on 4 CPUs and 8 GiB; the library
 CPUs and 20 GiB. The host also carried other agents' containers at times (a load average of 16 to 30 slowed the emitter's planted-claims
 step to about 16 minutes against 5 min 21 s). A rerun outside the tolerance of R3 (25 percent warm, 50 percent cold) is a finding, not a
 failure: the start and respawn times of the pool did not reproduce within 25 percent even between two consecutive runs.
+
+### F37 A tool finding: `org/tools/mutate.py` runs only pytest, so it cannot guard a checker whose guard is a shell step
+- calls: the process (how a checker is reviewed), S2
+- cites: E22, E23
+- sure: shown (a reviewer's run).
+
+`check_rows.py` is guarded by `run.sh rows-planted` (51 planted inputs and controls, each shown failing before the checker passed it), not by a
+pytest file. A reviewer's mutation of `check_rows.py` read 0 of 3 killed against an unrelated test and was uninformative: the tool can only say
+whether a pytest file notices, and here the planted inputs are the guard. A checker reviewed by mutation needs a pytest file that runs its plants.
+
+"Container launches are built, never parsed" is not a finding of this skeleton: no log entry here supports it. It is the finding of S0/WP25's
+U9 and lives under `spikes/demo-knowledge-complex/hygiene/`.

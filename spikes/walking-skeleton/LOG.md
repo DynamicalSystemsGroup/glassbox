@@ -220,7 +220,7 @@ worker's reply body.** It reads a field of a reply named `confirmed` and refuses
 reply carries the meaning as unconfirmed). It is not a parse of Lean's status from text, but the scan cannot tell a field name from a status
 word, and rewording it (a name list read from a file, a prefix test) would only hide a comparison from the scan. That is a B-boundary
 question for the delivery PM and the ACE (an exact-line exemption, a scan rule that tells a reply field from a status, or a reply checker that
-does not name the field), not a fix U7 may make. The step still exits 1 on this one line (the final `all` above). The first-pass list above is the state before the fix round. The scan was green when U2 ran it because the worker did not exist; U2's log said
+does not name the field), not a fix U7 could make alone. Before the ACE's ruling the step exited 1 on this one line (as the first `all` of the fix round recorded); after the ruling (c), described above, the line is gone and the step exits 0. The first-pass list above is the state before the fix round. The scan was green when U2 ran it because the worker did not exist; U2's log said
 `worker/tests/` is not exempt and that the exemption list is the decision to revisit. Nothing of U7's (which sits under `hygiene/`) is
 flagged. Not fixed by U7 (another unit's files; the step's exemption is the delivery PM's decision). Limits of the scan, from U2's log: single
 lines, comments skipped, a word built at run time, a byte or raw string, a multi-line comparison, another enum name or field name, a
@@ -457,8 +457,8 @@ no docker. Today: exit 0 in 1 s.
 and the same with `--landed-form docs/design/skeleton-checks/landed.yaml` both exit 0. Each `holds` row cites an entry here with the same
 command and date and exit status 0; every required decision has a row; **landed.yaml lists no decision** (S0/WP4b has no register
 line, work log line, scope or record, only a plan entry with state `proposed`, so none has landed), and the checker says so each time: "0
-decisions listed (none listed); an empty list ... proves nothing beyond 'none listed'". Rows that cannot read `holds`:
-`LD1-no-status-parse` (E08 exits 1), `LD2-reflection-derivation` (E16 exits 1), LD2's Confirm half, LD3 and the module manifest (moved to S0/WP7c), LD2's view-integrity half (S0/WP7b,
+decisions listed (none listed); an empty list ... proves nothing beyond 'none listed'". `LD1-no-status-parse` and
+`LD2-reflection-derivation` read `holds` now, with exit 0 (E08, E16), after the fix rounds. Rows that cannot read `holds`: LD2's Confirm half, LD3 and the module manifest (moved to S0/WP7c), LD2's view-integrity half (S0/WP7b,
 by the ACE's ruling `not exercised` in this file whatever the client matrix file says), B5, B6, B8 and B13 beyond the planted kinds.
 Under a second.
 
@@ -581,8 +581,9 @@ channel the checked code cannot write to. What would have to change for S2's con
 
 ## The size of the glue, in lines (input to the custom-code ledger, R-21)
 
-Counted with `wc -l` over the files of each piece on the tip of U7's branch, source files only (`.rs`, `.py`, `.sh`, `.lean`, `.toml`, `.pl`
-and the Dockerfile; never a lock file, a manifest, a log or a results file), comments and blank lines included. Each piece is counted
+Counted with `wc -l` over the files `git ls-files` lists for each piece, on the tree of branch S0-WP7-U7-fix at d248cba (recounted there after
+the fix rounds; the first count was on an earlier tree), source files only (`.rs`, `.py`, `.sh`, `.lean`, `.toml`, `.pl` and the Dockerfile; never
+a lock file, a manifest, a log, a JSON plant or a results file), comments and blank lines included. Each piece is counted
 apart from its tests, plants and fixtures (paths under `tests/`, `test/`, `planted/` or `fixtures/`) and from the claim and attempt files
 the checks run on (`claims/`, `attempts/`), which are in the last two columns. Nothing here is kept code; a piece that later becomes kept
 opens its own ledger entry.
@@ -590,20 +591,21 @@ opens its own ledger entry.
 | piece | path | lines | tests, plants, fixtures (apart) | what would break on a Lean or Mathlib bump |
 |---|---|---|---|---|
 | dispatcher | `run.sh` | 35 | 0 | nothing |
-| image and pins | `image/` (Dockerfile, `install-pinned.sh`, `lib.sh`, scripts, steps; 11 files) | 741 | 23 | the Lean toolchain and REPL pins, the cache route, `lake exe cache get`; a new toolchain needs new pins and hashes |
+| image and pins | `image/` (Dockerfile, `install-pinned.sh`, `lib.sh`, scripts, steps; 11 files) | 743 | 23 | the Lean toolchain and REPL pins, the cache route, `lake exe cache get`; a new toolchain needs new pins and hashes |
 | Lean project | `lean-project/` (2 files) | 17 | 0 | the Mathlib revision in `lakefile.toml` and the manifest, the module names (`Mathlib.Basic.Real.Basic`) |
 | REPL pool (Rust) | `pool/src` (lib 336, measure 143) | 479 | 163 | the REPL's wire (JSON, a blank line ends a reply, `{"cmd","env"}`) and its launch line `lake env .../repl`; the import time grows with Mathlib |
 | server (Rust) | `server/src` (server 552, transport 285, json 294, main 79, events 36, lib 9) | 1,255 | 776 (for the whole server directory) | very little: it never reads a reply; the REPL's framing and the pool break first |
 | server stand-ins, scan, steps | `server/src/bin` (2 files), `server/inside`, `server/steps` | 184 + 183 | (in the 776) | a new status word must be added to `scan-words.txt` by hand |
 | Lean emitter | `lean-status/Emit.lean` (315) and its scripts (106) | 421 | 94 | the most: it calls Lean's environment API (`collectAxioms`, `getImplementedBy?`, `isExtern`, `writeModule` and the JSON of `lean --json`), the export route (`leanexport`, `lake check --from-export`) and the generated names of `native_decide` axioms |
 | Lean forms and harness (R8) | `lean-real/` Forms 90, InProc 51, Separate 63, Harness 509, Expected 20; scripts 404 | 733 + 404 | 67 | the same API; `HasDerivAt`'s arity and module paths of Mathlib; the REPL's snapshot behaviour (the `open` versus `failed` reading) |
-| worker and reflection (Python) | `worker/gb_worker` (675), `worker/checks` (1,135) and scripts (335, with 10 of toml) | 675 + 1,135 + 345 | 817 | the most on the Python side: the reflection's operator and type tables and the export reader read Mathlib's names and argument order; the checks' tables of expected reflections |
+| worker and reflection (Python) | `worker/gb_worker` (675), `worker/checks` (1,175) and scripts (344, plus 10 of toml) | 675 + 1,175 + 354 | 826 | the most on the Python side: the reflection's operator and type tables and the export reader read Mathlib's names and argument order; the checks' tables of expected reflections |
 | Lean and Python inputs | `lean-status/claims` (102), `lean-real/claims` and `attempts` (124), `worker/claims` and plants (32) | 258 | 0 | Mathlib names and tactics (`ring` needs `Mathlib.Tactic.Ring`; `Mathlib.Data.Real.Basic` is deprecated here) |
-| U7 (checker, plants, steps) | `hygiene/` (634 Python, 138 shell); `docs/design/skeleton-checks/check_rows.py` (423) | 772 + 423 | the plants are in the 772 | nothing on a bump; the rows' commands and entries if a step is renamed |
+| U7 (checker, plants, steps) | `hygiene/`: Python 1,358 (`hygiene_check.py` 404, `hygiene_plants.py` 359, `rows_plants.py` 595) and shell 210 (`all.sh` 100, `all-staging.sh` 58, four steps of 13); `docs/design/skeleton-checks/check_rows.py` (423) | 1,568 + 423 | the plants (954 of the Python) are in the 1,568 | nothing on a bump; the rows' commands and entries if a step is renamed |
 
-**By unit, all source lines of the unit (the piece, its inputs and its tests together):** U1 (`image/`, `lean-project/`, `run.sh`) 816; U2
-(`server/`) 2,410; U3 (`pool/`) 678; U4 (`lean-status/`) 617; U5 (`worker/`) 3,004; U6 (`lean-real/`) 1,328; U7 1,195 (without the rows,
-findings and this log); the spike in all 10,048. Each unit's own count in its log is older than this one (U2's first count was 1,016 lines in
+**By unit, all source lines of the unit (the piece, its inputs and its tests together):** U1 (`image/`, `lean-project/`, `run.sh`) 818; U2
+(`server/`) 2,410; U3 (`pool/`) 678; U4 (`lean-status/`) 617; U5 (`worker/`) 3,062; U6 (`lean-real/`) 1,328; U7 (`hygiene/`) 1,568, and
+423 more in `check_rows.py` outside the spike folder (without the rows, findings and this log); the spike folder in all 10,481, and 10,904 with
+`check_rows.py`. The server's 1,634 of glue is its 1,255 in `src`, 184 in `src/bin`, 183 in `inside` and `steps` and 12 of `Cargo.toml`. Each unit's own count in its log is older than this one (U2's first count was 1,016 lines in
 the server proper; the hardening round and the scan grew it to 1,255).
 
 **What a Lean or Mathlib bump would break, in order of likelihood.** (1) The emitter's detection of generated names (`native_decide` is
@@ -615,6 +617,17 @@ worker's process). (5) The `Lean.Compiler.getImplementedBy?` and `Lean.isExtern`
 3 GB). The server, the transport and the scan's words break last and loudly (the tests read the REPL's reply for the word `messages`).
 The pins in `lean-toolchain`, the lake manifest, `installers.txt` and the Dockerfile's commit ARG move together, and `env-check` refuses
 a placeholder.
+
+## Two notes on findings
+
+**Not a finding of this skeleton: "container launches are built, never parsed".** The draft findings carried it, but no entry of this log
+supports it (no step here reads or parses a container launch line), so it was dropped from the findings. It is the finding of S0/WP25's U9,
+where it lives, with its plants, under `spikes/demo-knowledge-complex/hygiene/`.
+
+**A tool finding: `org/tools/mutate.py` runs only pytest.** It cannot guard a checker whose guard is a shell step: `check_rows.py` is guarded
+by `run.sh rows-planted` (51 plants and controls), not by a pytest file. A reviewer's mutation of `check_rows.py` read 0 of 3 killed against an
+unrelated test and was uninformative; the planted inputs are the guard. (`worker/checks/cli.py`, whose reply checker has a pytest file, is
+guarded both ways: E08 records a 7-mutant run.)
 
 ## Not exercised
 
