@@ -206,3 +206,89 @@ violation where the raw results graph has 2.
 - U3 reads `complex/out/clean.ttl` and `complex/out/defects/*.ttl`, and may re-run `run.sh build` (deterministic).
 - U2's matching data: the complex above; mistyped_edge is the Lean-side `unsupported` case for the emitter (e5 has a vertex type).
 - `run.sh env` pins the lock hash in `env/steps/env.sh` (`EXPECT_LOCK_SHA256`); a later relock must update it.
+
+## U2: the Lean definitions, data and claims (R5), lean-engineer
+
+### What was built (all under `lean/`)
+
+- Hand-written once, the same for every complex: `KC/Cx.lean` (structure `KC.Cx`: counts `V E F`, `ends : Fin E → Fin 2 → Fin V`,
+  `faces : Fin F → Fin 3 → Fin E`; not called `Complex`, which Mathlib owns), `KC/Basic.lean` (`d1`, `d2`, `d12`, `BoundaryClosed`,
+  `Distinct`, `BoundarySqZero`, `WellFormed := Distinct c ∧ BoundarySqZero c`, `Counts`, `euler`, with `Decidable` instances).
+  Import set: `Mathlib.Data.Fin.VecNotation`, `Mathlib.Data.ZMod.Basic`, `Mathlib.Algebra.BigOperators.Fin` and nothing else.
+- Data, one module per complex, each only `def cx : KC.Cx := ...` in literals: `KC/Data/{Clean,OpenTriangle,Degenerate}.lean`, each
+  headed PLACEHOLDER until the emitter (U3) writes it.
+- `KC/Claims.lean` imports only the definitions and these three data modules. Claims: `clean_boundaryClosed`, `clean_wellFormed`,
+  `clean_counts`, `clean_euler` (V - E + F = 1 over ℤ), `open_triangle_not_wellFormed`, `degenerate_not_wellFormed`, and
+  `degenerate_shape_ok_but_boundary_sq_ne_zero`. All by `decide` (boundary closure by `Fin.isLt`). No `sorry`. The defects are
+  refuted by proving the negation; a failed proof attempt is never the refutation.
+- Why the degenerate face fails: its three edges e1, e6, e7 are distinct and each has boundary v1 + v2, so together they sum to
+  3 (v1 + v2) = v1 + v2 mod 2, which is not zero: (∂₁ ∘ ∂₂) f3 v1 = 1. Distinctness holds, so the face conforms to the library's
+  shapes' shape; only the boundary operator applied twice catches it. The open triangle fails the same way: f2 = {e1, e3, e4} sums
+  to v2 + v4.
+
+### The degenerate face, and the route
+
+The degenerate face conforms to the library's shapes (knowledgecomplex issue 16, U0's observation (a); 0.2.0 behaviour; fixed
+upstream in PR 17 (issue 16), not yet released; the spike stays pinned to 0.2.0) and is refuted here, by `decide`, in the claim
+`degenerate_not_wellFormed`. That refutation is by route (a): `lake env lean` in the container, the claim's own process, to which
+the P2 hole applies (a claim file is code). Route (b), independent replay of an export, comes later, in U5.
+
+### The step: `lean/steps/lean.sh` (run directly until the dispatcher lands)
+
+- One container `glassbox-kc-lean-<pid>`: `--rm --pull never --network none`, the Mathlib volume read-only, `lean/` read-only,
+  the harness-written gate/capture sources read-only (`/in`), and one writable mount: its own scratch (`/out`), under
+  `lean/.scratch.*` (gitignored, removed on exit; the container runtime shares only the home tree, `/tmp` is not shared). Nothing
+  trusted is mounted writably. The host copies from the scratch after the container has exited and hashes.
+- The gate file is written by the host from `steps/statements.sh`: one `example : <statement> := <claim name>` per claim, so each
+  name is bound by type to a statement the harness owns; a theorem under the right name with another statement is rejected.
+- Axioms: Lean's `collectAxioms`, read from `lean --json` messages (a line `AXIOMS <name> ...`), against a closed list
+  {propext, Classical.choice, Quot.sound}; `sorryAx` or any other axiom is rejected. `#print axioms` is captured too, for a reader.
+- Verdicts read exit codes and `--json` severity and position, never prose.
+- A watchdog removes the container after its hard limit; a trap removes exactly the containers this run named. One Lean process
+  at a time; a load-average wait as WP23's.
+- Defect found and fixed in my own first draft: the watchdog's `sleep` outlived the script and held its output pipe, hanging a
+  caller that captured output with `$(...)`. `run_container` now stops the watchdog's child.
+
+### What each claim's pass certifies (the sentence, also in results.json)
+
+"Route (a): in one container (no network, the Mathlib volume read-only) Lean compiled the modules in order, KC/Claims.lean last,
+each with exit 0 and no error message; a gate file written by the harness, `example : <statement> := <name>`, then elaborated, so
+the declaration has the statement the harness owns; Lean's own axiom collection for it lists only axioms from {propext,
+Classical.choice, Quot.sound}. Not certified: the emitter, the library, SHACL, or that the complex means what its domain meant."
+The P2 caveat is in results.json too.
+
+### Runs
+
+| Command | Exit | Note |
+|---|---|---|
+| `bash spikes/demo-knowledge-complex/lean/steps/lean.sh` | 0 | all six modules accepted, all seven claims accepted, route a |
+| `bash spikes/demo-knowledge-complex/lean/test_lean.sh` | 0 | 32 checks pass, 0 fail: the clean run and six plants (repeated edge, `WellFormed := True`, `sorry`, extra axiom, true-but-different statement, a well-formed complex in the degenerate module), each in a scratch copy |
+
+Lean 4.37.0 (commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d), Mathlib b19a33db3379b26e9dd8e640ee93c4f0548fca0a read from the
+volume's checkout (this closes U0's open item 1 for Mathlib; the export tool was not probed here).
+
+### Capture hashes (sha256)
+
+| File | sha256 |
+|---|---|
+| `captures/axioms.txt` | `6e0013296a5655edb27abb7fe1d5edad9d4e53f0a867270440cd79b98908c955` |
+| `captures/declarations.txt` | `7a2c2be18454bd5514b5718e4c7b6e0ae1f9a6072726e6a2638dcc8db39020ad` |
+| `captures/gate-output.jsonl` | `2fc7f5fcd0e3113d8efe348b3f75829fa6f609ee1e5a68d14ec4631b80442e46` |
+| `captures/build-output.jsonl` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` (empty: a clean build prints no message) |
+| `captures/results.json` | `0ea32363689e339ea338b6f204ffcfe56f9f70746a70e4f2b080f26fbbb64fa1` (changes each run: it holds seconds) |
+
+### Axiom inventory
+
+| Claim | Axioms |
+|---|---|
+| `clean_boundaryClosed`, `clean_counts`, `clean_euler` | propext |
+| `clean_wellFormed`, `open_triangle_not_wellFormed`, `degenerate_not_wellFormed`, `degenerate_shape_ok_but_boundary_sq_ne_zero` | propext, Classical.choice, Quot.sound |
+
+No `sorryAx`. Every axiom is inside the closed list.
+
+### Open items
+
+1. Data-module format for the emitter: see the U2 report to the PM (module path, namespace, constant, literal syntax, index order).
+2. `captures/*.txt` name `/in/Decls.lean` and `/in/Axioms.lean` (harness-written, generated by `steps/statements.sh`, not kept).
+3. No lakefile or manifest: the step uses `lake env lean` in the volume's project, not a build of this one; nothing here builds Mathlib.
+4. On a Linux host the scratch written by a root container may need removing with the same privilege; not met on this host.
