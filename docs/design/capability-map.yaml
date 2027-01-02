@@ -22,7 +22,7 @@
 # The contracts, with provider and consumers (28 cells; the matrix of S0/WP4a-U6 counts them from here):
 #   mcp-surface          S1 (provider) to S10 (consumer)
 #   lean-runtime         S2 to S1, S3, S4, S5 (incorporates lean-status by reference)
-#   lean-status          S2 to S7, S8
+#   lean-status          S2 to S7, S8 (S1's `glassbox` binary and renderer are not a consumer: they reach status through S2's relay; S0/WP26-R2)
 #   routes               S3 to S1, S5
 #   projection           S4 to S1
 #   reflection           S5 to S1, S7
@@ -82,6 +82,8 @@
   owner: S1
   build_units:
     - {kind: rust, name: glassbox-mcp}
+- capability: the `glassbox` binary and its renderer (the CLI `glassbox status` and the MCP tool `status` share one function that passes the library's JSON through verbatim; the renderer shows what the library emitted and derives no status, label or exit code from it except by mapping the library's disposition field). S1 is not a listed consumer of lean-status, and reaches status only through S2's relay (lean-runtime), as a relay of the library's typed output (S0/WP26-R2)
+  owner: S1
 - capability: the MCP tool surface, tool schemas and the content envelope (ids, structured content, what is uncommitted and unfetched), one surface for every kind of user
   owner: S1
   contract: mcp-surface
