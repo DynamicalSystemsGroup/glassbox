@@ -1134,6 +1134,12 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   - Checks: pytest rc=0 (949 passed), hygiene rc=0 (11 of 11).
   - Still to do: the delivery record at `ops/records/S0/WP23.yaml`, then push the branch for the delivery PM's gate
     into dev as product content.
+  - Follow-ups committed as 46a4d03.
+  - Delivery record: it goes on a separate records branch from dev, not on this product branch, for two reasons:
+    hygiene's diff scope refuses paths outside `spikes/demo-sign-loss/`, and the chief engineer's rule forbids
+    mixing organisation records with product content.
+    - A records writer drafts it in the scratchpad against `delivery.schema.yaml`. The PM places and commits it,
+      then tells the ACE the sha.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
