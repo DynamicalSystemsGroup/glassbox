@@ -1,22 +1,33 @@
 #!/usr/bin/env bash
 # THROWAWAY SPIKE (S0/WP7-U6): step `containment-test`. Shows the containment checks of `library-process` can fail: the step, in its test mode, is run
-# once per PLANTED breach (a socket opened, a write outside the container's scratch directory, a write into the repository mount, an extra mount) and
-# must exit NON-ZERO each time; and once with no plant, where it must exit 0. Exits non-zero when a planted breach is not noticed.
-# It removes what the plants create, by exact name: the file the host-write plant makes, and the volume of the extra-mount plant.
+# once per PLANTED breach and must exit NON-ZERO each time; and once with no plant, where it must exit 0. Exits non-zero when a planted breach is not noticed.
+# Plants: socket (a connection to the sentinel), write-outside (a file outside the scratch directory), host-write (a file in the repository mount), extra-mount
+# (a volume mounted besides the two allowed), symlink (a symlink to a host path left in the output), fifo (a FIFO left in the output), results-symlink
+# (the results file is a symlink to a host file that the step must not write through).
+# It removes what the plants create, by exact name.
 set -u
 step="$SPIKE_DIR/lean-real/steps/library-process.sh"
+res="$SPIKE_DIR/results"
+# the symlink of the results-symlink plant is relative, so that it resolves both on the host and in the container (/work is the same tree)
+target="$res/u6-results-target.txt"
 fails=0
 cleanup() {
-  rm -f "$SPIKE_DIR/results/u6-planted-host-write.txt"
+  rm -f "$res/u6-planted-host-write.txt" "$res/u6-planted-link" "$res/u6-planted-fifo" "$res/library-process.json" "$res/u6-results-target.txt"
   docker volume rm glassbox-u6-extra > /dev/null 2>&1 || true
 }
-trap cleanup EXIT
-docker volume create glassbox-u6-extra > /dev/null
-for plant in socket write-outside host-write extra-mount; do
+trap 'cleanup' EXIT
+cleanup
+for plant in socket write-outside host-write extra-mount symlink fifo results-symlink; do
   echo "=== containment-test: planted breach '$plant' (the step must exit non-zero)"
+  docker volume create glassbox-u6-extra > /dev/null
+  echo "untouched" > "$target"
+  if [ "$plant" = results-symlink ]; then ln -s u6-results-target.txt "$res/library-process.json"; fi
   LP_TEST=containment LP_PLANT="$plant" LP_BOUND=600 bash "$step"
   rc=$?
-  cleanup; docker volume create glassbox-u6-extra > /dev/null
+  if [ "$plant" = results-symlink ] && [ "$(cat "$target")" != "untouched" ]; then
+    echo "FAIL: the step wrote THROUGH the symlink to the host file ($(cat "$target"))"; fails=$((fails + 1))
+  fi
+  cleanup
   if [ "$rc" = 0 ]; then echo "FAIL: the planted breach '$plant' was not noticed (step exit 0)"; fails=$((fails + 1)); else echo "ok: '$plant' noticed (step exit $rc)"; fi
 done
 echo "=== containment-test: no plant (the step must exit 0)"

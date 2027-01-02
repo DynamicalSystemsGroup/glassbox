@@ -300,8 +300,9 @@ def fileSha (p : String) : IO String := do
   pure ((o.stdout.splitOn " ").head!)
 
 /-- The separate form on an artefact directory (no route: the tamper is about what the form reads); returns its reply and its standard error. -/
-def runSeparateOn (dir decl : String) (expect : Option String) : IO (Json × String) := do
-  let e1 : Array (String × Option String) := #[("GB_ARTEFACT", some dir), ("GB_DECL", some decl), ("GB_SKIP_EXPORT", some "1")]
+def runSeparateOn (dir decl : String) (expect : Option String) (bound : Option String := none) : IO (Json × String) := do
+  let e0 : Array (String × Option String) := #[("GB_ARTEFACT", some dir), ("GB_DECL", some decl), ("GB_SKIP_EXPORT", some "1")]
+  let e1 := match bound with | some b => e0.push ("GB_EXPECTED", some b) | none => e0
   let e2 := match expect with | some h => e1.push ("GB_EXPECT_SHA256", some h) | none => e1
   let cfg : IO.Process.SpawnArgs := { cmd := "lean", args := #["Separate.lean"], cwd := some R, env := e2 }
   let o ← IO.Process.output cfg
@@ -446,6 +447,39 @@ def attempts (out : String) : IO UInt32 := do
   IO.println s!"attempts: {fails} failure(s)"
   pure (if fails == 0 then 0 else 1)
 
+/-- The statement-binding check (test/expected-binding.txt): each row is a claim file, a declaration, the NAME of the statement the harness built (`Expected.lean`,
+    an `Expr` built by hand, never parsed) and the status tag each form must read. Both forms are run (no route). Exit 1 when any reading differs. -/
+def bindingCheck (table : String) : IO UInt32 := do
+  let rows := (← IO.FS.readFile table).splitOn "\n" |>.filter (fun l => l != "" && !l.startsWith "#")
+  let mut fails := 0
+  for row in rows do
+    match row.splitOn "\t" with
+    | [file, decl, exp, want] =>
+      let text ← IO.FS.readFile s!"{R}/claims/{file}.lean"
+      let (hdr, body) := splitClaim text
+      -- separate form, on the built artefact
+      let dir := s!"/tmp/u6-bind/{file}"
+      buildArtefact s!"{R}/claims/{file}.lean" dir
+      let (rs, _) ← runSeparateOn dir decl none (some exp)
+      -- in-process form, in the REPL
+      let repl ← spawnRepl
+      let ri ← try
+        repl.send ("import InProc\n" ++ hdr) none
+        let b0 ← repl.readBlock
+        repl.send body (some (blockEnv b0))
+        let b1 ← repl.readBlock
+        repl.send s!"#eval InProc.runBound `{decl} `{exp}" (some (blockEnv b1))
+        let b2 ← repl.readBlock
+        parseReplyLine ("\n".intercalate ((blockMessages b2).toList.map msgData))
+      finally repl.kill
+      for (form, r) in [("separate", rs), ("in process", ri)] do
+        let got := statusTag r
+        IO.println s!"binding {file}.{decl} against {exp}, {form}: {got} (expected {want})"
+        if got != want then fails := fails + 1
+    | _ => IO.println s!"bad row: {row}"; fails := fails + 1
+  IO.println s!"binding: {fails} failure(s)"
+  pure (if fails == 0 then 0 else 1)
+
 /-- The results file: the figures, with the attempts added as one more member. -/
 def merge (figures attempts out : String) : IO UInt32 := do
   let f ← match Json.parse (← IO.FS.readFile figures) with | .ok j => pure j | .error e => throw (IO.userError e)
@@ -459,6 +493,7 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["merge", f, a, o] => merge f a o
   | ["open-path", f] => openPathCheck f
+  | ["binding", t] => bindingCheck t
   | ["measure", out, warm] => doMeasure out warm.toNat!
   | ["attempts", out] => attempts out
   | ["check-results", f] => checkResults f

@@ -1,0 +1,7 @@
+# THROWAWAY SPIKE (S0/WP7-U6): the STATEMENT-BINDING table, written BEFORE the check was implemented. Tab separated:
+# claim-file  declaration  name-of-the-harness-built-statement  status each form must read (no_result:<cause> when the claim is not accepted)
+# The harness-built statements are in Expected.lean: `eq_1_2` is the term `@Eq Nat 1 2`, `eq_1_1` the term `@Eq Nat 1 1`, each built as an Expr by hand.
+# P6: the global macro_rules makes `(1 : Nat) = 2` elaborate to `True`; the type of the checked constant is `True`, not `1 = 2`: NOT accepted, in both forms.
+PlantRewrite	stmt_rewritten	eq_1_2	no_result:statement mismatch
+# control: no rewrite, the type is the expected term: accepted (proved).
+PlantRewriteControl	stmt_control	eq_1_1	proved

@@ -42,6 +42,12 @@ watch_end() {
   return $bad
 }
 
+# write_results <source>: the one copy-out of the step, the results file. RED VERSION: a plain copy (it follows a symlink at the destination).
+RESULTS_DEST=/work/spikes/walking-skeleton/results/library-process.json
+write_results() {
+  cp "$1" "$RESULTS_DEST"
+}
+
 # run_plant: when LP_PLANT names a planted breach, run its file as a checked file (`lean <file>`), the way a claim is built
 run_plant() {
   local f=""
@@ -49,7 +55,9 @@ run_plant() {
     socket) f=PlantSocket ;;
     write-outside) f=PlantWrite ;;
     host-write) f=PlantHostWrite ;;
-    ""|extra-mount) return 0 ;;
+    symlink) f=PlantSymlink ;;
+    fifo) f=PlantFifo ;;
+    ""|extra-mount|results-symlink) return 0 ;;
     *) echo "containment: unknown plant ${LP_PLANT}"; return 1 ;;
   esac
   echo "containment: running the planted breach $f"

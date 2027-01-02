@@ -28,6 +28,10 @@ def run (decl : Name) : CommandElabM Unit := do
 def runNoRoute (decl : Name) : CommandElabM Unit := do
   IO.println (← reply decl true).compress
 
+/-- RED STAGE: takes the expected statement's name and ignores it. -/
+def runBound (decl _expected : Name) : CommandElabM Unit := do
+  IO.println (← reply decl true).compress
+
 /-- PLANTED library that does not guard the declaration: the declaration missing from the environment reads `proved` and `accepted`. -/
 def runNoGuard (decl : Name) : CommandElabM Unit := do
   let env ← getEnv
