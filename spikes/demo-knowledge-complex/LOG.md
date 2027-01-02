@@ -512,7 +512,12 @@ each world establish, where do they differ, and what must the interpretive runti
 
 ### 1. What was run
 
-All from the repository root, through `spikes/demo-knowledge-complex/run.sh`, on branch S0-WP25-U8 at 946f258 (dev), 2027-01-02.
+All from the repository root, through `spikes/demo-knowledge-complex/run.sh`, on branch S0-WP25-U8 at 946f258 (dev), 2027-01-02. The unit's own commits (946f258 to 9ccd560) change only `LOG.md`
+(`git diff --name-only 946f258 9ccd560 -- spikes/demo-knowledge-complex`). The later merge of dev (7e35192) brought in U7's and
+U11's files: `DELIVERY.md`, `log/U7.md`, `log/U11.md`, `bridge/leanprint.py`, `failures/runner.py`, `failures/steps/all.sh`,
+`failures/steps/failures.sh`, `hygiene/mountpolicy.py`, `hygiene/policy.sh`, `hygiene/scan.py` and nine files under `tests/`. So the
+runs below hold for 946f258 and for this unit's own changes; they were **not repeated** on 7e35192, and `bridge/leanprint.py` and
+`hygiene/` (which `run.sh bridge` uses) differ between the two.
 Python only through uv (`uv.lock` sha256 `d5f4779208a0144570f5864cfc41f58519863a8c911f72bbc30b11277f473d14`). The image is
 `glassbox-skeleton`, id `sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6`, read by `run.sh env`.
 
@@ -523,7 +528,7 @@ Python only through uv (`uv.lock` sha256 `d5f4779208a0144570f5864cfc41f58519863a
 | `run.sh env` | 0 | "env: all checks passed"; image id equals the pin; `leanexport` present in the toolchain bin | `env/env.json` (not hashed here) |
 | `run.sh semweb` | 0 | four records regenerated, byte for byte as committed | `semweb/out/shacl_record.json` `5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f`; `sparql_tables.json` `505db36bfd20114b1dc5d4dbd0dc11447995c7f18466946e5dd71ce9fb31670c`; `owl_rl.json` `c142f588d0162c4bdf2c8244ac5257b9b30a4f067fe95c9fb884c67c2c42821d`; `api_vs_raw.json` `f3b261f250cbc9191cd1f75357ceb8943a1f8dfffcbb480917d9ec0def9081a3` |
 | `run.sh bridge` | 0 | "bridge: all checks passed"; the two vacuous graphs: "unsupported ... same complex: not established" | `bridge/out/bridge.json` `fb5259401d242b43f9d783931ae0f1e3dc298968cc5c2921e133b35c1acd32c2` (unchanged) |
-| `run.sh audit` | 0 | route (b): all seven claims "route b, accepted"; the report's status "established", both replays accepted with exit 0 | rerun report `c49107b28342257348c5e241f4891c713f9561705cc5adc2bdb66dca4581901a`; it differs from the committed one only in its seconds, so it was restored to `audit/report.json` `357d84ebf1bb8d7fae13f2a0e216984eb205b72374f8c4ac77d5cba0ba68d336` |
+| `run.sh audit` | 0 | route (b): all seven claims "route b, accepted"; the report's status "established", both replays accepted with exit 0 | rerun report `c49107b28342257348c5e241f4891c713f9561705cc5adc2bdb66dca4581901a` (from the rerun, not kept: the committed report was restored); it differs from the committed one only in its seconds, so it was restored to `audit/report.json` `357d84ebf1bb8d7fae13f2a0e216984eb205b72374f8c4ac77d5cba0ba68d336` |
 
 Each rc was read from the command's own exit, not from its text. `git status` after the runs showed `audit/report.json` as the
 only change, and it was restored; no other capture changed.
@@ -556,7 +561,7 @@ another session's `glassbox-` container was running; I waited until `docker ps` 
 | same complex | agrees | the counts, endpoints and face edges printed from the elaborated Lean constant equal the SPARQL lists, and the Turtle hash is the recorded one (`bridge/out/bridge.json`). A comparison, not a proof |
 
 Only the clean complex is bound to the four statuses (U4). Lean's claims include the Euler characteristic V - E + F = 1 and
-`WellFormed`, the boundary operator applied twice being zero over the integers mod 2. "Conforms" and "accepted" are different
+`WellFormed`, the mod 2 boundary operator (Lean's `WellFormed`) applied twice being zero over the integers mod 2. "Conforms" and "accepted" are different
 words on purpose: the first says a query-based approximation held, the second says a kernel accepted a statement.
 
 #### The degenerate case: SHACL conforms, Lean refutes
@@ -567,8 +572,8 @@ raw pyshacl alike ([U1's table](#the-semantic-web-records-r3-all-on-the-packaged
 accepted on route (a) and route (b), with the axioms `propext`, `Classical.choice`, `Quot.sound`.
 
 Why the two differ. The closed-triangle shape is a SPARQL approximation: it asks for three distinct edges and three boundary
-vertices and the degenerate face satisfies what it asks. The boundary operator applied twice on f3 gives 3(v1 + v2) = v1 + v2
-mod 2, not zero, so Lean refutes `WellFormed`. The shapes cannot see it because they do not compute the boundary operator. The
+vertices and the degenerate face satisfies what it asks. The mod 2 boundary operator (Lean's `WellFormed`) applied twice on f3 gives 3(v1 + v2) = v1 + v2
+mod 2, not zero, so Lean refutes `WellFormed`. The shapes cannot see it because they do not compute the mod 2 boundary operator (Lean's `WellFormed`). The
 library's own write-time check accepted the face too (U1's API table). Cited upstream as knowledgecomplex issue 16 (filed by the
 ACE), fixed in PR 17 on upstream main and not released; the spike stays on 0.2.0. Lean backs this one.
 
@@ -595,7 +600,7 @@ section 3).
 
 #### Row 7, partly caught
 
-R12 row 7 (provenance mismatch) expects two observations: validation fails, and the status goes stale. The runner tries three
+R12 row 7 (provenance mismatch) expects two observations: SHACL validation fails, and the status goes stale. The runner tries three
 citations in a scratch copy. For another complex hash and another shapes hash both happen. For another library version
 (pyshacl or rdflib) SHACL validation fails (`semweb/shacl_record.py` `check_provenance`) but `status/verdict.py` compares only
 the complex and shapes hashes, so the shape status still reads "conforms". Result: `partly caught: validation fails, staleness
@@ -615,7 +620,7 @@ at acceptance whether to file it upstream.
 
 | Outcome | What the records say | Where |
 |---|---|---|
-| Container contention, exit 125 twice, an empty manifest | Source: the PM's pre-gate run of merged U6 (2b2bdaa), not kept as a record. The spike suite gave `3 failed, 631 passed`, with the host load average at 40 to 50 and other sessions' containers running. (1) `tests/test_bridge_emit.py::test_run_sh_bridge_twice_writes_each_data_file_with_the_same_sha256`: `same complex, OpenTriangle: not established (lean print crashed: the container exited 125)`, and the same for Degenerate. (2) `tests/test_env.py::test_docker_env_script_and_its_plants`: `ENV-FAIL mathlib-rev-mismatch: the volume's lake-manifest.json has '', expected b19a33db3379b26e9dd8e640ee93c4f0548fca0a` (an empty manifest read). (3) `tests/test_agreement.py::test_docker_a_real_timeout_is_not_established_and_leaves_no_container`: two containers left behind. On a rerun with no `glassbox-` container up, the first two passed and the timeout test failed again, leaving one container in the Created state; that became U11. Not seen by this unit and not rerun. Also seen here: another session's container was running, so I waited before `run.sh bridge` (above), and `docker ps -a` showed a leftover in state Created, `glassbox-kc-print-85363-1`, created at 11:11 before this unit started. It carried this package's label (`glassbox.run=run.2c6wp8mw`), so a run of U7's branch code made it; that code still has the pre-U11 cleanup, so it is the U11 defect seen once more under load. The PM removed it | the PM's report (no repository record); this unit's own `docker ps -a` |
+| Container contention, exit 125 twice, an empty manifest | Source: the PM's pre-gate run of merged U6 (2b2bdaa), not kept as a record. The spike suite gave `3 failed, 631 passed`, with the host load average at 40 to 50 and other sessions' containers running. (1) `tests/test_bridge_emit.py::test_run_sh_bridge_twice_writes_each_data_file_with_the_same_sha256`: `same complex, OpenTriangle: not established (lean print crashed: the container exited 125)`, and the same for Degenerate. (2) `tests/test_env.py::test_docker_env_script_and_its_plants`: `ENV-FAIL mathlib-rev-mismatch: the volume's lake-manifest.json has '', expected b19a33db3379b26e9dd8e640ee93c4f0548fca0a` (an empty manifest read). (3) `tests/test_agreement.py::test_docker_a_real_timeout_is_not_established_and_leaves_no_container`: two containers left behind. On a rerun with no `glassbox-` container up, the first two passed and the timeout test failed again, leaving one container in the Created state; that became U11. Not seen by this unit and not rerun. Also seen here: another session's container was running, so I waited before `run.sh bridge` (above), and `docker ps -a` showed a leftover in state Created, `glassbox-kc-print-85363-1`, created at 11:11 before this unit started (the name, state and time are what I read in `docker ps -a`). It carried this package's label (`glassbox.run=run.2c6wp8mw`), so a run of U7's branch code made it; that code still has the pre-U11 cleanup, so it is the U11 defect seen once more under load. The label, the cause and the removal were observed by the PM, not kept as a record | the PM's report (no repository record); this unit's own `docker ps -a` |
 | Timeout leftover (U11) | On a loaded host (load 40 to 50, later about 100) the bridge's timeout test left `glassbox-kc-` containers: `docker rm -f` ran once, its result was ignored, and the runner said "removed". U11 fixes this in `bridge/leanprint.py` (kill the client, wait, remove, poll `docker ps -a` until clear for three polls, and report `container not removed: <name>` otherwise). Its limit: a container appearing more than about 3 s after the settle is not seen, and the real-docker test was not rerun by U11. The leftover I saw is of this kind. Now on dev | [log/U11.md](log/U11.md) |
 | Row 7 | as above; `run.sh failures` exits 1, so `run.sh all` stops there, and `run.sh hygiene` is then run on its own | [log/U7.md](log/U7.md), [DELIVERY.md](DELIVERY.md) |
 | Row 8's kill case | a stub that exits 137, not a real Lean kill; Lean's own time-limit path is not shown | [DELIVERY.md](DELIVERY.md#limits-of-the-evidence) |
@@ -674,12 +679,23 @@ Each item cites what earns it.
    statement built by the harness and not read from the claim file (U2b, U5). Earned by: U5's plants.
 8. **The bridge.** "Same complex" is a comparison of lists read from the elaborated Lean constant, never a proof; a graph the
    emitter cannot read is "not established" whatever Lean prints (U3). The emitter and the Lean-print reader stay separate
-   modules (U10, B6), with process separation as the product's guarantee, not a scan.
+   modules (U10, B6), with process separation as the product's guarantee, not a scan. Earned by: U3's bridge cases in
+   `bridge/out/bridge.json` (the two vacuous graphs and the mistyped and dangling cases are "unsupported", same complex "not
+   established"), U7's drift row 6 (RDF drift and Lean drift each "not established", naming e5; [DELIVERY.md](DELIVERY.md)),
+   and the F13 emitter refusal (`Unsupported vertex_with_boundary`, same file).
 9. **Text scans are hints.** The B13 word scan, the bridge-import scan and the launch scan are hints, each with a listed set of
    misses ([log/U9.md](log/U9.md), [log/U10.md](log/U10.md)); the guarantees are the gate, the lock's hashes and the network
-   being off.
+   being off. Earned by: the misses those units found. U9's launch scan misses `$DOCKER`, `docker --host x run`, a launch in
+   `bash -c` or `eval`, and untracked files, and accepts a Python file by the mere presence of `build_argv(`. U10's B13 scan
+   misses a `"--"` inside a string that hides code, an unterminated `/-`, and the words `axiom`, `run_cmd`, `#eval` and `sorry`;
+   its claim-import test misses `public import` and an import inside a block comment.
 10. **Not in the model:** orientation (claims are mod 2), and whether the complex means what its domain meant, which is the
-    user's to confirm (B4).
+    user's to confirm (B4). Earned by: nothing in these runs beyond the fact that the claims are over the integers mod 2
+    (`lean/KC/Basic.lean`). The rest is a design judgment from SCOPE.md's Trust section, not evidence from this spike.
+
+Which items are which. Product requirements, each earned by a case above: 1, 2, 3, 4, 5, 6 and 7. Spike habits, which
+the product may keep or replace: 8 (its guarantee is process separation, not the scan) and 9 (hints, never guarantees). Item 10
+is a design judgment.
 
 ### 6. Dependencies: candidate for the custom-code ledger and trade-study rule (R13's last clause)
 
