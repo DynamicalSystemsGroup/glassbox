@@ -344,6 +344,20 @@ def test_a_dirty_worktree_is_refused(world):
     _refused(world, world.run(), "uncommitted")
 
 
+def test_an_untracked_file_in_the_worktree_is_refused(world):
+    (world.sched / "planted.py").write_text("# untracked\n")
+    _refused(world, world.run(), "uncommitted")
+
+
+def test_trailing_blank_lines_in_the_template_are_a_difference(world):
+    """The compare is byte-exact: no command substitution strips trailing newlines."""
+    t = world.sched / "launchd" / TEMPLATE.name
+    t.write_text(t.read_text() + "\n\n")
+    world.commit()
+    _refused(world, world.run(), "differs")
+    assert not world.target.exists()
+
+
 def test_a_head_not_on_origin_dev_is_refused(world):
     (world.sched / "watchdog.py").write_text("# local commit\n")
     world.commit(on_dev=False)
@@ -382,6 +396,14 @@ def test_missing_settings_are_refused_before_anything_runs(world, setting):
 def test_a_setting_with_specials_dot_dot_or_relative_is_refused(world, odd, words):
     _refused(world, world.run(GLASSBOX_UV=odd), words)
     assert not world.target.exists()
+    assert list(world.home.iterdir()) == []  # a refused setting creates nothing
+
+
+def test_the_last_failed_bootstrap_is_not_followed_by_a_wait(world):
+    (world.fakes / "sleep").write_text('#!/bin/sh\necho "sleep $*" >> "$FAKE_LOG"\n')
+    (world.fakes / "sleep").chmod(0o755)
+    world.run(FAKE_BOOTSTRAP_FAILS="99")
+    assert world.log.read_text().splitlines().count("sleep 0") == 4
 
 
 def test_a_relative_home_is_refused_by_the_absolute_check_alone(
@@ -391,6 +413,7 @@ def test_a_relative_home_is_refused_by_the_absolute_check_alone(
     monkeypatch.chdir(tmp_path)
     r = world.run(HOME="reload-home")
     _refused(world, r, "absolute")
+    assert list(world.home.iterdir()) == []  # nothing made under the relative HOME
 
 
 def test_the_retry_wait_is_the_configured_one(world):
