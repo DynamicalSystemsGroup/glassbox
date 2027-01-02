@@ -1,0 +1,259 @@
+{
+  "cases": [
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "deferred_exit_raised": null,
+        "deferred_verification_used": false,
+        "graph_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+        "note": null,
+        "same_graph_as_file": true,
+        "status": "conforms",
+        "violations": [],
+        "write_time": {
+          "first_refused_element": null,
+          "outcome": "accepted",
+          "refusal": null
+        }
+      },
+      "detail_differences": [],
+      "finding": null,
+      "name": "clean",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "data_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "conforms",
+        "violations": []
+      }
+    },
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "deferred_exit_raised": true,
+        "deferred_verification_used": true,
+        "graph_sha256": "438763586e9db2b8cea3b26b4a2e7fe1843af693eb964614ab52dcac54864db9",
+        "note": null,
+        "same_graph_as_file": true,
+        "status": "does not conform",
+        "violations": [
+          {
+            "constraint": "",
+            "element_id": null,
+            "message": "Face boundary edges do not form a closed triangle over shared vertices."
+          }
+        ],
+        "write_time": {
+          "first_refused_element": "f2",
+          "outcome": "refused",
+          "refusal": "SHACL validation failed (after adding 'f2') SHACL Report: Validation Report Conforms: False Results (1): Constraint Violation in SPARQLConstraintComponent (http://www.w3.org/ns/shacl#SPARQLConstraintC"
+        }
+      },
+      "detail_differences": [
+        "violation focus nodes differ: API route ['None'], raw route ['f2']"
+      ],
+      "finding": null,
+      "name": "open_triangle",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "data_sha256": "438763586e9db2b8cea3b26b4a2e7fe1843af693eb964614ab52dcac54864db9",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "does not conform",
+        "violations": [
+          {
+            "focus_node": "f2",
+            "source_shape": "FaceShape"
+          }
+        ]
+      }
+    },
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "deferred_exit_raised": null,
+        "deferred_verification_used": false,
+        "graph_sha256": "878de95e446d8ebc3faab61231d58d993fad209d336fb5961da2906547db6ac0",
+        "note": null,
+        "same_graph_as_file": true,
+        "status": "conforms",
+        "violations": [],
+        "write_time": {
+          "first_refused_element": null,
+          "outcome": "accepted",
+          "refusal": null
+        }
+      },
+      "detail_differences": [],
+      "finding": null,
+      "name": "degenerate",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "data_sha256": "878de95e446d8ebc3faab61231d58d993fad209d336fb5961da2906547db6ac0",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "conforms",
+        "violations": []
+      }
+    },
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "deferred_exit_raised": true,
+        "deferred_verification_used": true,
+        "graph_sha256": "bdaeefaf5dff4c8cc91ed15216acb9c9346ac59218ee6045f10c472dd6c3103a",
+        "note": null,
+        "same_graph_as_file": true,
+        "status": "does not conform",
+        "violations": [
+          {
+            "constraint": "",
+            "element_id": null,
+            "message": "Face must have exactly three boundedBy relations, each of type KC:Edge."
+          }
+        ],
+        "write_time": {
+          "first_refused_element": "f2",
+          "outcome": "refused",
+          "refusal": "SHACL validation failed (after adding 'f2') SHACL Report: Validation Report Conforms: False Results (1): Constraint Violation in ClassConstraintComponent (http://www.w3.org/ns/shacl#ClassConstraintCom"
+        }
+      },
+      "detail_differences": [
+        "violation focus nodes differ: API route ['None'], raw route ['f2']"
+      ],
+      "finding": null,
+      "name": "mistyped_edge",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "data_sha256": "bdaeefaf5dff4c8cc91ed15216acb9c9346ac59218ee6045f10c472dd6c3103a",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "does not conform",
+        "violations": [
+          {
+            "focus_node": "f2",
+            "source_shape": "FaceShape"
+          }
+        ]
+      }
+    },
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "deferred_exit_raised": true,
+        "deferred_verification_used": true,
+        "graph_sha256": "d6afcde7486faf92e96d220c18af72dfd66a26480e2429730b49aec88229c321",
+        "note": null,
+        "same_graph_as_file": true,
+        "status": "does not conform",
+        "violations": [
+          {
+            "constraint": "",
+            "element_id": null,
+            "message": "Complex is not closed under the boundary operator: an element's boundary element is missing from the complex."
+          }
+        ],
+        "write_time": {
+          "first_refused_element": "f1",
+          "outcome": "refused",
+          "refusal": "SHACL validation failed (after adding 'f1') SHACL Report: Validation Report Conforms: False Results (2): Constraint Violation in ClassConstraintComponent (http://www.w3.org/ns/shacl#ClassConstraintCom"
+        }
+      },
+      "detail_differences": [
+        "violation focus nodes differ: API route ['None'], raw route ['_complex', 'f1']",
+        "violation counts differ: API route audit() lists 1, raw route reports 2"
+      ],
+      "finding": null,
+      "name": "dangling_boundary",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "data_sha256": "d6afcde7486faf92e96d220c18af72dfd66a26480e2429730b49aec88229c321",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "does not conform",
+        "violations": [
+          {
+            "focus_node": "_complex",
+            "source_shape": "ComplexShape"
+          },
+          {
+            "focus_node": "f1",
+            "source_shape": "FaceShape"
+          }
+        ]
+      }
+    },
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 0,
+        "deferred_exit_raised": null,
+        "deferred_verification_used": false,
+        "graph_sha256": "9009d63477bf157fa4312b27c0140a9a65248bd1e53b530cec559ce6c495bb6d",
+        "note": "the kc:Complex node was removed with remove_element('_complex'), which performs no check",
+        "same_graph_as_file": true,
+        "status": "conforms",
+        "violations": [],
+        "write_time": {
+          "first_refused_element": null,
+          "outcome": "not applicable",
+          "refusal": null
+        }
+      },
+      "detail_differences": [],
+      "finding": null,
+      "name": "vacuous_no_complex",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 0,
+        "data_sha256": "9009d63477bf157fa4312b27c0140a9a65248bd1e53b530cec559ce6c495bb6d",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "conforms",
+        "violations": []
+      }
+    },
+    {
+      "agree": true,
+      "api": {
+        "cause": null,
+        "complex_nodes_targeted": 1,
+        "deferred_exit_raised": null,
+        "deferred_verification_used": false,
+        "graph_sha256": "5f35fa090278d0832e8704f1da0cf82563b2637a77f86f0ce8c5d04d1d136ff8",
+        "note": "an empty KnowledgeComplex: the library always creates the kc:Complex node and loads the schema, so the API cannot hold an empty graph",
+        "same_graph_as_file": false,
+        "status": "conforms",
+        "violations": [],
+        "write_time": {
+          "first_refused_element": null,
+          "outcome": "not applicable",
+          "refusal": null
+        }
+      },
+      "detail_differences": [],
+      "finding": "kc:Complex nodes targeted differ: API route 1, raw route 0",
+      "name": "vacuous_empty",
+      "raw": {
+        "cause": null,
+        "complex_nodes_targeted": 0,
+        "data_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "shapes_sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "status": "conforms",
+        "violations": []
+      }
+    }
+  ],
+  "schema": "s0-wp25-apiraw-1"
+}

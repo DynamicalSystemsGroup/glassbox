@@ -45,7 +45,8 @@ def runSep (skipExport : Bool) (expect : Option String) (dir declStr : String) :
     IO.FS.writeBinFile dest (← IO.FS.readBinFile olean)
     initSearchPath (← findSysroot) [(tmp / ".lake" / "build" / "lib" / "lean").toString]
     let env ← importModules #[{ module := `Claim }] {} 0
-    Forms.reply declStr env (Emit.ownDecl env declStr.toName) msgs exitCode tmp skipExport
+    let expected := (← IO.getEnv "GB_EXPECTED").map String.toName
+    Forms.reply declStr env (Emit.ownDecl env declStr.toName) msgs exitCode tmp skipExport expected
   finally IO.FS.removeDirAll tmp
 
 def entry : IO Unit := do

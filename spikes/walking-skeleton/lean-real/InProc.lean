@@ -10,14 +10,14 @@ open Lean Elab Command
 
 namespace InProc
 
-def reply (decl : Name) (skipExport : Bool) : CommandElabM Json := do
+def reply (decl : Name) (skipExport : Bool) (expected : Option Name := none) : CommandElabM Json := do
   let env ← getEnv
   let tmp ← Emit.setupProject "/dev/null"
   try
     if !skipExport then writeModule (env.setMainModule `Claim) (tmp / ".lake" / "build" / "lib" / "lean" / "Claim.olean")
     -- own: declared in the live module (no module index) and present
     let own := env.contains decl && (env.getModuleIdxFor? decl).isNone
-    Forms.reply decl.toString env own #[] 0 tmp skipExport
+    Forms.reply decl.toString env own #[] 0 tmp skipExport expected
   finally IO.FS.removeDirAll tmp
 
 /-- The library. -/
@@ -27,6 +27,10 @@ def run (decl : Name) : CommandElabM Unit := do
 /-- Same, without the route (for the attempts, which are about the status path, not the export). -/
 def runNoRoute (decl : Name) : CommandElabM Unit := do
   IO.println (← reply decl true).compress
+
+/-- The library bound to a statement the harness built: `expected` names a term of `Expected.table`; a claim of another type is not accepted. No route. -/
+def runBound (decl expected : Name) : CommandElabM Unit := do
+  IO.println (← reply decl true (some expected)).compress
 
 /-- PLANTED library that does not guard the declaration: the declaration missing from the environment reads `proved` and `accepted`. -/
 def runNoGuard (decl : Name) : CommandElabM Unit := do

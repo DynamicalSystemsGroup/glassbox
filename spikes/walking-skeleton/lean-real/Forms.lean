@@ -6,6 +6,7 @@
    (`leanexport Claim -- decl`), because the whole-module export of U4's route is the cost R8 must not hide (it is measured on its own,
    by running U4's `Emit.lean` unchanged). No status is decided by anything but Lean's own outputs. -/
 import Emit
+import Expected
 open Lean
 
 namespace Forms
@@ -35,10 +36,15 @@ def runRoute (tmp : System.FilePath) (decl : Name) : IO Json := do
     | some _ => pure (Json.mkObj (("value", Json.str "rejected") :: body))
     | none => crash "malformed reply"
 
+/-- The NAMED SET of module roots the harness itself imports and whose constants a harness-built statement may use: core (`Init`) and the pinned Mathlib
+    (`Mathlib`). Never the claim's own module (`Claim`), and a constant with no module index (declared in the live module) is refused. `Batteries` and
+    `Lean` are not in the set: no statement of this spike needs them, and a statement that does must add them here on purpose. -/
+def allowedRoots : List Name := [`Init, `Mathlib]
+
 /-- The reply for a claim whose artefact exists: `env` is the environment of the artefact (or the live one), `own` says whether the
     declaration is the claim's own in this form, `tmp` a scratch Lake project whose `Claim.olean` the route reads. -/
 def reply (declStr : String) (env : Environment) (own : Bool) (msgs : Array Json) (exitCode : Nat)
-    (tmp : System.FilePath) (skipExport : Bool) : IO Json := do
+    (tmp : System.FilePath) (skipExport : Bool) (expected : Option Name := none) : IO Json := do
   let decl := declStr.toName
   let mk (status : Json) (floors : Array Emit.Floor) (axioms : Array String) (statement : String) (exportJ : Json) : Json :=
     let floorJ := Json.arr (floors.map Emit.Floor.toJson)
@@ -56,7 +62,23 @@ def reply (declStr : String) (env : Environment) (own : Bool) (msgs : Array Json
   | some _, false => pure (mk (Emit.noResult "not a claim" "status") #[] #[] "" noRoute)
   | some (.defnInfo _), _ | some (.opaqueInfo _), _ | some (.axiomInfo _), _ | some (.inductInfo _), _ | some (.ctorInfo _), _
   | some (.recInfo _), _ | some (.quotInfo _), _ => pure (mk (Emit.noResult "not a claim" "status") #[] #[] "" noRoute)
+  -- statement binding (when the harness names the statement it expects): the TYPE of the checked constant must be the term the harness built
+  -- (`Expected.lookup`, an `Expr` made by hand, never parsed), compared structurally. A claim that elaborates to another type, for instance because a
+  -- `macro_rules` of the claim file rewrote the statement, is not accepted and no route is run.
   | some ci, _ =>
+    if let some en := expected then
+      match Expected.lookup en with
+      | none => return mk (Emit.noResult "statement unknown" "status") #[] #[] "" noRoute
+      | some e =>
+        if ci.type != e then return mk (Emit.noResult "statement mismatch" "status") #[] #[] "" noRoute
+        -- `Expr` equality compares constant NAMES, not declarations: a `prelude` claim can declare its own `Nat`, `OfNat`, `Eq`. So every constant of
+        -- the expected term must come from an imported module of the NAMED SET `allowedRoots` (`Init`, `Mathlib`), and not from the claim's own module (which has no module index in
+        -- the live environment of the in-process form, and the module `Claim` in the artefact of the separate form).
+        let notCore := e.getUsedConstants.filter fun c =>
+          match env.getModuleIdxFor? c with
+          | some idx => !allowedRoots.contains (env.header.moduleNames[idx.toNat]!).getRoot
+          | none => true
+        if !notCore.isEmpty then return mk (Emit.noResult "statement constant not from core" "status") #[] #[] "" noRoute
     let names := (Emit.closure env [decl] {}).toList
     let (axs, _) ← (collectAxioms decl : CoreM (Array Name)).toIO { fileName := "<emit>", fileMap := default } { env }
     let floors := Emit.reconcile decl (Emit.floorItems env names) axs
