@@ -151,6 +151,26 @@ def test_row2_the_literal_nonnegative_symbol_is_caught_and_a_non_defending_openi
     assert loader.Symbol.__module__.startswith("sympy")  # the in-process plant was restored
 
 
+def test_row2_inject_runs_the_literal_defect_and_is_caught(ctx):
+    obs = rows.row2_inject(ctx)
+    assert obs.fired is True
+    assert obs.facts["symbol_is_nonnegative"] is True  # the literal defect (a nonnegative symbol) was the one injected
+    assert "SymbolAssumptionError" in obs.observed  # and the loader's refusal of it is what was observed
+
+
+def test_row2_inject_needs_both_forms_refused(ctx, monkeypatch):
+    real = rows.probe_domain_altered
+
+    def lax_on_the_hypothesis_form(record_path, pin_path, build_open=None):
+        obs = real(record_path, pin_path, build_open)
+        if pathlib.Path(record_path) != SPIKE / rows.RECORD:  # the altered record: a stand-in that does not refuse it
+            return rows.Obs(False, "the opening stands (no refusal)", {})
+        return obs
+
+    monkeypatch.setattr(rows, "probe_domain_altered", lax_on_the_hypothesis_form)
+    assert rows.row2_inject(ctx).fired is False
+
+
 def test_row3_a_loader_that_does_not_guard_is_not_caught(ctx):
     record = json.loads((SPIKE / "reflect/out/reflection.json").read_text())
     assert rows.probe_eager_simplify(lambda rec: object(), record).fired is False

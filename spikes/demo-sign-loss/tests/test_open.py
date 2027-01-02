@@ -98,11 +98,27 @@ def test_the_values_do_not_depend_on_the_narration(opening):
     assert "narration" not in open_record.VALUE_SOURCES
 
 
-def test_the_opening_refuses_a_loaded_symbol_with_an_assumption_beyond_real(monkeypatch):
+def _plain_subclass(name):
+    import sympy
+
+    class Tagged(sympy.Symbol):
+        pass
+
+    return Tagged(name, real=True)  # the same assumptions as a plain real symbol, but another class
+
+
+_BAD_SYMBOLS = {
+    "nonnegative": lambda n: __import__("sympy").Symbol(n, real=True, nonnegative=True),
+    "dummy": lambda n: __import__("sympy").Dummy(n, real=True),
+    "subclass": _plain_subclass,
+    "extended_real_only": lambda n: __import__("sympy").Symbol(n, extended_real=True),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(_BAD_SYMBOLS))
+def test_the_opening_refuses_a_loaded_symbol_with_an_assumption_beyond_real(monkeypatch, kind):
     """Second look in build_open, independent of the loader's own refusal (U11, F1): the loader is handed a symbol it let through."""
     import dataclasses
-
-    import sympy
 
     from explore import provenance
 
@@ -110,7 +126,7 @@ def test_the_opening_refuses_a_loaded_symbol_with_an_assumption_beyond_real(monk
 
     def lax(path):
         loaded, meta = real_load(path)
-        bad = sympy.Symbol("x", real=True, nonnegative=True)
+        bad = _BAD_SYMBOLS[kind]("x")
         return dataclasses.replace(loaded, variables=(bad,)), meta
 
     monkeypatch.setattr(provenance, "load_reflection", lax)
