@@ -12,7 +12,7 @@ interp_check || fails=$((fails + 1))
 echo "== the worker's own reflection side"
 wuv python -m checks.cli b9 "$W/gb_worker" || { echo "FAIL: the worker's reflection side reaches projection"; fails=$((fails + 1)); }
 echo "== the control (a reflection module that does not import projection) must pass"
-wuv python -m checks.cli b9 "$W/test/planted/b9-clean/gb_worker" || { echo "FAIL: the control was turned away"; fails=$((fails + 1)); }
+wuv python -m checks.cli b9 "$W/test/planted/b9-clean/gb_worker" || { echo "FAIL: the control was refused"; fails=$((fails + 1)); }
 echo "== each planted reflection module that reaches projection must be refused, for its own reason"
 count=0
 for d in "$W"/test/planted/b9/*/gb_worker; do

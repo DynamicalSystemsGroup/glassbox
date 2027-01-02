@@ -78,6 +78,19 @@ def _load_spool():
 
 spool = _load_spool()
 
+
+def _load_redact():
+    """The shared redaction (org/tools/redact.py), loaded by path like the spool."""
+    path = Path(__file__).resolve().parent.parent / "redact.py"
+    spec = importlib.util.spec_from_file_location("glassbox_redact", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("glassbox_redact", mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+redact = _load_redact()
+
 AUTHOR = "glassbox-watchdog"
 AUTHOR_EMAIL = "glassbox-watchdog@localhost"
 ENTRY = "watchdog-entry"  # the kind of request this file writes and applies
@@ -789,7 +802,11 @@ class Pending:
         return [p for p in self.texts if self.texts[p] != self.originals[p]]
 
     def write_item(self, rel, item):
-        """Append the item, or replace the one with its id, in place; the rest of the file is untouched."""
+        """Append the item, or replace the one with its id, in place; the rest of the file is untouched.
+
+        Every string of the item is redacted first: an error or a lock holder's description carries paths and a host name
+        that must not enter a committed inbox."""
+        item = redact.redact_json(item, self.root)
         text = self.text(rel)
         block = yaml.safe_dump([item], sort_keys=False, width=120, allow_unicode=True)
         lines = text.splitlines(keepends=True)
@@ -878,12 +895,27 @@ def entry_request(ref, count, text, file=CE, extra=None):
     return {"file": file, "ref": ref, "count": count, "item": item}
 
 
-def queue_entry(sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra=None):
+def queue_entry(
+    sdir,
+    ce_items,
+    now,
+    steps,
+    check,
+    detail,
+    age_h,
+    file=CE,
+    extra=None,
+    root=None,
+):
     """Queue the check's entry, or its next notification step, as a request. Returns the notification text or None.
 
     An entry already open in the inbox (as this worktree has it) or already queued is not raised again: it is escalated,
-    in place, only when a notification step was reached since. `ce_items` are the items of `file`."""
+    in place, only when a notification step was reached since. `ce_items` are the items of `file`. The request, which
+    becomes committed text, carries `detail` redacted against `root` (this run's checkout); the returned notification,
+    which stays on this machine, does not."""
     ref = "watchdog:" + check
+    shown = detail
+    detail = redact.redact(detail, root)
     item = open_item([i for i in ce_items if i.get("source") == "watchdog"], ref)
     queued = spool.find(sdir, ENTRY, check)
     seen, first = 0, None
@@ -900,7 +932,7 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra
             iso(now),
             entry_request(ref, 1, entry_text(check, detail, age_h, 1), file, extra),
         )
-        return f"raised {check}: {detail}"
+        return f"raised {check}: {shown}"
     open_h = hours(now - first)
     due = sum(1 for s in steps if s <= open_h)
     if due <= seen:
@@ -912,7 +944,7 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra
         iso(now),
         entry_request(ref, due, entry_text(check, detail, age_h, due), file, extra),
     )
-    return f"{check} still open after {open_h:.0f} h (step {due}): {detail}"
+    return f"{check} still open after {open_h:.0f} h (step {due}): {shown}"
 
 
 def missing_ref(m):
@@ -1230,6 +1262,7 @@ def run(args, root, now, notices):
             f.age_h,
             f.file,
             f.extra,
+            root,
         )
         if n:
             notes.append((f.check, n))
@@ -1279,7 +1312,7 @@ def fail(args, root, now, exc, notices):
             ce_items = items_of(read_yaml(root / CE), CE)
         except WatchdogError:
             ce_items = []
-        note = queue_entry(sdir, ce_items, now, steps, FAILED, msg, 0.0)
+        note = queue_entry(sdir, ce_items, now, steps, FAILED, msg, 0.0, root=root)
         persisted = True
         if note:
             notices.append((FAILED, "run failed: " + msg))

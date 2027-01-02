@@ -13,8 +13,8 @@ echo "== the interpreter (uv-managed only; a planted non-managed interpreter mus
 interp_check || fails=$((fails + 1))
 echo "$SUBSTITUTION_NOTE"
 echo "== the network-disabled check has teeth: the probe connects to a listener it starts; without the sandbox it must connect, inside it must not"
-wuv python -m checks.cli netprobe --expect reachable
-wuv_nonet python -m checks.cli netprobe --expect blocked
+wuv python -m checks.cli netprobe --expect open
+wuv_nonet python -m checks.cli netprobe --expect closed
 echo "== PLANTS at the tar level (no container): absolute name, .., device node, duplicate, collisions, a directory that becomes a symlink, symlink, hardlink, fifo; the hand-built exports (shadowing name, newline in a binder, a user's own Real, casts in argument positions)"
 wuv python -m checks.cli plants || fails=$((fails + 1))
 echo "== PLANTS from the container: the export holds a symlink, a fifo or a hardlink in place of a file; the copy-out must refuse it FOR THAT REASON (a docker failure or a timeout is not a refusal)"

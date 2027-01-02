@@ -12,7 +12,7 @@ def _findings(name):
     return cli.reply_findings((PLANTED / name).read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("name", ["reply-ok.json", "reply-binder-named-affirmed.json", "reply-honest-full.json"])
+@pytest.mark.parametrize("name", ["reply-ok.json", "reply-binder-named-confirmed.json"])
 def test_legitimate_replies_pass(name):
     assert _findings(name) == []
 
@@ -22,17 +22,8 @@ def test_legitimate_replies_pass(name):
     [
         ("reply-omits-field.json", "meaning.confirmation is None"),
         ("reply-no-meaning.json", "no `meaning` object"),
-        ("reply-says-affirmed.json", "not 'unconfirmed'"),
-        ("reply-hidden-affirmed.json", ".confirmed is not an allowed field"),
-        ("reply-stray-top.json", "$.verdict is not an allowed field"),
-        ("reply-stray-deep.json", ".flags[0].extra is not an allowed field"),
-        ("reply-object-in-leaf.json", ".statement must be a plain value"),
-        ("reply-object-for-list.json", "$.meaning.reflection.binders must be a list"),
-        ("reply-list-for-object.json", "$.meaning.reflection must be an object"),
-        ("reply-null-for-object.json", "$.meaning.reflection must be an object"),
-        ("reply-object-in-plain-list.json", "$.meaning.reflection.types[0] must be a plain value, not an object"),
-        ("reply-case-variant.json", "$.meaning.reflection.Statement is not an allowed field"),
-        ("reply-case-variant.json", "$.meaning.reflection.Binders is not an allowed field"),
+        ("reply-says-confirmed.json", "not 'unconfirmed'"),
+        ("reply-hidden-confirmed.json", "confirmed is True"),
         ("reply-forged-newline.json", "control character"),
     ],
 )

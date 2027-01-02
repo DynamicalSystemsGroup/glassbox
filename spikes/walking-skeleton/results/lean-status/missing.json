@@ -1,1 +1,0 @@
-{"claim":"a1","detail":"no such file or directory (error code: 2)\n  file: /work/spikes/walking-skeleton/lean-status/claims/NoSuchClaim.lean","export_check":{"no_result":{"cause":"not run","concerns":"export_check"}},"floor_items":[],"lean_messages":[],"status":{"no_result":{"cause":"crash","concerns":"status"}}}

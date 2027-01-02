@@ -49,13 +49,20 @@ refuse_all() {
     if [ -z "$CR" ]; then CR=$rec; else CR="$CR, $rec"; fi
   done <<< "$CLAIM_TABLE"
   {
-    printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": false,\n  "route": "a",\n' "$PIN_OVERRIDDEN"
+    printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": false,\n  "route": "a",\n  "sources": {%s},\n' "$PIN_OVERRIDDEN" "$SRC_JSON"
     printf '  "lean_version": "", "mathlib_rev": "",\n  "modules": [],\n  "claims": [%s],\n  "captures": [],\n' "$CR"
     printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
   } > "$CAPD/results.json"
   echo "lean: NOT all claims accepted (see captures/results.json)" >&2
   exit 1
 }
+# the sources this run checks: every KC/**/*.lean, path relative to the spike directory, sha256 taken on the host BEFORE any container
+# runs (U5: a later status collection can then see a source edited after this run)
+SRC_JSON=""
+for f in $(cd "$LEAN_DIR" && find KC -type f -name '*.lean' | LC_ALL=C sort); do
+  rec="$(json_str "lean/$f"): $(json_str "$(shasum -a 256 "$LEAN_DIR/$f" | awk '{print $1}')")"
+  if [ -z "$SRC_JSON" ]; then SRC_JSON=$rec; else SRC_JSON="$SRC_JSON, $rec"; fi
+done
 PB=$(pins_bad)
 if [ -n "$PB" ]; then echo "lean: hash pin mismatch before the container: $PB" >&2; refuse_all "rejected (pin: ${PB% } differs from the host's hash pin; no container was started)"; fi
 
@@ -198,9 +205,11 @@ while IFS='|' read -r n says s _; do
   if [ -z "$CLAIMROWS" ]; then CLAIMROWS=$rec; else CLAIMROWS="$CLAIMROWS, $rec"; fi
 done <<< "$CLAIM_TABLE"
 [ "$PINOK" -eq 1 ] && [ "$CAPFAIL" -eq 0 ] && [ "$crc" -eq 0 ] || ALLOK=0
+# A1 (U5): a run whose Basic pin was overridden is never ok, whatever the claims say (the override exists for the test plants only)
+[ "$PIN_OVERRIDDEN" = false ] || ALLOK=0
 if [ "$ALLOK" -eq 1 ]; then OKW=true; else OKW=false; fi
 {
-  printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": %s,\n  "route": "a",\n' "$PIN_OVERRIDDEN" "$OKW"
+  printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": %s,\n  "route": "a",\n  "sources": {%s},\n' "$PIN_OVERRIDDEN" "$OKW" "$SRC_JSON"
   printf '  "lean_version": %s,\n  "mathlib_rev": %s,\n' "$(json_str "$LEANV")" "$(json_str "$MREV")"
   printf '  "modules": [%s],\n  "claims": [%s],\n  "captures": [%s],\n' "$MODROWS" "$CLAIMROWS" "$CAPROWS"
   printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
