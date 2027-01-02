@@ -193,17 +193,12 @@ def test_a_malformed_register_line_does_not_cost_the_exception_copy_or_the_notic
 PHRASE = "watchdog: could not read the records for the missing-from-ACE copies"
 SECRET = "SECRET-REGISTER-TEXT"
 
-# lines the alarms and channel loops of `missing_from_ace` cannot read (they are not guarded, by design of this unit)
+# lines `missing_from_ace` still cannot read once the ts guards of S0/WP24-U11 skip the lines with no readable ts: an
+# old open alarm with a good ts and no id (U11 guards ts and shape, not every field)
 UNREADABLE = {
-    "alarms-bare-string": ("alarms", SECRET),
-    "channel-bare-string": ("channel", SECRET),
-    "open-alarm-without-ts": (
+    "open-alarm-without-id": (
         "alarms",
-        {"id": "A-S1-9", "state": "open", "trigger": "dev-red", "text": SECRET},
-    ),
-    "blocker-post-without-ts": (
-        "channel",
-        {"from": "S1", "to": ["ACE"], "topic": "blocker", "text": SECRET},
+        {"ts": "2027-01-10T08:00:00Z", "state": "open", "text": SECRET},
     ),
 }
 
