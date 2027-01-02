@@ -43,6 +43,7 @@ fi
 echo "== self-test 1: a results file with one cell removed must fail the check, the full one must pass"
 $H check-results "$R/test/fixtures/results-full.json" > /dev/null || { echo "FAIL: the full planted results file was refused"; fails=$((fails + 1)); }
 if $H check-results "$R/test/fixtures/results-missing-cell.json"; then echo "FAIL: a results file with a missing cell was accepted"; fails=$((fails + 1)); else echo "   refused, as required"; fi
+if $H check-results "$R/test/fixtures/results-null-cell.json"; then echo "FAIL: a results file with a null and a string cell was accepted"; fails=$((fails + 1)); else echo "   refused, as required"; fi
 
 echo "== self-test 2: two replies that differ in a compared field must make the comparison fail; a difference in lean_messages must not"
 $H compare "$R/test/fixtures/reply-a.json" "$R/test/fixtures/reply-same.json" || { echo "FAIL: replies equal in the compared fields were called different"; fails=$((fails + 1)); }

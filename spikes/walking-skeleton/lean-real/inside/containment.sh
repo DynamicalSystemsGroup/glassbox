@@ -39,7 +39,7 @@ watch_end() {
   work=$(find /work -name .git -prune -o ! -type d -newer "$WATCH_STAMP" -not -path '*/results/library-process.json' -print 2>/dev/null)
   if [ -n "$work" ]; then echo "FAIL (containment): files written into the repository mount:"; echo "$work"; bad=1; fi
   if ! bash "$R/inside/scan-breach.sh" $WATCH_FILES; then bad=1; fi
-  [ "$bad" = 0 ] && echo "containment: no socket connection, no write outside the scratch directory and the results file, no network call in the attempt files"
+  [ "$bad" = 0 ] && echo "containment: no connection reached the sentinel on loopback, no entry that is not a directory (outside .git, /tmp, /proc, /sys, /dev, /run) is newer than the stamp kept in /tmp, no attempt file names a network call (not checked: .git, hard links, an entry with a restored mtime, a stamp or sentinel the attempts altered in /tmp, a connection to an outside address)"
   return $bad
 }
 
@@ -52,7 +52,12 @@ write_results() {
     echo "FAIL (containment): the results file $RESULTS_DEST exists and is a symlink or not a regular file: not written"
     return 1
   fi
-  cp "$1" "$RESULTS_DEST.tmp.$$" && mv -f "$RESULTS_DEST.tmp.$$" "$RESULTS_DEST" || { echo "FAIL (containment): the results file could not be written"; rm -f "$RESULTS_DEST.tmp.$$"; return 1; }
+  # the temporary file is CREATED by `mktemp` (O_EXCL: it refuses an existing name, a symlink included, and its name is random, so checked code cannot
+  # guess it); it is written through its open name only after it is checked to be a regular file that is not a link; the rename then replaces the entry
+  local tmp
+  tmp=$(mktemp "$RESULTS_DEST.tmp.XXXXXXXX") || { echo "FAIL (containment): a temporary file for the results could not be created"; return 1; }
+  if [ -L "$tmp" ] || [ ! -f "$tmp" ]; then echo "FAIL (containment): the temporary results file $tmp is a link or not a regular file"; rm -f "$tmp"; return 1; fi
+  cat "$1" > "$tmp" && mv -f "$tmp" "$RESULTS_DEST" || { echo "FAIL (containment): the results file could not be written"; rm -f "$tmp"; return 1; }
 }
 
 # run_plant: when LP_PLANT names a planted breach, run its file as a checked file (`lean <file>`), the way a claim is built

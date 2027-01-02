@@ -86,7 +86,7 @@ if ! diff "$before" "$after" > /dev/null; then
   diff "$before" "$after" | sed 's/^/   /'
   rc=1
 else
-  echo "library-process: the repository tree is unchanged (outside results/library-process.json)"
+  echo "library-process: no regular file of the repository tree outside .git (pruned at any depth) and results/library-process.json changed its path, size or modification time (not checked: .git, hard links, a content edit that keeps size and mtime)"
 fi
 special_listing > "$safter"
 if ! diff "$sbefore" "$safter" > /dev/null; then

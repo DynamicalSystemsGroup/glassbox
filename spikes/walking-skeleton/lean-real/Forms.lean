@@ -64,7 +64,16 @@ def reply (declStr : String) (env : Environment) (own : Bool) (msgs : Array Json
     if let some en := expected then
       match Expected.lookup en with
       | none => return mk (Emit.noResult "statement unknown" "status") #[] #[] "" noRoute
-      | some e => if ci.type != e then return mk (Emit.noResult "statement mismatch" "status") #[] #[] "" noRoute
+      | some e =>
+        if ci.type != e then return mk (Emit.noResult "statement mismatch" "status") #[] #[] "" noRoute
+        -- `Expr` equality compares constant NAMES, not declarations: a `prelude` claim can declare its own `Nat`, `OfNat`, `Eq`. So every constant of
+        -- the expected term must come from an imported CORE module (root `Init`), and not from the claim's own module (which has no module index in
+        -- the live environment of the in-process form, and the module `Claim` in the artefact of the separate form).
+        let notCore := e.getUsedConstants.filter fun c =>
+          match env.getModuleIdxFor? c with
+          | some idx => (env.header.moduleNames[idx.toNat]!).getRoot != `Init
+          | none => true
+        if !notCore.isEmpty then return mk (Emit.noResult "statement constant not from core" "status") #[] #[] "" noRoute
     let names := (Emit.closure env [decl] {}).toList
     let (axs, _) ← (collectAxioms decl : CoreM (Array Name)).toIO { fileName := "<emit>", fileMap := default } { env }
     let floors := Emit.reconcile decl (Emit.floorItems env names) axs

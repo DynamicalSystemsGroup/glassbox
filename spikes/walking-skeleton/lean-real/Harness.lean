@@ -215,7 +215,7 @@ def doMeasure (out : String) (warm : Nat) : IO UInt32 := do
 
 -- ---------------------------------------------------------------- the results check (a missing cell is an error)
 def cellOk (c : Json) : Bool :=
-  ["cold_ms", "warm_median_ms", "warm_min_ms", "warm_max_ms"].all fun k => (c.getObjVal? k).toOption.isSome
+  ["cold_ms", "warm_median_ms", "warm_min_ms", "warm_max_ms"].all fun k => ((c.getObjVal? k).toOption.bind fun v => v.getNat?.toOption).isSome
 
 def checkResults (path : String) : IO UInt32 := do
   let j ← match Json.parse (← IO.FS.readFile path) with | .ok j => pure j | .error e => throw (IO.userError s!"not JSON: {e}")
@@ -454,7 +454,9 @@ def bindingCheck (table : String) : IO UInt32 := do
   let mut fails := 0
   for row in rows do
     match row.splitOn "\t" with
-    | [file, decl, exp, want] =>
+    | file :: decl :: exp :: want :: rest =>
+      -- an optional fifth column: what the IN-PROCESS form must read, when it differs from the separate form
+      let wantIn := rest.headD want
       let text ← IO.FS.readFile s!"{R}/claims/{file}.lean"
       let (hdr, body) := splitClaim text
       -- separate form, on the built artefact
@@ -472,10 +474,10 @@ def bindingCheck (table : String) : IO UInt32 := do
         let b2 ← repl.readBlock
         parseReplyLine ("\n".intercalate ((blockMessages b2).toList.map msgData))
       finally repl.kill
-      for (form, r) in [("separate", rs), ("in process", ri)] do
+      for (form, r, w) in [("separate", rs, want), ("in process", ri, wantIn)] do
         let got := statusTag r
-        IO.println s!"binding {file}.{decl} against {exp}, {form}: {got} (expected {want})"
-        if got != want then fails := fails + 1
+        IO.println s!"binding {file}.{decl} against {exp}, {form}: {got} (expected {w})"
+        if got != w then fails := fails + 1
     | _ => IO.println s!"bad row: {row}"; fails := fails + 1
   IO.println s!"binding: {fails} failure(s)"
   pure (if fails == 0 then 0 else 1)
