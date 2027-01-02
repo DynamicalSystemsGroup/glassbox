@@ -459,8 +459,9 @@ def test_a_missing_plan_is_refused(repo):
     assert "plan.json" in r.stderr
 
 
-def test_reviewers_can_write_a_plan_and_are_told_to_use_the_tool():
-    role = (ROOT / ".claude" / "agents" / "reviewer.md").read_text()
+@pytest.mark.parametrize("name", ["reviewer", "trust-reviewer", "code-reviewer"])
+def test_reviewers_can_write_a_plan_and_are_told_to_use_the_tool(name):
+    role = (ROOT / ".claude" / "agents" / f"{name}.md").read_text()
     front = role.split("---")[1]
     tools = next(line for line in front.splitlines() if line.startswith("tools:"))
     assert "Write" in tools.split(":", 1)[1].replace(" ", "").split(",")
