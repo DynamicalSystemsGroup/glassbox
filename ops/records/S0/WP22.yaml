@@ -351,8 +351,11 @@ items:
       the 404 s append wait behind 450 to 730 s gate holds as the number to watch: WP24-U2 moving the early pass out of the
       lock should shrink it, and the next stand-up's figures go into U2's acceptance evidence. Items (2) and (3) below were
       NOT done as written (the overnight load was not replayed on the real lock; R6's three reruns, once under load, were not
-      run): the ACE's ruling accepts validation without them, so they stay named here as not done. The text below is the
-      record as first written.
+      run). The ACE's ruling does not waive them; it substitutes real operation for them, and this record cites the
+      substitutes by id. (2) is replaced by fold line LW-24-42, which covers 19 real takes on the real lock under builder
+      and reviewer load, including a 404 s queued append and three refused takes: better evidence than a synthetic replay.
+      (3) is replaced by real gate runs under load, runs 13 to 16 (holds of 450 to 730 s; run 16's was 508 s), all green on
+      both architectures. The text below is the record as first written.
       Open when first written: (1) R5's validation: "after the units have merged, one window of real merges shows, in
       ops/logs/lock-waits.jsonl, the waits per taker kind with their positions and gave-ups". The log does not exist on dev
       (`ls ops/logs/lock-waits.jsonl` fails at 87a21e8); the local measure file exists (its last line n 13 at 19:27:00Z)
