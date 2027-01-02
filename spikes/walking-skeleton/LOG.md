@@ -26,8 +26,8 @@ with faults and planted failures, and what do the Rust pool and the transport co
 - LD2's residual check (the presentation half over plain MCP), and LD1's open point 19 (where the status library runs).
 
 **Time box.** `spike_hours` is 4 per spike; this package is two spikes, the half-skeleton (U1 to U4) and the reflection slice with the
-rows (U5 to U7). **The unit logs record no agent hours**, so this log cannot say whether either box was passed by half; the delivery
-PM's work log holds the hours and raises an overrun at the stand-up.
+rows (U5 to U7). **The unit logs record no agent hours**, so the time box was NOT checked: this log cannot say whether either box was passed by half; the
+delivery PM's work log holds the hours and raises an overrun at the stand-up.
 
 ## Environment
 
@@ -98,8 +98,11 @@ created name starts `glassbox-`, the image's `uname -m` (aarch64) and the cache 
 exit 0 in 49 s. **A dead end first:** in the first pass of the day (E26) it exited 1 with `ERR cache-results-missing: results/cache-get.txt does
 not exist (run.sh cache-get writes it)`: the check wants the untracked output of `cache-get` at that path, and a fresh checkout has only the
 tracked copy U1's PM kept at `results/u1/cache-get.txt`. U7 staged that copy, byte for byte (two lines: `MATHLIB_COMPILE_LINES=0` and the
-manifest hash), at `results/cache-get.txt` (untracked, not committed, no fetch) and reran: exit 0. The step therefore cannot pass on a clean
-checkout without either `run.sh cache-get` (a fetch) or that staging. Known limits, from the unit log: the scans are text scans against our own agents and not a security boundary,
+manifest hash), at `results/cache-get.txt` (untracked, not committed, no fetch) and reran: exit 0. **Fix round:** `run.sh all` now does that staging
+itself when the file is absent, prints a line saying so, and removes the staged file at the end only if it made it (step `all-staging` tests
+the three cases: only the tracked copy, the file already there, neither; it was red before the change, 3 failures, green after). On a clean
+checkout the whole `all` then ran env-check with exit 0 in 49 s. Run on its own, `run.sh env-check` still needs the file from `cache-get` or
+the same staging. Known limits, from the unit log: the scans are text scans against our own agents and not a security boundary,
 and four phrasing gaps were found in review and not fixed (an `ENV` override after the pinned `ARG`, a single-quoted checkout, a garbage
 second line in the results file, a build argument on the `docker build` line).
 
@@ -174,7 +177,18 @@ field on success. A second test shows a value the server has never seen and one 
 the step first scans the real tree (must be clean), then the planted cases made in a scratch directory. **Seen today: exit 1 in 6 s. The planted cases all behave (83 planted cases; every pattern has a case that names it) but the scan over the real tree flags files of
 the worker (U5): a docstring (`worker/gb_worker/worker.py:6`), a comparison (`worker/checks/cli.py:62`, `:427`), a docstring
 (`worker/checks/cli.py:2`) and shell steps that pass a status word as an argument (`worker/steps/real-claim.sh`,
-`unconfirmed-walk.sh`, `b9-separation.sh`, `worker/lib.sh`).** It was green when U2 ran it because the worker did not exist; U2's log said
+`unconfirmed-walk.sh`, `b9-separation.sh`, `worker/lib.sh`).** **Fix round: each hit was classified before anything was changed.**
+Comments, docstrings and labels, reworded with the scan untouched: `worker.py:6` and `cli.py:2` (docstrings that said "status"), and the
+echo strings of `unconfirmed-walk.sh`, `b9-separation.sh` and `lib.sh` (a label said "refused"). Names carrying a word: `cli.py:427` and the
+`netprobe --expect open|closed` argument (a network probe's state, not a Lean result; renamed `reachable|blocked` in `cli.py` and both steps),
+and three planted reply files of the unconfirmed-walk (`reply-says-confirmed`, `reply-hidden-confirmed`, `reply-binder-named-confirmed`, renamed
+`...-affirmed` with their test and step lines; the checker's own message is matched as `.confirmed is True`). The 82 host tests of the worker
+pass after it. **One hit is code and was NOT changed: `worker/checks/cli.py:62`, `if k == "confirmed" and v:`, in the reply checker's walk over a
+worker's reply body.** It reads a field of a reply named `confirmed` and refuses the reply if it is true (the checker of the claim that a
+reply carries the meaning as unconfirmed). It is not a parse of Lean's status from text, but the scan cannot tell a field name from a status
+word, and rewording it (a name list read from a file, a prefix test) would only hide a comparison from the scan. That is a B-boundary
+question for the delivery PM and the ACE (an exact-line exemption, a scan rule that tells a reply field from a status, or a reply checker that
+does not name the field), not a fix U7 may make. The step still exits 1 on this one line (the final `all` above). The first-pass list above is the state before the fix round. The scan was green when U2 ran it because the worker did not exist; U2's log said
 `worker/tests/` is not exempt and that the exemption list is the decision to revisit. Nothing of U7's (which sits under `hygiene/`) is
 flagged. Not fixed by U7 (another unit's files; the step's exemption is the delivery PM's decision). Limits of the scan, from U2's log: single
 lines, comments skipped, a word built at run time, a byte or raw string, a multi-line comparison, another enum name or field name, a
@@ -385,7 +399,11 @@ fixed.
 - unit log: `image/log.md`.
 
 The toolchain ships `beam-daemon`, `lean-beam` and `lean-beam-mcp` (confirmed against the pinned toolchain, as R1 requires). Lean Beam
-was not driven by any unit (S0/WP7c uses it). Today: exit 0 in under 1 s.
+was not driven by any unit (S0/WP7c uses it). Today: exit 0 in under 1 s. The step appends a dated line to `image/log.md` on every run (U1's
+tracked file); in the fix round it got a one-line guard: with `GLASSBOX_NO_LOG` set (which `all` sets) it prints the names and writes nothing,
+and unset it logs as before. Red first: with the variable set and no guard, the run added one line to `image/log.md` (`git diff --stat`: 1
+insertion); after the guard the same run printed `beam-name: GLASSBOX_NO_LOG set, image/log.md not written` and the diff was empty. The
+unset path was not run again (it would append).
 
 ### E21 install-pinned-planted (reran)
 - command: `run.sh install-pinned-planted`
@@ -464,8 +482,23 @@ finding.
 - exit: 1
 - unit log: none (`hygiene/steps/all.sh`).
 
-**Seen today, in two invocations (the host-unchanged check of `library-process` and `containment-test` forbids any edit to the tree while they
-run, so they were run apart, with the tree still):**
+**Fix round, the whole of `all` in ONE invocation on the committed tree (2b8a536; `results/cache-get.txt` absent at the start, nothing edited
+while it ran; the host-unchanged check forbids edits). Exit 1, 24 steps, total 1,634 s (27 minutes; bound 3,600 s), one step non-zero.** The
+first line it printed: `all: results/cache-get.txt absent; staged from the tracked copy results/u1/cache-get.txt (no fetch); it is removed
+when all ends`; after it, the staged file was gone and `git status` showed no change to `image/log.md` (`beam-name` printed `GLASSBOX_NO_LOG
+set, image/log.md not written`). Per step, exit and seconds: env-check-planted 0, 36; install-pinned-planted 0, 1; env-check 0, 49; beam-name 0, 0;
+rows 0, 0; rows-planted 0, 6; all-staging 0, 1; **no-status-parse 1, 6**; faults 0, 11; passthrough 0, 3; server-test 0, 21; pool 0, 22; smoke
+0, 93; planted-claims 0, 365; real-plants 0, 36; statement-binding 0, 12; containment-test 0, 33; library-process 0, 759; no-model 0, 1;
+b9-separation 0, 2; unconfirmed-walk 0, 111; real-claim 0, 61; hygiene 0, 4; findings-cite 0, 1. The one non-zero step is E08: a single line,
+`worker/checks/cli.py:62`, which is CODE, not a comment, a label or a name, and which U7 did not change (see E08). The whole of `all` is
+therefore NOT green; the unit says so rather than exempting or loosening the scan. Against the first pass below, the steps in both
+(`smoke` 93 s against 85, `planted-claims` 365 against 313 (plus 17 percent), `library-process` 759 against 812) are within R3's 25 percent warm
+tolerance; the library-process figures of this run (cold, then warm median, ms): smoke separate 2,172 / 1,844 and in process 1,529 / 1,353;
+`native_decide` separate 1,327 / 1,113 and in process 933 / 578; real separate 20,531 / 20,246 and in process 18,836 / 17,555, inside the tolerance
+of E14's.
+
+**The first pass of the day (before the fix round), in two invocations** (`library-process` and `containment-test` were run apart, with the
+tree still):
 
 1. The first invocation, 19 steps (every step except `image-build`, `cache-get`, `containment-test`, `library-process`, `hygiene`,
    `findings-cite`), **exit 1, total 753 s** (bound 3600 s), three steps non-zero: `env-check` 36 s (the missing
