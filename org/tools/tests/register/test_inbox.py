@@ -130,6 +130,50 @@ def test_an_item_for_another_alarm_of_the_records_is_not_a_mismatch(tmp_path):
     assert rule(lines, "inbox-missing")  # A-S3-2 is truly missing: the warning
 
 
+def test_an_item_citing_an_id_with_no_record_yet_does_not_turn_an_item_less_alarm_into_an_error(
+    tmp_path,
+):
+    """A merge that lands the item before its alarm must not make another alarm's missing item an error."""
+    t = tree_with(
+        tmp_path,
+        [
+            alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z"),
+            alarm(id="A-S3-3", ts="2027-01-05T09:00:00Z"),
+        ],
+        items=[
+            item(id="IN-ACE-1", refs=["A-S3-1"], ts="2027-01-05T09:10:00Z"),
+            item(id="IN-ACE-2", refs=["A-S3-9"], ts="2027-01-05T09:20:00Z"),
+        ],
+    )
+    code, lines = check(t)
+    assert code == 0
+    assert not rule(lines, "inbox-mismatch")
+    assert rule(lines, "inbox-missing")  # A-S3-3 is truly missing so far: the warning
+
+
+def test_pinned_merge_order_dependency_an_item_extending_an_item_less_alarms_id(
+    tmp_path,
+):
+    """Pinned, not fixed: an item citing `A-S3-10` while `A-S3-1` has no item is read as a mistyped id (an error) until an
+    alarm A-S3-10 lands. The tree alone cannot tell the two apart."""
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
+        items=[item(refs=["A-S3-10"], ts="2027-01-05T09:10:00Z")],
+    )
+    assert check(t)[0] == 1
+    t2 = tree_with(
+        tmp_path / "landed",
+        [
+            alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z"),
+            alarm(id="A-S3-10", ts="2027-01-05T09:05:00Z"),
+        ],
+        items=[item(refs=["A-S3-10"], ts="2027-01-05T09:10:00Z")],
+    )
+    code, lines = check(t2)
+    assert code == 0 and not rule(lines, "inbox-mismatch")
+
+
 def test_closed_alarm_needs_no_item(tmp_path):
     from rhelpers import close
 
