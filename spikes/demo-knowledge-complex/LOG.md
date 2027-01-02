@@ -483,3 +483,4 @@ From U2b on, each unit writes its own log under `log/`; this file only gains one
 - U4, one verdict record, four statuses computed from it, stale detection, and the trust table as structured records read from the run's own files (python-developer): [log/U4.md](log/U4.md)
 - U6, the three-worlds page: one self-contained views/index.html from the records, with cross-selection, escaped record text and qualified words (python-developer): [log/U6.md](log/U6.md)
 - U7, the failure runner (9 rows, row 7 partly caught), run.sh all, the container label (F6) and the completed DELIVERY.md (test-engineer): [log/U7.md](log/U7.md)
+- U11, cleanup after a host timeout: kill the client, remove the container by its name, and fail loudly if it stays (python-developer): [log/U11.md](log/U11.md)
