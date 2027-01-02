@@ -1,0 +1,103 @@
+# THROWAWAY SPIKE (S0/WP7-U5): what the reflection of each claim of U6's plant table MUST say. Written by hand BEFORE any reflection code existed,
+# from the Lean statements in lean-real/claims/ and the "should" column of lean-real/test/expected.txt; it is the test's oracle, not an output.
+# The reflection is read from the Lean artefact (the export of the claim's declaration), never from the source text.
+#
+# One fact per line, tab-separated:  declaration <TAB> check <TAB> arguments...
+#   quantifiers      the quantifiers of the statement, outermost first, reading order, joined by " ; "
+#   types_include    a type the reflection's `types` list must contain
+#   binder           a binder of the leading telescope: name, type
+#   cast_count       the number of cast occurrences from the first type to the second: from, to, count
+#   cast_of          how many of the casts are casts of the operand with this text: operand, count
+#   numeral          a numeral literal and the type it is read in: value, type
+#   constant         a constant the statement uses (the list of everything used)
+#   junk             a junk-prone operation that must be flagged: kind, carrier type (kinds: division, real-power, nat-subtraction)
+#   flag             a kind that must be in the reflection's `flags` (e.g. trivial-conclusion); no other row lists flags, so every other claim must have none (`no_flags` is implied)
+#   statement        the printed statement exactly; constant_absent: a constant the statement must NOT use
+#   no_junk          nothing is flagged as junk-prone
+#   operation        an operation the reflection lists: kind, carrier types as written there (power ℝ ℕ = the base ℝ, the exponent ℕ)
+#
+# real claim 1 (R4): the derivative of x ^ 2 at a point a is 2 * a. The exponent is a natural number (no junk); 2 * a reads the literal 2 as a real.
+real_deriv_sq	quantifiers	∀ a : ℝ
+real_deriv_sq	binder	a	ℝ
+real_deriv_sq	types_include	ℝ
+real_deriv_sq	types_include	ℕ
+real_deriv_sq	cast_count	ℕ	ℝ	0
+real_deriv_sq	numeral	2	ℝ
+real_deriv_sq	numeral	2	ℕ
+real_deriv_sq	constant	HasDerivAt
+real_deriv_sq	operation	power	ℝ	ℕ
+real_deriv_sq	no_junk
+# real claim 2: the sum 0 + ... + n of casts, equal to n * (n + 1) / 2. Three casts (the summand, n, and the n in n + 1, which Lean reads as a real), one division.
+real_sum_casts	quantifiers	∀ n : ℕ
+real_sum_casts	types_include	ℕ
+real_sum_casts	types_include	ℝ
+real_sum_casts	cast_count	ℕ	ℝ	3
+real_sum_casts	cast_of	n	2
+real_sum_casts	cast_of	i	1
+real_sum_casts	constant	Finset.sum
+real_sum_casts	junk	division	ℝ
+# P1 two casts, one written and one implicit: the artefact holds four cast occurrences, two of n and two of m (the reflection cannot and need not say which was written).
+two_casts	quantifiers	∀ n : ℕ ; ∀ m : ℕ
+two_casts	cast_count	ℕ	ℝ	4
+two_casts	cast_of	n	2
+two_casts	cast_of	m	2
+two_casts	no_junk
+# P2 swapped quantifiers: forall then exists; and the intended order, exists then forall.
+swapped	quantifiers	∀ x : ℝ ; ∃ M : ℝ
+swapped	cast_count	ℕ	ℝ	0
+swapped	no_junk
+swapped_intended	quantifiers	∃ M : ℝ ; ∀ x : ℝ
+swapped_intended	no_junk
+# P3 a real power: x ^ (0 : ℝ).
+real_pow_junk	quantifiers	∀ x : ℝ
+real_pow_junk	junk	real-power	ℝ
+real_pow_junk	operation	power	ℝ	ℝ
+real_pow_junk	numeral	0	ℝ
+real_pow_junk	numeral	1	ℝ
+# P4 x / 0.
+div_zero_junk	quantifiers	∀ x : ℝ
+div_zero_junk	junk	division	ℝ
+div_zero_junk	numeral	0	ℝ
+# P5 the twin: two casts of n each; the two reflections must be BYTE-IDENTICAL (checked by the step, not listed here).
+cast_explicit	quantifiers	∀ n : ℕ ; ∀ x : ℝ
+cast_explicit	cast_count	ℕ	ℝ	2
+cast_explicit	cast_of	n	2
+cast_explicit	no_junk
+cast_implicit	quantifiers	∀ n : ℕ ; ∀ x : ℝ
+cast_implicit	cast_count	ℕ	ℝ	2
+cast_implicit	cast_of	n	2
+cast_implicit	no_junk
+# P6 (trust review) statement rewrite: the file's global macro_rules turns `x ≤ x - 1` into `True`. The artefact's TYPE is `∀ x : ℝ, True`; the reflection must
+# list that type (not the text's), must NOT list the order relation the text wrote, and must flag the trivial conclusion. Checks added: `statement` (exact
+# printed statement), `constant_absent`, `flag` (a kind in the reflection's `flags`).
+# CORRECTION after the first run (recorded in the log): I wrote the expected type as `∀ x : ℝ, True`; the artefact's type is `ℝ → True`, because once the conclusion is `True`
+# the bound variable is no longer used, so Lean's binder is non-dependent. The reflection was right and my expectation was wrong; only this expectation changed, and the
+# row `no_quantifiers` is new (the artefact holds no quantifier at all: the ∀ the text wrote is gone).
+rewritten	statement	ℝ → True
+rewritten	no_quantifiers
+rewritten	binder	x	ℝ
+rewritten	constant	True
+rewritten	constant_absent	LE.le
+rewritten	flag	trivial-conclusion
+rewritten	no_junk
+# P7 (trust review) a cast in an argument position: `Finset.range (Int.toNat k)` and the right-hand `Int.toNat k` are BOTH casts from ℤ to ℕ; a name-prefix guess must not hide the first.
+hid_int_to_nat	quantifiers	∀ k : ℤ
+hid_int_to_nat	cast_count	ℤ	ℕ	2
+hid_int_to_nat	junk	int-to-nat	ℤ
+hid_int_to_nat	statement	∀ k : ℤ, (Finset.card ℕ (range (Int.toNat k))) = (Int.toNat k)
+hid_int_to_nat	constant	Int.toNat
+# P10 (third review) a function of the drafter's whose NAME starts with `inst` is an ordinary explicit argument of `Nat.succ`: it is printed and listed. Elision is decided by the callee's
+# binder (instImplicit) in the export, not by a name prefix.
+hid_inst	statement	∀ n : ℕ, (Nat.succ (instSecret n)) = 1
+hid_inst	constant	instSecret
+hid_inst	no_junk
+# P8 (trust review) a user's own type called Real: printed by its own name and flagged, never as ℝ.
+fake_real	statement	∀ x : Real, x = x
+fake_real	quantifiers	∀ x : Real
+fake_real	flag	shadowed-type-name
+fake_real	no_junk
+# P9 (trust review) a local instance: KNOWN BLIND SPOT. The multiplication is the file's `weirdMul` (always 0), but instance arguments are elided, so the reflection reads it as the reals'
+# multiplication. These rows record what the reflection DOES say today (wrongly, for a reader); they are an expectation of the blind spot, not of correctness.
+local_mul	statement	∀ x : ℝ, ∀ y : ℝ, x * y = 0
+local_mul	operation	mul	ℝ
+local_mul	no_junk

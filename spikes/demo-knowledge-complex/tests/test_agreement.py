@@ -260,19 +260,25 @@ def test_a_lean_message_that_is_not_information_is_not_a_print(scratch):
 # ---- the container command: U2's isolation
 
 
-def test_docker_command_has_the_isolation_flags_and_one_writable_scratch(scratch):
-    argv = leanprint.docker_argv("glassbox-kc-print-1-0", scratch / "in", scratch / "out", LEAN, limit=60)
+def test_docker_command_has_the_isolation_flags_and_one_writable_scratch(scratch, monkeypatch):
+    monkeypatch.setenv("KC_POLICY_PLACES_ROOT", str(scratch / "places"))  # the policy makes the scratch; redirect its place
+    (scratch / "places" / "bridge").mkdir(parents=True)
+    sid, path = leanprint.policy_scratch_new("bridge")
+    scratch = Path(path)
+    (scratch / "in").mkdir()
+    (scratch / "out").mkdir()
+    argv = leanprint.docker_argv("glassbox-kc-print-1-0", scratch / "in", scratch / "out", LEAN, limit=60, scratch_id=sid)
     assert argv[:2] == ["docker", "run"]
-    for flag in ("--rm", "--pull", "never", "--network", "none"):
+    for flag in ("--rm", "--pull", "never", "--network", "none", "--read-only"):  # now written by the launch policy
         assert flag in argv
     assert argv[argv.index("--name") + 1].startswith("glassbox-")
-    vols = [argv[i + 1] for i, a in enumerate(argv) if a == "-v"]
-    writable = [v for v in vols if not v.endswith(":ro")]
-    assert len(writable) == 1 and writable[0].endswith(":/out")
+    vols = [argv[i + 1] for i, a in enumerate(argv) if a == "--mount"]
+    writable = [v for v in vols if not v.endswith(",readonly")]
+    assert len(writable) == 1 and writable[0].endswith(",dst=/out")
     assert str(scratch / "out") in writable[0]
-    assert any(v.startswith("glassbox-skeleton-mathlib:/cache") and v.endswith(":ro") for v in vols)
-    assert any(v.endswith(":/work/lean:ro") for v in vols)
-    assert any(v.endswith(":/in:ro") for v in vols)
+    assert any(v.startswith("type=volume,src=glassbox-skeleton-mathlib,dst=/cache") and v.endswith(",readonly") for v in vols)
+    assert any(v.endswith(",dst=/work/lean,readonly") for v in vols)
+    assert any(v.endswith(",dst=/in,readonly") for v in vols)
     assert "glassbox-skeleton" in argv
 
 

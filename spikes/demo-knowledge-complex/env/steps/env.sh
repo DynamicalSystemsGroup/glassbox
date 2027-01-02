@@ -31,6 +31,8 @@ LOCK_FILE=${ENV_LOCK_FILE:-$SPIKE_DIR/uv.lock}
 TIMEOUT=${ENV_CONTAINER_TIMEOUT:-120}
 export UV_PYTHON_PREFERENCE=only-managed
 HELPERS="$SPIKE_DIR/env/steps/helpers.py"
+. "$SPIKE_DIR/hygiene/policy.sh"     # policy_docker_run: the one mount policy (R10)
+refused=0
 
 errs=0
 fail() { echo "ENV-FAIL $1: $2"; errs=$((errs + 1)); }
@@ -77,9 +79,12 @@ printf '%s\n' "$pyout" | grep -q '^ENV-FAIL' && errs=$((errs + $(printf '%s\n' "
 
 # ---- in the container (not started unless the image id is the pin) ----
 mount_opt="$CACHE_VOLUME:/cache:ro"
-[ "${ENV_PLANT_MOUNT:-}" = rw ] && mount_opt="$CACHE_VOLUME:/cache"
+mount_mode=ro
+[ "${ENV_PLANT_MOUNT:-}" = rw ] && { mount_opt="$CACHE_VOLUME:/cache"; mount_mode=scratch-rw; }
+# the launch policy writes --network none itself; a step cannot ask for another network. The plant passes the raw flag, to be refused.
 net_args="--network none"
-[ "${ENV_PLANT_NETWORK:-}" = on ] && net_args="--network bridge"
+net_plant=""
+[ "${ENV_PLANT_NETWORK:-}" = on ] && { net_args="--network bridge"; net_plant="--network bridge"; }
 
 inner=$(cat <<'INNER'
 TCB=$(ls -d /opt/elan/toolchains/*/bin 2>/dev/null | head -1)
@@ -104,14 +109,22 @@ INNER
 
 if [ "$digest" = "$EXPECT_IMAGE_DIGEST" ]; then
   echo "container: $cname (image $IMAGE, $net_args, volume $mount_opt, time bound ${TIMEOUT}s)"
-  docker run --rm --pull never --name "$cname" $net_args -v "$mount_opt" "$IMAGE" bash -c "$inner" >"$tmp" 2>&1 &
+  policy_docker_run --name "$cname" --image "$IMAGE" --mount "$CACHE_VOLUME" /cache "$mount_mode" $net_plant -- bash -c "$inner" >"$tmp" 2>&1 &
   dpid=$!
   ( i=0; while [ "$i" -lt "$TIMEOUT" ]; do sleep 1; i=$((i + 1)); done; : > "$tmp.timeout"; docker rm -f "$cname" >/dev/null 2>&1 ) &
   wpid=$!
   wait "$dpid"; rc=$?
   kill "$wpid" 2>/dev/null; wpid=""; dpid=""
   [ -e "$tmp.timeout" ] && fail container-timeout "the container ran over ${TIMEOUT}s and was removed"
-  [ "$rc" -eq 0 ] || fail container-failed "docker run exited $rc: $(tail -3 "$tmp" | tr '\n' ' ')"
+  if [ "$rc" -eq 126 ] && grep -q '^MOUNT-REFUSED' "$tmp"; then
+    refused=1
+    echo "container: not started (refused by the mount policy)"
+    grep '^MOUNT-REFUSED' "$tmp"
+    if grep -q '^MOUNT-REFUSED raw-flag.*--network' "$tmp"; then refname=network-on; else refname=mount-writable; fi
+    fail "$refname" "the launch was refused before it started: $(grep '^MOUNT-REFUSED' "$tmp" | tr '\n' ' ')"
+  else
+    [ "$rc" -eq 0 ] || fail container-failed "docker run exited $rc: $(tail -3 "$tmp" | tr '\n' ' ')"
+  fi
 else
   echo "container: not started (the image id is not the pin)"
   : > "$tmp"
@@ -138,7 +151,7 @@ echo "toolchain bin: $tcb"
 echo "toolchain bin listing: $tlist"
 if [ -n "$expool" ]; then echo "export tool in the toolchain bin: $expool"; else echo "export tool in the toolchain bin: none (nothing with 'export' in its name)"; fi
 
-if [ "$digest" = "$EXPECT_IMAGE_DIGEST" ]; then
+if [ "$digest" = "$EXPECT_IMAGE_DIGEST" ] && [ "$refused" = 0 ]; then
   [ "$arch" = "$EXPECT_ARCH" ] || fail arch-mismatch "uname -m is '$arch', expected '$EXPECT_ARCH'"
   case "$lean" in *"version ${EXPECT_LEAN#v},"*) ;; *) fail lean-version-mismatch "lean --version is '$lean', expected $EXPECT_LEAN" ;; esac
   [ "$mrev" = "$EXPECT_MATHLIB_REV" ] || fail mathlib-rev-mismatch "the volume's lake-manifest.json has '$mrev', expected $EXPECT_MATHLIB_REV"

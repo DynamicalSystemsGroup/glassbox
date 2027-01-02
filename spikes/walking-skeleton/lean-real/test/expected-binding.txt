@@ -1,0 +1,13 @@
+# THROWAWAY SPIKE (S0/WP7-U6): the STATEMENT-BINDING table, written BEFORE the check was implemented. Tab separated:
+# claim-file  declaration  name-of-the-harness-built-statement  status each form must read (no_result:<cause> when the claim is not accepted)
+# The harness-built statements are in Expected.lean: `eq_1_2` is the term `@Eq Nat 1 2`, `eq_1_1` the term `@Eq Nat 1 1`, each built as an Expr by hand.
+# P6: the global macro_rules makes `(1 : Nat) = 2` elaborate to `True`; the type of the checked constant is `True`, not `1 = 2`: NOT accepted, in both forms.
+PlantRewrite	stmt_rewritten	eq_1_2	no_result:statement mismatch
+# control: no rewrite, the type is the expected term: accepted (proved).
+PlantRewriteControl	stmt_control	eq_1_1	proved
+# P7 (round 2, trust review): a `prelude` file declares its own Nat, OfNat, Eq: the type equals the term by NAME, but no constant is core's: NOT accepted, in both forms.
+# P8 (round 3, trust re-check): the POSITIVE row. A true claim over the reals, bound to the hand-built `forall x : Real, x = x`: accepted in both forms.
+RealRefl	real_refl_t	real_refl	proved
+# The optional fifth column is what the IN-PROCESS form reads when it differs: the harness builds that form's environment from the header it chooses
+# (`import InProc`), so the `prelude` of the claim is a command after the header, an error, and the claim is not proved: `open`, never `proved`.
+PlantPrelude	stmt_bypass	eq_1_2	no_result:statement constant not from core	open
