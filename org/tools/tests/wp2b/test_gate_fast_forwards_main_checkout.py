@@ -166,18 +166,43 @@ def test_a_failing_post_merge_hook_in_the_main_checkout_leaves_the_pushed_gate_g
     r = run_from_pm(world, world.checks(), "unit-a")
     assert r.code == 0, r.text
     assert world.origin_dev() in r.out, "the pushed sha is printed"
+    # git ignores a post-merge hook's exit: the fast-forward happened, and is reported as one (S2)
+    assert main_head(world) == world.origin_dev()
+    assert "main checkout: fast-forwarded to" in r.err, r.err
 
 
-def test_a_hung_post_merge_hook_is_stopped_at_the_timeout(world, capsys):
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def test_a_hung_hook_that_ignores_term_is_stopped_with_its_children(
+    world, capsys, tmp_path
+):
     mod = load_module()
     mod.FF_TIMEOUT = 1
     git(world.pm, "checkout", "-q", "--detach", "unit-a")
     target = git(world.pm, "rev-parse", "HEAD")
-    main_checkout_hook(world, "post-merge", "sleep 30")
+    pids = tmp_path / "hook.pids"
+    main_checkout_hook(
+        world,
+        "post-merge",
+        f"trap '' TERM\nsleep 30 &\necho $$ $! > {pids}\nwait",
+    )
     start = time.monotonic()
     mod.fast_forward_main_checkout(world.pm, "dev", target)
     assert time.monotonic() - start < 10, "the hook did not hold the gate"
-    assert "main checkout: not fast-forwarded" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "stopped after 1 s" in err, err
+    hook_pid, child_pid = (int(p) for p in pids.read_text().split())
+    deadline = time.monotonic() + 5
+    while (alive(hook_pid) or alive(child_pid)) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert not alive(hook_pid), "the hook that ignores TERM was killed"
+    assert not alive(child_pid), "its child in the same group was killed"
 
 
 @pytest.mark.parametrize("error", [FileNotFoundError, UnicodeDecodeError, OSError])
@@ -193,7 +218,9 @@ def test_anything_the_step_raises_is_one_line_never_an_exception(world, capsys, 
     target = git(world.work, "rev-parse", "unit-a")
     mod.fast_forward_main_checkout(world.pm, "dev", target)  # raises nothing
     err = capsys.readouterr().err
-    assert f"main checkout: not fast-forwarded ({error.__name__})" in err
+    line = f"main checkout: not fast-forwarded ({error.__name__}); pull it yourself"
+    assert line in err.splitlines()[-1], err
+    assert "planted" not in err, "the exception's own text is never echoed (S1)"
 
 
 def test_a_refused_push_touches_the_main_checkout_not_at_all(world):
