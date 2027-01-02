@@ -6,8 +6,11 @@ use glassbox_lean_relay::policy::{self, LaunchSpec, Limits, PolicyRefusal};
 use glassbox_lean_relay::relay::*;
 use glassbox_lean_relay::runner::*;
 use std::cell::RefCell;
-use std::os::unix::fs::symlink;
-use std::time::Duration;
+use std::os::unix::fs::{symlink, PermissionsExt};
+use std::time::{Duration, Instant};
+
+const DIGEST: &str =
+    "glassbox-lean@sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
 struct World {
     work: Tmp,
@@ -22,15 +25,16 @@ fn world() -> World {
     let claim = work.join("claim.lean");
     std::fs::write(&claim, "theorem smoke : True := trivial\n").unwrap();
     let config = RelayConfig {
-        image:
-            "glassbox-lean@sha256:0000000000000000000000000000000000000000000000000000000000000000"
-                .into(),
+        image: DIGEST.into(),
         cache_volume: "glassbox-mathlib-cache".into(),
         library_dir: "/opt/glassbox/lean".into(),
+        executable: "/opt/glassbox/lean/.lake/build/bin/glassbox-status".into(),
+        lean_path: "/cache/project/.lake/packages/mathlib/.lake/build/lib/lean:/cache/project/.lake/packages/batteries/.lake/build/lib/lean".into(),
         cpus: "1".into(),
-        artefacts: vec![ArtefactSpec {
-            name: "export.ndjson".into(),
+        handoff: vec![ArtefactSpec {
+            name: "handoff/elab.json".into(),
             max_bytes: 4096,
+            required: true,
         }],
         run_root,
     };
@@ -53,12 +57,14 @@ fn request(w: &World, decl: &str) -> Request {
     }
 }
 
-fn write_export(out: &std::path::Path) {
-    std::fs::write(out.join("export.ndjson"), "{}\n").unwrap();
-}
-
 fn relay<'a>(w: &'a World, runner: &'a dyn ContainerRunner) -> Relay<'a> {
     Relay::new(&w.config, runner)
+}
+
+fn call(w: &World, runner: &dyn ContainerRunner, decl: &str) -> Outcome {
+    relay(w, runner)
+        .call(&request(w, decl), &CancelToken::new())
+        .unwrap()
 }
 
 fn cause_fixture(c: Cause) -> Vec<u8> {
@@ -69,7 +75,6 @@ fn cause_fixture(c: Cause) -> Vec<u8> {
 fn assert_fault(o: &Outcome, c: Cause) {
     assert_eq!(o.cause, Some(c), "{}", o.detail);
     assert_eq!(o.record, cause_fixture(c));
-    assert!(o.artefact_dir.is_none());
     match c {
         Cause::Cancel => assert!(o.reply.is_none(), "a cancelled call gets no reply (F04)"),
         _ => assert_eq!(o.reply.as_deref(), Some(&cause_fixture(c)[..])),
@@ -88,35 +93,73 @@ fn byte_identity_every_plant_passes_through_unchanged() {
     for f in fixtures().into_iter().filter(|f| f.kind == "plant") {
         let w = world();
         let decl = first_declaration(&f.bytes);
-        let stub = StubRunner::ok(&f.bytes).with_effect(write_export);
-        let o = relay(&w, &stub)
-            .call(&request(&w, &decl), &CancelToken::new())
-            .unwrap();
+        let stub = StubRunner::ok(&f.bytes);
+        let o = call(&w, &stub, &decl);
         assert_eq!(o.cause, None, "{}: {}", f.name, o.detail);
         assert_eq!(o.reply.as_deref(), Some(&f.bytes[..]), "{}", f.name);
         assert_eq!(o.record, f.bytes);
-        let dir = o.artefact_dir.clone().unwrap();
-        assert_eq!(std::fs::read(dir.join("export.ndjson")).unwrap(), b"{}\n");
     }
 }
 
+// ---- the two containers ----
+
 #[test]
-fn the_argv_the_runner_sees_is_the_expected_list() {
+fn the_two_containers_are_exactly_as_listed() {
     let w = world();
-    let smoke = fixture("smoke").bytes;
-    let stub = StubRunner::ok(&smoke).with_effect(write_export);
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_eq!(o.cause, None);
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
+    let o = call(&w, &stub, "smoke");
+    assert_eq!(o.cause, None, "{}", o.detail);
     let seen = stub.seen.borrow();
-    assert_eq!(seen.len(), 1);
-    let a = &seen[0];
-    assert_eq!(a[0], "run");
-    assert!(a.windows(2).any(|p| p == ["--network", "none"]));
-    assert!(a.windows(2).any(|p| p == ["--pids-limit", "32"]));
-    assert!(a.windows(2).any(|p| p == ["--memory", "256m"]));
-    // exactly one writable mount, and it is the run's own output directory
+    assert_eq!(seen.len(), 2);
+    let names = stub.names.borrow();
+    assert_ne!(names[0], names[1], "one container name for both stages");
+    let (a, b) = (&seen[0], &seen[1]);
+
+    // stage 1: claim read-only, cache read-only, ONE writable mount at /out
+    let m1 = mounts(a);
+    assert_eq!(m1.len(), 3, "{m1:?}");
+    assert!(m1[0].ends_with("dst=/claim/claim.lean,readonly"));
+    assert_eq!(
+        m1[1],
+        "type=volume,src=glassbox-mathlib-cache,dst=/cache,readonly"
+    );
+    assert!(m1[2].ends_with("dst=/out") && !m1[2].contains("readonly"));
+    assert_eq!(m1.iter().filter(|m| !m.ends_with("readonly")).count(), 1);
+    assert!(a.ends_with(&[
+        "/opt/glassbox/lean/.lake/build/bin/glassbox-status".to_string(),
+        "elaborate".into(),
+        "/claim/claim.lean".into(),
+        "smoke".into()
+    ]));
+
+    // stage 2: the same claim copy and cache read-only, /in = stage 1's /out READ-ONLY, no writable bind mount
+    let m2 = mounts(b);
+    assert_eq!(m2.len(), 3, "{m2:?}");
+    assert_eq!(m2[0], m1[0]);
+    assert_eq!(m2[1], m1[1]);
+    assert!(m2[2].ends_with("dst=/in,readonly"), "{}", m2[2]);
+    assert!(m2.iter().all(|m| m.ends_with("readonly")), "{m2:?}");
+    assert_eq!(mount_src(b, "/in"), mount_src(a, "/out"));
+    assert!(b.ends_with(&[
+        "/opt/glassbox/lean/.lake/build/bin/glassbox-status".to_string(),
+        "judge".into(),
+        "smoke".into()
+    ]));
+    assert!(b
+        .windows(2)
+        .any(|p| p == ["--tmpfs", "/tmp:rw,nosuid,nodev,size=64m"]));
+
+    // both: the same hardening, LEAN_PATH, no network
+    for argv in [a, b] {
+        assert!(argv.windows(2).any(|p| p == ["--network", "none"]));
+        assert!(argv.windows(2).any(|p| p == ["--pids-limit", "32"]));
+        assert!(argv.windows(2).any(|p| p == ["--memory", "256m"]));
+        assert!(argv
+            .iter()
+            .any(|x| x.starts_with("LEAN_PATH=/cache/project/")));
+        assert!(argv.contains(&"--read-only".to_string()));
+        assert!(argv.windows(2).any(|p| p == ["--user", "65532:65532"]));
+    }
     let out = mount_src(a, "/out").unwrap();
     assert!(out.starts_with(w.config.run_root.canonicalize().unwrap()));
 }
@@ -124,34 +167,84 @@ fn the_argv_the_runner_sees_is_the_expected_list() {
 // ---- one plant per cause, each with the fixed cause and the provider's fixture bytes ----
 
 #[test]
-fn plant_spawn_failure() {
+fn plant_spawn_failure_in_either_stage() {
     let w = world();
     let stub = StubRunner::new(RunOutcome::SpawnFailed("no docker".into()));
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::SpawnFailure);
+    assert_fault(&call(&w, &stub, "smoke"), Cause::SpawnFailure);
+    assert_eq!(
+        stub.seen.borrow().len(),
+        1,
+        "stage 2 started after stage 1 failed to start"
+    );
+
+    let stub = StubRunner::stages(vec![
+        exited(Some(0), b""),
+        RunOutcome::SpawnFailed("no docker".into()),
+    ]);
+    assert_fault(&call(&w, &stub, "smoke"), Cause::SpawnFailure);
 }
 
 #[test]
-fn plant_timeout() {
+fn plant_timeout_in_stage_1_reads_timeout_and_stage_2_does_not_start() {
     let w = world();
     let stub = StubRunner::new(RunOutcome::TimedOut { stop_error: None });
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
+    let o = call(&w, &stub, "smoke");
     assert_fault(&o, Cause::Timeout);
     assert!(!o.detail.contains("FAILED"), "{}", o.detail);
+    assert_eq!(
+        stub.seen.borrow().len(),
+        1,
+        "stage 2 started after a stage 1 timeout"
+    );
 }
 
 #[test]
-fn plant_cancel_gets_no_reply_and_the_record_is_the_fixture() {
+fn plant_timeout_in_stage_2() {
+    let w = world();
+    let stub = StubRunner::stages(vec![
+        exited(Some(0), b""),
+        RunOutcome::TimedOut { stop_error: None },
+    ]);
+    let o = call(&w, &stub, "smoke");
+    assert_fault(&o, Cause::Timeout);
+    assert_eq!(*stub.stopped.borrow(), vec![stub.names.borrow()[0].clone()]);
+}
+
+#[test]
+fn plant_cancel_in_stage_1_gets_no_reply_and_stage_2_does_not_start() {
     let w = world();
     let stub = StubRunner::new(RunOutcome::Cancelled { stop_error: None });
+    assert_fault(&call(&w, &stub, "smoke"), Cause::Cancel);
+    assert_eq!(stub.seen.borrow().len(), 1);
+}
+
+#[test]
+fn a_cancel_seen_between_the_stages_starts_no_judge_container() {
+    let w = world();
+    let cancel = CancelToken::new();
+    let c2 = cancel.clone();
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(move |out| {
+        handoff_ok(out);
+        c2.cancel();
+    });
     let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
+        .call(&request(&w, "smoke"), &cancel)
         .unwrap();
     assert_fault(&o, Cause::Cancel);
+    assert_eq!(stub.seen.borrow().len(), 1);
+}
+
+#[test]
+fn plant_cancel_in_stage_2_stops_both_containers() {
+    let w = world();
+    let stub = StubRunner::stages(vec![
+        exited(Some(0), b""),
+        RunOutcome::Cancelled { stop_error: None },
+    ]);
+    let o = call(&w, &stub, "smoke");
+    assert_fault(&o, Cause::Cancel);
+    // the runner stops stage 2's own container; the relay asks for stage 1's as well
+    assert!(stub.stopped.borrow().contains(&stub.names.borrow()[0]));
 }
 
 #[test]
@@ -160,71 +253,57 @@ fn a_failed_container_stop_is_surfaced_in_the_detail_on_a_timeout_and_a_cancel()
     let t = StubRunner::new(RunOutcome::TimedOut {
         stop_error: Some("the stop program failed: exit 7".into()),
     });
-    let o = relay(&w, &t)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
+    let o = call(&w, &t, "smoke");
     assert_fault(&o, Cause::Timeout);
     assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
     assert!(o.detail.contains("exit 7"), "{}", o.detail);
     assert!(o.detail.contains("may still be running"), "{}", o.detail);
 
-    let c = StubRunner::new(RunOutcome::Cancelled {
-        stop_error: Some("could not start".into()),
-    });
-    let o = relay(&w, &c)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::Cancel);
-    assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
-}
-
-#[test]
-fn a_real_runner_whose_stop_program_fails_reads_a_fault_with_the_detail() {
-    let w = world();
-    let d = Delegating {
-        real: ProcessRunner {
-            program: "sh".into(),
-            stop_program: "false".into(),
-            max_stdout_bytes: 1 << 20,
+    let c = StubRunner::stages(vec![
+        exited(Some(0), b""),
+        RunOutcome::Cancelled {
+            stop_error: Some("could not start".into()),
         },
-        script: "sleep 60".into(),
-        seen: RefCell::new(vec![]),
-    };
-    let mut req = request(&w, "smoke");
-    req.limits.timeout_seconds = 1;
-    let o = relay(&w, &d).call(&req, &CancelToken::new()).unwrap();
-    assert_fault(&o, Cause::Timeout);
+    ]);
+    let o = call(&w, &c, "smoke");
+    assert_fault(&o, Cause::Cancel);
     assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
 }
 
 #[test]
 fn plant_crash() {
     let w = world();
-    // a non-zero exit with no reply; a killed docker client (no exit code); and a non-zero exit WITH a valid reply, which
-    // is not trusted as the library's answer
+    // in stage 2: a non-zero exit with no reply; a killed docker client (no exit code); and a non-zero exit WITH a valid
+    // reply, which is not trusted as the library's answer
     for outcome in [
-        RunOutcome::Exited {
-            code: Some(1),
-            stdout: vec![],
-            stdout_truncated: false,
-        },
-        RunOutcome::Exited {
-            code: None,
-            stdout: vec![],
-            stdout_truncated: false,
-        },
-        RunOutcome::Exited {
-            code: Some(2),
-            stdout: fixture("smoke").bytes,
-            stdout_truncated: false,
-        },
+        exited(Some(1), b""),
+        exited(None, b""),
+        exited(Some(2), &fixture("smoke").bytes),
     ] {
-        let stub = StubRunner::new(outcome).with_effect(write_export);
-        let o = relay(&w, &stub)
-            .call(&request(&w, "smoke"), &CancelToken::new())
-            .unwrap();
-        assert_fault(&o, Cause::Crash);
+        let stub = StubRunner::stages(vec![exited(Some(0), b""), outcome]);
+        assert_fault(&call(&w, &stub, "smoke"), Cause::Crash);
     }
+}
+
+#[test]
+fn stage_1_exit_code_and_stdout_are_ignored() {
+    // the claim's code wrote them: a forged reply on stage 1's stdout changes nothing, and stage 2's reply is the one used
+    let w = world();
+    let smoke = fixture("smoke").bytes;
+    let stub = StubRunner::stages(vec![
+        exited(Some(3), &fixture("sorry").bytes),
+        exited(Some(0), &smoke),
+    ]);
+    let o = call(&w, &stub, "smoke");
+    assert_eq!(o.cause, None, "{}", o.detail);
+    assert_eq!(o.reply.as_deref(), Some(&smoke[..]));
+    // and a stage 1 that prints a perfect reply but leaves no handoff never reaches stage 2
+    let stub = StubRunner::new(exited(Some(0), &smoke)).with_effect(|_| {});
+    assert_fault(
+        &call(&w, &stub, "smoke"),
+        Cause::ArtefactMissingOrMismatched,
+    );
+    assert_eq!(stub.seen.borrow().len(), 1);
 }
 
 #[test]
@@ -232,23 +311,19 @@ fn plant_malformed_output() {
     let w = world();
     let smoke = fixture("smoke").bytes;
     for stdout in [b"garbage".to_vec(), vec![], smoke[..20].to_vec()] {
-        let stub = StubRunner::ok(&stdout).with_effect(write_export);
-        let o = relay(&w, &stub)
-            .call(&request(&w, "smoke"), &CancelToken::new())
-            .unwrap();
-        assert_fault(&o, Cause::MalformedOutput);
+        let stub = StubRunner::ok(&stdout);
+        assert_fault(&call(&w, &stub, "smoke"), Cause::MalformedOutput);
     }
     // output cut at the cap is malformed even if the cut bytes happen to parse
-    let stub = StubRunner::new(RunOutcome::Exited {
-        code: Some(0),
-        stdout: smoke.clone(),
-        stdout_truncated: true,
-    })
-    .with_effect(write_export);
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::MalformedOutput);
+    let stub = StubRunner::stages(vec![
+        exited(Some(0), b""),
+        RunOutcome::Exited {
+            code: Some(0),
+            stdout: smoke,
+            stdout_truncated: true,
+        },
+    ]);
+    assert_fault(&call(&w, &stub, "smoke"), Cause::MalformedOutput);
 }
 
 #[test]
@@ -266,41 +341,68 @@ fn plant_unknown_status_word() {
         "\"status\":\"verified\"",
         1,
     );
-    let stub = StubRunner::ok(bad.as_bytes()).with_effect(write_export);
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::UnknownStatusWord);
+    let stub = StubRunner::ok(bad.as_bytes());
+    assert_fault(&call(&w, &stub, "smoke"), Cause::UnknownStatusWord);
 }
 
 #[test]
-fn plant_artefact_missing() {
+fn plant_declaration_absent_and_the_star_form() {
     let w = world();
-    let stub = StubRunner::ok(&fixture("smoke").bytes); // no export written
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::ArtefactMissingOrMismatched);
-    assert!(o.detail.contains("export.ndjson"));
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
+    assert_fault(
+        &call(&w, &stub, "not_in_the_file"),
+        Cause::DeclarationAbsent,
+    );
+
+    // `*` asks for every top-level theorem: any reply with at least one claim names it
+    let multi = fixture("multi_claim").bytes;
+    let stub = StubRunner::ok(&multi);
+    let o = call(&w, &stub, "*");
+    assert_eq!(o.cause, None, "{}", o.detail);
+    assert_eq!(o.reply.as_deref(), Some(&multi[..]));
+    // the `*` request reaches the policy as an ordinary declaration word
+    assert!(stub.seen.borrow()[0].ends_with(&["*".to_string()]));
 }
 
 #[test]
-fn plant_artefact_mismatched_symlink_special_file_hard_link_and_oversize() {
+fn plant_unbounded_allocation_reads_resource_limit_in_either_stage() {
+    let w = world();
+    // docker reports 137 when the memory limit kills the process
+    let stub = StubRunner::new(exited(Some(137), b""));
+    assert_fault(&call(&w, &stub, "smoke"), Cause::ResourceLimit);
+    let stub = StubRunner::stages(vec![exited(Some(0), b""), exited(Some(137), b"")]);
+    assert_fault(&call(&w, &stub, "smoke"), Cause::ResourceLimit);
+}
+
+// ---- the handoff directory is checked before stage 2 exists ----
+
+#[test]
+fn plant_handoff_symlink_fifo_socket_hard_link_oversize_extra_and_directory_never_start_stage_2() {
     type Plant = Box<dyn Fn(&std::path::Path)>;
     let host = Tmp::new("relay-host");
     let host_file = host.join("secret");
     std::fs::write(&host_file, "host secret").unwrap();
-    let hf = host_file.clone();
+    #[allow(non_upper_case_globals)]
+    const elab: &str = "handoff/elab.json";
+    let (h1, h2) = (host_file.clone(), host_file.clone());
     let plants: Vec<(&str, Plant)> = vec![
         (
             "symlink",
-            Box::new(move |out| symlink(&hf, out.join("export.ndjson")).unwrap()),
+            Box::new(move |out| {
+                std::fs::create_dir_all(out.join("handoff")).unwrap();
+                symlink(&h1, out.join(elab)).unwrap()
+            }),
         ),
+        ("symlinked directory", {
+            let hp = host.path().to_path_buf();
+            Box::new(move |out| symlink(&hp, out.join("handoff")).unwrap())
+        }),
         (
             "fifo",
             Box::new(|out| {
+                std::fs::create_dir_all(out.join("handoff")).unwrap();
                 assert!(std::process::Command::new("mkfifo")
-                    .arg(out.join("export.ndjson"))
+                    .arg(out.join(elab))
                     .status()
                     .unwrap()
                     .success())
@@ -308,34 +410,56 @@ fn plant_artefact_mismatched_symlink_special_file_hard_link_and_oversize() {
         ),
         (
             "socket",
-            Box::new(|out| make_socket(&out.join("export.ndjson"))),
+            Box::new(|out| {
+                std::fs::create_dir_all(out.join("handoff")).unwrap();
+                make_socket(&out.join(elab))
+            }),
         ),
-        ("hardlink", {
-            let hf = host_file.clone();
-            Box::new(move |out| std::fs::hard_link(&hf, out.join("export.ndjson")).unwrap())
-        }),
+        (
+            "hardlink",
+            Box::new(move |out| {
+                std::fs::create_dir_all(out.join("handoff")).unwrap();
+                std::fs::hard_link(&h2, out.join(elab)).unwrap()
+            }),
+        ),
         (
             "oversize",
-            Box::new(|out| std::fs::write(out.join("export.ndjson"), vec![b'a'; 5000]).unwrap()),
+            Box::new(|out| {
+                std::fs::create_dir_all(out.join("handoff")).unwrap();
+                std::fs::write(out.join(elab), vec![b'a'; 5000]).unwrap()
+            }),
         ),
         (
             "extra file",
             Box::new(|out| {
-                write_export(out);
+                handoff_ok(out);
+                std::fs::write(out.join("handoff/extra"), "x").unwrap()
+            }),
+        ),
+        (
+            "extra file at the top",
+            Box::new(|out| {
+                handoff_ok(out);
                 std::fs::write(out.join("extra"), "x").unwrap()
             }),
         ),
         (
-            "directory",
-            Box::new(|out| std::fs::create_dir(out.join("export.ndjson")).unwrap()),
+            "extra directory",
+            Box::new(|out| {
+                handoff_ok(out);
+                std::fs::create_dir(out.join("other")).unwrap()
+            }),
         ),
+        (
+            "directory where the file belongs",
+            Box::new(|out| std::fs::create_dir_all(out.join(elab)).unwrap()),
+        ),
+        ("missing required file", Box::new(|_| {})),
     ];
     for (name, plant) in plants {
         let w = world();
         let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(move |out| plant(out));
-        let o = relay(&w, &stub)
-            .call(&request(&w, "smoke"), &CancelToken::new())
-            .unwrap();
+        let o = call(&w, &stub, "smoke");
         assert_eq!(
             o.cause,
             Some(Cause::ArtefactMissingOrMismatched),
@@ -347,88 +471,106 @@ fn plant_artefact_mismatched_symlink_special_file_hard_link_and_oversize() {
             Some(&cause_fixture(Cause::ArtefactMissingOrMismatched)[..]),
             "{name}"
         );
+        assert_eq!(stub.seen.borrow().len(), 1, "{name}: stage 2 was started");
     }
     // the host file a hard link pointed at is untouched
     assert_eq!(std::fs::read(&host_file).unwrap(), b"host secret");
 }
 
 #[test]
-fn plant_declaration_absent() {
-    let w = world();
-    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(write_export);
-    let o = relay(&w, &stub)
-        .call(&request(&w, "not_in_the_file"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::DeclarationAbsent);
+fn an_empty_handoff_list_means_an_empty_handoff_directory() {
+    let mut w = world();
+    w.config.handoff = vec![];
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(|_| {});
+    assert_eq!(call(&w, &stub, "smoke").cause, None);
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(handoff_ok);
+    assert_fault(
+        &call(&w, &stub, "smoke"),
+        Cause::ArtefactMissingOrMismatched,
+    );
 }
 
-#[test]
-fn plant_unbounded_allocation_reads_resource_limit() {
-    let w = world();
-    // docker reports 137 when the memory limit kills the process
-    let stub = StubRunner::new(RunOutcome::Exited {
-        code: Some(137),
-        stdout: vec![],
-        stdout_truncated: false,
-    });
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    assert_fault(&o, Cause::ResourceLimit);
-}
+// ---- real processes through the real runner ----
 
-/// A runner that records the policy's argv and then really runs a different program through the real process runner.
+/// A runner that records the policy's argv and then really runs a chosen script per stage through the real runner.
 struct Delegating {
     real: ProcessRunner,
-    script: String,
+    elaborate: String,
+    judge: String,
     seen: RefCell<Vec<Vec<String>>>,
 }
 
 impl ContainerRunner for Delegating {
     fn run(&self, argv: &[String], name: &str, wall: Duration, cancel: &CancelToken) -> RunOutcome {
         self.seen.borrow_mut().push(argv.to_vec());
+        let script = if argv.iter().any(|a| a == "elaborate") {
+            &self.elaborate
+        } else {
+            &self.judge
+        };
         self.real
-            .run(&["-c".to_string(), self.script.clone()], name, wall, cancel)
+            .run(&["-c".to_string(), script.clone()], name, wall, cancel)
+    }
+    fn stop(&self, name: &str) -> Result<(), String> {
+        self.real.stop(name)
     }
 }
 
-fn delegating(script: &str) -> Delegating {
+fn delegating(elaborate: &str, judge: &str, stop_program: &str) -> Delegating {
     Delegating {
         real: ProcessRunner {
             program: "sh".into(),
-            stop_program: "true".into(),
+            stop_program: stop_program.into(),
             max_stdout_bytes: 1 << 20,
         },
-        script: script.into(),
+        elaborate: elaborate.into(),
+        judge: judge.into(),
         seen: RefCell::new(vec![]),
     }
 }
 
+fn no_handoff(w: &mut World) {
+    w.config.handoff = vec![];
+}
+
 #[test]
-fn plant_unbounded_loop_really_times_out() {
-    let w = world();
-    let d = delegating("while :; do :; done");
+fn plant_unbounded_loop_really_times_out_in_stage_1_and_stage_2_never_starts() {
+    let mut w = world();
+    no_handoff(&mut w);
+    let d = delegating("while :; do :; done", "true", "true");
     let mut req = request(&w, "smoke");
     req.limits.timeout_seconds = 1;
     let o = relay(&w, &d).call(&req, &CancelToken::new()).unwrap();
     assert_fault(&o, Cause::Timeout);
+    assert_eq!(d.seen.borrow().len(), 1);
+}
+
+fn pid_alive(pid: i32) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap()
+        .success()
 }
 
 #[test]
 fn plant_cancel_really_kills_and_gets_no_reply() {
-    let w = world();
+    let mut w = world();
+    no_handoff(&mut w);
     let pidfile = w.work.join("child.pid");
-    let d = delegating(&format!(
-        "sleep 60 & echo $! > '{}'; wait",
-        pidfile.display()
-    ));
+    let d = delegating(
+        &format!("sleep 60 & echo $! > '{}'; wait", pidfile.display()),
+        "true",
+        "true",
+    );
     let cancel = CancelToken::new();
     let c2 = cancel.clone();
     let h = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(400));
         c2.cancel();
     });
-    let start = std::time::Instant::now();
+    let start = Instant::now();
     let o = relay(&w, &d).call(&request(&w, "smoke"), &cancel).unwrap();
     h.join().unwrap();
     assert_fault(&o, Cause::Cancel);
@@ -443,41 +585,93 @@ fn plant_cancel_really_kills_and_gets_no_reply() {
         .trim()
         .parse()
         .unwrap();
-    let t = std::time::Instant::now();
+    let t = Instant::now();
     while t.elapsed() < Duration::from_secs(5) && pid_alive(pid) {
         std::thread::sleep(Duration::from_millis(50));
     }
     assert!(!pid_alive(pid), "the child {pid} outlived the cancel");
 }
 
-fn pid_alive(pid: i32) -> bool {
-    std::process::Command::new("kill")
-        .args(["-0", &pid.to_string()])
-        .stderr(std::process::Stdio::null())
-        .status()
-        .unwrap()
-        .success()
+fn logging_stop(t: &Tmp) -> (String, std::path::PathBuf) {
+    let log = t.join("stops.log");
+    let script = t.join("stop.sh");
+    std::fs::write(
+        &script,
+        format!("#!/bin/sh\necho \"$@\" >> '{}'\n", log.display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    (script.display().to_string(), log)
+}
+
+#[test]
+fn a_real_cancel_in_stage_2_stops_both_containers_through_the_stop_program() {
+    let mut w = world();
+    no_handoff(&mut w);
+    let t = Tmp::new("relay-stops");
+    let (stop, log) = logging_stop(&t);
+    let d = delegating("true", "sleep 60", &stop);
+    let cancel = CancelToken::new();
+    let c2 = cancel.clone();
+    let h = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(600));
+        c2.cancel();
+    });
+    let o = relay(&w, &d).call(&request(&w, "smoke"), &cancel).unwrap();
+    h.join().unwrap();
+    assert_fault(&o, Cause::Cancel);
+    let stops = std::fs::read_to_string(&log).unwrap();
+    assert!(stops.contains("-2"), "{stops}");
+    assert!(stops.contains("-1"), "{stops}");
+    assert_eq!(stops.lines().count(), 2, "{stops}");
+}
+
+#[test]
+fn a_real_timeout_in_stage_2_stops_both_containers() {
+    let mut w = world();
+    no_handoff(&mut w);
+    let t = Tmp::new("relay-stops2");
+    let (stop, log) = logging_stop(&t);
+    let d = delegating("true", "sleep 60", &stop);
+    let mut req = request(&w, "smoke");
+    req.limits.timeout_seconds = 1;
+    let o = relay(&w, &d).call(&req, &CancelToken::new()).unwrap();
+    assert_fault(&o, Cause::Timeout);
+    let stops = std::fs::read_to_string(&log).unwrap();
+    assert_eq!(stops.lines().count(), 2, "{stops}");
+}
+
+#[test]
+fn a_real_runner_whose_stop_program_fails_reads_a_fault_with_the_detail() {
+    let mut w = world();
+    no_handoff(&mut w);
+    let d = delegating("sleep 60", "true", "false");
+    let mut req = request(&w, "smoke");
+    req.limits.timeout_seconds = 1;
+    let o = relay(&w, &d).call(&req, &CancelToken::new()).unwrap();
+    assert_fault(&o, Cause::Timeout);
+    assert!(o.detail.contains("container stop FAILED"), "{}", o.detail);
 }
 
 #[test]
 fn a_real_process_that_prints_a_valid_reply_passes_through_byte_identical() {
-    let w = world();
+    let mut w = world();
+    no_handoff(&mut w);
     let smoke = fixture("smoke");
     let path = w.work.join("reply.json");
     std::fs::write(&path, &smoke.bytes).unwrap();
-    let d = delegating(&format!("cat '{}'", path.display()));
-    // no effect on the output directory, so the artefact is missing; use a config that expects none
-    let config = RelayConfig {
-        artefacts: vec![],
-        ..w.config.clone()
-    };
-    let r = Relay::new(&config, &d);
-    let o = r.call(&request(&w, "smoke"), &CancelToken::new()).unwrap();
+    let d = delegating(
+        "echo forged; exit 9",
+        &format!("cat '{}'", path.display()),
+        "true",
+    );
+    let o = call(&w, &d, "smoke");
     assert_eq!(o.cause, None, "{}", o.detail);
     assert_eq!(o.reply.as_deref(), Some(&smoke.bytes[..]));
+    assert_eq!(d.seen.borrow().len(), 2);
 }
 
-// ---- the argv assertion before the start ----
+// ---- the argv assertion before any start ----
 
 fn weakened_builder(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
     let mut a = policy::build_argv(spec)?;
@@ -487,21 +681,39 @@ fn weakened_builder(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
     Ok(a)
 }
 
+/// Weakens only the judge container's argv (drops its read-only flag on the /in mount).
+fn weakened_judge_builder(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
+    let mut a = policy::build_argv(spec)?;
+    if spec.stage == policy::Stage::Judge {
+        for x in a.iter_mut() {
+            if x.ends_with("dst=/in,readonly") {
+                *x = x.trim_end_matches(",readonly").to_string();
+            }
+        }
+    }
+    Ok(a)
+}
+
 #[test]
 fn plant_a_changed_argv_fails_the_assertion_and_nothing_starts() {
-    let w = world();
-    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(write_export);
-    let r = Relay {
-        argv_builder: weakened_builder,
-        ..Relay::new(&w.config, &stub)
-    };
-    let o = r.call(&request(&w, "smoke"), &CancelToken::new()).unwrap();
-    assert_fault(&o, Cause::SpawnFailure);
-    assert!(
-        stub.seen.borrow().is_empty(),
-        "the runner must not be started"
-    );
-    assert!(o.detail.contains("argv"));
+    for builder in [
+        weakened_builder as fn(&LaunchSpec) -> Result<Vec<String>, PolicyRefusal>,
+        weakened_judge_builder,
+    ] {
+        let w = world();
+        let stub = StubRunner::ok(&fixture("smoke").bytes);
+        let r = Relay {
+            argv_builder: builder,
+            ..Relay::new(&w.config, &stub)
+        };
+        let o = r.call(&request(&w, "smoke"), &CancelToken::new()).unwrap();
+        assert_fault(&o, Cause::SpawnFailure);
+        assert!(
+            stub.seen.borrow().is_empty(),
+            "a container was started although an argv was wrong"
+        );
+        assert!(o.detail.contains("argv"));
+    }
 }
 
 // ---- requests the relay refuses outright, and the run's own directory ----
@@ -525,15 +737,14 @@ fn bad_requests_are_refused_not_run() {
     req.limits.pids = 0;
     assert!(r.call(&req, &cancel).is_err());
     assert!(stub.seen.borrow().is_empty());
+    assert_eq!(std::fs::read_dir(&w.config.run_root).unwrap().count(), 0);
 }
 
 #[test]
 fn the_run_directory_is_removed_with_the_outcome() {
     let w = world();
-    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(write_export);
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
+    let o = call(&w, &stub, "smoke");
     let run_dir = o.run_dir().to_path_buf();
     assert!(run_dir.exists());
     drop(o);
@@ -542,15 +753,27 @@ fn the_run_directory_is_removed_with_the_outcome() {
 }
 
 #[test]
+fn the_run_directory_is_private_from_its_first_moment() {
+    let w = world();
+    let seen = std::rc::Rc::new(RefCell::new(0u32));
+    let s2 = seen.clone();
+    let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(move |out| {
+        handoff_ok(out);
+        let run = out.parent().unwrap();
+        *s2.borrow_mut() = std::fs::metadata(run).unwrap().permissions().mode() & 0o777;
+    });
+    let _o = call(&w, &stub, "smoke");
+    assert_eq!(*seen.borrow(), 0o700);
+}
+
+#[test]
 fn a_fault_outcome_also_leaves_nothing_behind() {
     let w = world();
     let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(|out| {
-        write_export(out);
+        handoff_ok(out);
         symlink("/etc/hostname", out.join("evil")).unwrap();
     });
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
+    let o = call(&w, &stub, "smoke");
     assert_eq!(o.cause, Some(Cause::ArtefactMissingOrMismatched));
     drop(o);
     assert_eq!(std::fs::read_dir(&w.config.run_root).unwrap().count(), 0);
@@ -559,27 +782,26 @@ fn a_fault_outcome_also_leaves_nothing_behind() {
 // ---- the claim is mounted from a private copy, never from the checked path ----
 
 #[test]
-fn the_claim_is_mounted_from_a_private_copy_in_the_run_directory() {
+fn the_claim_is_mounted_from_a_private_copy_in_the_run_directory_in_both_stages() {
     let w = world();
     type Seen = Option<(std::path::PathBuf, Vec<u8>)>;
     let seen: std::rc::Rc<RefCell<Seen>> = Default::default();
     let s2 = seen.clone();
     let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(move |out| {
-        write_export(out);
+        handoff_ok(out);
         let copy = out.parent().unwrap().join("claim.lean");
         *s2.borrow_mut() = Some((copy.clone(), std::fs::read(&copy).unwrap()));
     });
-    let o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
+    let o = call(&w, &stub, "smoke");
     assert_eq!(o.cause, None, "{}", o.detail);
-    let argv = stub.seen.borrow()[0].clone();
-    let mounted = mount_src(&argv, "/claim/claim.lean").unwrap();
-    assert_ne!(mounted, w.claim, "the checked path itself was mounted");
-    assert!(mounted.starts_with(o.run_dir()));
     let (copy, body) = seen.borrow().clone().unwrap();
-    assert_eq!(copy, mounted);
     assert_eq!(body, std::fs::read(&w.claim).unwrap());
+    for argv in stub.seen.borrow().iter() {
+        let mounted = mount_src(argv, "/claim/claim.lean").unwrap();
+        assert_ne!(mounted, w.claim, "the checked path itself was mounted");
+        assert!(mounted.starts_with(o.run_dir()));
+        assert_eq!(mounted, copy);
+    }
 }
 
 #[test]
@@ -595,7 +817,7 @@ fn plant_a_claim_swapped_for_a_symlink_or_a_hard_link_after_the_check_is_not_mou
         }
         let claim = w.claim.clone();
         let hook = move || std::fs::rename(&swap, &claim).unwrap();
-        let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(write_export);
+        let stub = StubRunner::ok(&fixture("smoke").bytes);
         let r = Relay {
             claim_check_hook: Some(&hook),
             ..Relay::new(&w.config, &stub)
@@ -612,20 +834,18 @@ fn plant_a_claim_swapped_for_a_symlink_or_a_hard_link_after_the_check_is_not_mou
 
 #[test]
 fn a_cleanup_that_fails_is_reported_in_the_detail() {
-    use std::os::unix::fs::PermissionsExt;
     let w = world();
     // a directory the "container" made that the host cannot enter (on Linux this is a container-owned directory)
     let stub = StubRunner::ok(&fixture("smoke").bytes).with_effect(|out| {
-        write_export(out);
-        let sub = out.join("sub");
+        handoff_ok(out);
+        let sub = out.join("handoff/sub");
         std::fs::create_dir(&sub).unwrap();
         std::fs::write(sub.join("f"), "x").unwrap();
         std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o000)).unwrap();
     });
-    let mut o = relay(&w, &stub)
-        .call(&request(&w, "smoke"), &CancelToken::new())
-        .unwrap();
-    let sub = o.run_dir().join("out/sub");
+    let mut o = call(&w, &stub, "smoke");
+    // the unexpected directory makes this a handoff fault; its cleanup still has to say what it could not do
+    let sub = o.run_dir().join("out/handoff/sub");
     let r = o.close();
     // root can remove anything; everyone else learns of the failure
     if r.is_err() {

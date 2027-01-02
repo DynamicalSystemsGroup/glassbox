@@ -1,15 +1,18 @@
-//! Copy-out of the one writable output directory, refusing symlinks, special files and hard links (T6).
+//! The handoff check (T6): before the judging container starts, the directory the elaborating container wrote is walked,
+//! and anything that is not a plain, expected, bounded regular file refuses the call. Nothing is copied out: the directory
+//! itself is what the second container mounts, read-only.
 
 use std::fs;
-use std::io::{Read, Write};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-/// One artefact the relay expects in the output: its name and a size bound.
+/// One file the handoff directory may hold: its path relative to the directory (`handoff/elab.json`), a size bound, and
+/// whether the judging container needs it (a missing required file refuses the call).
 #[derive(Clone, Debug)]
 pub struct ArtefactSpec {
     pub name: String,
     pub max_bytes: u64,
+    pub required: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,33 +27,44 @@ pub enum CopyRefusal {
     Io(String),
 }
 
-/// Copy the expected artefacts from `src` (the container's output, already dead) into the empty directory `dst`.
-/// Any refusal copies nothing that the caller may use: the caller discards `dst`.
-pub fn copy_out(src: &Path, dst: &Path, expected: &[ArtefactSpec]) -> Result<(), CopyRefusal> {
-    let io = |what: &str, e: std::io::Error| CopyRefusal::Io(format!("{what}: {e}"));
-    // the output directory itself must not be a symlink, and the destination must be an empty real directory
-    let sm = fs::symlink_metadata(src).map_err(|e| io("output directory", e))?;
+const MAX_ENTRIES: usize = 1000;
+const MAX_DEPTH: usize = 8;
+
+/// Walk `root` (the elaborating container's output, already dead) and refuse symlinks, special files, hard links,
+/// directories that lead to no expected file, files not in `expected`, files over their bound, and a missing required file.
+pub fn check_tree(root: &Path, expected: &[ArtefactSpec]) -> Result<(), CopyRefusal> {
+    let sm = fs::symlink_metadata(root)
+        .map_err(|e| CopyRefusal::Io(format!("handoff directory: {e}")))?;
     if sm.file_type().is_symlink() {
         return Err(CopyRefusal::Symlink(".".into()));
     }
     if !sm.file_type().is_dir() {
-        return Err(CopyRefusal::Io("output is not a directory".into()));
+        return Err(CopyRefusal::Io("handoff is not a directory".into()));
     }
-    let dm = fs::symlink_metadata(dst).map_err(|e| io("destination", e))?;
-    if !dm.file_type().is_dir()
-        || fs::read_dir(dst)
-            .map_err(|e| io("destination", e))?
-            .next()
-            .is_some()
+    let mut seen: Vec<String> = Vec::new();
+    let mut count = 0usize;
+    walk(root, "", expected, &mut seen, &mut count, 0)?;
+    if let Some(missing) = expected
+        .iter()
+        .find(|s| s.required && !seen.contains(&s.name))
     {
-        return Err(CopyRefusal::Io(
-            "destination is not an empty directory".into(),
-        ));
+        return Err(CopyRefusal::Missing(missing.name.clone()));
     }
+    Ok(())
+}
 
+fn walk(
+    dir: &Path,
+    rel: &str,
+    expected: &[ArtefactSpec],
+    seen: &mut Vec<String>,
+    count: &mut usize,
+    depth: usize,
+) -> Result<(), CopyRefusal> {
+    let io = |what: &str, e: std::io::Error| CopyRefusal::Io(format!("{what}: {e}"));
     let mut names: Vec<String> = Vec::new();
-    for entry in fs::read_dir(src).map_err(|e| io("output directory", e))? {
-        let entry = entry.map_err(|e| io("output entry", e))?;
+    for entry in fs::read_dir(dir).map_err(|e| io("handoff directory", e))? {
+        let entry = entry.map_err(|e| io("handoff entry", e))?;
         let Some(name) = entry.file_name().to_str().map(str::to_string) else {
             return Err(CopyRefusal::Unexpected(
                 entry.file_name().to_string_lossy().into_owned(),
@@ -59,56 +73,44 @@ pub fn copy_out(src: &Path, dst: &Path, expected: &[ArtefactSpec]) -> Result<(),
         names.push(name);
     }
     names.sort();
-
-    for name in &names {
-        let path = src.join(name);
-        let meta = fs::symlink_metadata(&path).map_err(|e| io(name, e))?;
+    for name in names {
+        *count += 1;
+        if *count > MAX_ENTRIES {
+            return Err(CopyRefusal::Unexpected("too many entries".into()));
+        }
+        let path = dir.join(&name);
+        let relname = if rel.is_empty() {
+            name.clone()
+        } else {
+            format!("{rel}/{name}")
+        };
+        let meta = fs::symlink_metadata(&path).map_err(|e| io(&relname, e))?;
         let ft = meta.file_type();
         if ft.is_symlink() {
-            return Err(CopyRefusal::Symlink(name.clone()));
+            return Err(CopyRefusal::Symlink(relname));
         }
         if ft.is_dir() {
-            return Err(CopyRefusal::Directory(name.clone()));
+            // only a directory on the way to an expected file may exist
+            let prefix = format!("{relname}/");
+            if depth >= MAX_DEPTH || !expected.iter().any(|s| s.name.starts_with(&prefix)) {
+                return Err(CopyRefusal::Directory(relname));
+            }
+            walk(&path, &relname, expected, seen, count, depth + 1)?;
+            continue;
         }
         if !ft.is_file() {
-            return Err(CopyRefusal::SpecialFile(name.clone()));
+            return Err(CopyRefusal::SpecialFile(relname));
         }
         if meta.nlink() != 1 {
-            return Err(CopyRefusal::HardLink(name.clone()));
+            return Err(CopyRefusal::HardLink(relname));
         }
-        let Some(spec) = expected.iter().find(|s| &s.name == name) else {
-            return Err(CopyRefusal::Unexpected(name.clone()));
+        let Some(spec) = expected.iter().find(|s| s.name == relname) else {
+            return Err(CopyRefusal::Unexpected(relname));
         };
         if meta.len() > spec.max_bytes {
-            return Err(CopyRefusal::TooLarge(name.clone()));
+            return Err(CopyRefusal::TooLarge(relname));
         }
-        // open, then check the handle is the very file that was inspected (a swap between the two is refused)
-        let mut f = fs::File::open(&path).map_err(|e| io(name, e))?;
-        let hm = f.metadata().map_err(|e| io(name, e))?;
-        if !hm.file_type().is_file()
-            || hm.dev() != meta.dev()
-            || hm.ino() != meta.ino()
-            || hm.nlink() != 1
-        {
-            return Err(CopyRefusal::SpecialFile(name.clone()));
-        }
-        let mut body = Vec::new();
-        (&mut f)
-            .take(spec.max_bytes + 1)
-            .read_to_end(&mut body)
-            .map_err(|e| io(name, e))?;
-        if body.len() as u64 > spec.max_bytes {
-            return Err(CopyRefusal::TooLarge(name.clone()));
-        }
-        let mut out = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(dst.join(name))
-            .map_err(|e| io(name, e))?;
-        out.write_all(&body).map_err(|e| io(name, e))?;
-    }
-    if let Some(missing) = expected.iter().find(|s| !names.contains(&s.name)) {
-        return Err(CopyRefusal::Missing(missing.name.clone()));
+        seen.push(relname);
     }
     Ok(())
 }

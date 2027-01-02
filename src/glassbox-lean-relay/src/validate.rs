@@ -61,13 +61,18 @@ pub fn classify(bytes: &[u8], requested_declaration: &str) -> Verdict {
         return malformed;
     }
     // the reply must speak of the declaration that was asked for (names are compared, never statuses)
+    // `*` asks for every top-level theorem: the reply must then hold at least one claim
     let names_it = value
         .get("claims")
         .and_then(Value::as_array)
         .is_some_and(|cs| {
-            cs.iter().any(|c| {
-                c.get("declaration").and_then(Value::as_str) == Some(requested_declaration)
-            })
+            if requested_declaration == "*" {
+                !cs.is_empty()
+            } else {
+                cs.iter().any(|c| {
+                    c.get("declaration").and_then(Value::as_str) == Some(requested_declaration)
+                })
+            }
         });
     if !names_it {
         return Verdict::Fault(Cause::DeclarationAbsent);

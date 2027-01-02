@@ -267,6 +267,14 @@ fn known_limits_are_not_caught_and_are_stated_in_the_crate_docs() {
 }
 
 #[test]
+fn a_symlinked_rs_file_is_refused_not_followed() {
+    let t = Tmp::new("scan-link");
+    std::fs::write(t.join("real.rs"), "fn f() {}\n").unwrap();
+    std::os::unix::fs::symlink(t.join("real.rs"), t.join("link.rs")).unwrap();
+    assert!(scan_tree(t.path()).is_err());
+}
+
+#[test]
 fn test_directories_are_not_scanned() {
     let t = Tmp::new("scan-tests-dir");
     std::fs::create_dir_all(t.join("crate/tests")).unwrap();

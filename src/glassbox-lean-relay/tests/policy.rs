@@ -3,6 +3,9 @@ use common::Tmp;
 use glassbox_lean_relay::policy::*;
 use std::os::unix::fs::symlink;
 
+const EXE: &str = "/opt/glassbox/lean/.lake/build/bin/glassbox-status";
+const LEAN_PATH: &str = "/cache/project/.lake/packages/mathlib/.lake/build/lib/lean:/cache/project/.lake/packages/batteries/.lake/build/lib/lean";
+
 struct Env {
     _tmp: Tmp,
     spec: LaunchSpec,
@@ -21,8 +24,11 @@ fn env() -> Env {
                 .into(),
         claim_file: claim,
         out_dir: out,
+        stage: Stage::Elaborate,
         cache_volume: "glassbox-mathlib-cache".into(),
         library_dir: "/opt/glassbox/lean".into(),
+        executable: EXE.into(),
+        lean_path: LEAN_PATH.into(),
         declaration: "smoke".into(),
         limits: Limits {
             timeout_seconds: 30,
@@ -79,18 +85,75 @@ fn the_only_command_form_is_exactly_this_list() {
         "--mount",
         "type=volume,src=glassbox-mathlib-cache,dst=/cache,readonly",
     ]));
+    let mut stage2 = want.clone();
     want.extend(s(&["--mount", &format!("type=bind,src={out},dst=/out")]));
+    want.extend(s(&["-e", &format!("LEAN_PATH={LEAN_PATH}")]));
     want.extend(s(&["--workdir", "/opt/glassbox/lean"]));
     want.push(e.spec.image.clone());
-    want.extend(s(&[
-        "lake",
-        "exe",
-        "glassbox-status",
-        "/claim/claim.lean",
-        "smoke",
-    ]));
+    want.extend(s(&[EXE, "elaborate", "/claim/claim.lean", "smoke"]));
     assert_eq!(build_argv(&e.spec).unwrap(), want);
     assert_eq!(expected_argv(&e.spec), want);
+
+    // the judging container: the same hardening, /in read-only, no writable bind mount, and a different command
+    let mut j = e.spec.clone();
+    j.stage = Stage::Judge;
+    j.name = "glassbox-relay-1-2".into();
+    let at = stage2
+        .iter()
+        .position(|x| x == "glassbox-relay-1-1")
+        .unwrap();
+    stage2[at] = "glassbox-relay-1-2".into();
+    stage2.extend(s(&[
+        "--mount",
+        &format!("type=bind,src={out},dst=/in,readonly"),
+    ]));
+    stage2.extend(s(&["-e", &format!("LEAN_PATH={LEAN_PATH}")]));
+    stage2.extend(s(&["--workdir", "/opt/glassbox/lean"]));
+    stage2.push(e.spec.image.clone());
+    stage2.extend(s(&[EXE, "judge", "smoke"]));
+    assert_eq!(build_argv(&j).unwrap(), stage2);
+    assert_eq!(expected_argv(&j), stage2);
+}
+
+#[test]
+fn the_judging_container_has_no_writable_mount_at_all() {
+    let mut e = env();
+    e.spec.stage = Stage::Judge;
+    let a = build_argv(&e.spec).unwrap();
+    let mounts: Vec<&String> = a
+        .windows(2)
+        .filter(|w| w[0] == "--mount")
+        .map(|w| &w[1])
+        .collect();
+    assert_eq!(mounts.len(), 3);
+    assert!(
+        mounts.iter().all(|m| m.ends_with(",readonly")),
+        "{mounts:?}"
+    );
+    assert!(!a.iter().any(|x| x.ends_with("dst=/out")));
+}
+
+#[test]
+fn the_executable_and_lean_path_are_checked() {
+    for (exe, lp) in [
+        ("relative/bin", LEAN_PATH),
+        ("/opt/x y/bin", LEAN_PATH),
+        ("/opt/../bin", LEAN_PATH),
+        (EXE, ""),
+        (EXE, "relative/lib"),
+        (EXE, "/a/lib,/b/lib"),
+        (EXE, "/a/lib /b/lib"),
+        (EXE, "/a/../lib"),
+    ] {
+        let mut e = env();
+        e.spec.executable = exe.into();
+        e.spec.lean_path = lp.into();
+        assert!(refused(&e), "accepted {exe:?} {lp:?}");
+    }
+    // `*` is an ordinary declaration word to the policy
+    let mut e = env();
+    e.spec.declaration = "*".into();
+    assert!(build_argv(&e.spec).is_ok());
 }
 
 #[test]
@@ -150,9 +213,15 @@ fn exactly_one_writable_mount_and_nothing_dangerous() {
             "{dst}"
         );
     }
-    assert!(!a
-        .iter()
-        .any(|x| x == "-e" || x == "--env" || x == "--env-file"));
+    // the one environment variable is LEAN_PATH
+    assert!(!a.iter().any(|x| x == "--env" || x == "--env-file"));
+    let envs: Vec<&String> = a
+        .windows(2)
+        .filter(|w| w[0] == "-e")
+        .map(|w| &w[1])
+        .collect();
+    assert_eq!(envs.len(), 1);
+    assert!(envs[0].starts_with("LEAN_PATH=/cache/"));
     assert!(a.windows(2).any(|w| w == ["--network", "none"]));
     assert!(a.contains(&"--read-only".to_string()));
     assert!(a

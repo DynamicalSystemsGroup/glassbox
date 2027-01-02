@@ -47,7 +47,8 @@ pub fn snapshot_with(src: &Path, dst: &Path, after_check: &dyn Fn()) -> Result<(
     // open without following a final symlink, then check that the handle is the file that was checked
     let mut f = fs::OpenOptions::new()
         .read(true)
-        .custom_flags(O_NOFOLLOW)
+        // O_NONBLOCK: a fifo swapped in after the check must not block the open; the fstat below then refuses it
+        .custom_flags(O_NOFOLLOW | O_NONBLOCK)
         .open(src)
         .map_err(|err| e("cannot be opened", err))?;
     let hm = f.metadata().map_err(|err| e("cannot be inspected", err))?;
@@ -81,6 +82,12 @@ pub fn snapshot_with(src: &Path, dst: &Path, after_check: &dyn Fn()) -> Result<(
     }
     Ok(())
 }
+
+/// `O_NONBLOCK` (linux on every supported architecture, and macOS).
+#[cfg(target_os = "macos")]
+const O_NONBLOCK: i32 = 0x4;
+#[cfg(target_os = "linux")]
+const O_NONBLOCK: i32 = 0o4000;
 
 /// `O_NOFOLLOW` for the platforms this relay runs on (the value differs by OS and architecture).
 #[cfg(target_os = "macos")]

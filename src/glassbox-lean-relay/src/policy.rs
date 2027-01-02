@@ -18,12 +18,19 @@ pub struct LaunchSpec {
     pub image: String,
     /// The claim file on the host: a regular file, no symlink on its path, mounted read-only at `CLAIM_TARGET`.
     pub claim_file: PathBuf,
-    /// The one writable directory on the host, mounted at `OUT_TARGET`.
+    /// The handoff directory on the host. Stage `Elaborate`: the one writable mount, at `OUT_TARGET`. Stage `Judge`: the
+    /// same directory, read-only, at `IN_TARGET`.
     pub out_dir: PathBuf,
+    /// Which of the two containers this is.
+    pub stage: Stage,
     /// The Mathlib cache: a named volume, mounted read-only at `CACHE_TARGET`.
     pub cache_volume: String,
-    /// The working directory inside the image where `lake exe` finds the library's project.
+    /// The working directory inside the image.
     pub library_dir: String,
+    /// The compiled library executable inside the image, run directly (no `lake env`).
+    pub executable: String,
+    /// The value of `LEAN_PATH` inside the container.
+    pub lean_path: String,
     /// The declaration the status is asked of; cannot start with `-`.
     pub declaration: String,
     pub limits: Limits,
@@ -31,9 +38,18 @@ pub struct LaunchSpec {
     pub cpus: String,
 }
 
+/// The two containers of a call (the ACE's two-stage ruling). They are never the same container and never share a
+/// writable mount: the claim's code runs only in `Elaborate`; `Judge` sees its output read-only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Elaborate,
+    Judge,
+}
+
 pub const CLAIM_TARGET: &str = "/claim/claim.lean";
 pub const CACHE_TARGET: &str = "/cache";
 pub const OUT_TARGET: &str = "/out";
+pub const IN_TARGET: &str = "/in";
 pub const USER: &str = "65532:65532";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -165,6 +181,26 @@ pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
             spec.library_dir
         ));
     }
+    if !spec.executable.starts_with('/')
+        || !in_alphabet(&spec.executable[1..], "_./-")
+        || spec.executable.split('/').any(|s| s == "..")
+    {
+        return refuse(format!(
+            "executable {:?} must be an absolute path in a closed alphabet",
+            spec.executable
+        ));
+    }
+    // LEAN_PATH: absolute directories joined by ':' (a closed alphabet; no ',' or whitespace)
+    if spec.lean_path.is_empty()
+        || !in_alphabet(&spec.lean_path, "_./:*-")
+        || spec.lean_path.split(':').any(|p| !p.starts_with('/'))
+        || spec.lean_path.split('/').any(|s| s == "..")
+    {
+        return refuse(format!(
+            "LEAN_PATH {:?} must be absolute directories in a closed alphabet",
+            spec.lean_path
+        ));
+    }
     check_declaration(&spec.declaration)?;
     check_limits(&spec.limits)?;
     check_cpus(&spec.cpus)?;
@@ -226,15 +262,28 @@ pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
             spec.cache_volume
         ),
     ]);
-    put(&["--mount", &format!("type=bind,src={out},dst={OUT_TARGET}")]);
+    match spec.stage {
+        Stage::Elaborate => {
+            put(&["--mount", &format!("type=bind,src={out},dst={OUT_TARGET}")]);
+        }
+        Stage::Judge => {
+            put(&[
+                "--mount",
+                &format!("type=bind,src={out},dst={IN_TARGET},readonly"),
+            ]);
+        }
+    }
+    put(&["-e", &format!("LEAN_PATH={}", spec.lean_path)]);
     put(&["--workdir", &spec.library_dir, &spec.image]);
-    put(&[
-        "lake",
-        "exe",
-        "glassbox-status",
-        CLAIM_TARGET,
-        &spec.declaration,
-    ]);
+    match spec.stage {
+        Stage::Elaborate => put(&[
+            &spec.executable,
+            "elaborate",
+            CLAIM_TARGET,
+            &spec.declaration,
+        ]),
+        Stage::Judge => put(&[&spec.executable, "judge", &spec.declaration]),
+    }
     Ok(a)
 }
 
@@ -242,7 +291,24 @@ pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
 /// It assumes a spec `build_argv` accepted, and reads paths as given.
 pub fn expected_argv(spec: &LaunchSpec) -> Vec<String> {
     let l = &spec.limits;
-    [
+    let handoff_mount = match spec.stage {
+        Stage::Elaborate => format!("type=bind,src={},dst=/out", spec.out_dir.display()),
+        Stage::Judge => format!("type=bind,src={},dst=/in,readonly", spec.out_dir.display()),
+    };
+    let command: Vec<String> = match spec.stage {
+        Stage::Elaborate => vec![
+            spec.executable.clone(),
+            "elaborate".into(),
+            "/claim/claim.lean".into(),
+            spec.declaration.clone(),
+        ],
+        Stage::Judge => vec![
+            spec.executable.clone(),
+            "judge".into(),
+            spec.declaration.clone(),
+        ],
+    };
+    let mut v: Vec<String> = [
         "run".to_string(),
         "--rm".into(),
         "--pull".into(),
@@ -276,17 +342,16 @@ pub fn expected_argv(spec: &LaunchSpec) -> Vec<String> {
         "--mount".into(),
         format!("type=volume,src={},dst=/cache,readonly", spec.cache_volume),
         "--mount".into(),
-        format!("type=bind,src={},dst=/out", spec.out_dir.display()),
+        handoff_mount,
+        "-e".into(),
+        format!("LEAN_PATH={}", spec.lean_path),
         "--workdir".into(),
         spec.library_dir.clone(),
         spec.image.clone(),
-        "lake".into(),
-        "exe".into(),
-        "glassbox-status".into(),
-        "/claim/claim.lean".into(),
-        spec.declaration.clone(),
     ]
-    .to_vec()
+    .to_vec();
+    v.extend(command);
+    v
 }
 
 /// Exact comparison of the argv about to be started with the expected list.

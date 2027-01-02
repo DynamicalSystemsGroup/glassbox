@@ -25,8 +25,14 @@
 //! Limits: a text scan cannot see a key or word found at run time with no literal naming it (a schema's property names
 //! iterated, a file or environment read), a macro or build script that generates code, code in a dependency, a literal
 //! split into three or more pieces each shorter than three characters, or a function hidden behind an identifier that
-//! this list does not contain. Directories named `tests`, `target`, `.git` and `.lake` are not scanned: test code names
-//! the fields it checks. The scan of the relay's own tests is the reviewer's.
+//! this list does not contain. Directories named `tests`, `target`, `.git` and `.lake` are not scanned, at any depth:
+//! test code names the fields it checks, and a hidden `tests` directory inside a source directory would escape (known
+//! limit; the scan of the relay's own tests is the reviewer's). A symlinked `.rs` file is refused, not followed.
+//! Further known limits of a hint scan, accepted by the office because the no-status-parse guarantee rests on the
+//! contract and the byte-identity test, not on this scan: an exception covers the whole line it starts on, so code after
+//! the allow-listed function's closing brace on the same line is exempt; a finding is attributed by line, not by token;
+//! a status written inside a string that is itself parsed or formatted later (an embedded-literal form) is not seen;
+//! `include!` of a non-`.rs` file and any file not ending in `.rs` are not scanned.
 
 use crate::validate::schema_enum_words;
 use std::path::{Path, PathBuf};
@@ -428,6 +434,11 @@ pub fn scanned_files(root: &Path) -> std::io::Result<Vec<PathBuf>> {
             {
                 v.extend(scanned_files(&path)?);
             }
+        } else if ft.is_symlink() && path.extension().is_some_and(|x| x == "rs") {
+            return Err(std::io::Error::other(format!(
+                "{} is a symlink: the scan does not follow links",
+                path.display()
+            )));
         } else if ft.is_file() && path.extension().is_some_and(|x| x == "rs") {
             v.push(path);
         }

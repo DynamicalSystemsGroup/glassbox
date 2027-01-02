@@ -3,6 +3,7 @@
 
 use glassbox_lean_relay::runner::{CancelToken, ContainerRunner, RunOutcome};
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -91,7 +92,7 @@ pub fn make_socket(at: &Path) {
     std::fs::rename(&short, at).unwrap();
 }
 
-/// The host path a `--mount` in `argv` maps to `dst` (how the stub finds the output directory from the argv alone).
+/// The host path a `--mount` in `argv` maps to `dst` (how the stub finds a directory from the argv alone).
 pub fn mount_src(argv: &[String], dst: &str) -> Option<PathBuf> {
     let want = format!("dst={}", dst);
     argv.iter()
@@ -103,31 +104,60 @@ pub fn mount_src(argv: &[String], dst: &str) -> Option<PathBuf> {
         })
 }
 
-/// A stub container runner behind the trait: returns a chosen outcome after running `effect` on the output directory.
+/// The `--mount` values of an argv, in order.
+pub fn mounts(argv: &[String]) -> Vec<String> {
+    argv.windows(2)
+        .filter(|w| w[0] == "--mount")
+        .map(|w| w[1].clone())
+        .collect()
+}
+
+/// What a well-behaved stage 1 leaves: the handoff file the test configuration expects.
+pub fn handoff_ok(out: &Path) {
+    std::fs::create_dir_all(out.join("handoff")).unwrap();
+    std::fs::write(out.join("handoff/elab.json"), "{}\n").unwrap();
+}
+
+pub fn exited(code: Option<i32>, stdout: &[u8]) -> RunOutcome {
+    RunOutcome::Exited {
+        code,
+        stdout: stdout.to_vec(),
+        stdout_truncated: false,
+    }
+}
+
+/// A stub container runner behind the trait. It answers each start with the next outcome of its queue (stage 1 first) and
+/// runs `effect` on the handoff directory during stage 1 (an argv holding `elaborate`). A start with an empty queue
+/// panics: that container was never meant to start.
 pub struct StubRunner {
-    pub outcome: RefCell<Option<RunOutcome>>,
+    pub outcomes: RefCell<VecDeque<RunOutcome>>,
     pub effect: Box<dyn Fn(&Path)>,
     pub seen: RefCell<Vec<Vec<String>>>,
+    pub names: RefCell<Vec<String>>,
+    pub stopped: RefCell<Vec<String>>,
 }
 
 impl StubRunner {
+    /// Only stage 1 may start, and it ends as `outcome`.
     pub fn new(outcome: RunOutcome) -> StubRunner {
+        StubRunner::stages(vec![outcome])
+    }
+    pub fn stages(outcomes: Vec<RunOutcome>) -> StubRunner {
         StubRunner {
-            outcome: RefCell::new(Some(outcome)),
-            effect: Box::new(|_| {}),
+            outcomes: RefCell::new(outcomes.into()),
+            effect: Box::new(handoff_ok),
             seen: RefCell::new(vec![]),
+            names: RefCell::new(vec![]),
+            stopped: RefCell::new(vec![]),
         }
     }
     pub fn with_effect(mut self, f: impl Fn(&Path) + 'static) -> StubRunner {
         self.effect = Box::new(f);
         self
     }
+    /// Stage 1 exits cleanly; stage 2 prints `stdout` and exits 0.
     pub fn ok(stdout: &[u8]) -> StubRunner {
-        StubRunner::new(RunOutcome::Exited {
-            code: Some(0),
-            stdout: stdout.to_vec(),
-            stdout_truncated: false,
-        })
+        StubRunner::stages(vec![exited(Some(0), b""), exited(Some(0), stdout)])
     }
 }
 
@@ -135,14 +165,25 @@ impl ContainerRunner for StubRunner {
     fn run(
         &self,
         argv: &[String],
-        _name: &str,
+        name: &str,
         _wall: Duration,
         _cancel: &CancelToken,
     ) -> RunOutcome {
         self.seen.borrow_mut().push(argv.to_vec());
-        if let Some(out) = mount_src(argv, "/out") {
-            (self.effect)(&out);
+        self.names.borrow_mut().push(name.to_string());
+        if argv.iter().any(|a| a == "elaborate") {
+            if let Some(out) = mount_src(argv, "/out") {
+                (self.effect)(&out);
+            }
         }
-        self.outcome.borrow_mut().take().expect("stub used twice")
+        self.outcomes
+            .borrow_mut()
+            .pop_front()
+            .expect("a container was started that should not have been")
+    }
+
+    fn stop(&self, name: &str) -> Result<(), String> {
+        self.stopped.borrow_mut().push(name.to_string());
+        Ok(())
     }
 }

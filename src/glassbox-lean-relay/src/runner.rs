@@ -53,6 +53,9 @@ pub trait ContainerRunner {
         wall_clock: Duration,
         cancel: &CancelToken,
     ) -> RunOutcome;
+
+    /// Stop a container by name (the mandatory stop program). Ok only when it ran and succeeded.
+    fn stop(&self, container_name: &str) -> Result<(), String>;
 }
 
 /// Starts `program` with `argv` in its own process group. On a timeout or a cancel it kills the group, then runs
@@ -66,6 +69,10 @@ pub struct ProcessRunner {
 }
 
 impl ContainerRunner for ProcessRunner {
+    fn stop(&self, container_name: &str) -> Result<(), String> {
+        self.stop_container(container_name)
+    }
+
     fn run(
         &self,
         argv: &[String],

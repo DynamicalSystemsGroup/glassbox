@@ -79,6 +79,37 @@ fn a_symlink_swapped_in_after_the_check_is_not_copied() {
 }
 
 #[test]
+fn a_fifo_swapped_in_after_the_check_is_refused_and_does_not_hang_the_open() {
+    let (t, src, dst) = setup();
+    let fifo = t.join("swap");
+    assert!(std::process::Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .unwrap()
+        .success());
+    let (s, f) = (src.clone(), fifo.clone());
+    let (tx, rx) = std::sync::mpsc::channel();
+    let d2 = dst.clone();
+    let h = std::thread::spawn(move || {
+        let target = s.clone();
+        let r = snapshot_with(&s, &d2, &move || std::fs::rename(&f, &target).unwrap());
+        let _ = tx.send(r);
+    });
+    match rx.recv_timeout(std::time::Duration::from_secs(5)) {
+        Ok(r) => {
+            assert!(r.is_err(), "a fifo was accepted as the claim");
+            h.join().unwrap();
+        }
+        Err(_) => {
+            // unblock the stuck open by giving the fifo a writer, so the test can end, then fail
+            let _ = std::fs::OpenOptions::new().write(true).open(&src);
+            panic!("the open of a swapped-in fifo blocked (no O_NONBLOCK)");
+        }
+    }
+    assert!(!dst.exists());
+}
+
+#[test]
 fn a_hard_link_swapped_in_after_the_check_is_not_copied() {
     let (t, src, dst) = setup();
     let secret = t.join("host-secret");
