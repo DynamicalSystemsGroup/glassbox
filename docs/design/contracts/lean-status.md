@@ -63,7 +63,10 @@ with `emitted_by: "relay"`; the library emits the claim-level form. A cancelled 
 ## The request
 
 `{version, claim_path, declaration, limits {timeout_seconds, memory_mib, pids}}`, nothing else. `claim_path` and
-`declaration` cannot start with `-`, and there is no free-form argument field (T7). Path resolution (allowed root,
+`declaration` cannot start with `-`, and there is no free-form argument field (T7). `declaration` is either `*`
+(every top-level theorem of the file: what `glassbox status <file>` sends, since it names no declaration) or one name.
+There is no list form: no comma, no `*` inside a name, no whitespace; several claims come only from `*`, and the reply
+then holds one claim per theorem (the multi_claim fixture). Path resolution (allowed root,
 symlinks) is S1's rule on the binary's side; the schema only refuses what must never reach argv.
 
 ## The fake and the byte-identity rule
@@ -76,10 +79,14 @@ the canonical form: compact JSON, keys sorted by code point, UTF-8, one trailing
   `docs/design/contracts/lean-status-fake/*.json` by the index and asserts the bytes out equal the bytes in. Rust never
   re-serialises a reply.
 
-**Fixtures that are best readings, awaiting U1's real planted-claims table:** every plant fixture's messages, statement
-text and `export_check` values (for example `initialize_block`, read as plain `proved` because the skeleton never ran the
-block; `prelude_redefinition`; `macro_rules_rewrite`; the declaration names). U1 confirms or corrects them by agreement;
-the schema shape is what v0 fixes.
+**Where the fixtures come from.** Fifteen plant fixtures are the library's own output from a real run on Lean 4.37
+(U1's proposals, taken byte for byte): smoke, falsified, sorry, native_decide, decide_native, partial, implemented_by,
+extern, unsafe, opaque, debug_skip_kernel_tc, lean_of_reduce_bool, initialize_block, prelude_redefinition and
+multi_claim. They show the 4.37 message shape (`isSilent` and `kind` beside Lean's other keys) and the statement in raw
+form (`Eq (instHAdd.hAdd 2 2) 4`: no notation extension is loaded). The unsafe plant is `v` implemented_by an unsafe `u`,
+so it carries two floor items (`implemented_by` on `v` with detail `u`, and `unsafe` on `u`). `native_decide` reads one
+floor item. The fixtures not yet confirmed by a real run are best readings: `axiom`, `macro_introduced_axiom`,
+`macro_rules_rewrite` and `abbrev_alias`, and the nine relay-side cause fixtures (the relay's own design).
 
 ## Error cases
 

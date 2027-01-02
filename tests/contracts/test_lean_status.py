@@ -491,6 +491,48 @@ REQUEST_OK = {
 }
 
 
+@pytest.mark.parametrize("declaration", ["*", "smoke", "Ns.plant_sorry"])
+def test_declaration_is_star_or_one_name(schema, declaration):
+    """A pass certifies `declaration` is either `*` (every top-level theorem of the file) or one name."""
+    r = copy.deepcopy(REQUEST_OK)
+    r["declaration"] = declaration
+    assert validates(schema, "request", r)
+
+
+def test_fixture_messages_have_the_lean_437_shape(index):
+    """A pass certifies every quoted message carries the keys Lean 4.37's --json emits (isSilent, kind), from a real run."""
+    seen = 0
+    for path in fixture_files(index):
+        for c in load(path).get("claims", []):
+            for m in c["messages"]:
+                seen += 1
+                assert {"isSilent", "kind", "severity", "data", "pos", "endPos"} <= set(
+                    m
+                ), path.name
+    assert seen
+
+
+def test_fixture_statements_are_in_raw_form(index):
+    """A pass certifies no elaborated statement uses notation: the library's environment loads no notation extension."""
+    for path in fixture_files(index):
+        for c in load(path).get("claims", []):
+            s = c.get("elaborated_statement", "")
+            assert not any(op in s for op in (" = ", " + ", " - ", " < ", " ≤ ")), (
+                path.name,
+                s,
+            )
+
+
+def test_the_unsafe_plant_is_the_real_one(index):
+    """A pass certifies the unsafe plant is `v` implemented_by an unsafe `u`: both floor items, as Lean 4.37 allows."""
+    r = load(FAKE / next(e["file"] for e in index["fixtures"] if e["name"] == "unsafe"))
+    items = {
+        (f["kind"], f["declaration"], f.get("detail"))
+        for f in r["claims"][0]["floor_items"]
+    }
+    assert items == {("implemented_by", "v", "u"), ("unsafe", "u", None)}
+
+
 def test_a_valid_request_is_accepted(schema):
     """A pass certifies the request shape the relay and the binary agree on validates."""
     assert validates(schema, "request", REQUEST_OK)
@@ -506,6 +548,12 @@ def test_a_valid_request_is_accepted(schema):
         ("claim_path", "x\n"),
         ("declaration", "a\n"),
         ("declaration", "a b"),
+        ("declaration", "a,b"),
+        ("declaration", "-*"),
+        ("declaration", "*a"),
+        ("declaration", "a*"),
+        ("declaration", "**"),
+        ("declaration", ","),
         ("version", "1"),
         ("limits", {"timeout_seconds": 0, "memory_mib": 2048, "pids": 256}),
         ("limits", {"timeout_seconds": 60}),

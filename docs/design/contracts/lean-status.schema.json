@@ -178,7 +178,7 @@
       "properties": {
         "version": {"$ref": "#/$defs/version"},
         "claim_path": {"type": "string", "pattern": "^[^-\\x00\\n][^\\x00\\n]*$(?!\\n)"},
-        "declaration": {"type": "string", "pattern": "^[^-\\s][^\\s]*$(?!\\n)"},
+        "declaration": {"type": "string", "pattern": "^(\\*|[^-\\s,*][^\\s,*]*)$(?!\\n)", "description": "`*` (every top-level theorem of the file) or one name; no comma, no other `*`, never a leading `-`."},
         "limits": {
           "type": "object",
           "additionalProperties": false,
