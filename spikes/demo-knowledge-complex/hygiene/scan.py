@@ -14,7 +14,7 @@ from pathlib import Path
 
 ZONE = "spikes/demo-knowledge-complex/"
 MAX_BYTES = 1024 * 1024
-PACKAGE_CONTAINER_PREFIXES = ("glassbox-wp25-env-", "glassbox-kc-lean-", "glassbox-kc-print-")
+PACKAGE_LABEL = "demo-knowledge-complex"  # the label the launch policy (mountpolicy.py PACKAGE_LABEL) puts on every container
 HINT = "(hint: a text scan, not the guarantee)"
 LAUNCH_HINT = "(hint: a static text check, not the guarantee)"
 
@@ -57,13 +57,16 @@ def check_sizes(sizes, limit=MAX_BYTES):
 
 
 def check_containers(rows):
-    """rows: (name, state). A container of this package (by name prefix) that exists at all was left behind."""
+    """rows: (name, state, package label, run label). F6: a container counts only if it carries THIS package's label (the launch
+    policy puts `glassbox.package=<this package>` and a run id on every container it starts, and every one is --rm, so one that
+    still exists when hygiene runs outlived its run). Another session's `glassbox-` container, with no label or another
+    package's, is not this package's and never fails hygiene. The name decides nothing."""
     out = []
-    for name, state in rows:
-        if not name.startswith(PACKAGE_CONTAINER_PREFIXES):
+    for name, state, package, run in rows:
+        if package != PACKAGE_LABEL:
             continue
         word = "container-running" if state == "running" else "container-stopped"
-        out.append(_fail(word, f"{name} ({state}) was left by this package; remove it"))
+        out.append(_fail(word, f"{name} ({state}, {run or 'no run id'}) outlived its run; remove it"))
     return out
 
 
@@ -259,17 +262,25 @@ def read_texts(repo, paths):
 
 
 def docker_rows():
-    """(name, state) of every container, running or not, whose name starts `glassbox-`. None if docker cannot be asked."""
+    """(name, state, package label, run label) of every container, running or not, that docker says carries this package's
+    label. None if docker cannot be asked. The label is read back from each row, so a row that does not carry it (an
+    unfiltered answer, a short line) reads as unlabelled and is never this package's."""
+    fmt = '{{.Names}}\t{{.State}}\t{{.Label "glassbox.package"}}\t{{.Label "glassbox.run"}}'
     try:
         p = subprocess.run(
-            ["docker", "ps", "-a", "--filter", "name=glassbox-", "--format", "{{.Names}}\t{{.State}}"],
+            ["docker", "ps", "-a", "--filter", f"label=glassbox.package={PACKAGE_LABEL}", "--format", fmt],
             capture_output=True, text=True, timeout=60,
         )  # fmt: skip
     except (OSError, subprocess.SubprocessError):
         return None
     if p.returncode != 0:
         return None
-    return [tuple(line.split("\t", 1)) for line in p.stdout.splitlines() if "\t" in line]
+    rows = []
+    for line in p.stdout.splitlines():
+        f = line.split("\t")
+        if len(f) >= 2:
+            rows.append((f[0], f[1], f[2] if len(f) > 2 else "", f[3] if len(f) > 3 else ""))
+    return rows
 
 
 def run_checks(repo, base, containers):

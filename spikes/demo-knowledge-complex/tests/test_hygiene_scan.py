@@ -45,12 +45,13 @@ def test_a_file_over_one_megabyte_is_named_and_exactly_one_megabyte_is_not():
 
 
 def test_a_container_left_running_or_stopped_by_this_package_is_named():
+    pkg = "demo-knowledge-complex"  # F6 (U7): a container is this package's by its label, not its name
     rows = [
-        ("glassbox-kc-lean-123", "running"),
-        ("glassbox-kc-print-9-1", "exited"),
-        ("glassbox-wp25-env-77", "created"),
-        ("glassbox-library-process-5", "running"),  # not this package's: ignored
-        ("other", "running"),
+        ("glassbox-kc-lean-123", "running", pkg, "run.aaaaaaaa"),
+        ("glassbox-kc-print-9-1", "exited", pkg, "run.bbbbbbbb"),
+        ("glassbox-wp25-env-77", "created", pkg, "run.cccccccc"),
+        ("glassbox-library-process-5", "running", "", ""),  # not this package's: ignored
+        ("other", "running", "", ""),
     ]
     msgs = scan.check_containers(rows)
     assert names(msgs) == ["HYGIENE-FAIL container-running", "HYGIENE-FAIL container-stopped", "HYGIENE-FAIL container-stopped"]
@@ -227,6 +228,6 @@ def test_run_checks_is_empty_on_a_clean_fixture_and_reports_each_plant(repo):
     (z / "run.sh").write_text("docker run img\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "plants")
-    got = scan.run_checks(repo, base_inside, containers=[("glassbox-kc-print-1-1", "running")])
+    got = scan.run_checks(repo, base_inside, containers=[("glassbox-kc-print-1-1", "running", "demo-knowledge-complex", "run.aaaaaaaa")])
     kinds = sorted({m.split(":")[0].split(" ")[1] for m in got})
     assert kinds == ["big-file", "container-running", "host-path", "launch-unchecked", "outside-zone", "src-path"]
