@@ -36,6 +36,11 @@ def runRoute (tmp : System.FilePath) (decl : Name) : IO Json := do
     | some _ => pure (Json.mkObj (("value", Json.str "rejected") :: body))
     | none => crash "malformed reply"
 
+/-- The NAMED SET of module roots the harness itself imports and whose constants a harness-built statement may use: core (`Init`) and the pinned Mathlib
+    (`Mathlib`). Never the claim's own module (`Claim`), and a constant with no module index (declared in the live module) is refused. `Batteries` and
+    `Lean` are not in the set: no statement of this spike needs them, and a statement that does must add them here on purpose. -/
+def allowedRoots : List Name := [`Init, `Mathlib]
+
 /-- The reply for a claim whose artefact exists: `env` is the environment of the artefact (or the live one), `own` says whether the
     declaration is the claim's own in this form, `tmp` a scratch Lake project whose `Claim.olean` the route reads. -/
 def reply (declStr : String) (env : Environment) (own : Bool) (msgs : Array Json) (exitCode : Nat)
@@ -67,11 +72,11 @@ def reply (declStr : String) (env : Environment) (own : Bool) (msgs : Array Json
       | some e =>
         if ci.type != e then return mk (Emit.noResult "statement mismatch" "status") #[] #[] "" noRoute
         -- `Expr` equality compares constant NAMES, not declarations: a `prelude` claim can declare its own `Nat`, `OfNat`, `Eq`. So every constant of
-        -- the expected term must come from an imported CORE module (root `Init`), and not from the claim's own module (which has no module index in
+        -- the expected term must come from an imported module of the NAMED SET `allowedRoots` (`Init`, `Mathlib`), and not from the claim's own module (which has no module index in
         -- the live environment of the in-process form, and the module `Claim` in the artefact of the separate form).
         let notCore := e.getUsedConstants.filter fun c =>
           match env.getModuleIdxFor? c with
-          | some idx => (env.header.moduleNames[idx.toNat]!).getRoot != `Init
+          | some idx => !allowedRoots.contains (env.header.moduleNames[idx.toNat]!).getRoot
           | none => true
         if !notCore.isEmpty then return mk (Emit.noResult "statement constant not from core" "status") #[] #[] "" noRoute
     let names := (Emit.closure env [decl] {}).toList
