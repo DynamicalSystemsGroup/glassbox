@@ -1003,8 +1003,11 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 - Process notes for the debrief:
   - `mutate.py`'s full spike test set is red at baseline in its sandbox, because some tests start uv or docker.
     Reviewers narrow the test list.
-  - A reviewer worktree under `/private/tmp` can't run containers (Colima doesn't see it). Container plants need a
-    worktree under `$HOME`.
+  - A reviewer worktree in the session's temporary scratch folder can't run containers (Colima doesn't see it).
+    Container plants need a worktree under `$HOME`.
+- PM slip: the PM committed d96b002 with a `;`-chained command while a hygiene test and the hygiene run both failed.
+  The cause was the PM's own worklog line naming a temporary host path. Reworded and fixed in a new commit on top;
+  no rewrite. Debrief learning: chain commits with `&&` after the checks, never `;`.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
