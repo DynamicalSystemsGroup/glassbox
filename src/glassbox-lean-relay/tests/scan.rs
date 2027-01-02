@@ -98,10 +98,25 @@ fn a_planted_file_in_a_subdirectory_of_tests_is_found_too() {
 }
 
 #[test]
-fn the_scan_passes_over_src_of_this_repository() {
-    // the crate (its own sources and tests) and the whole src/ tree; a finding here is the F08 failure
+fn the_scan_root_is_this_crates_own_src_and_never_a_sibling_crates() {
+    let root = own_src_dir();
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let src = crate_dir.join("..");
+    assert_eq!(root, crate_dir.join("src"));
+    assert_eq!(root.file_name().unwrap(), "src");
+    assert_eq!(
+        root.parent().unwrap().file_name().unwrap(),
+        "glassbox-lean-relay"
+    );
+    // every file the scan looks at is inside it; with the parent src/ as the root this would list sibling crates
+    for f in scanned_files(&root).unwrap() {
+        assert!(f.starts_with(&root), "{f:?} is outside the crate's own src");
+    }
+}
+
+#[test]
+fn the_scan_passes_over_this_crates_own_src() {
+    // a finding here is the F08 failure; a sibling crate is covered by its own scan
+    let src = own_src_dir();
     let found = scan_tree(&src).unwrap();
     assert_eq!(found, vec![], "a status is read or compared in Rust (F08)");
     // and the scan did look at this crate's own sources (a scan of an empty tree must not pass vacuously)

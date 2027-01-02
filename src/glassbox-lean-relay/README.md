@@ -71,6 +71,9 @@ never reads, maps, defaults or compares a status (F08).
   and a large file and show the host state afterwards.
 - **The F08 scan is a tripwire.** It flags the forms listed in `src/scan.rs` outside one named function
   (`validate.rs`, `reads_unknown_status_word`) and states what a text scan cannot see there. Review is the control.
+  Each crate owns its scan: this one covers only this crate's own `src/` (`scan::own_src_dir`), never a sibling crate's.
+  The MCP crate is covered by its own scan, which allows the contract's disposition-to-exit-code map and the tool and
+  command name; neither crate may read a status word per claim.
 - A failed container stop is a fault with a `detail`, never silence: the container may still be running.
 - In stage 2 a non-zero exit is `crash` (137 is `resource_limit`), even with a valid reply on stdout. In stage 1 only 137
   counts. The relay returns no artefact; but a required handoff file that stage 1 did not write stops the call before
