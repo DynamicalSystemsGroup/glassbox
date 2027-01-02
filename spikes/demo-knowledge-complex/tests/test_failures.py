@@ -187,6 +187,93 @@ def test_a_lean_result_whose_module_hash_is_not_the_captures_is_not_used(tmp_pat
     assert res[0].status == "missed" and "not bound" in res[0].observed
 
 
+def test_a_capture_whose_ok_is_false_is_not_used(tmp_path):
+    spike = tmp_path / "spike"
+    for rel in runner.EVIDENCE:
+        (spike / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(SPIKE / rel, spike / rel)
+    shutil.copytree(SPIKE / "lean" / "KC", spike / "lean" / "KC")
+    cap = spike / "lean" / "captures" / "results.json"
+    doc = json.loads(cap.read_text())
+    doc["ok"] = False  # every claim still says accepted, and the module hashes are bound
+    cap.write_text(json.dumps(doc))
+    res = runner.run(spike=spike, printer=module_printer, rows=[1])
+    # the clean world fails too (its claim is not usable), so the row is `green failed`: never `caught`, and a non-zero exit
+    assert res[0].status != "caught" and "not accepted" in res[0].green and runner.exit_code(res) != 0
+
+
+CLEAN_LISTS = leanprint.LeanLists(4, 5, 2, ((0, 1), (1, 2), (0, 2), (2, 3), (0, 3)), ((0, 1, 2), (2, 3, 4)))
+
+
+def fixed_printer(lists):
+    def printer(name, lean_dir, **kw):
+        got = leanprint.read_inputs(name, lean_dir)
+        return leanprint.PrintResult("ok", "", lists, {k: hashlib.sha256(v).hexdigest() for k, v in got.items()})
+
+    return printer
+
+
+def test_row_6_is_missed_if_a_print_reports_agreement_with_a_changed_module():
+    """A print that ignores the module (always the clean lists) agrees with the clean Turtle when only Lean changed."""
+    res = runner.run(spike=SPIKE, printer=fixed_printer(CLEAN_LISTS), rows=[6])
+    assert res[0].status == "missed"
+
+
+def test_row_6_is_missed_if_the_difference_names_no_drifted_element():
+    other = leanprint.LeanLists(4, 5, 2, ((0, 2), (1, 2), (0, 2), (2, 3), (0, 3)), ((0, 1, 2), (2, 3, 4)))  # e1 differs, not e5
+    right, wrong = fixed_printer(CLEAN_LISTS), fixed_printer(other)
+
+    def printer(name, lean_dir, **kw):  # right for the clean module, wrong in the wrong place for the drifted one
+        drifted = "![2, 3], ![0, 1]]" in (Path(lean_dir) / "KC" / "Data" / f"{name}.lean").read_text()
+        return (wrong if drifted else right)(name, lean_dir)
+
+    res = runner.run(spike=SPIKE, printer=printer, rows=[6])
+    assert res[0].status == "missed"
+
+
+def test_row_7_points_at_finding_f12_for_the_library_version():
+    res = runner.run(spike=SPIKE, printer=module_printer, rows=[7])
+    assert "F12" in res[0].observed and "F7" not in res[0].observed
+
+
+def stub_docker(tmp_path, monkeypatch, body):
+    import os
+    import stat
+
+    d = tmp_path / "bin"
+    d.mkdir()
+    (d / "docker").write_text("#!/bin/sh\n" + body)
+    (d / "docker").chmod((d / "docker").stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{d}:{os.environ['PATH']}")
+
+
+def test_the_wait_fails_closed_a_docker_that_exits_non_zero_stops_row_6_with_the_cause(tmp_path, monkeypatch):
+    """The plant: a stub `docker` that exits non-zero. The wait must not read that as 'no container is running'."""
+    stub_docker(tmp_path, monkeypatch, 'echo "daemon down" >&2\nexit 1\n')
+    with pytest.raises(runner.Busy, match="daemon down"):
+        runner.docker_kc_containers()
+    res = runner.run(spike=SPIKE, printer=runner.real_printer, rows=[6])
+    assert res[0].status == "could not run" and "docker ps" in res[0].observed and "daemon down" in res[0].observed
+    assert runner.exit_code(res) != 0
+
+
+def test_the_wait_fails_closed_on_output_it_cannot_read(tmp_path, monkeypatch):
+    stub_docker(tmp_path, monkeypatch, 'echo "not a container id"\nexit 0\n')
+    with pytest.raises(runner.Busy, match="cannot be read"):
+        runner.docker_kc_containers()
+
+
+def test_the_wait_reads_container_ids_and_an_empty_answer(tmp_path, monkeypatch):
+    stub_docker(tmp_path, monkeypatch, 'echo 3f2a9c1d4e5b\nexit 0\n')
+    assert runner.docker_kc_containers() == ["3f2a9c1d4e5b"]
+
+
+def test_no_docker_on_the_host_is_could_not_run(monkeypatch):
+    monkeypatch.setenv("PATH", "/nonexistent")
+    with pytest.raises(runner.Busy, match="docker ps"):
+        runner.docker_kc_containers()
+
+
 def test_the_committed_tree_is_not_touched_by_a_run(tmp_path):
     def snapshot():
         return {p.relative_to(SPIKE).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()

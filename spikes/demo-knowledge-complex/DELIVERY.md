@@ -124,7 +124,28 @@ The trust-reviewer's own tenth defect (R12's validation) is not yet added.
 | U7 | to be filled at merge | to be filled at merge |
 | U8 | to be filled at merge | to be filled at merge |
 
-Through U10: planned 37, realised about 51. Realised figures are the units' own estimates, not measurements.
+Basis of the planned column, with a total for each basis (no single figure stands alone):
+
+| Basis | Units | Planned |
+|---|---|---|
+| The SCOPE plan | U0 2, U1 4, U2 3, U3 3, U2b 2, U9 3 | 17 |
+| The SCOPE plan, U4 and U5 as first planned | U4 4, U5 3 | 7 |
+| The Revision 2 re-split (WP25b) | U4 8, U5 7, U10 5 | 20 |
+
+So through U10: 24 on the original plan (17 + 7; U10 did not exist then) and 37 on the Revision 2 plan (17 + 20). Realised through U10:
+about 51. Realised figures are the units' own estimates, not measurements.
+
+## Limits of the evidence
+
+- The wait before a Lean container is fail closed: if `docker ps` cannot be run, exits non-zero or gives anything but container
+  ids, the rows that need a container read `could not run` with the cause (it was fail open in the first version; tested with a stub
+  `docker` that exits non-zero).
+- Row 8's "Lean killed at its cap" is a stub checker that exits 137, not a real Lean kill. It shows that a checker that dies gives
+  "no result" with its cause; it does not show Lean's own time-limit path.
+- Hygiene no longer sees a leftover `glassbox-kc-` container that does not carry this package's label. Only the launch policy
+  starts containers, and the static launch-site scan backs that, so the risk is low but real (F6).
+- Rows 1 and 4 read the last `run.sh lean` capture (hash-bound), not a fresh Lean run; row 9's audit half is a small-export
+  builder, not a container.
 
 ## How to run it
 
@@ -151,7 +172,8 @@ Each links to the log that holds the reproduction. None is filed upstream from t
 - F6, `run.sh hygiene`'s leftover-container check counted every running `glassbox-kc-` container, including other runs in
   progress, so it failed whenever parallel work ran a container. **Fixed in U7**: the launch policy labels every container it
   starts with `glassbox.package=demo-knowledge-complex` and a run id it makes, and hygiene counts only containers carrying this
-  package's label; a foreign `glassbox-` container keeps it clean and a planted labelled leftover fails it:
+  package's label; a foreign `glassbox-` container keeps it clean and a planted labelled leftover fails it. Cost: hygiene no
+  longer sees a leftover `glassbox-kc-` container without this package's label (low risk, real):
   [log/U7.md](log/U7.md#f6-the-container-label)
 - F7, U5: the data modules (`lean/KC/Data/*.lean`) are not hash-pinned. They are code, and the trusted reference compiles them
   too, so a compromised data module could forge both exports consistently. **A product requirement: hash-pin the data modules to
@@ -166,3 +188,10 @@ Each links to the log that holds the reproduction. None is filed upstream from t
   not ok: [log/U2b.md](log/U2b.md#review-follow-up-same-unit)
 - F12, U7: staleness must key on the library version; R12 row 7 is partly caught (validation fails, the status does not go stale):
   [log/U7.md](log/U7.md#f12-the-shape-status-does-not-go-stale-on-a-library-version)
+- F13, U7 (the trust reviewer's tenth defect): a vertex with a boundary (`v1 kc:boundedBy v2`). SHACL conforms (the reviewer's
+  reading); only the emitter refuses it (`Unsupported vertex_with_boundary`, the same code as the mistyped edge in row 2). The Lean
+  side **rejects the case by construction, not by a `WellFormed` proof**: `KC/Cx.lean` gives a vertex no boundary at all, a complex
+  is only `V : Nat` (line 15) with `ends : Fin E → Fin 2 → Fin V` (line 18) and `faces : Fin F → Fin 3 → Fin E` (line 19), so
+  `v1` bounded by `v2` cannot be written, and no Lean result was captured for it (none is claimed). The evidence is the type plus
+  the emitter's refusal. Shape coverage is not complex well-formedness; S6 should note that. The ACE decides at acceptance whether
+  to file it upstream. The runner stays at nine rows plus row 10.

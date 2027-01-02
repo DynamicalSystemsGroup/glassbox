@@ -20,6 +20,7 @@ Exit 0 only if rows 1 to 9 are `caught` and the tenth is `not triggered`. Standa
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -476,11 +477,18 @@ ROWS = (
 
 
 def docker_kc_containers():
+    """The ids of the running glassbox-kc- containers. FAILS CLOSED: if `docker ps` cannot be run, exits non-zero or answers with
+    anything but container ids, that is `Busy` with the cause (the rows that need a container read `could not run`), never 'none'."""
     try:
         p = subprocess.run(["docker", "ps", "-q", "--filter", "name=glassbox-kc-"], capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return []
-    return p.stdout.split() if p.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Busy(f"docker ps could not be run ({type(e).__name__}): no Lean container was started")
+    if p.returncode != 0:
+        raise Busy(f"docker ps exited {p.returncode} ({p.stderr.strip()[:120]}): no Lean container was started")
+    ids = p.stdout.split()
+    if not all(re.fullmatch(r"[0-9a-f]{6,64}", i) for i in ids):
+        raise Busy("the answer of docker ps cannot be read as container ids: no Lean container was started")
+    return ids
 
 
 def wait_no_kc_container(ps=docker_kc_containers, sleep=time.sleep, limit=900, interval=5):
