@@ -823,25 +823,47 @@ def queue_entry(sdir, ce_items, now, steps, check, detail, age_h, file=CE, extra
     return f"{check} still open after {open_h:.0f} h (step {due}): {detail}"
 
 
-def queue_exceptions(sdir, now, missing):
-    """Queue the copy of each missing auditor exception into the ACE's inbox, once."""
+def missing_ref(m):
+    """The ref the copy of a missing event carries: an alarm's id, else the register line's place."""
+    return m[1] if m[0] == "alarm" else "ops/logs/register.jsonl@" + m[1]
+
+
+def alarm_pile(root, trigger):
+    """The pile an alarm's item belongs in: `now` for a trigger of triage `now` in org/signals.yaml, else `office`;
+    `now` when the file cannot be read (the ACE sees it the sooner)."""
+    try:
+        signals = yaml.safe_load((Path(root) / "org" / "signals.yaml").read_text())
+        triage = {a["id"]: a.get("triage") for a in signals["alarms"]}[trigger]
+    except (OSError, yaml.YAMLError, KeyError, TypeError):
+        return "now"
+    return "now" if triage == "now" else "office"
+
+
+def queue_exceptions(sdir, now, missing, root):
+    """Queue the copy of each missing auditor exception, and the item of each open alarm with none, into the ACE's
+    inbox, once."""
     for kind, key, _text, rec in missing:
-        if kind != "audit-exception":
+        if kind not in ("audit-exception", "alarm"):
             continue
-        ref = "ops/logs/register.jsonl@" + key
-        if spool.find(sdir, ENTRY, "audit-exception-" + key):
+        name = ("alarm-item-" if kind == "alarm" else "audit-exception-") + key
+        if spool.find(sdir, ENTRY, name):
             continue
-        text = "register auditor exception of {} copied by the watchdog: {}".format(
-            key, rec.get("note", "")
-        )
-        payload = entry_request(
-            ref,
-            1,
-            text,
-            ACE,
-            {"kind": "audit-exception", "pile": "queue"},
-        )
-        spool.write(sdir, ENTRY, "audit-exception-" + key, iso(now), payload)
+        if kind == "alarm":
+            text = "alarm {} ({}) raised by {} at {}, item written by the watchdog: {}".format(
+                key,
+                rec.get("trigger"),
+                rec.get("raised_by"),
+                rec["ts"],
+                rec.get("text", ""),
+            )
+            extra = {"kind": "alarm", "pile": alarm_pile(root, rec.get("trigger"))}
+        else:
+            text = "register auditor exception of {} copied by the watchdog: {}".format(
+                key, rec.get("note", "")
+            )
+            extra = {"kind": "audit-exception", "pile": "queue"}
+        payload = entry_request(missing_ref((kind, key)), 1, text, ACE, extra)
+        spool.write(sdir, ENTRY, name, iso(now), payload)
 
 
 def queued_refs(sdir):
@@ -1120,13 +1142,9 @@ def run(args, root, now, notices):
         if n:
             notes.append((f.check, n))
     queued = queued_refs(sdir)
-    copied = [
-        m
-        for m in missing_from_ace(rec)
-        if "ops/logs/register.jsonl@" + m[1] not in queued
-    ]
+    copied = [m for m in missing_from_ace(rec) if missing_ref(m) not in queued]
     if copied:
-        queue_exceptions(sdir, now, copied)
+        queue_exceptions(sdir, now, copied, root)
     notices.extend(notes)
     late = stale_spool_notice(sdir, state, now, limits, steps)
     if late:

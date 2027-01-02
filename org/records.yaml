@@ -42,7 +42,7 @@ records:
 - {path: ops/decisions.yaml, kind: yaml, schema: decisions.schema.yaml, writers: [ACE], via: edit, note: "append-only; the chief engineer's words verbatim"}
 - {path: ops/limits.yaml, kind: yaml, schema: limits.schema.yaml, writers: [ACE], via: edit, section: "§14", note: "every change also appended to its history"}
 - {path: ops/risks.yaml, kind: yaml, schema: risks.schema.yaml, writers: [S0-delivery], via: edit, id: "RK-<n>", section: "§10"}
-- {path: ops/inbox/ACE.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [S0-gate, watchdog], via: set, note: "the watchdog writes only auditor exceptions missing from it (OD-27)"}
+- {path: ops/inbox/ACE.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [S0-gate, watchdog], via: set, note: "the watchdog writes only auditor exceptions and the items of alarms missing from it (OD-27); records.py append of a raised alarm writes that alarm's item (S0/WP24-R4)"}
 - {path: ops/inbox/chief-engineer.yaml, kind: yaml, schema: inbox.schema.yaml, writers: [ACE, watchdog], via: set, note: "the watchdog writes only its own alarm entries (OD-26)"}
 - {path: "ops/probes/<id>.md", kind: md, writers: [S0-delivery], via: edit, note: "S0/WP1b probe records and their README"}
 - {path: ops/state.md, kind: md, writers: [ACE], via: edit}
