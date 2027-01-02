@@ -390,7 +390,7 @@ with every one of them open.** When a result arrives the PM folds it in, confirm
 
 ## Fetches this scope would need (none assumed)
 
-Any new binary fetch needs the delivery PM's approval first, naming what and its size; register line 194 already rules on F1 to F8
+Any new binary fetch is the chief engineer's to approve, through the ACE: the delivery PM sends the ACE the exact source, version, hash and size first; register line 194 already rules on F1 to F8
 below (F1, F2, F6 approved as source or read only; F4, F5 declined; F7, F8 not done).
 
 | Id | What | Used by | Status |
@@ -464,7 +464,7 @@ Good enough is met, no open item remains, and the gate holder has accepted it by
 
 **4 on the scale (1, 2, 3, 5, 8, 13, 21): U9 2, U10 2**. At `hours_per_point_guess` of 0.5 that is about
 2 agent hours, with the runs' own waiting (a Loogle index build and a model's turns) not counted; the wall-clock is set by the
-runs' bounds in R8. Under the cap of `scope_caps`. If C4's fetch is later approved (the delivery PM's, first) and C4 run, U9 is
+runs' bounds in R8. Under the cap of `scope_caps`. If C4's fetch is later approved (the chief engineer's, through the ACE, first) and C4 run, U9 is
 re-estimated at planning, not absorbed.
 
 ## Agent's defaults
@@ -499,7 +499,7 @@ re-estimated at planning, not absorbed.
 ## Open decisions
 
 1. **Does the ACE approve the open-harness fetches (F4)?** Declined at register line 194: C1 is the only measured client and C4 is a
-   human task. *Default: declined; a later approval is the delivery PM's, before any fetch.*
+   human task. *Default: declined; a later approval is the chief engineer's, through the ACE, before any fetch.*
 2. **Scrubbed transcripts.** R-36 asks for a transcript per client, and product files may not name a model vendor (`org/README.md`).
    This scope commits each transcript with vendor and product names replaced by the client's key and keeps the raw one in scratch. If the
    ACE would rather keep the raw transcripts in an organisation place (`ops/`, not under this package's zone), that is a record the ACE
