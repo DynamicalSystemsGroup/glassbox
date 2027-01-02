@@ -12,6 +12,7 @@
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 . "$STEPS_DIR/statements.sh"
+[ "$PIN_OVERRIDDEN" = true ] && echo "lean: pin overridden (KC_PIN_BASIC, test scratch copy)"
 MODS="KC/Cx KC/Basic KC/Data/Clean KC/Data/OpenTriangle KC/Data/Degenerate KC/Claims"
 
 # The scratch must be under the checkout: the container runtime shares only the home tree with containers, not /tmp.
@@ -27,6 +28,36 @@ if [ -L "$CAPD" ]; then echo "lean: $CAPD is a symlink: refusing to write throug
 mkdir -p "$CAPD"
 rm -f "$CAPD"/results.json "$CAPD"/declarations.txt "$CAPD"/axioms.txt "$CAPD"/gate-output.jsonl "$CAPD"/build-output.jsonl
 
+# the hand-written definition files are hash-pinned by the host: a changed or linked file is refused before any container starts
+pins_bad() { # prints the files whose hash is not the pin
+  for pair in "KC/Cx.lean:$PIN_CX" "KC/Basic.lean:$PIN_BASIC"; do
+    f=${pair%%:*}; want=${pair##*:}
+    if [ -L "$LEAN_DIR/$f" ] || [ ! -f "$LEAN_DIR/$f" ] || [ "$(shasum -a 256 "$LEAN_DIR/$f" | awk '{print $1}')" != "$want" ]; then printf '%s ' "$f"; fi
+  done
+}
+json_str() { # TEXT as a JSON string literal
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" \
+    | awk 'BEGIN { printf "\"" } NR > 1 { printf "\\n" } { printf "%s", $0 } END { printf "\"" }'
+}
+# refuse_all RESULT: every claim gets RESULT, results.json says ok false, exit 1 (nothing from any container is read)
+refuse_all() {
+  CR=""
+  while IFS='|' read -r n says s _; do
+    rec="{\"name\": $(json_str "$n"), \"says\": $(json_str "$says"), \"statement\": $(json_str "$s"), \"route\": \"a\", \"result\": $(json_str "$1"), \"axioms\": [], \"axioms_reported\": false, \"certifies\": $(json_str "$CERTIFIES")}"
+    echo "lean: $n: $1"
+    if [ -z "$CR" ]; then CR=$rec; else CR="$CR, $rec"; fi
+  done <<< "$CLAIM_TABLE"
+  {
+    printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": false,\n  "route": "a",\n' "$PIN_OVERRIDDEN"
+    printf '  "lean_version": "", "mathlib_rev": "",\n  "modules": [],\n  "claims": [%s],\n  "captures": [],\n' "$CR"
+    printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
+  } > "$CAPD/results.json"
+  echo "lean: NOT all claims accepted (see captures/results.json)" >&2
+  exit 1
+}
+PB=$(pins_bad)
+if [ -n "$PB" ]; then echo "lean: hash pin mismatch before the container: $PB" >&2; refuse_all "rejected (pin: ${PB% } differs from the host's hash pin; no container was started)"; fi
+
 gen_gate > "$SCR/in/Gate.lean"; gen_decls > "$SCR/in/Decls.lean"; gen_axioms > "$SCR/in/Axioms.lean"
 wait_for_load || exit 1
 run_container lean check.sh -v "$SCR/in:/in:ro" -v "$SCR/out:/out" -e MODS="$MODS"
@@ -34,12 +65,10 @@ crc=$?
 echo "lean: container exit $crc"
 if [ -n "$(docker ps -a -q --filter "name=^glassbox-kc-lean-$$\$")" ]; then echo "lean: the container is still present" >&2; exit 1; fi
 OUT=$SCR/out
+PB=$(pins_bad)
+if [ -n "$PB" ]; then echo "lean: hash pin mismatch after the container: $PB" >&2; refuse_all "rejected (pin: ${PB% } changed while the container ran)"; fi
 
 # ---- helpers (host side, POSIX awk)
-json_str() { # TEXT as a JSON string literal
-  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" \
-    | awk 'BEGIN { printf "\"" } NR > 1 { printf "\\n" } { printf "%s", $0 } END { printf "\"" }'
-}
 jerr() { # FILE: "line col" of each error message in a lean --json output
   awk '/^\{/ && /"severity":"error"/ { l = 0; c = 0
          if (match($0, /"pos":\{"column":[0-9]+,"line":[0-9]+\}/)) { p = substr($0, RSTART, RLENGTH); split(p, a, /[^0-9]+/); c = a[2]; l = a[3] }
@@ -58,19 +87,7 @@ if [ -n "$BADOUT" ] || [ ! -d "$OUT/build" ]; then
   echo "lean: the container's output holds an entry that is not a regular file or a directory under build/ (or no build/): nothing in it is read" >&2
   printf '%s\n' "$BADOUT" | sed "s|$OUT|/out|g" | sed 's/^/lean:   /' >&2
   NORES="no result (the container's output holds a non-regular entry: not read)"
-  CR=""
-  while IFS='|' read -r n says s _; do
-    rec="{\"name\": $(json_str "$n"), \"says\": $(json_str "$says"), \"statement\": $(json_str "$s"), \"route\": \"a\", \"result\": $(json_str "$NORES"), \"axioms\": [], \"axioms_reported\": false, \"certifies\": $(json_str "$CERTIFIES")}"
-    echo "lean: $n: $NORES"
-    if [ -z "$CR" ]; then CR=$rec; else CR="$CR, $rec"; fi
-  done <<< "$CLAIM_TABLE"
-  {
-    printf '{\n  "unit": "S0/WP25-U2",\n  "ok": false,\n  "route": "a",\n'
-    printf '  "lean_version": "", "mathlib_rev": "",\n  "modules": [],\n  "claims": [%s],\n  "captures": [],\n' "$CR"
-    printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
-  } > "$CAPD/results.json"
-  echo "lean: NOT all claims accepted (see captures/results.json)" >&2
-  exit 1
+  refuse_all "$NORES"
 fi
 
 # ---- modules
@@ -114,10 +131,16 @@ if [ -z "$BADMOD" ]; then
     line=$(grep -o "AXIOMS $n [^\"\\\\]*" "$GJ" | tail -1)
     if [ -n "$line" ]; then rep=true; axs=${line#"AXIOMS $n "}; else rep=false; axs=""; fi
     printf '%s\n' "$axs" > "$SCR/res/$n.axioms"; echo $rep > "$SCR/res/$n.reported"
+    hl=$(grep -o 'HEADER [a-z]*' "$GJ" | tail -1); hl=${hl#HEADER }
+    pl=$(grep -o "PROV $n [a-z]*" "$GJ" | tail -1); pl=${pl#"PROV $n "}
     if [ "$grc" != 0 ] || [ -s "$SCR/gate.errs" ]; then r="no result (the gate did not run cleanly)"
+    elif [ "$hl" = bad ]; then r="rejected (claim module header: its import list, or the modules loaded, differ from the expected set)"
+    elif [ "$hl" != ok ]; then r="no result (gate did not report the header check)"
     elif [ "$gl" = mismatch ]; then r="rejected (statement mismatch)"
     elif [ "$gl" = missing ]; then r="rejected (statement mismatch: no declaration of that name)"
     elif [ "$gl" != match ]; then r="no result (gate did not report the statement)"
+    elif [ "$pl" = bad ]; then r="rejected (provenance: a constant of the statement is not declared in Init, Mathlib, KC.Cx, KC.Basic or KC.Data.*)"
+    elif [ "$pl" != ok ]; then r="no result (gate did not report provenance)"
     elif [ $rep = false ]; then r="no result (axiom inventory not reported)"
     else
       bad=""; for a in $axs; do in_list "$a" "$ALLOWED_AXIOMS" || bad="$bad $a"; done
@@ -176,7 +199,7 @@ done <<< "$CLAIM_TABLE"
 [ "$PINOK" -eq 1 ] && [ "$CAPFAIL" -eq 0 ] && [ "$crc" -eq 0 ] || ALLOK=0
 if [ "$ALLOK" -eq 1 ]; then OKW=true; else OKW=false; fi
 {
-  printf '{\n  "unit": "S0/WP25-U2",\n  "ok": %s,\n  "route": "a",\n' "$OKW"
+  printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": %s,\n  "route": "a",\n' "$PIN_OVERRIDDEN" "$OKW"
   printf '  "lean_version": %s,\n  "mathlib_rev": %s,\n' "$(json_str "$LEANV")" "$(json_str "$MREV")"
   printf '  "modules": [%s],\n  "claims": [%s],\n  "captures": [%s],\n' "$MODROWS" "$CLAIMROWS" "$CAPROWS"
   printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
