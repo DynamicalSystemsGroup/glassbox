@@ -1,0 +1,23 @@
+{
+  "built_with": "SchemaBuilder + KnowledgeComplex, write-time verification on for every element",
+  "file": "clean.ttl",
+  "knowledgecomplex_version": "0.2.0",
+  "namespace": "demo",
+  "pyshacl_version": "0.40.2",
+  "rdflib_version": "7.6.0",
+  "schema": "s0-wp25-build-1",
+  "turtle_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+  "types": {
+    "edge": [
+      "relates",
+      "cites"
+    ],
+    "face": [
+      "cluster"
+    ],
+    "vertex": [
+      "concept",
+      "source"
+    ]
+  }
+}

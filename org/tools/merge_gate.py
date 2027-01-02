@@ -9,7 +9,8 @@ clean tree, merge `<remote>/main` first if it has commits the base lacks (`merge
 a `main` that does not merge cleanly is skipped and said; the early pass does not include it, the verdict does), `git
 merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
 checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green (in a fresh checkout of the merged commit, for a real run), push the merged
-commit to `<base>`.
+commit to `<base>`, then fast-forward the repository's main checkout to it (`fast_forward_main_checkout`: only when it is
+on `<base>` and the update touches none of its work; otherwise it is left as it is and said).
 
 Two passes (S0/WP24-R1). Before the lock is taken, and before the taker enters the queue, an early pass merges the branches
 as given onto the local view of `<remote>/<base>` (no fetch) in a separate scratch clone (its own git directory, never a
@@ -136,6 +137,7 @@ MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a 
 TAIL_LINES = 20
 UPSTREAM = "main"  # merged into the base first when it is ahead (merge_upstream)
 UPSTREAM_SUBJECT = "S0/records: main into dev (automatic)"
+FF_TIMEOUT = 60  # seconds: the main checkout's fast-forward, its own hooks included (fast_forward_main_checkout)
 DRAIN_SCRIPT = "org/tools/scheduled/watchdog.py"  # the merged tree's, run with `--drain-spool` (S0/WP22-R3)
 DRAIN_TIMEOUT = 60  # seconds: a slower drain is abandoned and the merge goes on
 LOCK_WAITS_LOG = "ops/logs/lock-waits.jsonl"  # folded by `fold_waits` (S0/WP22-R5)
@@ -1302,6 +1304,69 @@ def merge_upstream(top, remote, base):
     )
 
 
+def fast_forward_main_checkout(top, base, merged):
+    """After a push: the sessions read settings and role files from the repository's main checkout, so bring it to the
+    pushed commit when it is on the base branch and the update cannot touch work there. `git merge --ff-only`: never a
+    merge commit, a rebase or a reset; git itself refuses when an uncommitted edit would be overwritten, and keeps the
+    others. Any other state is left as it is and said. A gate run from the main checkout itself has nothing to do.
+    The push has happened: nothing here may change the gate's exit or hide the pushed sha, so any failure is one line.
+    The merge runs the checkout's own hooks (post-merge), while the lock is held, so it is stopped at FF_TIMEOUT."""
+    try:
+        _fast_forward_main_checkout(top, base, merged)
+    except Exception as e:  # noqa: BLE001 - after the push: said, never raised
+        say(f"main checkout: not fast-forwarded ({type(e).__name__}); pull it yourself")
+
+
+def _ff_merge(main, merged):
+    """`git merge --ff-only` in the main checkout, in a session of its own so a hung hook and its children are killed at
+    FF_TIMEOUT; output to a file, not a pipe, so a child left holding it cannot block the read. None on a timeout."""
+    with tempfile.TemporaryFile() as out:
+        p = subprocess.Popen(
+            ["git", "merge", "--ff-only", "-q", merged],
+            cwd=str(main),
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            rc = p.wait(timeout=FF_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            return None
+        out.seek(0)
+        return rc, out.read().decode("utf-8", errors="replace").strip()
+
+
+def _fast_forward_main_checkout(top, base, merged):
+    common = Path(
+        git(top, "rev-parse", "--path-format=absolute", "--git-common-dir")[1]
+    )
+    main = common.parent
+    if common.name != ".git" or main.resolve() == Path(top).resolve():
+        return
+    branch = git(main, "symbolic-ref", "-q", "HEAD")[1]
+    if branch != f"refs/heads/{base}":
+        say(
+            f"main checkout: not fast-forwarded, it is on {branch or 'a detached HEAD'}, not {base}; pull it yourself"
+        )
+        return
+    result = _ff_merge(main, merged)
+    if result is None:
+        say(
+            f"main checkout: not fast-forwarded cleanly, stopped after {FF_TIMEOUT} s (a hook of its own hung); check it yourself"
+        )
+        return
+    rc, out = result
+    if rc:
+        say(
+            f"main checkout: not fast-forwarded (its work would be touched); pull it yourself:\n{tail(out)}"
+        )
+        return
+    say(f"main checkout: fast-forwarded to {merged[:12]}")
+
+
 def gate(args, top, common, token, run=None):
     """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
@@ -1366,6 +1431,7 @@ def gate(args, top, common, token, run=None):
             say(
                 f"the applied requests could not be deleted ({e}); a later drain applies them again, to no effect"
             )
+    fast_forward_main_checkout(top, base, merged)
     print(merged)
     return EXIT_OK
 

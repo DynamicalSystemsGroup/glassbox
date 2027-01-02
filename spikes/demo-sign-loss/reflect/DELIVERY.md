@@ -1,0 +1,1 @@
+THROWAWAY SPIKE (S0/WP23). U11 (finding F1): `loader.py` refuses, with `SymbolAssumptionError`, any symbol whose full `assumptions0` differs from `Symbol(name, real=True)` or that is not a plain `Symbol` (nonnegative, positive, integer, no assumptions, Dummy); the records in `out/` are unchanged.

@@ -415,6 +415,16 @@ class Records:
         self.register = read_jsonl(logs / "register.jsonl")
         self.channel = read_jsonl(logs / "channel.jsonl")
         self.worklog = read_jsonl(logs / "worklog.jsonl")
+        # the lines the readers skip, counted once per run per file, here and not in each reader (S0/WP24-U11)
+        self.unreadable = {
+            name: sum(1 for line in lines if _when(line) is None)
+            for name, lines in (
+                ("alarms", self.alarms),
+                ("channel", self.channel),
+                ("worklog", self.worklog),
+                ("register", self.register),
+            )
+        }
         self._moving = None
         self._ci = None
 
@@ -428,11 +438,11 @@ class Records:
         return hours(self.now - parse_ts(ts))
 
     def open_alarms(self):
-        closed = {r.get("closes") for r in self.alarms if r.get("state") == "closed"}
+        # a line that is not a record, or has no readable ts, is skipped (S0/WP24-U11)
+        alarms = [r for r in self.alarms if _when(r) is not None]
+        closed = {r.get("closes") for r in alarms if r.get("state") == "closed"}
         return [
-            r
-            for r in self.alarms
-            if r.get("state") == "open" and r.get("id") not in closed
+            r for r in alarms if r.get("state") == "open" and r.get("id") not in closed
         ]
 
     def moving(self):
@@ -441,11 +451,7 @@ class Records:
             last = last_not_ours(self.root)
             if last:
                 stamps.append(last)
-            for r in self.worklog:
-                try:
-                    stamps.append(parse_ts(r["ts"]))
-                except (KeyError, ValueError):
-                    pass
+            stamps += [w for w in map(_when, self.worklog) if w is not None]
             self._moving = (
                 bool(stamps) and hours(self.now - max(stamps)) <= self.g["moving_hours"]
             )
@@ -541,6 +547,8 @@ def missing_from_ace(r):
                 )
             )
     for p in r.channel:
+        if _when(p) is None:  # a malformed line is skipped
+            continue
         to = p.get("to")
         to = [to] if isinstance(to, str) else (to or [])
         if (
@@ -574,7 +582,9 @@ def check_inbox_incomplete(r):
 
 
 def _when(entry):
-    """The entry's `ts` as a time, or None when it has none or cannot be read."""
+    """The entry's `ts` as a time, or None when it is not a record or has no ts, or one that cannot be read."""
+    if not isinstance(entry, dict):
+        return None
     try:
         return parse_ts(entry.get("ts"))
     except ValueError:
@@ -707,6 +717,22 @@ def check_ci_unreadable(r):
     )
 
 
+def _unreadable_check(name):
+    """The check that says how many lines of one log the readers skipped: a fixed phrase, no line content (S0/WP24-U11).
+    Queued like every other finding, as an escalation for the chief engineer's inbox."""
+
+    def check(r):
+        n = r.unreadable[name]
+        if not n:
+            return None
+        return Finding(
+            f"unreadable-{name}", f"{name}: {n} unreadable line(s) skipped", 0.0, n
+        )
+
+    check.__name__ = f"check_unreadable_{name}"
+    return check
+
+
 CHECKS = [
     check_inbox_stale,
     check_alarm_stale,
@@ -716,6 +742,7 @@ CHECKS = [
     check_chief_engineer_waiting,
     check_ci_red,
     check_ci_unreadable,
+    *(_unreadable_check(n) for n in ("alarms", "channel", "worklog", "register")),
 ]
 
 

@@ -1,0 +1,23 @@
+{"unsupported": "non-plain binder name",
+ "type_text": "∀ (x₁ : Real), @Eq.{1} Real x₁ x₁",
+ "type_sha256":
+ "c8a053f52db43e57df682fafbf3f099b7b2f4452afa91ac06472dbbb4bc10c8b",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "source_pin":
+ {"module": "Fixtures",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Fixtures.subscript:c8a053f52db43e57",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "eea6be8b751d4d39ad7de06aea8bb2426e84851b48655b6d262cf87370868f46",
+ "reason":
+ "the binder name x₁ is not a plain identifier (ASCII letter, then letters, digits or underscores, no macro scopes), so it cannot be carried as a variable without risk of confusion",
+ "origin": "reflector fixture (code)",
+ "loaded_modules_sha256":
+ "e21be893eea8bda4a25d07dc58408c4db9dae89c325a57ad0288f1b2ad95e2f3",
+ "loaded_modules_outside_core_mathlib": ["Fixtures", "Reflect"],
+ "loaded_modules_count": 4080,
+ "declaration": "Fixtures.subscript"}
