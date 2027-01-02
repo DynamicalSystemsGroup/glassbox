@@ -482,6 +482,9 @@ From U2b on, each unit writes its own log under `log/`; this file only gains one
 - U5, route (b): one export replayed by leanchecker default and paranoid, with membership, axioms, structural types and freshness, which closes the forged-output hole for the named claims; A1, C and the capture's sources (lean-engineer): [log/U5.md](log/U5.md)
 - U4, one verdict record, four statuses computed from it, stale detection, and the trust table as structured records read from the run's own files (python-developer): [log/U4.md](log/U4.md)
 - U6, the three-worlds page: one self-contained views/index.html from the records, with cross-selection, escaped record text and qualified words (python-developer): [log/U6.md](log/U6.md)
+- U7, the failure runner (9 rows, row 7 partly caught), run.sh all, the container label (F6) and the completed DELIVERY.md (test-engineer): [log/U7.md](log/U7.md)
+- U11, cleanup after a host timeout: kill the client, remove the container by its name, and fail loudly if it stays (python-developer): [log/U11.md](log/U11.md)
+- U8, the answer to the question (R14): what each world establishes, where they differ, and what S6 and the trust model must do (researcher): [the U8 section of this log](#u8-the-answer-r14-researcher-2027-01-02)
 
 ## U8: the answer (R14), researcher, 2027-01-02
 
@@ -530,8 +533,8 @@ only change, and it was restored; no other capture changed.
 - `run.sh lean` (route (a), seven claims accepted): record `lean/captures/results.json` `107915d5536e167541392030ca765b5597ad4b6c168c4d63722a30594b0de236`,
   written by [U2](#u2-the-lean-definitions-data-and-claims-r5-lean-engineer) and read by `run.sh status` above. Not rerun, to keep one heavy container at a time.
 - `run.sh build`: `complex/out/clean.ttl` `91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5` (U1 ran it twice and under a second hash seed with the same hash).
-- `run.sh failures`, `run.sh all`, `run.sh hygiene`: they are on branches not yet merged (U7). Their results are cited below from
-  U7's own log and DELIVERY.md, by code path, and were not rerun here.
+- `run.sh failures`, `run.sh all`, `run.sh hygiene`: they are U7's. Their results are cited below from
+  U7's own log ([log/U7.md](log/U7.md)) and [DELIVERY.md](DELIVERY.md), and were not rerun here.
 - The test suites: U1's 84 passed, U3's 80 passed, U5's `audit/tests` 53 passed and `audit/test_audit.sh` 37 PASS, U2's `lean/test_lean.sh` 32 checks; each as its unit logged it.
 - Mutation runs: U3's 12 of 12 killed, U10's 19 of 21 killed (the two survivors are findings F3 and F5), U5's 18 mutants; each as logged.
 
@@ -596,12 +599,12 @@ R12 row 7 (provenance mismatch) expects two observations: validation fails, and 
 citations in a scratch copy. For another complex hash and another shapes hash both happen. For another library version
 (pyshacl or rdflib) SHACL validation fails (`semweb/shacl_record.py` `check_provenance`) but `status/verdict.py` compares only
 the complex and shapes hashes, so the shape status still reads "conforms". Result: `partly caught: validation fails, staleness
-not detected (library version)`; the runner exits non-zero. Source: U7's `failures/runner.py`, and finding F12 in U7's
-`log/U7.md` and `DELIVERY.md` (not yet merged).
+not detected (library version)`; the runner exits non-zero. Source: U7's [failures/runner.py](failures/runner.py), and finding F12 in U7's
+[log/U7.md](log/U7.md#f12-the-shape-status-does-not-go-stale-on-a-library-version) and [DELIVERY.md](DELIVERY.md).
 
 #### F13: a vertex with a boundary
 
-The reviewer's tenth defect: `v1 kc:boundedBy v2`. Read from U7's `DELIVERY.md` (F13): SHACL conforms (the reviewer's reading, not
+The reviewer's tenth defect: `v1 kc:boundedBy v2`. Read from U7's [DELIVERY.md](DELIVERY.md) (F13): SHACL conforms (the reviewer's reading, not
 a run I made), the emitter refuses it with `Unsupported vertex_with_boundary`, and Lean's `Cx` excludes it by construction:
 `lean/KC/Cx.lean` (lines 14 to 19) has `V : Nat`, `ends : Fin E → Fin 2 → Fin V` and `faces : Fin F → Fin 3 → Fin E`, so a vertex
 has no boundary to write. **No Lean proof is claimed and no Lean result was captured for it.** The evidence is the type and the
@@ -613,9 +616,9 @@ at acceptance whether to file it upstream.
 | Outcome | What the records say | Where |
 |---|---|---|
 | Container contention, exit 125 twice, an empty manifest | Source: the PM's pre-gate run of merged U6 (2b2bdaa), not kept as a record. The spike suite gave `3 failed, 631 passed`, with the host load average at 40 to 50 and other sessions' containers running. (1) `tests/test_bridge_emit.py::test_run_sh_bridge_twice_writes_each_data_file_with_the_same_sha256`: `same complex, OpenTriangle: not established (lean print crashed: the container exited 125)`, and the same for Degenerate. (2) `tests/test_env.py::test_docker_env_script_and_its_plants`: `ENV-FAIL mathlib-rev-mismatch: the volume's lake-manifest.json has '', expected b19a33db3379b26e9dd8e640ee93c4f0548fca0a` (an empty manifest read). (3) `tests/test_agreement.py::test_docker_a_real_timeout_is_not_established_and_leaves_no_container`: two containers left behind. On a rerun with no `glassbox-` container up, the first two passed and the timeout test failed again, leaving one container in the Created state; that became U11. Not seen by this unit and not rerun. Also seen here: another session's container was running, so I waited before `run.sh bridge` (above), and `docker ps -a` showed a leftover in state Created, `glassbox-kc-print-85363-1`, created at 11:11 before this unit started. It carried this package's label (`glassbox.run=run.2c6wp8mw`), so a run of U7's branch code made it; that code still has the pre-U11 cleanup, so it is the U11 defect seen once more under load. The PM removed it | the PM's report (no repository record); this unit's own `docker ps -a` |
-| Timeout leftover (U11) | On a loaded host (load 40 to 50, later about 100) the bridge's timeout test left `glassbox-kc-` containers: `docker rm -f` ran once, its result was ignored, and the runner said "removed". U11 fixes this in `bridge/leanprint.py` (kill the client, wait, remove, poll `docker ps -a` until clear for three polls, and report `container not removed: <name>` otherwise). Its limit: a container appearing more than about 3 s after the settle is not seen, and the real-docker test was not rerun by U11. The leftover I saw is of this kind. Not yet merged | U11's `log/U11.md` (branch S0-WP25-U11 at 448b8d5) |
-| Row 7 | as above; `run.sh failures` exits 1, so `run.sh all` stops there, and `run.sh hygiene` is then run on its own | U7's `log/U7.md`, `DELIVERY.md` |
-| Row 8's kill case | a stub that exits 137, not a real Lean kill; Lean's own time-limit path is not shown | U7's `DELIVERY.md` ("Limits of the evidence") |
+| Timeout leftover (U11) | On a loaded host (load 40 to 50, later about 100) the bridge's timeout test left `glassbox-kc-` containers: `docker rm -f` ran once, its result was ignored, and the runner said "removed". U11 fixes this in `bridge/leanprint.py` (kill the client, wait, remove, poll `docker ps -a` until clear for three polls, and report `container not removed: <name>` otherwise). Its limit: a container appearing more than about 3 s after the settle is not seen, and the real-docker test was not rerun by U11. The leftover I saw is of this kind. Now on dev | [log/U11.md](log/U11.md) |
+| Row 7 | as above; `run.sh failures` exits 1, so `run.sh all` stops there, and `run.sh hygiene` is then run on its own | [log/U7.md](log/U7.md), [DELIVERY.md](DELIVERY.md) |
+| Row 8's kill case | a stub that exits 137, not a real Lean kill; Lean's own time-limit path is not shown | [DELIVERY.md](DELIVERY.md#limits-of-the-evidence) |
 | Rows 1 and 4 | read the last `run.sh lean` capture (hash-bound), not a fresh Lean run | same |
 | The wait before a Lean container failed open in U7's first version | fixed: it fails closed and the rows read `could not run` | same |
 | Process slip, U10 | it ran `run.sh bridge` while U5's replay container ran. It passed; `run.sh hygiene` would fail with `container-running` in that window | [log/U10.md](log/U10.md) |
@@ -637,10 +640,10 @@ None is fixed here. Lean backs only L1; none other is filed by this package (Rev
 | L5 | `KnowledgeComplex.load` always re-creates the complex node, so a no-complex graph cannot round-trip | `knowledgecomplex` | no | U1 surprise 4 |
 | L6 | a property-shape violation names an anonymous shape whose blank-node label differs per run | `knowledgecomplex` (its shapes and result reading) | no | U1 surprise 5 |
 | L7 | no `kc:Complex` node, or an empty graph: SHACL conforms with nothing targeted | shapes design (`knowledgecomplex`) | no | U0 (b), U1 |
-| L8 | a vertex with a boundary: SHACL conforms (reviewer's reading); only the emitter refuses | `knowledgecomplex` | no proof claimed; the type excludes it | F13, U7's `DELIVERY.md` |
+| L8 | a vertex with a boundary: SHACL conforms (reviewer's reading); only the emitter refuses | `knowledgecomplex` | no proof claimed; the type excludes it | F13, [DELIVERY.md](DELIVERY.md) |
 
-The spike's own findings, for the product and not the library, are F1 to F12 in U7's `DELIVERY.md`: F1 to F5 in
-[log/U10.md](log/U10.md), F6 fixed in U7, F7 and F8 in [log/U5.md](log/U5.md), F9, F10 and F12 in U7's log, F11 done in
+The spike's own findings, for the product and not the library, are F1 to F12 in U7's [DELIVERY.md](DELIVERY.md): F1 to F5 in
+[log/U10.md](log/U10.md), F6 fixed in U7, F7 and F8 in [log/U5.md](log/U5.md), F9, F10 and F12 in U7's [log/U7.md](log/U7.md), F11 done in
 [log/U2b.md](log/U2b.md). None is Lean-backed.
 
 ### 5. What S6 and the trust model must do as a result
@@ -697,8 +700,3 @@ CPython 3.13.11 (uv-managed), uv 0.9.18.
   harness's statements to an environment with Lean's own `addDecl` ([log/U5.md](log/U5.md)).
 - The spike adopts none of this for the product. If S6 adopts `knowledgecomplex` and the three semantic-web packages, they go
   through the trade-study rule, and 0.2.0 carries L1.
-
-### 7. References waiting on other units
-
-Written above as code paths, not links: U7's `DELIVERY.md`, `log/U7.md` and `failures/runner.py` (branch S0-WP25-U7 at
-fcfb9c6), and U11's `log/U11.md` (branch S0-WP25-U11 at 448b8d5). Their own units add their index lines.

@@ -12,9 +12,14 @@ Compared beyond the steps: the workflow files are exactly ci.yml; the trigger ha
 pull_request; the job's `runs-on` is the matrix runner and each architecture's runner label is the expected one, with an
 arm64 entry present. Not compared: `permissions`, `concurrency`, `timeout-minutes`, `strategy.fail-fast`, step order and
 the job name (CI's own, S0/WP15's).
+
+A job named in PRODUCT_JOBS (owner and reason declared) is not a mirror of the gate: it gets the product checks only
+(pinned actions, no secrets, no docker push or login, read-only permissions, a known runner). Every other job, declared
+or not, gets the mirror rules.
 """
 
 import copy
+import json
 import re
 import shlex
 from types import SimpleNamespace
@@ -50,6 +55,38 @@ ACTION_WITH = {
     LYCHEE_ACTION: {"lycheeVersion", "args", "jobSummary"},
 }
 LYCHEE_JOB_SUMMARY = False
+
+# Product CI jobs of ci.yml (the only workflow file): not mirrors of the merge gate, so the mirror rules do not apply to
+# them; product_problems does (pinned actions, no secrets, no push or login, read-only permissions, known runners).
+PRODUCT_JOBS = {
+    "mcp": {
+        "owner": "S0/WP26-U3",
+        "reason": "Rust workspace build and tests of src/, not a gate mirror",
+    },
+    "image": {
+        "owner": "S0/WP26-U6",
+        "reason": "product image build, Mathlib cache and image checks, not a gate mirror",
+    },
+    "changes": {
+        "owner": "S0/WP26-U6",
+        "reason": "a path-filter helper that decides whether the product jobs run, not a gate mirror",
+    },
+}
+# Declared ahead of the product run that adds the job to ci.yml; the run deletes its entry here, and from then on the
+# job's absence is a stale finding. Empty once all have landed.
+NOT_YET_LANDED = {"mcp", "image", "changes"}
+PRODUCT_JOB_KEYS = JOB_KEYS | {"permissions", "needs", "outputs", "if"}
+PRODUCT_STEP_KEYS = STEP_KEYS | {"id", "env", "if"}
+# The trigger: pushes (dev, main, trial branches), pull requests, manual runs; and the concurrency that goes with it.
+TRIGGER_EVENTS = {"push", "pull_request", "workflow_dispatch"}
+PUSH_BRANCHES = {"dev", "main", "ci-trial/**"}
+PR_BRANCHES = {"dev", "main"}
+CONCURRENCY_GROUP = "ci-${{ github.ref }}"
+CANCEL_EXPRESSIONS = {
+    "${{ github.ref != 'refs/heads/dev' }}",
+    "${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}",
+}
+PRODUCT_RUNNERS = {"ubuntu-24.04", "ubuntu-24.04-arm"}
 
 
 def real_ci():
@@ -87,15 +124,82 @@ def unknown_keys(mapping, allowed, place):
     return [f"unparsed key {k} at {place}" for k in mapping if k not in allowed]
 
 
-def parity_problems(ci, gate):
-    """Every way `ci` and `gate` disagree; an empty list when each CI step is run by the gate or named in CI_ONLY."""
+def product_problems(job_name, job):
+    """The checks a declared product job gets instead of the mirror rules: what is checkable and matters in a public repo."""
+    where = f"product job {job_name}"
+    if not isinstance(job, dict):
+        return [f"unparsed key (not a mapping) at {where}"]
+    problems = unknown_keys(job, PRODUCT_JOB_KEYS, where)
+    if "permissions" in job and job["permissions"] != {"contents": "read"}:
+        problems.append(
+            f"{where}: permissions are {job['permissions']!r}, wider than contents: read"
+        )
+    # the runner: a fixed label, or the matrix runners
+    runs_on = job.get("runs-on")
+    if runs_on == RUNS_ON:
+        matrix = (job.get("strategy") or {}).get("matrix") or {}
+        runners = [
+            e.get("runner") for e in matrix.get("include", []) if isinstance(e, dict)
+        ]
+        if not runners:
+            problems.append(f"{where}: runs-on is the matrix runner but there is none")
+    else:
+        runners = [runs_on]
+    for runner in runners:
+        if runner not in PRODUCT_RUNNERS:
+            problems.append(
+                f"{where}: the runner is {runner!r}, not one of {sorted(PRODUCT_RUNNERS)}"
+            )
+    if re.search(r"\$\{\{[^}]*\bsecrets\b", json.dumps(job)):
+        problems.append(f"{where} reads secrets (GITHUB_TOKEN included)")
+    steps = job.get("steps")
+    if not isinstance(steps, list) or not steps:
+        return [*problems, f"{where} has no steps"]
+    for i, step in enumerate(steps):
+        label = f"{where}, step {i}"
+        if not isinstance(step, dict):
+            problems.append(f"unparsed key (not a mapping) at {label}")
+            continue
+        problems += unknown_keys(step, PRODUCT_STEP_KEYS, label)
+        uses = step.get("uses")
+        if uses is not None:
+            if not re.search(r"@[0-9a-f]{40}$", str(uses)):
+                problems.append(
+                    f"{label}: uses {uses!r}, not pinned to a full 40-hex commit"
+                )
+            if "login" in str(uses).split("@")[0].lower():
+                problems.append(f"{label}: a registry login action ({uses})")
+        run = step.get("run")
+        if isinstance(run, str):
+            if re.search(r"\bdocker\s+(\S+\s+)*login\b", run):
+                problems.append(f"{label} runs docker login")
+            if re.search(r"\bdocker\s+(\S+\s+)*push\b|--push\b", run):
+                problems.append(f"{label} runs docker push")
+    return problems
+
+
+def parity_problems(ci, gate, product_jobs=None, not_yet_landed=None):
+    """Every way `ci` and `gate` disagree; an empty list when each CI step is run by the gate or named in CI_ONLY.
+
+    A job named in `product_jobs` is not a mirror of the gate: it gets product_problems only. A declared job that is
+    not in ci.yml is stale, unless `not_yet_landed` names it (declared ahead of the product run that adds it)."""
+    product_jobs = PRODUCT_JOBS if product_jobs is None else product_jobs
+    not_yet_landed = NOT_YET_LANDED if not_yet_landed is None else not_yet_landed
     problems = unknown_keys(ci, WORKFLOW_KEYS, "the workflow") + trigger_problems(ci)
     seen_keys = set()
     gate_argvs = {}
     jobs = ci.get("jobs")
     if not isinstance(jobs, dict) or not jobs:
         return [*problems, "the workflow has no jobs"]
+    for name in product_jobs:
+        if name not in jobs and name not in not_yet_landed:
+            problems.append(
+                f"PRODUCT_JOBS names {name!r}, which is no job of ci.yml (stale)"
+            )
     for job_name, job in jobs.items():
+        if job_name in product_jobs:
+            problems += product_problems(job_name, job)
+            continue
         where = f"job {job_name}"
         problems += unknown_keys(job, JOB_KEYS, where)
         if not isinstance(job, dict):
@@ -218,6 +322,32 @@ def trigger_problems(ci):
         problems.append("the push trigger does not cover the branch dev")
     if not isinstance(on.get("pull_request"), dict):
         problems.append("there is no pull_request trigger")
+    problems += unknown_keys(on, TRIGGER_EVENTS, "the trigger")
+    for event, allowed in (("push", PUSH_BRANCHES), ("pull_request", PR_BRANCHES)):
+        spec = on.get(event)
+        if isinstance(spec, dict):
+            problems += unknown_keys(spec, {"branches"}, f"the {event} trigger")
+            extra = [b for b in spec.get("branches") or [] if b not in allowed]
+            if extra:
+                problems.append(
+                    f"the {event} trigger covers {extra}, not in {sorted(allowed)}"
+                )
+    if "workflow_dispatch" in on and on["workflow_dispatch"] not in (None, {}):
+        problems.append("workflow_dispatch takes no inputs or other settings")
+    return problems + concurrency_problems(ci.get("concurrency"))
+
+
+def concurrency_problems(concurrency):
+    """The group, and a cancel-in-progress that spares dev (and, since pushes to main run CI, main)."""
+    if not isinstance(concurrency, dict):
+        return ["there is no concurrency mapping"]
+    problems = unknown_keys(concurrency, {"group", "cancel-in-progress"}, "concurrency")
+    if concurrency.get("group") != CONCURRENCY_GROUP:
+        problems.append(f"concurrency group is {concurrency.get('group')!r}")
+    if concurrency.get("cancel-in-progress") not in CANCEL_EXPRESSIONS:
+        problems.append(
+            f"concurrency cancel-in-progress is {concurrency.get('cancel-in-progress')!r}, not one of the known expressions"
+        )
     return problems
 
 
@@ -569,3 +699,222 @@ def test_the_gate_checks_are_ci_s_steps_over_the_whole_repository():
     assert by["pin-tests"] == ["uv", "run", "pytest", "build/ci/tests", "-q"]
     assert by["design-tests"] == ["uv", "run", "pytest", "tests/design", "-q"]
     assert by["records-check"] == ["uv", "run", "org/tools/records.py", "check"]
+
+
+# ------------------------------------------------------------------------------------------------- declared product jobs
+
+SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+PRODUCT_TABLE = {"prod": {"owner": "S0/test", "reason": "a product job for the test"}}
+
+
+def product_job(**over):
+    job = {
+        "name": "prod (${{ matrix.arch }})",
+        "runs-on": "${{ matrix.runner }}",
+        "timeout-minutes": 30,
+        "strategy": {
+            "fail-fast": False,
+            "matrix": {
+                "include": [
+                    {"arch": "amd64", "runner": "ubuntu-24.04"},
+                    {"arch": "arm64", "runner": "ubuntu-24.04-arm"},
+                ]
+            },
+        },
+        "steps": [
+            {
+                "name": "Check out",
+                "uses": f"actions/checkout@{SHA}",
+                "with": {"persist-credentials": False},
+            },
+            {"name": "Tests", "run": "cargo test --locked --workspace"},
+        ],
+    }
+    job.update(over)
+    return job
+
+
+CANCEL_SPARING_MAIN = (
+    "${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}"
+)
+
+
+def gate_only_ci():
+    """ci.yml as it is without any declared product job, so these tests hold whether or not the product run has landed them."""
+    ci = copy.deepcopy(real_ci())
+    ci["jobs"] = {k: v for k, v in ci["jobs"].items() if k not in PRODUCT_JOBS}
+    return ci
+
+
+def with_product(job, table=PRODUCT_TABLE):
+    ci = gate_only_ci()
+    ci["jobs"]["prod"] = job
+    return parity_problems(ci, gate_of(), table)
+
+
+def test_the_real_product_table_names_the_declared_jobs_with_owner_and_reason():
+    assert set(PRODUCT_JOBS) == {"mcp", "image", "changes"}
+    assert all(e["owner"] and e["reason"] for e in PRODUCT_JOBS.values())
+
+
+def test_a_declared_product_job_with_a_plain_checkout_is_accepted():
+    assert with_product(product_job()) == []
+
+
+def test_an_undeclared_extra_job_is_still_red():
+    problems = with_product(product_job(), table={})
+    assert any("fetch-depth" in p for p in problems), problems
+
+
+def _steps_plus(step):
+    return [*product_job()["steps"], step]
+
+
+PRODUCT_BAD = {
+    "unpinned action": (
+        lambda: product_job(
+            steps=_steps_plus({"name": "x", "uses": "actions/cache@v4"})
+        ),
+        "pinned",
+    ),
+    "secrets reference": (
+        lambda: product_job(
+            steps=_steps_plus({"name": "x", "run": "echo ${{ secrets.TOKEN }}"})
+        ),
+        "secrets",
+    ),
+    "github token": (
+        lambda: product_job(
+            steps=_steps_plus({"name": "x", "run": "echo ${{ secrets.GITHUB_TOKEN }}"})
+        ),
+        "secrets",
+    ),
+    "docker push": (
+        lambda: product_job(
+            steps=_steps_plus({"name": "x", "run": "docker push example/img:1"})
+        ),
+        "docker push",
+    ),
+    "docker login": (
+        lambda: product_job(
+            steps=_steps_plus({"name": "x", "run": "docker login ghcr.io"})
+        ),
+        "docker login",
+    ),
+    "registry login action": (
+        lambda: product_job(
+            steps=_steps_plus({"name": "x", "uses": f"docker/login-action@{SHA}"})
+        ),
+        "login",
+    ),
+    "wide permissions": (
+        lambda: product_job(permissions={"contents": "write"}),
+        "permissions",
+    ),
+    "odd runner": (
+        lambda: product_job(**{"runs-on": "self-hosted", "strategy": None}),
+        "runner",
+    ),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(PRODUCT_BAD))
+def test_a_declared_product_job_of_a_bad_shape_is_red(shape):
+    make, word = PRODUCT_BAD[shape]
+    job = make()
+    if job.get("strategy") is None:
+        job.pop("strategy")
+    problems = with_product(job)
+    assert any(word in p for p in problems), problems
+
+
+def test_a_product_job_may_use_needs_if_outputs_and_step_id_env_if_with_and_a_pinned_cache():
+    job = product_job(
+        needs="changes",
+        **{"if": "needs.changes.outputs.run == 'true'"},
+        outputs={"run": "${{ steps.f.outputs.run }}"},
+        steps=[
+            {"name": "Check out", "uses": f"actions/checkout@{SHA}"},
+            {
+                "name": "Cache",
+                "id": "cache",
+                "uses": f"actions/cache@{SHA}",
+                "with": {"path": "x", "key": "k"},
+            },
+            {
+                "name": "Run",
+                "id": "f",
+                "if": "steps.cache.outputs.cache-hit != 'true'",
+                "env": {"A": "${{ github.sha }}"},
+                "run": "bash build/image/check.sh img vol",
+            },
+        ],
+    )
+    assert with_product(job) == []
+
+
+@pytest.mark.parametrize("key", ["shell", "working-directory", "continue-on-error"])
+def test_a_product_step_key_outside_the_allow_list_is_red(key):
+    job = product_job()
+    job["steps"][1][key] = "x"
+    problems = with_product(job)
+    assert any(f"unparsed key {key}" in p for p in problems), problems
+
+
+def test_a_check_only_rule_does_not_bind_a_product_job():
+    """The gate's CHECKS are steps of `check` only: a product job without `uv run ruff` is fine."""
+    assert with_product(product_job()) == []
+
+
+def with_trigger(mutate):
+    return parity_problems(ci_with(mutate), gate_of())
+
+
+def test_pushes_to_main_and_manual_runs_are_accepted():
+    def mutate(d):
+        d[True]["push"]["branches"].append("main")
+        d[True]["workflow_dispatch"] = None
+        d["concurrency"]["cancel-in-progress"] = CANCEL_SPARING_MAIN
+
+    assert with_trigger(mutate) == []
+
+
+TRIGGER_EXTRAS = {
+    "a schedule": lambda d: d[True].update({"schedule": [{"cron": "0 0 * * *"}]}),
+    "pull_request_target": lambda d: d[True].update({"pull_request_target": {}}),
+    "push of tags": lambda d: d[True]["push"].update({"tags": ["*"]}),
+    "push to another branch": lambda d: d[True]["push"]["branches"].append("release"),
+    "pull_request to another branch": lambda d: d[True]["pull_request"][
+        "branches"
+    ].append("release"),
+    "workflow_dispatch with inputs": lambda d: d[True].update(
+        {"workflow_dispatch": {"inputs": {"x": {"default": "1"}}}}
+    ),
+    "another cancel-in-progress": lambda d: d["concurrency"].update(
+        {"cancel-in-progress": "${{ github.ref != 'refs/heads/release' }}"}
+    ),
+    "another concurrency group": lambda d: d["concurrency"].update({"group": "x"}),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(TRIGGER_EXTRAS))
+def test_any_other_trigger_or_concurrency_change_stays_red(shape):
+    assert with_trigger(TRIGGER_EXTRAS[shape]), f"{shape}: parity stayed green"
+
+
+def test_read_only_job_permissions_are_accepted():
+    assert with_product(product_job(permissions={"contents": "read"})) == []
+
+
+def test_a_declared_product_job_absent_from_ci_yml_is_stale():
+    ci = gate_only_ci()
+    problems = parity_problems(ci, gate_of(), PRODUCT_TABLE, not_yet_landed=set())
+    assert any("prod" in p and "stale" in p for p in problems), problems
+
+
+def test_the_mirror_rules_still_bind_check_when_product_jobs_exist():
+    ci = gate_only_ci()
+    ci["jobs"]["prod"] = product_job()
+    ci["jobs"]["check"]["steps"].append({"name": "New", "run": "echo surprise"})
+    problems = parity_problems(ci, gate_of(), PRODUCT_TABLE)
+    assert any("echo surprise" in p for p in problems), problems

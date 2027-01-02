@@ -90,9 +90,9 @@ def test_run_sh_hygiene_names_a_file_over_one_megabyte(fake):
 @pytest.mark.parametrize(
     "row, name, word",
     [
-        ("glassbox-kc-lean-42\trunning", "glassbox-kc-lean-42", "container-running"),
-        ("glassbox-kc-print-42-1\texited", "glassbox-kc-print-42-1", "container-stopped"),
-        ("glassbox-wp25-env-42\tcreated", "glassbox-wp25-env-42", "container-stopped"),
+        ("glassbox-kc-lean-42\trunning\tdemo-knowledge-complex\trun.aaaaaaaa", "glassbox-kc-lean-42", "container-running"),
+        ("glassbox-kc-print-42-1\texited\tdemo-knowledge-complex\trun.bbbbbbbb", "glassbox-kc-print-42-1", "container-stopped"),
+        ("glassbox-wp25-env-42\tcreated\tdemo-knowledge-complex\trun.cccccccc", "glassbox-wp25-env-42", "container-stopped"),
     ],
 )  # fmt: skip
 def test_run_sh_hygiene_names_a_container_left_behind(fake, row, name, word):
@@ -134,7 +134,7 @@ def test_run_sh_hygiene_names_a_launch_outside_the_policy_as_a_hint(fake):
 
 def test_run_sh_hygiene_reports_every_failure_not_only_the_first(fake):
     (fake["repo"] / "README.md").write_text("x\n")
-    (fake["bin"] / "ps.txt").write_text("glassbox-kc-lean-1\trunning\n")
+    (fake["bin"] / "ps.txt").write_text("glassbox-kc-lean-1\trunning\tdemo-knowledge-complex\trun.aaaaaaaa\n")
     commit(fake)
     p = hygiene(fake)
     assert p.returncode == 1

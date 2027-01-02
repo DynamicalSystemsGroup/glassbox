@@ -1,0 +1,14 @@
+# The Lake project the Mathlib cache is filled from (S0/WP26-U6; `build/image/cache-fill.sh build/image/project`).
+# Mathlib is required at the tag that matches `lean-toolchain`; `lake-manifest.json` pins the commit of that tag and of
+# every dependency, and build/pins.md records the commit (pin_check rule R7 keeps the two in step). Mathlib comes from
+# its prebuilt cache (`lake exe cache get`), never from a build.
+name = "glassbox_cache"
+defaultTargets = ["GlassboxCacheProbe"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "GlassboxCacheProbe"
