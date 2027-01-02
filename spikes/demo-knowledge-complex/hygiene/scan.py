@@ -29,6 +29,9 @@ SH_LAUNCH_RE = re.compile(r"(?:^|[;&|(`]|\$\(|\b(?:then|do|else|exec))\s*docker\
 PY_LAUNCH_RE = re.compile(r"""["']docker["']\s*,\s*["'](run|create|start)["']|\bdocker\s+(run|create|start)\b""")
 
 
+POLICY_CALLS = ("check_docker_args(", "mount_policy_problems(")  # the policy as a function, and as the program bridge/ runs
+
+
 class NoBase(Exception):
     pass
 
@@ -88,10 +91,10 @@ def check_launches(files):
             for n, line in enumerate(text.splitlines(), 1):
                 if not line.lstrip().startswith("#") and SH_LAUNCH_RE.search(line):
                     out.append(_fail("launch-unchecked", f"{path}:{n} starts a container outside policy_docker_run {LAUNCH_HINT}"))
-        elif "check_docker_args(" not in text:
+        elif not any(call in text for call in POLICY_CALLS):
             for n, line in enumerate(text.splitlines(), 1):
                 if not line.lstrip().startswith("#") and PY_LAUNCH_RE.search(line):
-                    out.append(_fail("launch-unchecked", f"{path}:{n} starts a container in a file that never calls check_docker_args {LAUNCH_HINT}"))
+                    out.append(_fail("launch-unchecked", f"{path}:{n} starts a container in a file that never asks the mount policy ({' or '.join(POLICY_CALLS)}) {LAUNCH_HINT}"))
     return out
 
 

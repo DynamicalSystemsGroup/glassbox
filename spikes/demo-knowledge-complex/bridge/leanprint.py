@@ -27,8 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BRIDGE_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(BRIDGE_DIR.parent))  # the spike directory, so `hygiene` imports when this file is run as a script
-from hygiene import mountpolicy  # noqa: E402  (R10: every launch is checked against the one mount policy)
+MOUNT_POLICY = BRIDGE_DIR.parent / "hygiene" / "mountpolicy.py"  # R10: the one mount policy, run as a program (no import)
 IMAGE = "glassbox-skeleton"
 CACHE_VOLUME = "glassbox-skeleton-mathlib"
 MODULE_RE = re.compile(r"[A-Z][A-Za-z0-9]*")  # used with fullmatch: `$` would accept a trailing newline
@@ -262,6 +261,18 @@ def default_runner(ctx):
         signal.signal(signal.SIGTERM, old)
 
 
+def mount_policy_problems(argv, scratch):
+    """Ask the mount policy (hygiene/mountpolicy.py, the same program the shell steps run) about the docker arguments before
+    launch: its refusals, [] if allowed. Fails closed: a policy that cannot run, or exits non-zero without a reason, refuses."""
+    p = subprocess.run(
+        [sys.executable, "-I", str(MOUNT_POLICY), "--scratch", str(scratch), "--", *argv], capture_output=True, text=True
+    )
+    lines = [ln for ln in p.stderr.splitlines() if ln.strip()]
+    if p.returncode != 0 and not lines:
+        lines = [f"MOUNT-REFUSED policy-error: the mount policy exited {p.returncode} without a reason"]
+    return lines
+
+
 _COUNTER = [0]
 
 
@@ -301,7 +312,7 @@ def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None, 
             docker_argv(container, in_dir, out_dir, lean_stage, limit, name),
             container, in_dir, out_dir, sorted(os.listdir(in_dir)), hard,
         )  # fmt: skip
-        refused = mountpolicy.check_docker_args(ctx.argv, scratch)
+        refused = mount_policy_problems(ctx.argv, scratch)
         if refused:
             return PrintResult("refused", "; ".join(refused), None, hashes)
         rc = (runner or default_runner)(ctx)

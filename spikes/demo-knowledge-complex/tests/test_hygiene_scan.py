@@ -107,6 +107,8 @@ def test_a_python_launch_needs_the_policy_call_in_the_same_file():
     good = {ZONE + "b/x.py": 'argv = ["docker", "run", "--rm"]\nproblems = check_docker_args(argv, scratch)\n'}
     assert names(scan.check_launches(bad)) == ["HYGIENE-FAIL launch-unchecked"]
     assert scan.check_launches(good) == []
+    via_program = {ZONE + "b/x.py": 'argv = ["docker", "run"]\nproblems = mount_policy_problems(argv, scratch)\n'}
+    assert scan.check_launches(via_program) == []
 
 
 def test_python_docker_create_and_start_are_launches_too():
