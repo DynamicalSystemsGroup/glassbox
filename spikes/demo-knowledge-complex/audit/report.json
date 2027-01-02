@@ -1,0 +1,353 @@
+{
+  "axioms": {
+    "allowed": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ok": true,
+    "outside": {},
+    "per_claim": {
+      "KC.Claims.clean_boundaryClosed": [
+        "propext"
+      ],
+      "KC.Claims.clean_counts": [
+        "propext"
+      ],
+      "KC.Claims.clean_euler": [
+        "propext"
+      ],
+      "KC.Claims.clean_wellFormed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "KC.Claims.degenerate_not_wellFormed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "KC.Claims.open_triangle_not_wellFormed": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  },
+  "certifies": "Route (b): independent kernel replay of one export. It shows that the named claim declarations, with their dependencies, were replayed by leanchecker and leanchecker-paranoid (two checkers that did not build them) in containers that ran no claim code; that each named claim is a member of the export; which axioms its dependency closure reaches, read from the export, inside {propext, Classical.choice, Quot.sound}; that the export is fresh (its hash matches the sources that produced it); and that each exported claim statement is structurally equal to the type of the harness's own statement, exported by a container that never saw the claim file. It closes P2 for the named claims: a claim file that forges its .olean or the container's output cannot make the replay accept. The exporter (leanexport) and the replay kernels remain trusted. All or nothing: one missing piece and the status is 'not established'.",
+  "claims": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.clean_boundaryClosed",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.clean_wellFormed",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.clean_counts",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.clean_euler",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.open_triangle_not_wellFormed",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.degenerate_not_wellFormed",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
+      "name": "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero",
+      "p2": "",
+      "result": "accepted",
+      "route": "b",
+      "route_b_result": "accepted",
+      "structural": "equal",
+      "type_matches": true
+    }
+  ],
+  "commands": [
+    {
+      "command": "lake env lean --root=/work/lean -o build/KC/Cx.olean KC/Cx.lean",
+      "exit_code": 0,
+      "seconds": 1,
+      "stage": "build KC/Cx"
+    },
+    {
+      "command": "lake env lean --root=/work/lean -o build/KC/Basic.olean KC/Basic.lean",
+      "exit_code": 0,
+      "seconds": 1,
+      "stage": "build KC/Basic"
+    },
+    {
+      "command": "lake env lean --root=/work/lean -o build/KC/Data/Clean.olean KC/Data/Clean.lean",
+      "exit_code": 0,
+      "seconds": 1,
+      "stage": "build KC/Data/Clean"
+    },
+    {
+      "command": "lake env lean --root=/work/lean -o build/KC/Data/OpenTriangle.olean KC/Data/OpenTriangle.lean",
+      "exit_code": 0,
+      "seconds": 1,
+      "stage": "build KC/Data/OpenTriangle"
+    },
+    {
+      "command": "lake env lean --root=/work/lean -o build/KC/Data/Degenerate.olean KC/Data/Degenerate.lean",
+      "exit_code": 0,
+      "seconds": 1,
+      "stage": "build KC/Data/Degenerate"
+    },
+    {
+      "command": "lake env lean --root=/work/lean -o build/KC/Claims.olean KC/Claims.lean",
+      "exit_code": 0,
+      "seconds": 1,
+      "stage": "build KC/Claims"
+    },
+    {
+      "bytes": 8642541,
+      "command": "cd /cache/project && LEAN_PATH=/build lake env leanexport KC.Claims -- KC.Claims.clean_boundaryClosed KC.Claims.clean_wellFormed KC.Claims.clean_counts KC.Claims.clean_euler KC.Claims.open_triangle_not_wellFormed KC.Claims.degenerate_not_wellFormed KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero",
+      "exit_code": 0,
+      "host_sha256": "c8722c949935347790a2024d66aa50732b30e558a84c604bf6d321e388908db8",
+      "seconds": 2,
+      "sha256": "c8722c949935347790a2024d66aa50732b30e558a84c604bf6d321e388908db8",
+      "stage": "export"
+    },
+    {
+      "bytes": 8578311,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-stmts lake env leanexport KCStmts -- stmt_clean_boundaryClosed stmt_clean_wellFormed stmt_clean_counts stmt_clean_euler stmt_open_triangle_not_wellFormed stmt_degenerate_not_wellFormed stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
+      "exit_code": 0,
+      "host_sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
+      "seconds": 2,
+      "sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
+      "stage": "trusted_export"
+    }
+  ],
+  "does_not_certify": "It does not certify the library (Mathlib, and the KC definitions, which are the same in both exports by construction), the emitter that wrote the data modules, SHACL, or that the complex means what its domain meant (the user's meaning). It certifies no modified artefact: that must be re-exported. The data modules (KC/Data/*.lean) are not hash-pinned: the trusted reference compiles them too, and they are code, so a compromised data module runs in both the build and the stmts container and could forge both exports consistently; hash-pinning them to the emitter's output would close this (a product requirement, not done in this spike). The replay is all-or-nothing, so it says nothing per claim that it does not say for the whole export.",
+  "export": {
+    "bytes": 8642541,
+    "command": "cd /cache/project && LEAN_PATH=/build lake env leanexport KC.Claims -- KC.Claims.clean_boundaryClosed KC.Claims.clean_wellFormed KC.Claims.clean_counts KC.Claims.clean_euler KC.Claims.open_triangle_not_wellFormed KC.Claims.degenerate_not_wellFormed KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero",
+    "exit_code": 0,
+    "host_sha256": "c8722c949935347790a2024d66aa50732b30e558a84c604bf6d321e388908db8",
+    "seconds": 2,
+    "sha256": "c8722c949935347790a2024d66aa50732b30e558a84c604bf6d321e388908db8",
+    "stage": "export"
+  },
+  "freshness": {
+    "export_matches_source": true,
+    "fresh": true,
+    "reasons": []
+  },
+  "membership": {
+    "KC.Claims.clean_boundaryClosed": true,
+    "KC.Claims.clean_counts": true,
+    "KC.Claims.clean_euler": true,
+    "KC.Claims.clean_wellFormed": true,
+    "KC.Claims.degenerate_not_wellFormed": true,
+    "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero": true,
+    "KC.Claims.open_triangle_not_wellFormed": true
+  },
+  "names": [
+    "KC.Claims.clean_boundaryClosed",
+    "KC.Claims.clean_wellFormed",
+    "KC.Claims.clean_counts",
+    "KC.Claims.clean_euler",
+    "KC.Claims.open_triangle_not_wellFormed",
+    "KC.Claims.degenerate_not_wellFormed",
+    "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero"
+  ],
+  "notes": [],
+  "pins_ok": true,
+  "reasons": [],
+  "replay_details": {
+    "leanchecker": {
+      "binary_sha256": "9b16589118248301962af443e432b8993c65d5d7ba400bc4fc6e88505c34c607",
+      "command": "leanchecker --from-export /export/export.ndjson",
+      "export_hash_rechecked": true,
+      "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
+      "seconds": 1,
+      "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
+    },
+    "leanchecker-paranoid": {
+      "binary_sha256": "c1242de9810b445202e23a12bdd2ca6ebe8cec7776c0a87f8aaed1afddcf57ee",
+      "command": "leanchecker-paranoid --from-export /export/export.ndjson",
+      "export_hash_rechecked": true,
+      "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
+      "seconds": 1,
+      "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
+    }
+  },
+  "replays": [
+    {
+      "cause": null,
+      "exit_code": 0,
+      "mode": "default",
+      "result": "accepted",
+      "tool": "leanchecker"
+    },
+    {
+      "cause": null,
+      "exit_code": 0,
+      "mode": "paranoid",
+      "result": "accepted",
+      "tool": "leanchecker-paranoid"
+    }
+  ],
+  "route": "b",
+  "shared_declarations": {
+    "checked": 2991,
+    "conflicts": []
+  },
+  "sources": {
+    "lean/KC/Basic.lean": "3d7761d70591a15415c38f6aceae80d8543b366b609587d17336062daadc2c41",
+    "lean/KC/Claims.lean": "d82131ead7f6036a36e7fece4eddca8563fa3c08bd2fad6704b820be031c1d14",
+    "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+    "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+    "lean/KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+    "lean/KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5"
+  },
+  "status": "established",
+  "structural": {
+    "KC.Claims.clean_boundaryClosed": {
+      "against": "stmt_clean_boundaryClosed",
+      "detail": "",
+      "result": "equal"
+    },
+    "KC.Claims.clean_counts": {
+      "against": "stmt_clean_counts",
+      "detail": "",
+      "result": "equal"
+    },
+    "KC.Claims.clean_euler": {
+      "against": "stmt_clean_euler",
+      "detail": "",
+      "result": "equal"
+    },
+    "KC.Claims.clean_wellFormed": {
+      "against": "stmt_clean_wellFormed",
+      "detail": "",
+      "result": "equal"
+    },
+    "KC.Claims.degenerate_not_wellFormed": {
+      "against": "stmt_degenerate_not_wellFormed",
+      "detail": "",
+      "result": "equal"
+    },
+    "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero": {
+      "against": "stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
+      "detail": "",
+      "result": "equal"
+    },
+    "KC.Claims.open_triangle_not_wellFormed": {
+      "against": "stmt_open_triangle_not_wellFormed",
+      "detail": "",
+      "result": "equal"
+    }
+  },
+  "tools": {
+    "leanchecker": {
+      "binary_sha256": "9b16589118248301962af443e432b8993c65d5d7ba400bc4fc6e88505c34c607",
+      "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
+    },
+    "leanchecker-paranoid": {
+      "binary_sha256": "c1242de9810b445202e23a12bdd2ca6ebe8cec7776c0a87f8aaed1afddcf57ee",
+      "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
+    },
+    "leanexport": {
+      "exporter": "lean4export 3.1.0",
+      "lean": "4.37.0",
+      "lean_githash": "8ace68f13a4e75a6379035dc8cb6366221ca8c1d"
+    }
+  },
+  "trusted_export": {
+    "bytes": 8578311,
+    "command": "cd /cache/project && LEAN_PATH=/tmp/build-stmts lake env leanexport KCStmts -- stmt_clean_boundaryClosed stmt_clean_wellFormed stmt_clean_counts stmt_clean_euler stmt_open_triangle_not_wellFormed stmt_degenerate_not_wellFormed stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
+    "exit_code": 0,
+    "host_sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
+    "seconds": 2,
+    "sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
+    "stage": "trusted_export"
+  },
+  "unit": "S0/WP25-U5"
+}
