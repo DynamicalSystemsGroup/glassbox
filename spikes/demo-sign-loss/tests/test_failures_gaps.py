@@ -1,8 +1,9 @@
-"""THROWAWAY SPIKE (S0/WP23-U8): two gaps the failure runner found in other units' code. Reported to the PM, not fixed here.
+"""THROWAWAY SPIKE (S0/WP23-U8): two gaps the failure runner found in other units' code, now closed.
 
-Each test states what recipe section 9 expects and is marked `xfail(strict=True)`: it fails today (that is the finding), and the
-day the unit closes the gap it turns into an unexpected pass, which fails the run and says the mark must go. Neither is among the
-nine rows of the runner: row 2 injects the hypothesis form (which is caught), row 4 injects the Lean source (which is caught).
+F1 (a nonnegative symbol at ingestion) was fixed by U11 and F2 (the corrected claim keyed by declaration name) by U10. Each test
+states what recipe section 9 expects. Both were first marked `xfail(strict=True)` while the gap was open; the marks were removed
+when the units landed, so these are plain passing tests that would fail if either gap reopened. Neither is among the nine rows of
+the runner: row 2 injects the literal and hypothesis forms (both refused), row 4 injects the Lean source (which is caught).
 
 Run: UV_PYTHON_PREFERENCE=only-managed uv run --offline --project spikes/demo-sign-loss pytest spikes/demo-sign-loss/tests/test_failures_gaps.py
 """

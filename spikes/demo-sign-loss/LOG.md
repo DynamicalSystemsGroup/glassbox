@@ -120,7 +120,7 @@ image id `sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a
 | hygiene | diff scope, no `src/`, no leftover container, `glassbox-` names, no secret, host path or name; 9 of 9 | 0 (and 0 in the final `run.sh all`, section 6) | none committed |
 | corrected | the corrected claim's statement compiled from its record and checked against `type_of% cancellation` by route (a) (U10, F2) | 0 (final `run.sh all`, section 6) | `reconstruct/out/corrected.json` `f400216898807bbfa75946fadf07eaedcd6fcbbafaf1a74dd12e7e8d38ecd2f9` |
 | all | all targets in order, without stopping at the first failure | 0: every target exited 0 (final run at `1a32d54`, section 6) | section 6 |
-| tests | spike environment, `uv run --project spikes/demo-sign-loss`; 949 passed across `tests`, `reflect/tests`, `reconstruct/tests` and `audit/tests`, no xfails (the two strict xfails for F1 and F2 are now plain passing tests) | 949 is the count from the final check after the last fix; of these, the `tests` directory alone was rerun in this close-out: 702 passed, exit 0 | `tests/test_failures_gaps.py` `66f3e6ab6c0797dc1eb71808ae501f04668284322bf964eff950d75795b28061` (its module docstring still describes the tests as strict expected failures; the marks are gone) |
+| tests | spike environment, `uv run --project spikes/demo-sign-loss`; 949 passed across `tests`, `reflect/tests`, `reconstruct/tests` and `audit/tests`, no xfails (the two strict xfails for F1 and F2 are now plain passing tests) | 949 is the count from the final check after the last fix; of these, the `tests` directory alone was rerun in this close-out: 702 passed, exit 0 | `tests/test_failures_gaps.py` `c1dc93b2bf5a044a970c79fd0538322d65dafcb3e017bc608703561fdeb69643` (its docstring now says the gaps are closed and the tests are plain passing tests) |
 
 The nine injected defects, from `failures/out/results.json`: (1) `Abs(x)` replaced by `x`; (2) a nonnegative assumption assigned at
 ingestion, in its literal form (the symbol made nonnegative) and in its hypothesis form, both refused since U11 (see F1); (3) SymPy eagerly simplifying the relation; (4) `x ≥ 0` dropped from the corrected
@@ -194,7 +194,7 @@ toward R-30 or the user tests.
 - **Claim.** The domain-preservation test reads the record's hypotheses only. A loader that gives the symbol `Symbol('x', real=True,
   nonnegative=True)` at ingestion passes every existing test and the opening still says "all real numbers" with no assumption
   added. Recipe section 9 row 2 was therefore caught in its hypothesis form only. It was pinned as a strict expected failure in
-  `tests/test_failures_gaps.py` (`66f3e6ab6c0797dc1eb71808ae501f04668284322bf964eff950d75795b28061`, now a plain passing test); the loader is
+  `tests/test_failures_gaps.py` (`c1dc93b2bf5a044a970c79fd0538322d65dafcb3e017bc608703561fdeb69643`, now a plain passing test); the loader is
   `reflect/loader.py` (`bbcb7200ac0b77b792e126b51e03f836d973ca249543dcafe2539f5cb653a53f`) and the opening is `views/open_record.py`
   (`dd157ea8aaf0c84e489937b9b914f3700b6e2b5430530d31582bca2427a6e398`).
 - **The product must.** Refuse any symbol-level assumption at ingestion (the loader makes symbols with no assumptions beyond the
@@ -235,6 +235,18 @@ toward R-30 or the user tests.
   "the evidence this confirmation linked has changed since", and the old record stays in history. A symlinked or non-regular linked
   file, and an absolute or `..` path, count as changed. Here no confirmation exists, so intent still reads "pending: no
   confirmation exists in the store"; F12 is tested on temporary stores only.
+
+### F13. A FIFO at the claim record hangs the intent status
+
+- **Claim.** Found by U12's trust reviewer. It predates U12 and is outside the spike's units. `choices.claim_from_record`
+  (`intent/choices.py`, about line 76) reads the claim record with `read_text` before the store's safe reads run. A FIFO planted
+  at that path blocks the read, so `intent_status` never returns. The hang was reproduced with `faulthandler` on a temporary tree.
+  U12's own reads of linked files open them non-blocking and do not hang.
+- **The product must.** Read every record the status layer consumes, the claim record included, through one safe reader:
+  refuse symlinks and non-regular files, open non-blocking, and cap the size. A status read must end in a result or a
+  "no result" with its cause, never block.
+- **Status: open. Handed to S5** (the interpretive runtime's status and intent layer) as a product finding. Not fixed in this
+  spike, by the ACE's acceptance call.
 
 ### F3. Status honesty: one verdict per status, and a small independent guard
 

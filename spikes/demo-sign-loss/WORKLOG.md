@@ -1120,6 +1120,20 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   - Left as-is: the stale docstring at the top of `tests/test_failures_gaps.py` (it still says strict xfail). The
     LOG row names it. It goes into the debrief as a nit, not a fix this late.
   - Hygiene check in the researcher's run: rc=0, 11 of 11. `tests` 702 passed, rc=0.
+- LOG.md committed (258c3e0). WP23 close-out reported to the ACE for acceptance.
+- WP25 is blocked by a worktree guard: this session's hook refuses writes to another worktree's files, and the
+  shell-write guard refuses the shell route. Nothing was worked around.
+  - The folded scope waits in the notes folder.
+  - Sent to the ACE, recommending a WP25 PM session with its working folder in the WP25 worktree.
+  - Scratchpad leftovers are cleared after the WP25 agents stop.
+- ACE: WP23 ACCEPTED. The acceptance reviewer found all 8 goals, 13 deliverables and 21 requirements met, and got
+  949 passed on its own run.
+  - Follow-ups done here:
+    - the stale xfail docstring in `test_failures_gaps.py` is fixed, and LOG's hash for it refreshed;
+    - F13 (a FIFO at the claim record hangs `choices.claim_from_record`) is added to LOG's findings, handed to S5.
+  - Checks: pytest rc=0 (949 passed), hygiene rc=0 (11 of 11).
+  - Still to do: the delivery record at `ops/records/S0/WP23.yaml`, then push the branch for the delivery PM's gate
+    into dev as product content.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
