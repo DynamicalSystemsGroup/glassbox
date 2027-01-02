@@ -1,7 +1,7 @@
 # S0/WP7-U6 brief: the real-number claim, the planted claims and the library-process step
 
 Package S0/WP7 (T1, a spike under the spike rules), unit U6, builder role lean-engineer, branch `S0-WP7-U6` (worktree
-`/Users/z/Documents/GitHub/glassbox-wt/S0-WP7-U6`, from dev `85184d7`). Its requirements are R4 and R8 in
+the unit's own worktree `S0-WP7-U6`, from dev `85184d7`). Its requirements are R4 and R8 in
 `ops/work-packages/S0/WP7-scope-of-work.md`, the row for U6 in its units table, and the sections "Definition of good",
 "Definition of good enough" and "Risks": read them first, and read the unit logs and steps already on dev for the same
 spike (`spikes/walking-skeleton/lean-status/` is U4's and is your model for a unit directory, its `log.md`, its `steps/`
@@ -46,7 +46,7 @@ Kill only by a pid you started; never pkill, killall or a `-f` pattern. Delete o
 glob in a shared directory. Use the Edit and Write tools, not `sed -i`, `cat >>`, heredocs or shell splices (the shell-write
 guard refuses them). Python only through `UV_PYTHON_PREFERENCE=only-managed uv run ...`; no bare python, python3 or pip.
 Scratch names are prefixed `u6-` and checked absent before writing, only under
-`/private/tmp/claude-501/s/803360708716/scratchpad/`; never write into another session's scratchpad. Never touch the real
+the session's scratchpad folder; never write into another session's scratchpad. Never touch the real
 lock, queue, spool, `ops/logs` or `~/.glassbox`; never run the real gate, watchdog, audit or scheduled tasks. `-n 2` for
 pytest while other agents run. The repository is public: no secrets, no private paths, no personal names, no AI attribution;
 product documents name no model vendor. Commit messages start `S0/WP7-U6:`. Commit only when

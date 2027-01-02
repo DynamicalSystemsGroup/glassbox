@@ -1,7 +1,7 @@
 # S0/WP24-U11 brief: the watchdog's read helpers survive a malformed line, and say so
 
 Package WP24, tier T8, builder role python-developer, branch `S0-WP24-U11` (worktree
-`/Users/z/Documents/GitHub/glassbox-wt/S0-WP24-U11`, from dev `a0657fa`). Approved by the ACE (message of 2027-01-01, after U6's
+the unit's own worktree `S0-WP24-U11`, from dev `a0657fa`). Approved by the ACE (message of 2027-01-01, after U6's
 review): "Guard `open_alarms`, the alarms and channel loops of `missing_from_ace`, and `moving()` over the worklog the same
 way: skip a non-dict or no-ts line. A check that could not run becomes a visible finding, not a silent drop. Tests plant the
 reviewer's 18 combinations; red first. Narrow fresh review with the mutation tool. Blast zone: `watchdog.py`'s read helpers
@@ -43,7 +43,7 @@ tools, not `sed -i`, `cat >>`, heredocs or shell splices (the shell-write guard 
 `UV_PYTHON_PREFERENCE=only-managed uv run ...`, never bare python; `PYTHONDONTWRITEBYTECODE` unset for tests; `-n 2` for
 pytest; tests run on throwaway repos and never touch the real lock, queue, spool, `ops/logs` or `~/.glassbox`; never run the
 real gate, watchdog, audit or scheduled tasks; no network; scratch names prefixed `u11-` and checked absent before writing,
-only in the scratchpad `/private/tmp/claude-501/s/803360708716/scratchpad/`. The smallest change that meets the requirement.
+only in the session's scratchpad folder. The smallest change that meets the requirement.
 The repository is public: no secrets, no private paths, no personal names, no AI attribution. Commit messages start
 `S0/WP24-U11:`. Commit only when `records.py check; echo rc=$?` (no pipe) shows 0 findings. End with a COMPLETE report message
 (the turn end is not a report channel): shas, the red and green outputs, the sentence each test certifies, the counts for
