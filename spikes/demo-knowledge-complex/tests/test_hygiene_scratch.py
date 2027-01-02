@@ -101,6 +101,14 @@ def test_an_id_for_a_directory_the_policy_did_not_make_is_refused(env):
     assert launch(env, "lean.handmad1")[1] == []
 
 
+def test_an_id_outside_the_alphabet_is_refused_even_if_a_marked_directory_exists(env):
+    for suffix in ("ab", "abcdefghi", "ab-defgh"):  # a directory and a matching marker exist, but the id is not of the closed form
+        d = env["places"]["lean"] / f".scratch.policy.{suffix}"
+        d.mkdir()
+        (d / ".policy-scratch-id").write_text(f"lean.{suffix}")
+        assert launch(env, f"lean.{suffix}")[1][0].startswith("MOUNT-REFUSED bad-scratch"), suffix
+
+
 def test_a_policy_scratch_replaced_by_a_symlink_is_refused(env):
     sid, path = mountpolicy.scratch_new("lean", env["places"])
     target = env["root"] / "elsewhere"
