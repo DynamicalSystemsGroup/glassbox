@@ -22,6 +22,7 @@ fn env() -> Env {
         image:
             "glassbox-lean@sha256:0000000000000000000000000000000000000000000000000000000000000000"
                 .into(),
+        image_kind: ImageKind::Digest,
         claim_file: claim,
         out_dir: out,
         stage: Stage::Elaborate,
@@ -270,6 +271,89 @@ fn refusals() {
     let mut e = env();
     e.spec.library_dir = "relative/dir".into();
     assert!(refused(&e), "relative library dir");
+}
+
+fn hex64() -> String {
+    "0123456789abcdef".repeat(4)
+}
+
+#[test]
+fn a_local_image_id_is_accepted_only_as_a_full_lowercase_sha256_id() {
+    let mut e = env();
+    e.spec.image_kind = ImageKind::Id;
+    e.spec.image = format!("sha256:{}", hex64());
+    assert!(build_argv(&e.spec).is_ok());
+    for bad in [
+        "glassbox-lean:v4.37.0".to_string(),
+        "alpine".to_string(),
+        format!("sha256:{}", &hex64()[..12]),
+        format!("sha256:{}", hex64().to_uppercase()),
+        format!("sha256:{}0", hex64()),
+        format!("sha256:{}", &hex64()[..63]),
+        hex64(),
+        format!("name@sha256:{}", hex64()),
+        format!("sha256:{} --privileged", hex64()),
+        format!("sha256:{} ", hex64()),
+        format!("sha256:{}\n", hex64()),
+        format!(" sha256:{}", hex64()),
+        format!("sha512:{}", hex64()),
+        String::new(),
+    ] {
+        e.spec.image = bad.clone();
+        assert!(build_argv(&e.spec).is_err(), "image id accepted {bad:?}");
+    }
+}
+
+#[test]
+fn the_two_image_forms_are_not_interchangeable() {
+    let mut e = env();
+    // an id in the digest form
+    e.spec.image_kind = ImageKind::Digest;
+    e.spec.image = format!("sha256:{}", hex64());
+    assert!(build_argv(&e.spec).is_err());
+    // a digest in the id form
+    e.spec.image_kind = ImageKind::Id;
+    e.spec.image = format!("glassbox-lean@sha256:{}", hex64());
+    assert!(build_argv(&e.spec).is_err());
+    // a trailing newline or space on a digest
+    e.spec.image_kind = ImageKind::Digest;
+    for bad in [
+        format!("glassbox-lean@sha256:{}\n", hex64()),
+        format!("glassbox-lean@sha256:{} ", hex64()),
+    ] {
+        e.spec.image = bad.clone();
+        assert!(build_argv(&e.spec).is_err(), "{bad:?}");
+    }
+}
+
+#[test]
+fn both_stages_carry_the_chosen_reference_verbatim_and_the_tripwire_covers_it() {
+    for (kind, image) in [
+        (
+            ImageKind::Digest,
+            format!("glassbox-lean@sha256:{}", hex64()),
+        ),
+        (ImageKind::Id, format!("sha256:{}", hex64())),
+    ] {
+        for stage in [Stage::Elaborate, Stage::Judge] {
+            let mut e = env();
+            e.spec.image_kind = kind;
+            e.spec.image = image.clone();
+            e.spec.stage = stage;
+            let a = build_argv(&e.spec).unwrap();
+            let i = a.iter().position(|x| x == "/opt/glassbox/lean").unwrap() + 1;
+            assert_eq!(
+                a[i], image,
+                "the reference is the element after --workdir's value"
+            );
+            assert_eq!(a.iter().filter(|x| **x == image).count(), 1);
+            assert!(assert_exact(&a, &expected_argv(&e.spec)).is_ok());
+            // a changed reference fails the assertion
+            let mut other = a.clone();
+            other[i] = format!("sha256:{}", "f".repeat(64));
+            assert!(assert_exact(&other, &expected_argv(&e.spec)).is_err() || image == other[i]);
+        }
+    }
 }
 
 #[test]

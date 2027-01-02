@@ -16,6 +16,8 @@ pub struct LaunchSpec {
     pub name: String,
     /// Image reference (by digest in real use).
     pub image: String,
+    /// Which form `image` is in; each form has its own check.
+    pub image_kind: ImageKind,
     /// The claim file on the host: a regular file, no symlink on its path, mounted read-only at `CLAIM_TARGET`.
     pub claim_file: PathBuf,
     /// The handoff directory on the host. Stage `Elaborate`: the one writable mount, at `OUT_TARGET`. Stage `Judge`: the
@@ -36,6 +38,14 @@ pub struct LaunchSpec {
     pub limits: Limits,
     /// CPUs the container may use (a decimal such as `1` or `1.5`); set by the relay's configuration, not the request.
     pub cpus: String,
+}
+
+/// How an image is named. Two forms, never a loosened pattern: a registry digest (`name@sha256:<64 hex>`), or the local
+/// image ID (`sha256:<64 hex>`) of an image built on this host, which docker accepts as a reference.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImageKind {
+    Digest,
+    Id,
 }
 
 /// The two containers of a call (the ACE's two-stage ruling). They are never the same container and never share a
@@ -157,12 +167,31 @@ fn check_image(image: &str) -> Result<(), PolicyRefusal> {
     }
 }
 
+/// The local image ID form: exactly `sha256:` and 64 lowercase hex digits, nothing before or after. Its own check; the
+/// digest check above is not loosened to admit it.
+fn check_image_id(image: &str) -> Result<(), PolicyRefusal> {
+    let ok = image.strip_prefix("sha256:").is_some_and(|hex| {
+        hex.len() == 64
+            && hex
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    });
+    if ok {
+        Ok(())
+    } else {
+        refuse("image id is not sha256: and 64 lowercase hex digits".to_string())
+    }
+}
+
 /// The ONLY command form: the argument list after `docker`. Every flag is written here and nowhere else; a caller supplies
 /// values, never flags, and each value is checked against a closed form first.
 pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
     use std::os::unix::fs::MetadataExt;
     check_name(&spec.name)?;
-    check_image(&spec.image)?;
+    match spec.image_kind {
+        ImageKind::Digest => check_image(&spec.image)?,
+        ImageKind::Id => check_image_id(&spec.image)?,
+    }
     match spec.cache_volume.strip_prefix("glassbox-") {
         Some(rest) if in_alphabet(rest, "_.-") => {}
         _ => {

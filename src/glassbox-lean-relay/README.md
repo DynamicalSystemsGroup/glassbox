@@ -12,7 +12,14 @@ never reads, maps, defaults or compares a status (F08).
    mounts the copy, never the path that was checked. The request's declaration may be `*` (every top-level theorem): the
    reply must then hold at least one claim.
 2. Builds BOTH argv lists with `policy::build_argv` (the only command form, for the two stages) and asserts each against
-   `policy::expected_argv` before anything starts. The image must be named `name@sha256:<64 hex>`. The library is the
+   `policy::expected_argv` before anything starts. The image is named in ONE of two forms and exactly one of
+   `RelayConfig.image_digest` / `RelayConfig.image_id` is set (both or neither is refused before anything starts). Each
+   form has its own check and neither pattern admits the other: `image_digest` is `name@sha256:<64 lowercase hex>` (a
+   registry digest); `image_id` is `sha256:<64 lowercase hex>` (the local image ID of an image built on this host, with
+   no tag, short id, uppercase, flag, space or newline). CI builds the image and passes its ID in the same job (CI does
+   not push to a registry), and the dev form is the local id as well; the digest form is for a registry image. The
+   reference is carried verbatim into both containers' argv and covered by the argv assertion; a refused id is never
+   echoed in the reply detail. The library is the
    compiled executable run directly (`RelayConfig.executable`, `RelayConfig.lean_path` as `LEAN_PATH`).
 3. **Stage 1, `elaborate`**: the claim copy and the cache read-only and ONE writable mount, `/out`. The claim's code runs
    here. The relay ignores its stdout and its exit code except to bound time and resources (a timeout, a cancel, exit 137).

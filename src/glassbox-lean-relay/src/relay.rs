@@ -16,7 +16,9 @@
 
 use crate::cause::{fault_reply, Cause};
 use crate::copyout::{check_tree, ArtefactSpec};
-use crate::policy::{self, assert_exact, expected_argv, LaunchSpec, Limits, PolicyRefusal, Stage};
+use crate::policy::{
+    self, assert_exact, expected_argv, ImageKind, LaunchSpec, Limits, PolicyRefusal, Stage,
+};
 use crate::runner::{CancelToken, ContainerRunner, RunOutcome};
 use crate::validate::{classify, Verdict};
 use std::path::{Path, PathBuf};
@@ -25,7 +27,10 @@ use std::time::Duration;
 
 #[derive(Clone)]
 pub struct RelayConfig {
-    pub image: String,
+    /// Registry form `name@sha256:<64 lowercase hex>`. Exactly one of `image_digest` and `image_id` is set.
+    pub image_digest: Option<String>,
+    /// Local image ID `sha256:<64 lowercase hex>`, for an image built on this host (the dev form and CI's form).
+    pub image_id: Option<String>,
     pub cache_volume: String,
     pub library_dir: String,
     /// The compiled library executable inside the image, run directly.
@@ -133,6 +138,14 @@ impl<'a> Relay<'a> {
 
     pub fn call(&self, request: &Request, cancel: &CancelToken) -> Result<Outcome, RequestRefused> {
         let refused = |why: String| RequestRefused(why);
+        let image = match (&self.config.image_digest, &self.config.image_id) {
+            (Some(d), None) => (d.clone(), ImageKind::Digest),
+            (None, Some(i)) => (i.clone(), ImageKind::Id),
+            (Some(_), Some(_)) => {
+                return Err(refused("both image_digest and image_id are set".into()))
+            }
+            (None, None) => return Err(refused("neither image_digest nor image_id is set".into())),
+        };
         let root = std::fs::canonicalize(&self.config.run_root)
             .map_err(|e| refused(format!("run root: {e}")))?;
         let name = format!(
@@ -170,7 +183,8 @@ impl<'a> Relay<'a> {
         let (name1, name2) = (format!("{name}-1"), format!("{name}-2"));
         let spec = |stage: Stage, name: &String| LaunchSpec {
             name: name.clone(),
-            image: self.config.image.clone(),
+            image: image.0.clone(),
+            image_kind: image.1,
             claim_file: claim_copy.clone(),
             out_dir: out_dir.clone(),
             stage,

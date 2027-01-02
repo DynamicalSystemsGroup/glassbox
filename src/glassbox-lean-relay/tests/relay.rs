@@ -25,7 +25,8 @@ fn world() -> World {
     let claim = work.join("claim.lean");
     std::fs::write(&claim, "theorem smoke : True := trivial\n").unwrap();
     let config = RelayConfig {
-        image: DIGEST.into(),
+        image_digest: Some(DIGEST.into()),
+        image_id: None,
         cache_volume: "glassbox-mathlib-cache".into(),
         library_dir: "/opt/glassbox/lean".into(),
         executable: "/opt/glassbox/lean/.lake/build/bin/glassbox-status".into(),
@@ -669,6 +670,72 @@ fn a_real_process_that_prints_a_valid_reply_passes_through_byte_identical() {
     assert_eq!(o.cause, None, "{}", o.detail);
     assert_eq!(o.reply.as_deref(), Some(&smoke.bytes[..]));
     assert_eq!(d.seen.borrow().len(), 2);
+}
+
+// ---- the two image forms ----
+
+const IMAGE_ID: &str = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+fn refused_with(w: &World) -> (RequestRefused, StubRunner) {
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
+    let e = relay(w, &stub)
+        .call(&request(w, "smoke"), &CancelToken::new())
+        .err()
+        .expect("the call must be refused");
+    (e, stub)
+}
+
+#[test]
+fn a_local_image_id_runs_both_stages_and_is_carried_verbatim() {
+    let mut w = world();
+    w.config.image_digest = None;
+    w.config.image_id = Some(IMAGE_ID.into());
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
+    let o = call(&w, &stub, "smoke");
+    assert_eq!(o.cause, None, "{}", o.detail);
+    let seen = stub.seen.borrow();
+    assert_eq!(seen.len(), 2);
+    for argv in seen.iter() {
+        assert_eq!(argv.iter().filter(|x| *x == IMAGE_ID).count(), 1);
+    }
+}
+
+#[test]
+fn both_image_forms_set_is_refused_and_nothing_starts() {
+    let mut w = world();
+    w.config.image_id = Some(IMAGE_ID.into());
+    let (e, stub) = refused_with(&w);
+    assert!(e.0.contains("both"), "{}", e.0);
+    assert!(stub.seen.borrow().is_empty());
+}
+
+#[test]
+fn neither_image_form_set_is_refused_and_nothing_starts() {
+    let mut w = world();
+    w.config.image_digest = None;
+    let (e, stub) = refused_with(&w);
+    assert!(e.0.contains("neither"), "{}", e.0);
+    assert!(stub.seen.borrow().is_empty());
+}
+
+#[test]
+fn a_bad_image_id_is_refused_without_printing_it_and_nothing_starts() {
+    let mut w = world();
+    w.config.image_digest = None;
+    w.config.image_id = Some("glassbox-lean:v4.37.0".into());
+    let (e, stub) = refused_with(&w);
+    assert!(!e.0.contains("glassbox-lean"), "{}", e.0);
+    assert!(stub.seen.borrow().is_empty());
+    // the digest form in the id field is refused too
+    w.config.image_id = Some(DIGEST.into());
+    let (e, stub) = refused_with(&w);
+    assert!(!e.0.contains("glassbox-lean"), "{}", e.0);
+    assert!(stub.seen.borrow().is_empty());
+    // and an id in the digest field
+    w.config.image_id = None;
+    w.config.image_digest = Some(IMAGE_ID.into());
+    let (_, stub) = refused_with(&w);
+    assert!(stub.seen.borrow().is_empty());
 }
 
 // ---- the argv assertion before any start ----
