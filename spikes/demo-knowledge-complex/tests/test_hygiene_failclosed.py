@@ -66,7 +66,7 @@ def launch(sh, *mount_args):
     return subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True, env=env, timeout=120)
 
 
-def test_policy_sh_runs_docker_with_the_policys_arguments_when_allowed(shell):
+def test_policy_sh_starts_the_container_with_the_policys_arguments_when_allowed(shell):
     p = launch(shell, f'--mount "{shell["root"]}/pkg" /work/pkg ro')
     assert "rc=0" in p.stdout, p.stdout + p.stderr
     args = shell["marker"].read_text().split("\n")

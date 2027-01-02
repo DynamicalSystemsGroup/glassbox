@@ -90,7 +90,7 @@ def test_the_text_scan_says_it_is_a_hint_in_every_message():
         assert "hint" in m and "not the guarantee" in m
 
 
-def test_a_shell_docker_run_outside_the_policy_is_named():
+def test_a_shell_launch_outside_the_policy_is_named():
     files = {ZONE + "x/steps/a.sh": 'set -u\ndocker run --rm -v "$D:/w" img sh\n'}
     msgs = scan.check_launches(files)
     assert names(msgs) == ["HYGIENE-FAIL launch-unchecked"]
@@ -118,19 +118,23 @@ def test_a_policy_call_name_in_a_comment_does_not_exempt_a_python_file():
 
 @pytest.mark.parametrize(
     "line",
-    ["docker container run --rm img", "command docker run img", '"docker" run img', "'docker' run img", "sudo docker run img",
-     "env A=1 docker run img", "x && docker run img", "if true; then docker run img; fi", "exec docker run img",
-     "docker container create x", "( docker run img )", "{ docker run img; }"],
+    [pytest.param(line, id=ident) for ident, line in {
+        "container-run": "docker container run --rm img", "command-prefix": "command docker run img",
+        "double-quoted": '"docker" run img', "single-quoted": "'docker' run img", "sudo-prefix": "sudo docker run img",
+        "env-prefix": "env A=1 docker run img", "and-and": "x && docker run img",
+        "then": "if true; then docker run img; fi", "exec-prefix": "exec docker run img",
+        "container-create": "docker container create x", "subshell": "( docker run img )", "brace-group": "{ docker run img; }",
+    }.items()],
 )  # fmt: skip
 def test_the_cheap_shell_spellings_of_a_launch_are_caught(line):
     assert names(scan.check_launches({ZONE + "x/steps/a.sh": line + "\n"})) == ["HYGIENE-FAIL launch-unchecked"], line
 
 
-def test_a_python_docker_container_run_is_caught():
+def test_a_python_container_run_spelling_is_caught():
     assert scan.check_launches({ZONE + "b/x.py": 'subprocess.run(["docker", "container", "run", "x"])\n'})
 
 
-def test_python_docker_create_and_start_are_launches_too():
+def test_python_create_and_start_are_launches_too():
     for v in ("create", "start"):
         assert scan.check_launches({ZONE + "b/x.py": f'subprocess.run(["docker", "{v}", "x"])\n'})
     assert scan.check_launches({ZONE + "b/x.sh": "docker create x\n"})

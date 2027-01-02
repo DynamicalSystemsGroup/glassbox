@@ -26,7 +26,7 @@ VENDOR_RE = re.compile("|".join(_VENDORS), re.IGNORECASE)
 
 # a shell launch: `docker run` where a command can start (line start, after ; & | ( $( or a keyword), not inside a message
 SH_LAUNCH_RE = re.compile(
-    r"""(?:^|[;&|(`{]|\$\(|\b(?:then|do|else|exec|command|sudo|env))\s*["']?docker["']?\s+(?:container\s+)?(?:run|create|start)\b"""
+    r"""(?:^|[;&|(`{]|\$\(|\b(?:then|do|else|exec|command|sudo|env))\s*(?:\w+=\S*\s+)*["']?docker["']?\s+(?:container\s+)?(?:run|create|start)\b"""
 )
 PY_LAUNCH_RE = re.compile(
     r"""["']docker["']\s*,\s*(?:["']container["']\s*,\s*)?["'](run|create|start)["']|\bdocker\s+(?:container\s+)?(run|create|start)\b"""

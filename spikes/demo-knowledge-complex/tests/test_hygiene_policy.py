@@ -255,7 +255,7 @@ def test_a_quoted_source_is_refused(world):
     ["--cap-add=SYS_ADMIN", "--cap-add", "--security-opt", "--pid=host", "--ipc=host", "--userns=host", "--uts=host",
      "--cgroupns=host", "--network", "bridge", "--net=host", "--privileged", "--volumes-from", "--device", "-v", "--mount"],
 )  # fmt: skip
-def test_a_raw_docker_flag_from_a_caller_is_refused(world, flag):
+def test_a_raw_flag_from_a_caller_is_refused(world, flag):
     codes, ps = refusal(world, raw=[flag])
     assert codes == ["MOUNT-REFUSED raw-flag"] and flag in ps[0]
 
