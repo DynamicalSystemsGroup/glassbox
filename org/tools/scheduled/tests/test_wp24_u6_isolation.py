@@ -217,6 +217,8 @@ def test_the_wrap_alone_keeps_the_run_alive_and_says_only_the_fixed_phrase(
     fx.jsonl(log, line)
     assert fx.run() == 0
     err = capsys.readouterr().err
-    assert err.strip() == PHRASE  # the fixed phrase and nothing else: no exception, no line
+    assert (
+        err.strip() == PHRASE
+    )  # the fixed phrase and nothing else: no exception, no line
     assert SECRET not in err
     assert fx.state.read_text().strip() == iso(NOW)
