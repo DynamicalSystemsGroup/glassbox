@@ -1,0 +1,24 @@
+{"unsupported": "non-standard instance HPow.hPow",
+ "type_text":
+ "∀ (x : Real),\n  @Eq.{1} Real\n    (@HPow.hPow.{0, 0, 0} Real Nat Real (@instHPow.{0, 0} Real Nat Fixtures.badPow) x\n        (@OfNat.ofNat.{0} Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))).sqrt\n    (@HPow.hPow.{0, 0, 0} Real Nat Real (@instHPow.{0, 0} Real Nat Fixtures.badPow) x\n        (@OfNat.ofNat.{0} Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))).sqrt",
+ "type_sha256":
+ "0d4d604aeaf471118db0a7adf08e38945fda4c25f63b62104fddb130b6431cfd",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "source_pin":
+ {"module": "Fixtures",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Fixtures.bad_pow_sqrt:0d4d604aeaf47111",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "89d72f703bb8523f00ff398b808d07acc0ff8be3d23b7ec464cf46b9c0c182b3",
+ "reason":
+ "the instance argument of HPow.hPow is not defeq (at instances transparency) to the fixed named instance instHPow Real Nat (NPow.toPow Real (Monoid.toNPow Real Real.instMonoid)) from the pinned Mathlib or Lean core, so it is not read as the standard real operation; nothing is guessed",
+ "origin": "reflector fixture (code)",
+ "loaded_modules_sha256":
+ "e21be893eea8bda4a25d07dc58408c4db9dae89c325a57ad0288f1b2ad95e2f3",
+ "loaded_modules_outside_core_mathlib": ["Fixtures", "Reflect"],
+ "loaded_modules_count": 4080,
+ "declaration": "Fixtures.bad_pow_sqrt"}

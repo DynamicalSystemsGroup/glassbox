@@ -291,7 +291,9 @@ class Fx:
             f.write(
                 json.dumps(
                     {
-                        "ts": "x",
+                        "ts": iso(
+                            NOW - timedelta(hours=hours_ago)
+                        ),  # a readable ts: an unreadable one is counted (U11)
                         "from": "S1",
                         "to": "all",
                         "topic": "other",

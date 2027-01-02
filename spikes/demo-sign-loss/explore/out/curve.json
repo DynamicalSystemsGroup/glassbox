@@ -1,0 +1,28 @@
+{
+ "connecting_lines": "the connecting lines between the 33 exact points are a visual aid only; they show no value between the points",
+ "drawing": "floats are used for drawing only; every count and verdict is exact rational or boolean arithmetic",
+ "evidence_note": "Sample agreement is evidence about this grid of points, never a proof. It does not establish a claim and does not stand in for Lean's own results; it shows what the reflected expression does at these exact points.",
+ "figure": "curve.svg",
+ "identity_diagonal": "the identity diagonal y = x is the user's expected cancellation, drawn to compare the V against x",
+ "links": {
+  "declaration_link": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/Real/Sqrt.lean#L193-L193",
+  "pin_file": "lean/captures/source-pin.txt",
+  "record_path": "reflect/out/reflection.json",
+  "source_link": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/Real/Sqrt.lean",
+  "source_path": "Mathlib/Analysis/Real/Sqrt.lean"
+ },
+ "points": 33,
+ "provenance": {
+  "expression": "Eq(sqrt(x**2), Abs(x))",
+  "reflection": {
+   "id": "reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931",
+   "record_sha256": "376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82",
+   "version": "glassbox-reflect/0.1"
+  },
+  "sample_population": "33 exact points k/2, k = -16..16",
+  "source_pin": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+  "theorem": "Real.sqrt_sq_eq_abs"
+ },
+ "schema": "s0-wp23-explore-figure-1",
+ "svg_sha256": "b8592613db6c2d66ed9a59ebbc8f40a4d185d4ce3034cf9c7ca117a3e01b5a6c"
+}

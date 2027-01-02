@@ -1,0 +1,5 @@
+# command: cd /cache/project && lake env lean --json /work/lean/.lake/gen/Unrestricted.lean
+# exit code: 1
+# Lean's own messages, one JSON object per line
+{"caption":"","data":"Type mismatch\n  Real.sqrt_sq\nhas type\n  0 ≤ ?m.13 → √(?m.13 ^ 2) = ?m.13\nbut is expected to have type\n  √(x ^ 2) = x","endPos":{"column":68,"line":3},"fileName":"/work/lean/.lake/gen/Unrestricted.lean","isSilent":false,"keepFullRange":false,"kind":"[anonymous]","pos":{"column":56,"line":3},"severity":"error"}
+{"caption":"","data":"RANGE unrestricted 3 0 3 68\n","endPos":{"column":5,"line":7},"fileName":"/work/lean/.lake/gen/Unrestricted.lean","isSilent":false,"keepFullRange":false,"kind":"[anonymous]","pos":{"column":0,"line":7},"severity":"information"}

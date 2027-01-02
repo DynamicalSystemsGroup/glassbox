@@ -1,0 +1,28 @@
+--- plant good: exit 0
+    accepted                                 corrected_resolves  axioms=['Classical.choice', 'Quot.sound', 'propext']
+    accepted                                 corrected_check  axioms=['Classical.choice', 'Quot.sound', 'propext']
+    corrected binding: accepted  (exit code 0; record dfc73d53ff5d; claim claim:cancellation 2e4463eea35e52d6)
+PASS good: exit 0
+PASS good: binding result 'accepted'
+    formal: established | None
+PASS good: corrected claim reads 'established'
+--- plant drop-hypothesis: exit 1
+    rejected                                 corrected_resolves  axioms=None
+    rejected                                 corrected_check  axioms=None
+    corrected binding: rejected  (exit code 1; record 0f97b0278f7d; claim claim:cancellation 69453076b845e67b)
+PASS drop-hypothesis: exit 1
+PASS drop-hypothesis: binding result 'rejected'
+    formal: not established | the record's statement is not bound to its declaration by a Lean check: the Lean check's result is 'rejected', not 'accepted'; the Lean check's exit_code is 1, not the integer 0; the axiom inventory's exit code is None, not the integer 0; b
+PASS drop-hypothesis: corrected claim reads 'not established'
+--- plant flip-relation: exit 1
+    rejected                                 corrected_resolves  axioms=None
+    rejected                                 corrected_check  axioms=None
+    corrected binding: rejected  (exit code 1; record d6153b544c6e; claim claim:cancellation 49008ccf1b38fb87)
+PASS flip-relation: exit 1
+PASS flip-relation: binding result 'rejected'
+    formal: not established | the record's statement is not bound to its declaration by a Lean check: the Lean check's result is 'rejected', not 'accepted'; the Lean check's exit_code is 1, not the integer 0; the axiom inventory's exit code is None, not the integer 0; b
+PASS flip-relation: corrected claim reads 'not established'
+PASS the real reconstruct/out is byte-identical after the plants
+PASS no plant root or scratch directory left behind
+corrected plants: 11 pass, 0 fail
+ALL PASS

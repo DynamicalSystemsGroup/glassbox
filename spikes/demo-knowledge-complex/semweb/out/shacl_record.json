@@ -1,0 +1,216 @@
+{
+  "provenance_problems": [],
+  "records": [
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 1,
+      "conforms": true,
+      "data": {
+        "path": "clean.ttl",
+        "sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5"
+      },
+      "inference": "rdfs",
+      "label": "clean",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "conforms",
+      "violations": []
+    },
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 1,
+      "conforms": false,
+      "data": {
+        "path": "open_triangle.ttl",
+        "sha256": "438763586e9db2b8cea3b26b4a2e7fe1843af693eb964614ab52dcac54864db9"
+      },
+      "inference": "rdfs",
+      "label": "open_triangle",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "does not conform",
+      "violations": [
+        {
+          "constraint_component": "http://www.w3.org/ns/shacl#SPARQLConstraintComponent",
+          "focus_node": "https://example.org/demo#f2",
+          "message": "Face boundary edges do not form a closed triangle over shared vertices.",
+          "path": null,
+          "source_shape": "https://w3id.org/kc/shape#FaceShape",
+          "value": "https://example.org/demo#f2"
+        }
+      ]
+    },
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 1,
+      "conforms": true,
+      "data": {
+        "path": "degenerate.ttl",
+        "sha256": "878de95e446d8ebc3faab61231d58d993fad209d336fb5961da2906547db6ac0"
+      },
+      "inference": "rdfs",
+      "label": "degenerate",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "conforms",
+      "violations": []
+    },
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 1,
+      "conforms": false,
+      "data": {
+        "path": "mistyped_edge.ttl",
+        "sha256": "bdaeefaf5dff4c8cc91ed15216acb9c9346ac59218ee6045f10c472dd6c3103a"
+      },
+      "inference": "rdfs",
+      "label": "mistyped_edge",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "does not conform",
+      "violations": [
+        {
+          "constraint_component": "http://www.w3.org/ns/shacl#ClassConstraintComponent",
+          "focus_node": "https://example.org/demo#f2",
+          "message": "Face must have exactly three boundedBy relations, each of type KC:Edge.",
+          "path": "https://w3id.org/kc#boundedBy",
+          "source_shape": "https://w3id.org/kc/shape#FaceShape",
+          "value": "https://example.org/demo#e5"
+        }
+      ]
+    },
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 1,
+      "conforms": false,
+      "data": {
+        "path": "dangling_boundary.ttl",
+        "sha256": "d6afcde7486faf92e96d220c18af72dfd66a26480e2429730b49aec88229c321"
+      },
+      "inference": "rdfs",
+      "label": "dangling_boundary",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "does not conform",
+      "violations": [
+        {
+          "constraint_component": "http://www.w3.org/ns/shacl#SPARQLConstraintComponent",
+          "focus_node": "https://example.org/demo#_complex",
+          "message": "Complex is not closed under the boundary operator: an element's boundary element is missing from the complex.",
+          "path": null,
+          "source_shape": "https://w3id.org/kc/shape#ComplexShape",
+          "value": "https://example.org/demo#_complex"
+        },
+        {
+          "constraint_component": "http://www.w3.org/ns/shacl#ClassConstraintComponent",
+          "focus_node": "https://example.org/demo#f1",
+          "message": "Face must have exactly three boundedBy relations, each of type KC:Edge.",
+          "path": "https://w3id.org/kc#boundedBy",
+          "source_shape": "https://w3id.org/kc/shape#FaceShape",
+          "value": "https://example.org/demo#e9"
+        }
+      ]
+    },
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 0,
+      "conforms": true,
+      "data": {
+        "path": "vacuous_no_complex.ttl",
+        "sha256": "9009d63477bf157fa4312b27c0140a9a65248bd1e53b530cec559ce6c495bb6d"
+      },
+      "inference": "rdfs",
+      "label": "vacuous_no_complex",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "conforms",
+      "violations": []
+    },
+    {
+      "abort_on_first": false,
+      "cause": null,
+      "complex_nodes_targeted": 0,
+      "conforms": true,
+      "data": {
+        "path": "vacuous_empty.ttl",
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+      },
+      "inference": "rdfs",
+      "label": "vacuous_empty",
+      "ontology": {
+        "sha256": "61b909ed3e44f7eac3641b251a80ce6a6a3a506d4880c5e52b3a7619225c354a",
+        "source": "packaged:knowledgecomplex/resources/kc_core.ttl"
+      },
+      "pyshacl_version": "0.40.2",
+      "rdflib_version": "7.6.0",
+      "schema": "s0-wp25-shacl-1",
+      "shapes": {
+        "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae",
+        "source": "packaged:knowledgecomplex/resources/kc_core_shapes.ttl"
+      },
+      "status": "conforms",
+      "violations": []
+    }
+  ],
+  "schema": "s0-wp25-shacl-set-1"
+}
