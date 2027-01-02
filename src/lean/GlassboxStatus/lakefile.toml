@@ -1,0 +1,20 @@
+name = "GlassboxStatus"
+version = "0.1.0"
+defaultTargets = ["glassbox-status", "gbs-expect", "gbs-guards"]
+
+[[lean_lib]]
+name = "GlassboxStatus"
+
+[[lean_exe]]
+name = "glassbox-status"
+root = "Main"
+
+[[lean_exe]]
+name = "gbs-guards"
+root = "Guards"
+srcDir = "test"
+
+[[lean_exe]]
+name = "gbs-expect"
+root = "Expect"
+srcDir = "test"
