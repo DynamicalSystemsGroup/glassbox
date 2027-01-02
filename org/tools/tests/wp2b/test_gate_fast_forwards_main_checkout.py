@@ -1,0 +1,121 @@
+"""The merge gate fast-forwards the repository's main checkout after its push (org/tools/merge_gate.py).
+
+The sessions read settings and role files from the main checkout, which sits on `dev`; the gate runs in a PM's own
+worktree of the same repository. So after a push the gate fast-forwards the main checkout to the pushed commit, when that
+checkout is on the base branch and the update cannot touch work there: fast-forward only, never a merge, rebase or reset.
+A main checkout on another branch, with commits the push lacks, or with uncommitted edits the update would overwrite, is
+left as it is and said. Uncommitted edits to other files are kept. A run that pushes nothing touches nothing, and a gate
+run from the main checkout itself has nothing to do.
+
+The world is the merge gate's test world, with the gate run from a second worktree as a PM runs it.
+"""
+
+import subprocess
+import sys
+
+import pytest
+from test_wp2b_merge_gate import MG, MSG, World
+from wp2bhelpers import Result, clean_env, git, need
+
+
+@pytest.fixture
+def world(tmp_path):
+    need(MG)
+    w = World(tmp_path)
+    w.branch("unit-a", {"a.txt": "a\n"})
+    w.pm = tmp_path / "pm"
+    git(w.work, "worktree", "add", "-q", "--detach", str(w.pm), "dev")
+    return w
+
+
+def run_from_pm(world, checks, *branches):
+    r = subprocess.run(
+        [
+            sys.executable,
+            str(MG),
+            "--checks-file",
+            str(checks),
+            "--message",
+            MSG,
+            *branches,
+        ],
+        cwd=str(world.pm),
+        env=clean_env(),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    return Result(r.returncode, r.stdout, r.stderr)
+
+
+def main_head(world):
+    return git(world.work, "rev-parse", "HEAD")
+
+
+def test_a_clean_main_checkout_on_dev_is_fast_forwarded(world):
+    r = run_from_pm(world, world.checks(), "unit-a")
+    assert r.code == 0, r.text
+    assert main_head(world) == world.origin_dev()
+    assert git(world.work, "symbolic-ref", "HEAD") == "refs/heads/dev", (
+        "still on dev, not detached"
+    )
+    assert (world.work / "a.txt").read_text(encoding="utf-8") == "a\n"
+    assert "main checkout: fast-forwarded" in r.err
+
+
+def test_uncommitted_edits_to_other_files_are_kept(world):
+    (world.work / "notes.txt").write_text("mine\n", encoding="utf-8")
+    r = run_from_pm(world, world.checks(), "unit-a")
+    assert r.code == 0, r.text
+    assert main_head(world) == world.origin_dev()
+    assert (world.work / "notes.txt").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_an_uncommitted_edit_the_update_touches_is_left_alone(world):
+    world.branch("unit-r", {"README": "from the unit\n"})
+    before = main_head(world)
+    (world.work / "README").write_text("my edit\n", encoding="utf-8")
+    r = run_from_pm(world, world.checks(), "unit-r")
+    assert r.code == 0, r.text
+    assert world.origin_dev() != before, "the push still happens"
+    assert main_head(world) == before
+    assert (world.work / "README").read_text(encoding="utf-8") == "my edit\n"
+    assert "main checkout: not fast-forwarded" in r.err
+
+
+def test_a_main_checkout_on_another_branch_is_left_alone(world):
+    git(world.work, "checkout", "-q", "-b", "mine")
+    before = main_head(world)
+    r = run_from_pm(world, world.checks(), "unit-a")
+    assert r.code == 0, r.text
+    assert main_head(world) == before
+    assert git(world.work, "symbolic-ref", "HEAD") == "refs/heads/mine"
+    assert git(world.work, "rev-parse", "dev") != world.origin_dev(), (
+        "the local dev branch is not moved either"
+    )
+    assert "main checkout: not fast-forwarded" in r.err
+
+
+def test_a_main_checkout_with_commits_the_push_lacks_is_left_alone(world):
+    (world.work / "local.txt").write_text("l\n", encoding="utf-8")
+    git(world.work, "add", "local.txt")
+    git(world.work, "commit", "-q", "-m", "local work")
+    before = main_head(world)
+    r = run_from_pm(world, world.checks(), "unit-a")
+    assert r.code == 0, r.text
+    assert main_head(world) == before
+    assert len(git(world.work, "rev-list", "--parents", "-n1", "HEAD").split()) == 2, (
+        "no merge commit was made"
+    )
+    assert "main checkout: not fast-forwarded" in r.err
+
+
+def test_a_red_check_touches_the_main_checkout_not_at_all(world):
+    before = main_head(world)
+    r = run_from_pm(
+        world, world.checks(pytest=world.stub("pytest", 1, "red")), "unit-a"
+    )
+    assert r.code == 5, r.text
+    assert main_head(world) == before
+    assert "main checkout" not in r.err
