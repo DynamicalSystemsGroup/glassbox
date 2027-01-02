@@ -60,6 +60,14 @@ write_results() {
   cat "$1" > "$tmp" && mv -f "$tmp" "$RESULTS_DEST" || { echo "FAIL (containment): the results file could not be written"; rm -f "$tmp"; return 1; }
 }
 
+# write_results_old: the FIRST version of the copy-out (round 1), kept only as the subject of the `temp-link-old` self-test: it follows a symlink planted at its
+# temporary name `<results>.tmp.<pid>`. The self-test runs THIS function, in this container, to show that the temp-link plant has the power to overwrite the
+# victim; a plant that leaves the victim untouched here would pass against the fixed code for no reason.
+write_results_old() {
+  if [ -L "$RESULTS_DEST" ] || { [ -e "$RESULTS_DEST" ] && [ ! -f "$RESULTS_DEST" ]; }; then return 1; fi
+  cp "$1" "$RESULTS_DEST.tmp.$$" && mv -f "$RESULTS_DEST.tmp.$$" "$RESULTS_DEST"
+}
+
 # run_plant: when LP_PLANT names a planted breach, run its file as a checked file (`lean <file>`), the way a claim is built
 run_plant() {
   local f=""
@@ -68,7 +76,7 @@ run_plant() {
     write-outside) f=PlantWrite ;;
     host-write) f=PlantHostWrite ;;
     symlink) f=PlantSymlink ;;
-    temp-link) f=PlantTempLink ;;
+    temp-link|temp-link-old) f=PlantTempLink ;;
     fifo) f=PlantFifo ;;
     ""|extra-mount|results-symlink) return 0 ;;
     *) echo "containment: unknown plant ${LP_PLANT}"; return 1 ;;

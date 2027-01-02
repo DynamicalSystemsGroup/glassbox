@@ -18,10 +18,13 @@ export GB_MATHLIB_REV="$(git -C /cache/project/.lake/packages/mathlib rev-parse 
 . "$R/inside/containment.sh"
 if [ "${LP_TEST:-}" = containment ]; then
   # the test mode of the containment check: only the planted breach (LP_PLANT) under watch, nothing else
+  # temp-link-old: the self-test of the temp-link plant against the OLD copy-out. The pid of this script is raised above 4500 first (4500 short-lived
+  # processes), so that a plant that only covers a fixed low range of pids would miss it: the plant must not depend on the pid.
+  if [ "${LP_PLANT:-}" = temp-link-old ]; then for _i in $(seq 1 4500); do /bin/true; done; fi
   watch_begin; run_plant
   echo '{"stub": "containment test"}' > /tmp/u6-stub.json
   wrc=0
-  write_results /tmp/u6-stub.json || wrc=1
+  if [ "${LP_PLANT:-}" = temp-link-old ]; then write_results_old /tmp/u6-stub.json || wrc=1; else write_results /tmp/u6-stub.json || wrc=1; fi
   watch_end; rc=$?
   [ "$wrc" = 0 ] || rc=1
   echo "library-process (containment test): exit $rc"
