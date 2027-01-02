@@ -1,11 +1,14 @@
 /- THROWAWAY SPIKE (S0/WP7-U6): the SEPARATE form of R8: a Lean process of its own that reads the BUILT ARTEFACT (the directory the build left:
    `Claim.olean`, `messages.ndjson` = what `lean --json -o` printed, `exit` = its exit code) and prints the reply. The checked code is never run in
    this process: the claim was elaborated earlier, elsewhere, and only the `.olean` is imported. All decisions are U4's functions through `Forms`.
-   usage: Separate [--skip-export] [--expect-sha256=HEX] <artefact dir> <declaration>
-   With `--expect-sha256` the form hashes `Claim.olean` (`sha256sum`, a tool of the image) and refuses a changed artefact:
+   It is run as `GB_ARTEFACT=<dir> GB_DECL=<declaration> [GB_SKIP_EXPORT=1] [GB_EXPECT_SHA256=<hex>] lean Separate.lean`: the file is a script whose
+   last line is an `#eval`, because `lean --run` needs a `main` and U4's imported `Emit` module already declares one. Its reply is the output line.
+   With `GB_EXPECT_SHA256` the form hashes `Claim.olean` (`sha256sum`, a tool of the image) and refuses a changed artefact:
    `no_result`, cause `artefact changed`. -/
 import Forms
 open Lean
+
+namespace Separate
 
 def sha256 (path : String) : IO String := do
   let o ← IO.Process.output { cmd := "sha256sum", args := #[path] }
@@ -17,7 +20,7 @@ def crashReply (declStr cause : String) (detail : String) : Json :=
 
 def runSep (skipExport : Bool) (expect : Option String) (dir declStr : String) : IO Json := do
   let art : System.FilePath := dir
-  let exitCode := ((← IO.FS.readFile (art / "exit")).trim.toNat?).getD 1
+  let exitCode : Nat := ((← IO.FS.readFile (art / "exit")).trimAscii.toString.toNat?).getD 1
   let lines := (← IO.FS.readFile (art / "messages.ndjson")).splitOn "\n" |>.filter (· != "")
   let msgs : Array Json := lines.toArray.map fun l => match Json.parse l with | .ok j => j | .error _ => Json.str l
   let hasError := msgs.any fun m => (m.getObjValD "severity").getStr?.toOption == some "error"
@@ -38,26 +41,22 @@ def runSep (skipExport : Bool) (expect : Option String) (dir declStr : String) :
       ("export_check", Emit.noResult "not run" "export_check"), ("lean_messages", Json.arr msgs), ("detail", Json.str s!"sha256 {got}, expected {h}")]
   let tmp ← Emit.setupProject "/dev/null"
   try
-    IO.FS.copyFile olean (tmp / ".lake" / "build" / "lib" / "lean" / "Claim.olean")
+    let dest := tmp / ".lake" / "build" / "lib" / "lean" / "Claim.olean"
+    IO.FS.writeBinFile dest (← IO.FS.readBinFile olean)
     initSearchPath (← findSysroot) [(tmp / ".lake" / "build" / "lib" / "lean").toString]
     let env ← importModules #[{ module := `Claim }] {} 0
     Forms.reply declStr env (Emit.ownDecl env declStr.toName) msgs exitCode tmp skipExport
   finally IO.FS.removeDirAll tmp
 
-def main (args : List String) : IO UInt32 := do
-  let mut skip := false
-  let mut expect : Option String := none
-  let mut rest := args
-  while true do
-    match rest with
-    | "--skip-export" :: r => skip := true; rest := r
-    | f :: r =>
-      if f.startsWith "--expect-sha256=" then expect := some (f.drop 16).toString; rest := r else break
-    | [] => break
-  match rest with
-  | [dir, decl] =>
-    let r ← (runSep skip expect dir decl).toBaseIO
-    match r with
-    | .ok j => IO.println j.compress; pure 0
-    | .error e => IO.println (crashReply decl "crash" (toString e)).compress; pure 0
-  | _ => IO.eprintln "usage: Separate [--skip-export] [--expect-sha256=HEX] <artefact dir> <declaration>"; pure 2
+def entry : IO Unit := do
+  let some dir ← IO.getEnv "GB_ARTEFACT" | IO.eprintln "Separate: GB_ARTEFACT is not set"
+  let some decl ← IO.getEnv "GB_DECL" | IO.eprintln "Separate: GB_DECL is not set"
+  let skip := (← IO.getEnv "GB_SKIP_EXPORT") == some "1"
+  let expect ← IO.getEnv "GB_EXPECT_SHA256"
+  match ← (runSep skip expect dir decl).toBaseIO with
+  | .ok j => IO.println j.compress
+  | .error e => IO.println (crashReply decl "crash" (toString e)).compress
+
+end Separate
+
+#eval Separate.entry
