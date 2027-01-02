@@ -1,0 +1,802 @@
+{
+ "entries": {
+  "formal": {
+   "evidence": [
+    {
+     "cause": null,
+     "path": "lean/captures/results.json",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok"
+    }
+   ],
+   "facts": {
+    "claims": [
+     {
+      "axioms": [
+       "propext"
+      ],
+      "name": "KC.Claims.clean_boundaryClosed",
+      "result": "accepted"
+     },
+     {
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "name": "KC.Claims.clean_wellFormed",
+      "result": "accepted"
+     },
+     {
+      "axioms": [
+       "propext"
+      ],
+      "name": "KC.Claims.clean_counts",
+      "result": "accepted"
+     },
+     {
+      "axioms": [
+       "propext"
+      ],
+      "name": "KC.Claims.clean_euler",
+      "result": "accepted"
+     },
+     {
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "name": "KC.Claims.open_triangle_not_wellFormed",
+      "result": "accepted"
+     },
+     {
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "name": "KC.Claims.degenerate_not_wellFormed",
+      "result": "accepted"
+     },
+     {
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "name": "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero",
+      "result": "accepted"
+     }
+    ],
+    "ok": true,
+    "pin_overridden": false,
+    "route": "a"
+   },
+   "run": null,
+   "speaks_about": {
+    "lean_sources": {
+     "lean/KC/Basic.lean": "3d7761d70591a15415c38f6aceae80d8543b366b609587d17336062daadc2c41",
+     "lean/KC/Claims.lean": "d82131ead7f6036a36e7fece4eddca8563fa3c08bd2fad6704b820be031c1d14",
+     "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+     "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+     "lean/KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+     "lean/KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5"
+    }
+   }
+  },
+  "replay": {
+   "evidence": [
+    {
+     "cause": "evidence missing: audit/report.json",
+     "path": "audit/report.json",
+     "sha256": null,
+     "state": "missing"
+    }
+   ],
+   "facts": null,
+   "run": null,
+   "speaks_about": {
+    "lean_sources": {
+     "lean/KC/Basic.lean": "3d7761d70591a15415c38f6aceae80d8543b366b609587d17336062daadc2c41",
+     "lean/KC/Claims.lean": "d82131ead7f6036a36e7fece4eddca8563fa3c08bd2fad6704b820be031c1d14",
+     "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+     "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+     "lean/KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+     "lean/KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5"
+    }
+   }
+  },
+  "same": {
+   "evidence": [
+    {
+     "cause": null,
+     "path": "bridge/out/bridge.json",
+     "sha256": "fb5259401d242b43f9d783931ae0f1e3dc298968cc5c2921e133b35c1acd32c2",
+     "state": "ok"
+    }
+   ],
+   "facts": {
+    "causes": [],
+    "cited": {
+     "complex_ttl": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+     "lean_sources": {
+      "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+      "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e"
+     }
+    },
+    "differences": [],
+    "found": true,
+    "lean_print": "ok",
+    "recorded_sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+    "result": "agrees"
+   },
+   "run": null,
+   "speaks_about": {
+    "complex_ttl": {
+     "path": "complex/out/clean.ttl",
+     "sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5"
+    },
+    "lean_sources": {
+     "lean/KC/Basic.lean": "3d7761d70591a15415c38f6aceae80d8543b366b609587d17336062daadc2c41",
+     "lean/KC/Claims.lean": "d82131ead7f6036a36e7fece4eddca8563fa3c08bd2fad6704b820be031c1d14",
+     "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+     "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+     "lean/KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+     "lean/KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5"
+    }
+   }
+  },
+  "shape": {
+   "evidence": [
+    {
+     "cause": null,
+     "path": "semweb/out/shacl_record.json",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok"
+    }
+   ],
+   "facts": {
+    "cause": null,
+    "cited": {
+     "complex_ttl": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5",
+     "shapes": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae"
+    },
+    "conforms": true,
+    "found": true,
+    "status": "conforms",
+    "targeted": 1
+   },
+   "run": null,
+   "speaks_about": {
+    "complex_ttl": {
+     "path": "complex/out/clean.ttl",
+     "sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5"
+    },
+    "shapes": {
+     "path": null,
+     "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae"
+    }
+   }
+  }
+ },
+ "inputs": {
+  "complex_ttl": {
+   "path": "complex/out/clean.ttl",
+   "sha256": "91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5"
+  },
+  "lean_sources": {
+   "lean/KC/Basic.lean": "3d7761d70591a15415c38f6aceae80d8543b366b609587d17336062daadc2c41",
+   "lean/KC/Claims.lean": "d82131ead7f6036a36e7fece4eddca8563fa3c08bd2fad6704b820be031c1d14",
+   "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+   "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+   "lean/KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+   "lean/KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5"
+  },
+  "shapes": {
+   "path": null,
+   "sha256": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae"
+  }
+ },
+ "schema": "s0-wp25-verdict-1",
+ "trust": [
+  {
+   "column": "shacl",
+   "does": "establishes",
+   "holds": true,
+   "id": "shacl-0-conforms",
+   "text": "the graph, as given, satisfies each constraint of the named shapes at each node they target",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "conforms"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "clean"
+      },
+      "status"
+     ],
+     "select_text": "records[label=clean].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "conforms"
+    },
+    {
+     "expect": {
+      "equals": 1
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "clean"
+      },
+      "complex_nodes_targeted"
+     ],
+     "select_text": "records[label=clean].complex_nodes_targeted",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": 1
+    },
+    {
+     "expect": {
+      "matches": "^[0-9a-f]{64}$"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "clean"
+      },
+      "shapes",
+      "sha256"
+     ],
+     "select_text": "records[label=clean].shapes.sha256",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae"
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-1-approximation",
+   "text": "the closed-triangle shape is a SPARQL approximation: a face over three distinct edges on the same two vertices conforms, while the boundary operator applied twice is not zero and WellFormed is refuted",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "conforms"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "degenerate"
+      },
+      "status"
+     ],
+     "select_text": "records[label=degenerate].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "conforms"
+    },
+    {
+     "expect": {
+      "equals": "accepted"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.degenerate_not_wellFormed"
+      },
+      "result"
+     ],
+     "select_text": "claims[name=KC.Claims.degenerate_not_wellFormed].result",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "accepted"
+    },
+    {
+     "expect": {
+      "equals": "accepted"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero"
+      },
+      "result"
+     ],
+     "select_text": "claims[name=KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero].result",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "accepted"
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-2-untargeted",
+   "text": "conformance covers only the nodes the shapes target: a graph with no kc:Complex node, or an empty graph, conforms with the closure constraint never fired",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "conforms"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "vacuous_no_complex"
+      },
+      "status"
+     ],
+     "select_text": "records[label=vacuous_no_complex].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "conforms"
+    },
+    {
+     "expect": {
+      "equals": 0
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "vacuous_no_complex"
+      },
+      "complex_nodes_targeted"
+     ],
+     "select_text": "records[label=vacuous_no_complex].complex_nodes_targeted",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": 0
+    },
+    {
+     "expect": {
+      "equals": "conforms"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "vacuous_empty"
+      },
+      "status"
+     ],
+     "select_text": "records[label=vacuous_empty].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "conforms"
+    },
+    {
+     "expect": {
+      "equals": 0
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "vacuous_empty"
+      },
+      "complex_nodes_targeted"
+     ],
+     "select_text": "records[label=vacuous_empty].complex_nodes_targeted",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-3-owl",
+   "text": "OWL RL infers and does not report, so it cannot stand in for the shapes: the mistyped edge is inferred over with no message while SHACL does not conform",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": []
+     },
+     "file": "semweb/out/owl_rl.json",
+     "holds": true,
+     "select": [
+      "records",
+      "mistyped_edge",
+      "reported_messages"
+     ],
+     "select_text": "records.mistyped_edge.reported_messages",
+     "sha256": "c142f588d0162c4bdf2c8244ac5257b9b30a4f067fe95c9fb884c67c2c42821d",
+     "state": "ok",
+     "value": []
+    },
+    {
+     "expect": {
+      "equals": "does not conform"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "mistyped_edge"
+      },
+      "status"
+     ],
+     "select_text": "records[label=mistyped_edge].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "does not conform"
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-4-shapes-code",
+   "text": "a shapes file is code (sh:sparql runs queries) and a weakened one conforms more, so conformance is a statement about a named shapes hash",
+   "witnesses": [
+    {
+     "expect": {
+      "contains": "SPARQLConstraintComponent"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "open_triangle"
+      },
+      "violations",
+      0,
+      "constraint_component"
+     ],
+     "select_text": "records[label=open_triangle].violations[0].constraint_component",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "http://www.w3.org/ns/shacl#SPARQLConstraintComponent"
+    },
+    {
+     "expect": {
+      "matches": "^[0-9a-f]{64}$"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "clean"
+      },
+      "shapes",
+      "sha256"
+     ],
+     "select_text": "records[label=clean].shapes.sha256",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "3bd77334afca186c465006940a59a49007757b25da1488fd7fed0e9b9822beae"
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-5-unoriented",
+   "text": "the library's complexes are unoriented, so what Lean can claim is mod 2: orientation is a sign the model does not carry",
+   "witnesses": [
+    {
+     "expect": {
+      "contains": "mod 2"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.clean_wellFormed"
+      },
+      "says"
+     ],
+     "select_text": "claims[name=KC.Claims.clean_wellFormed].says",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "the clean complex has distinct endpoints, three distinct edges per face, and the boundary operator applied twice gives zero, mod 2"
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-6-meaning",
+   "text": "neither world says the complex means what its domain meant (this is the user's to confirm)",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "conforms"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "clean"
+      },
+      "status"
+     ],
+     "select_text": "records[label=clean].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "conforms"
+    },
+    {
+     "expect": {
+      "contains": "that the complex means what its domain meant"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.clean_wellFormed"
+      },
+      "certifies"
+     ],
+     "select_text": "claims[name=KC.Claims.clean_wellFormed].certifies",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "Route (a): in one container (no network, the Mathlib volume read-only) Lean compiled the modules in order, KC/Claims.lean last, each with exit 0 and no error message; a second Lean process, which does not import the claim file (it loads the compiled KC.Claims as data and runs none of its code), compared the declared type of each claim, structurally, with an Expr the harness built with mkConst and mkApp, so the declaration has the statement the harness owns; and, because structural equality compares constant names only, it also checked provenance with Lean's own environment API: the claim module's own import list is exactly the expected one (Init and the KC modules; no prelude), no unexpected module under KC. is loaded (the rest of the loaded modules is Mathlib's closure, from the read-only volume, and is not listed), and every constant in the harness's Expr and in the declared type resolves (getModuleIdxFor?) to Init, Mathlib, KC.Cx, KC.Basic or KC.Data.*, never to KC.Claims, so the names mean the library's definitions and not a claim file's own; the host hash-pinned the hand-written definition files KC/Cx.lean and KC/Basic.lean before the container started (and again after it exited); Lean's own axiom collection for the declaration lists only axioms from {propext, Classical.choice, Quot.sound}; the container's output held nothing but regular files and directories. Not certified: the emitter, the library, SHACL, or that the complex means what its domain meant."
+    }
+   ]
+  },
+  {
+   "column": "shacl",
+   "does": "does_not",
+   "holds": true,
+   "id": "shacl-7-lean-wins",
+   "text": "on disagreement Lean wins: the degenerate face conforms and Lean's negation of WellFormed is accepted",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "conforms"
+     },
+     "file": "semweb/out/shacl_record.json",
+     "holds": true,
+     "select": [
+      "records",
+      {
+       "label": "degenerate"
+      },
+      "status"
+     ],
+     "select_text": "records[label=degenerate].status",
+     "sha256": "5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f",
+     "state": "ok",
+     "value": "conforms"
+    },
+    {
+     "expect": {
+      "equals": "accepted"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.degenerate_not_wellFormed"
+      },
+      "result"
+     ],
+     "select_text": "claims[name=KC.Claims.degenerate_not_wellFormed].result",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "accepted"
+    },
+    {
+     "expect": {
+      "equals": "accepted"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero"
+      },
+      "result"
+     ],
+     "select_text": "claims[name=KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero].result",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "accepted"
+    }
+   ]
+  },
+  {
+   "column": "lean",
+   "does": "establishes",
+   "holds": true,
+   "id": "lean-0-checked",
+   "text": "on route (a) the file elaborates and the kernel accepted the claim, in that process, with the pin not overridden",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "a"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "route"
+     ],
+     "select_text": "route",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "a"
+    },
+    {
+     "expect": {
+      "equals": false
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "pin_overridden"
+     ],
+     "select_text": "pin_overridden",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": false
+    },
+    {
+     "expect": {
+      "equals": "accepted"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.clean_wellFormed"
+      },
+      "result"
+     ],
+     "select_text": "claims[name=KC.Claims.clean_wellFormed].result",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "accepted"
+    }
+   ]
+  },
+  {
+   "column": "lean",
+   "does": "does_not",
+   "holds": true,
+   "id": "lean-1-p2",
+   "text": "route (a) alone has the P2 hole: a claim file is code, and only independent replay of an export closes it",
+   "witnesses": [
+    {
+     "expect": {
+      "equals": "a"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "route"
+     ],
+     "select_text": "route",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "a"
+    },
+    {
+     "expect": {
+      "startswith": "P2: a claim file is code"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "caveat"
+     ],
+     "select_text": "caveat",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "P2: a claim file is code. Elaborator code in it could forge this process's outputs (for example skipping the kernel check, or writing a forged .olean, or the gate's own output); the gate, the provenance check, the axiom query and this verdict are read from the same container. The provenance check closes the forging of a statement by a claim file that declares its own Eq, Int, KC.WellFormed and so on under the harness's names; it does not close a claim file that forges the container's output. Only independent kernel replay of an export (route b, a later unit) closes this. The host hashes lean/ before and after the run, and lean/ is bind-mounted live, so a transient host-side swap-and-restore during the run is not caught: that needs a host writer, and the host is trusted. U3's bridge stages its inputs into a scratch folder, and a same-user process could rewrite that scratch between staging and docker run: the same trust boundary. The data modules (KC/Data/*.lean) are not hash-pinned (the emitter writes them): they are checked only by their import list (exactly Init and KC.Cx) and by what the claims say of them. declarations.txt and axioms.txt are plain captures for a reader, produced by files that import KC.Claims: they are not verdicts."
+    }
+   ]
+  },
+  {
+   "column": "lean",
+   "does": "does_not",
+   "holds": true,
+   "id": "lean-2-instance-only",
+   "text": "the proof is about the generated instance, not the emitter or the library",
+   "witnesses": [
+    {
+     "expect": {
+      "contains": "Not certified: the emitter, the library"
+     },
+     "file": "lean/captures/results.json",
+     "holds": true,
+     "select": [
+      "claims",
+      {
+       "name": "KC.Claims.clean_wellFormed"
+      },
+      "certifies"
+     ],
+     "select_text": "claims[name=KC.Claims.clean_wellFormed].certifies",
+     "sha256": "511a410fef0576ca86df6302266c12e60e5c0d8f12bb66538b5eab6495450613",
+     "state": "ok",
+     "value": "Route (a): in one container (no network, the Mathlib volume read-only) Lean compiled the modules in order, KC/Claims.lean last, each with exit 0 and no error message; a second Lean process, which does not import the claim file (it loads the compiled KC.Claims as data and runs none of its code), compared the declared type of each claim, structurally, with an Expr the harness built with mkConst and mkApp, so the declaration has the statement the harness owns; and, because structural equality compares constant names only, it also checked provenance with Lean's own environment API: the claim module's own import list is exactly the expected one (Init and the KC modules; no prelude), no unexpected module under KC. is loaded (the rest of the loaded modules is Mathlib's closure, from the read-only volume, and is not listed), and every constant in the harness's Expr and in the declared type resolves (getModuleIdxFor?) to Init, Mathlib, KC.Cx, KC.Basic or KC.Data.*, never to KC.Claims, so the names mean the library's definitions and not a claim file's own; the host hash-pinned the hand-written definition files KC/Cx.lean and KC/Basic.lean before the container started (and again after it exited); Lean's own axiom collection for the declaration lists only axioms from {propext, Classical.choice, Quot.sound}; the container's output held nothing but regular files and directories. Not certified: the emitter, the library, SHACL, or that the complex means what its domain meant."
+    },
+    {
+     "expect": {
+      "equals": "lean/KC/Data/Clean.lean"
+     },
+     "file": "bridge/out/bridge.json",
+     "holds": true,
+     "select": [
+      "emitted",
+      {
+       "module": "Clean"
+      },
+      "file"
+     ],
+     "select_text": "emitted[module=Clean].file",
+     "sha256": "fb5259401d242b43f9d783931ae0f1e3dc298968cc5c2921e133b35c1acd32c2",
+     "state": "ok",
+     "value": "lean/KC/Data/Clean.lean"
+    }
+   ]
+  },
+  {
+   "column": "lean",
+   "does": "does_not",
+   "holds": true,
+   "id": "lean-3-comparison",
+   "text": "the agreement check is a comparison, not a proof",
+   "witnesses": [
+    {
+     "expect": {
+      "contains": "Not certified: that either world is right, a Lean proof"
+     },
+     "file": "bridge/out/bridge.json",
+     "holds": true,
+     "select": [
+      "agreement",
+      {
+       "complex": "Clean"
+      },
+      "certifies"
+     ],
+     "select_text": "agreement[complex=Clean].certifies",
+     "sha256": "fb5259401d242b43f9d783931ae0f1e3dc298968cc5c2921e133b35c1acd32c2",
+     "state": "ok",
+     "value": "Lists read from the elaborated Lean constant (printed in the container) equal the lists SPARQL returns for this Turtle, and the Turtle's SHA-256 equals the recorded one; the data module is exactly the emitter's closed grammar, and every Lean input behind the print (KC/Cx.lean, the harness template and script) has the pinned SHA-256. Not certified: that either world is right, a Lean proof, or SHACL conformance. Still trusted as written: the pinned Cx.lean and harness, the Lean and Mathlib in the image, and the container's output channel (a forged output is guarded only by the regular-file rule)."
+    }
+   ]
+  }
+ ]
+}
