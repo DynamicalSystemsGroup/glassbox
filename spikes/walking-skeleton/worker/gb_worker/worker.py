@@ -3,7 +3,7 @@
   out  {"type":"reply","id":N,"body":TEXT}   {"type":"error","id":N,"cause":LABEL}   (and, unused here, {"type":"chunk","id":N,"text":TEXT})
 The `artefact` text is a JSON object: {"declaration": NAME, "export_path": PATH | "export": TEXT, "olean_sha256": optional, "source_text": optional}. The reply body is JSON:
 {"declaration", "meaning": {"confirmation": "unconfirmed", "reflection": {...}}, "provenance": {...}, ["projection_input": {...}]}. Every reply carries the meaning as
-UNCONFIRMED (R-42): no Confirm exists in this package. The worker decides no status and reads no status. Errors carry a fixed cause label and no meaning.
+UNCONFIRMED (R-42): no Confirm exists in this package. The worker decides no Lean result and reads none. Errors carry a fixed cause label and no meaning.
 """
 
 from __future__ import annotations
