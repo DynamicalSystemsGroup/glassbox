@@ -109,7 +109,7 @@ INNER
 
 if [ "$digest" = "$EXPECT_IMAGE_DIGEST" ]; then
   echo "container: $cname (image $IMAGE, $net_args, volume $mount_opt, time bound ${TIMEOUT}s)"
-  policy_docker_run --scratch "" --name "$cname" --image "$IMAGE" --mount "$CACHE_VOLUME" /cache "$mount_mode" $net_plant -- bash -c "$inner" >"$tmp" 2>&1 &
+  policy_docker_run --name "$cname" --image "$IMAGE" --mount "$CACHE_VOLUME" /cache "$mount_mode" $net_plant -- bash -c "$inner" >"$tmp" 2>&1 &
   dpid=$!
   ( i=0; while [ "$i" -lt "$TIMEOUT" ]; do sleep 1; i=$((i + 1)); done; : > "$tmp.timeout"; docker rm -f "$cname" >/dev/null 2>&1 ) &
   wpid=$!

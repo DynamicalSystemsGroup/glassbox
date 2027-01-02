@@ -27,10 +27,16 @@ VOL = "glassbox-skeleton-mathlib"
 @pytest.fixture
 def world(tmp_path):
     """A package tree (pkg/lean, pkg/bridge) and a run's scratch (scratch/in, scratch/out) beside it, and a foreign dir."""
-    pkg, scratch, foreign = tmp_path / "pkg", tmp_path / "scratch", tmp_path / "foreign"
-    for d in (pkg / "lean", pkg / "bridge", scratch / "in", scratch / "out", foreign):
+    pkg, foreign = tmp_path / "pkg", tmp_path / "foreign"
+    places = {"lean": tmp_path / "places" / "lean", "bridge": tmp_path / "places" / "bridge"}
+    for d in (pkg / "lean", pkg / "bridge", foreign, *places.values()):
         d.mkdir(parents=True)
-    return {"pkg": pkg, "lean": pkg / "lean", "bridge": pkg / "bridge", "scratch": scratch, "foreign": foreign, "root": tmp_path}
+    sid, path = mountpolicy.scratch_new("lean", places)  # the scratch is made by the policy: no caller names a path
+    scratch = Path(path)
+    for d in (scratch / "in", scratch / "out"):
+        d.mkdir()
+    return {"pkg": pkg, "lean": pkg / "lean", "bridge": pkg / "bridge", "scratch": scratch, "sid": sid, "places": places,
+            "foreign": foreign, "root": tmp_path}  # fmt: skip
 
 
 def req(w, *mounts, **kw):
@@ -41,7 +47,9 @@ def req(w, *mounts, **kw):
 
 
 def build(w, *mounts, scratch=True, **kw):
-    return mountpolicy.build_argv(req(w, *mounts, **kw), w["scratch"] if scratch else None, roots=[w["pkg"]])
+    r = req(w, *mounts, **kw)
+    r["scratch_id"] = w["sid"] if scratch else None
+    return mountpolicy.build_argv(r, roots=[w["pkg"]], places=w["places"])
 
 
 def refusal(w, *mounts, **kw):
@@ -132,7 +140,7 @@ def test_a_source_outside_the_roots_is_refused_even_read_only(world):
 def test_slash_and_every_ancestor_of_the_repository_are_refused(world):
     repo = SPIKE.parents[1]
     for src in ("/", str(repo.parent), str(repo), str(SPIKE.parent)):
-        argv, ps = mountpolicy.build_argv(req(world, (src, "/h", "ro")), world["scratch"], roots=[SPIKE])
+        argv, ps = mountpolicy.build_argv(dict(req(world, (src, "/h", "ro")), scratch_id=world["sid"]), roots=[SPIKE], places=world["places"])
         assert argv is None and ps, src
     assert refusal(world, ("/", "/h", "ro"))[0] == ["MOUNT-REFUSED source-root"]
 
@@ -198,7 +206,7 @@ def test_a_scratch_rw_source_must_be_inside_the_scratch_by_real_path(world):
     sibling.mkdir()
     assert refusal(w, (str(sibling), "/o", "scratch-rw"))[0] == ["MOUNT-REFUSED writable-mount"]
     assert refusal(w, (str(w["root"]), "/o", "scratch-rw"))[0] == ["MOUNT-REFUSED source-root", "MOUNT-REFUSED writable-mount"]
-    assert refusal(w, (f"{w['scratch']}/out/../../pkg/lean", "/o", "scratch-rw"))[0] == ["MOUNT-REFUSED writable-mount"]
+    assert refusal(w, (f"{w['scratch']}/out/../../../../pkg/lean", "/o", "scratch-rw"))[0] == ["MOUNT-REFUSED writable-mount"]
 
 
 def test_the_scratch_itself_and_a_directory_in_it_can_be_writable(world):
@@ -210,15 +218,6 @@ def test_the_scratch_itself_and_a_directory_in_it_can_be_writable(world):
 def test_a_scratch_rw_mount_with_no_scratch_is_refused(world):
     w = world
     assert refusal(w, (str(w["scratch"] / "out"), "/o", "scratch-rw"), scratch=False)[0][-1] == "MOUNT-REFUSED writable-mount"
-
-
-def test_a_scratch_that_is_a_symlink_or_missing_is_refused(world, tmp_path):
-    w = world
-    link = tmp_path / "linked"
-    link.symlink_to(w["scratch"], target_is_directory=True)
-    for s in (link, tmp_path / "nope"):
-        argv, ps = mountpolicy.build_argv(req(w), s, roots=[w["pkg"]])
-        assert argv is None and ps[0].startswith("MOUNT-REFUSED bad-scratch"), s
 
 
 # ---- a value that would add --mount options, and the readonly plants
@@ -290,11 +289,14 @@ def test_every_problem_is_reported_not_only_the_first(world):
 # ---- the command line the shell steps run: same function, NUL-separated output, nothing on stdout when refused
 
 
-def cli(args, scratch):
+def cli(args, w=None):
+    """Run the policy; with w, the scratch id is named and the scratch places are the test's own (KC_POLICY_PLACES_ROOT)."""
     cmd = [sys.executable, "-I", str(POLICY)]
-    if scratch is not None:
-        cmd += ["--scratch", str(scratch)]
-    return subprocess.run(cmd + args, capture_output=True, text=True)
+    env = dict(os.environ)
+    if w is not None:
+        cmd += ["--scratch-id", w["sid"]]
+        env["KC_POLICY_PLACES_ROOT"] = str(w["root"] / "places")
+    return subprocess.run(cmd + args, capture_output=True, text=True, env=env)
 
 
 def cli_args(w, mounts, extra=()):
@@ -307,9 +309,9 @@ def cli_args(w, mounts, extra=()):
 def test_the_command_line_writes_what_the_function_writes(world):
     w = world
     mounts = [(VOL, "/cache", "ro"), (str(SPIKE / "lean"), "/work/lean", "ro"), (str(w["scratch"] / "out"), "/out", "scratch-rw")]
-    p = cli(cli_args(w, mounts), w["scratch"])
+    p = cli(cli_args(w, mounts), w)
     assert p.returncode == 0 and p.stderr == ""
-    want, _ = mountpolicy.build_argv(req(w, *mounts), w["scratch"])
+    want, _ = mountpolicy.build_argv(dict(req(w, *mounts), scratch_id=w["sid"]), places=w["places"])
     assert p.stdout.split("\0")[:-1] == want
 
 
@@ -324,17 +326,17 @@ def test_the_command_line_refuses_with_nothing_on_stdout(world):
         ([], ["--pid=host"]),
         ([], ["-v", f"{SPIKE / 'lean'}:/x"]),
     ):
-        p = cli(cli_args(w, mounts, extra), w["scratch"])
+        p = cli(cli_args(w, mounts, extra), w)
         assert p.returncode == 1 and p.stdout == "" and p.stderr.startswith("MOUNT-REFUSED"), (mounts, extra, p.stderr)
 
 
 def test_the_command_line_never_runs_the_command_it_is_given(world, tmp_path):
     marker = tmp_path / "ran"
     a = ["--name", "glassbox-kc-x-1", "--image", "img", "--", "sh", "-c", f"touch {marker}"]
-    assert cli(a, None).returncode == 0 and not marker.exists()
+    assert cli(a).returncode == 0 and not marker.exists()
 
 
 def test_the_command_line_refuses_a_missing_name_and_an_unknown_option(world):
-    assert cli(["--image", "img", "--", "true"], None).returncode == 1
-    p = cli(["--name", "glassbox-a", "--image", "img", "--bogus", "--", "true"], None)
+    assert cli(["--image", "img", "--", "true"]).returncode == 1
+    p = cli(["--name", "glassbox-a", "--image", "img", "--bogus", "--", "true"])
     assert p.returncode == 1 and "raw-flag" in p.stderr

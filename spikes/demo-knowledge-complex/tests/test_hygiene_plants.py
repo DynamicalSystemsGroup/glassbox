@@ -39,7 +39,8 @@ LIB_HARNESS = r"""
 set -u
 export SPIKE_DIR="{spike}"
 . "$SPIKE_DIR/lean/steps/lib.sh"
-SCR=$(mktemp -d "$LEAN_DIR/.scratch.plant.XXXXXX")
+policy_scratch_new lean || exit 1
+SCR=$POLICY_SCRATCH; SCR_ID=$POLICY_SCRATCH_ID
 NAMES_FILE=$SCR/container-names; : > "$NAMES_FILE"
 trap cleanup EXIT
 mkdir -p "$SCR/in" "$SCR/out"
@@ -98,18 +99,27 @@ def _plant_bridge(monkeypatch):
     monkeypatch.setattr(leanprint, "launch_request", planted)
 
 
-def test_plant_print_with_bridge_writable_is_refused_and_the_runner_is_never_called(monkeypatch, tmp_path):
+@pytest.fixture
+def tmp_places(tmp_path, monkeypatch):
+    """The policy makes its scratch in places it knows; the pure tests redirect them under tmp_path."""
+    for p in ("lean", "bridge"):
+        (tmp_path / "places" / p).mkdir(parents=True)
+    monkeypatch.setenv("KC_POLICY_PLACES_ROOT", str(tmp_path / "places"))
+    return tmp_path / "places"
+
+
+def test_plant_print_with_bridge_writable_is_refused_and_the_runner_is_never_called(monkeypatch, tmp_places):
     _plant_bridge(monkeypatch)
     calls = []
-    r = leanprint.print_cx("Clean", LEAN, runner=lambda ctx: calls.append(ctx) or 0, wait_load=False, scratch_root=tmp_path)
+    r = leanprint.print_cx("Clean", LEAN, runner=lambda ctx: calls.append(ctx) or 0, wait_load=False)
     assert calls == []
     assert r.status == "refused" and REFUSED in r.cause and str(BRIDGE) in r.cause
-    assert list(tmp_path.iterdir()) == [], "the scratch must be removed"
+    assert list((tmp_places / "bridge").iterdir()) == [], "the scratch must be removed"
 
 
-def test_plant_print_launch_as_written_passes_the_policy(tmp_path):
+def test_plant_print_launch_as_written_passes_the_policy(tmp_places):
     seen = []
-    leanprint.print_cx("Clean", LEAN, runner=lambda ctx: seen.append(ctx.argv) or 1, wait_load=False, scratch_root=tmp_path)
+    leanprint.print_cx("Clean", LEAN, runner=lambda ctx: seen.append(ctx.argv) or 1, wait_load=False)
     assert len(seen) == 1
 
 
@@ -122,12 +132,7 @@ def test_docker_print_with_bridge_writable_starts_no_container(monkeypatch):
         started.append(ctx.container)
         return leanprint.default_runner(ctx)
 
-    d = BRIDGE / f".scratch.test.{uuid.uuid4().hex[:8]}"
-    d.mkdir()
-    try:
-        r = leanprint.print_cx("Clean", LEAN, runner=spy, wait_load=False, scratch_root=d)
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+    r = leanprint.print_cx("Clean", LEAN, runner=spy, wait_load=False)
     assert started == [], f"the launch ran (container {started}): print status {r.status}"
     assert r.status == "refused"
     assert docker_names("glassbox-kc-print") == []
@@ -152,17 +157,17 @@ def test_docker_lean_step_with_a_symlink_to_lean_even_read_only_is_refused():
     assert "nosuch.sh" not in p.stdout + p.stderr
 
 
-def test_plant_print_with_a_symlink_source_is_refused(monkeypatch, tmp_path):
+def test_plant_print_with_a_symlink_source_is_refused(monkeypatch, tmp_places):
     real = leanprint.launch_request
 
-    def planted(container, in_dir, out_dir, lean_dir, limit, module="Clean"):
+    def planted(container, in_dir, out_dir, lean_dir, limit, module="Clean", scratch_id=None):
         link = Path(out_dir).parent / "link"
         link.symlink_to(BRIDGE, target_is_directory=True)
-        r = real(container, in_dir, out_dir, lean_dir, limit, module)
+        r = real(container, in_dir, out_dir, lean_dir, limit, module, scratch_id)
         r["mounts"] = list(r["mounts"]) + [(str(link), "/plant", "ro")]
         return r
 
     monkeypatch.setattr(leanprint, "launch_request", planted)
     calls = []
-    r = leanprint.print_cx("Clean", LEAN, runner=lambda ctx: calls.append(ctx) or 0, wait_load=False, scratch_root=tmp_path)
+    r = leanprint.print_cx("Clean", LEAN, runner=lambda ctx: calls.append(ctx) or 0, wait_load=False)
     assert calls == [] and r.status == "refused" and "MOUNT-REFUSED symlink-source" in r.cause

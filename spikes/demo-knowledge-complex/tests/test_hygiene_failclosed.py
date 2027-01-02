@@ -15,9 +15,18 @@ from pathlib import Path
 import pytest
 
 from bridge import leanprint
+from hygiene import mountpolicy
 
 SPIKE = Path(__file__).resolve().parents[1]
 LEAN = SPIKE / "lean"
+
+
+@pytest.fixture(autouse=True)
+def tmp_places(tmp_path, monkeypatch):
+    """The policy makes its scratch in places it knows; here they are redirected under tmp_path (nothing under the checkout)."""
+    for p in ("lean", "bridge"):
+        (tmp_path / "places" / p).mkdir(parents=True)
+    monkeypatch.setenv("KC_POLICY_PLACES_ROOT", str(tmp_path / "places"))
 
 # policy programs that are NOT the policy: each must be read as a refusal
 BROKEN = {
@@ -52,15 +61,16 @@ def shell(tmp_path):
     for f in ("docker", "uv"):
         (bindir / f).chmod((bindir / f).stat().st_mode | stat.S_IEXEC)
     (tmp_path / "pkg").mkdir()
-    (tmp_path / "scratch").mkdir()
-    return {"root": tmp_path, "hy": hy, "marker": marker, "bin": bindir}
+    sid, _ = mountpolicy.scratch_new("lean", {"lean": tmp_path / "places" / "lean"})
+    return {"root": tmp_path, "hy": hy, "marker": marker, "bin": bindir, "sid": sid}
 
 
 def launch(sh, *mount_args):
-    env = {"PATH": f"{sh['bin']}:/usr/bin:/bin", "HOME": str(sh["root"]), "SPIKE_DIR": str(sh["root"]), "TMPDIR": str(sh["root"])}
+    env = {"PATH": f"{sh['bin']}:/usr/bin:/bin", "HOME": str(sh["root"]), "SPIKE_DIR": str(sh["root"]), "TMPDIR": str(sh["root"]),
+           "KC_POLICY_PLACES_ROOT": str(sh["root"] / "places")}  # fmt: skip
     script = (
         f'. "{sh["hy"]}/policy.sh"\n'
-        f'policy_docker_run --scratch "{sh["root"]}/scratch" --name glassbox-x-1 --image img {" ".join(mount_args)} -- true\n'
+        f'policy_docker_run --scratch-id "{sh["sid"]}" --name glassbox-x-1 --image img {" ".join(mount_args)} -- true\n'
         'echo "rc=$?"\n'
     )
     return subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True, env=env, timeout=120)
@@ -124,20 +134,20 @@ REQ = {"name": "glassbox-kc-print-1-1", "image": "img", "mounts": [], "env": {},
 @pytest.mark.parametrize("name", sorted(BROKEN))
 def test_policy_argv_refuses_when_the_policy_program_is_not_the_policy(program, tmp_path, name):
     program(BROKEN[name])
-    argv, problems = leanprint.policy_argv(REQ, tmp_path)
+    argv, problems = leanprint.policy_argv(REQ)
     assert argv is None
     assert problems and all(p.startswith("MOUNT-REFUSED") for p in problems)
 
 
 def test_policy_argv_says_no_verdict_when_the_program_is_silent(program, tmp_path):
     program("import sys\nsys.exit(1)\n")
-    _, problems = leanprint.policy_argv(REQ, tmp_path)
+    _, problems = leanprint.policy_argv(REQ)
     assert len(problems) == 1 and "no-verdict" in problems[0]
 
 
 def test_policy_argv_refuses_when_the_program_is_missing(program, tmp_path):
     program(None)
-    argv, problems = leanprint.policy_argv(REQ, tmp_path)
+    argv, problems = leanprint.policy_argv(REQ)
     assert argv is None and "no-verdict" in problems[0]
 
 

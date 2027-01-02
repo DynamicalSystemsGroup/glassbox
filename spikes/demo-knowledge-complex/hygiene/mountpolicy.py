@@ -2,7 +2,7 @@
 
 Closed by construction, not by parsing docker's flags. A launch site does not pass docker arguments; it passes a structured
 request: a name (`glassbox-...`), an image, mounts `(source, target, mode)` with mode `ro` or `scratch-rw`, environment
-variables, a working directory and a command. `build_argv(request, scratch)` returns the ONLY docker argument list this
+variables, a working directory and a command. `build_argv(request)` returns the ONLY docker argument list this
 policy knows how to write, or the reasons it refused:
 
     run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp
@@ -16,7 +16,12 @@ it, a trailing slash on one included); a `scratch-rw` source whose real path is 
 quote, newline or NUL in any value that reaches a `--mount` (it would add options); an unknown mode; a name, image, variable
 name or target outside a closed alphabet. Nothing from the caller reaches the output except as a value in one of those places.
 
-CLI (what the shell steps run): `mountpolicy.py --scratch DIR --name N --image I [--workdir W] [--mount SRC DST MODE]...
+The scratch is made by the policy, never named by a caller: `mountpolicy.py scratch-new PLACE` (PLACE is `lean` or `bridge`) makes
+a fresh `.scratch.policy.XXXXXXXX` directory in the policy's own place for it, with a marker, and prints its id and path. A
+request names the scratch only by that id (`--scratch-id`); the policy rebuilds the path from its place and the id, and accepts
+it only if it is there, is not a symlink, has the right name and holds the marker. `--scratch PATH` is a raw flag, refused.
+
+CLI (what the shell steps run): `mountpolicy.py [--scratch-id ID] --name N --image I [--workdir W] [--mount SRC DST MODE]...
 [--env K=V]... -- COMMAND...`. Exit 0 with the arguments, NUL-separated, on stdout; exit 1 with each
 `MOUNT-REFUSED <code>: ...` on stderr and nothing on stdout. Any other option is a raw flag and is refused. Launchers run docker
 only if the exit was 0 and the output was a non-empty argument list starting `run`; anything else is a refusal.
@@ -96,12 +101,67 @@ def _check_mount(src, dst, mode, scratch_real, roots_real):
     return opts, []
 
 
-def build_argv(request, scratch=None, roots=None):
+PLACE_NAMES = ("lean", "bridge")  # the only places a scratch can be made: gitignored `.scratch.*` parents in the package
+SCRATCH_PREFIX = ".scratch.policy."
+MARKER = ".policy-scratch-id"
+ID_RE = re.compile(r"(lean|bridge)\.([A-Za-z0-9_]{8})")
+
+
+def default_places():
+    """place name -> directory. KC_POLICY_PLACES_ROOT redirects all places (tests); a scratch is always a NEW directory the
+    policy makes there, so redirecting cannot make an existing trusted directory a scratch."""
+    root = os.environ.get("KC_POLICY_PLACES_ROOT")
+    base = Path(root) if root else SPIKE_ROOT
+    return {n: base / n for n in PLACE_NAMES}
+
+
+def scratch_new(place, places=None):
+    """(id, path): a fresh `.scratch.policy.XXXXXXXX` directory (mode 700, with a marker holding its id) made by the policy in
+    a place it knows. The only way a scratch comes into being; no caller names a scratch path. ValueError if refused."""
+    import tempfile
+
+    places = places if places is not None else default_places()
+    if place not in PLACE_NAMES or place not in places:
+        raise ValueError(_p("place", f"{place!r} is not a scratch place the policy knows ({', '.join(PLACE_NAMES)})"))
+    parent = str(places[place])
+    if os.path.abspath(parent) != os.path.realpath(parent) or not os.path.isdir(parent):
+        raise ValueError(_p("place", f"the place {parent} is not a real directory"))
+    try:
+        path = tempfile.mkdtemp(prefix=SCRATCH_PREFIX, dir=parent)
+    except OSError as e:
+        raise ValueError(_p("place", f"no scratch could be made in {parent}: {e.strerror}"))
+    sid = f"{place}.{os.path.basename(path)[len(SCRATCH_PREFIX):]}"
+    with open(os.path.join(path, MARKER), "w") as f:
+        f.write(sid)
+    return sid, path
+
+
+def _resolve_scratch(sid, places):
+    """(real path, None) for an id the policy made and can still find, else (None, problem)."""
+    m = ID_RE.fullmatch(sid) if isinstance(sid, str) else None
+    if not m or m.group(1) not in places:
+        return None, _p("bad-scratch", f"scratch id {sid!r} is not of the form place.XXXXXXXX")
+    parent = str(places[m.group(1)])
+    d = os.path.join(parent, SCRATCH_PREFIX + m.group(2))
+    if os.path.abspath(parent) != os.path.realpath(parent) or os.path.islink(d) or os.path.abspath(d) != os.path.realpath(d):
+        return None, _p("bad-scratch", f"scratch {sid} is, or sits under, a symlink")
+    marker = os.path.join(d, MARKER)
+    try:
+        ok = os.path.isdir(d) and not os.path.islink(marker) and open(marker).read() == sid
+    except OSError:
+        ok = False
+    if not ok:
+        return None, _p("bad-scratch", f"scratch {sid} does not exist or was not made by the policy")
+    return os.path.realpath(d), None
+
+
+def build_argv(request, roots=None, places=None):
     """(argv, problems). argv is the docker argument list (after `docker`), or None when anything was refused.
 
     request: {"name", "image", "mounts": [(src, dst, mode)], "env": {name: value}, "workdir": str|None, "command": [str],
-    "raw": [flags a caller tried to pass, always refused]}. scratch: the run's own scratch directory, or None (no writable
-    mount). roots: allowed source roots (default: the package tree); the scratch is always one."""
+    "scratch_id": the id `scratch_new` returned, or None (no writable mount), "raw": [flags a caller tried to pass, always
+    refused]}. No request field holds a scratch path. roots: allowed source roots (default: the package tree); the scratch
+    the id resolves to is always one."""
     problems = []
     for flag in request.get("raw", []):
         problems.append(_p("raw-flag", f"{flag!r}: a caller cannot pass docker flags; the policy writes the only form it knows"))
@@ -111,14 +171,10 @@ def build_argv(request, scratch=None, roots=None):
     if not isinstance(image, str) or not IMAGE_RE.fullmatch(image):
         problems.append(_p("image", f"image {image!r} is outside the closed alphabet"))
     scratch_real = None
-    if scratch is not None and str(scratch) != "":
-        s = str(scratch)
-        if os.path.islink(s) or os.path.abspath(s) != os.path.realpath(s):
-            problems.append(_p("bad-scratch", f"the scratch {s} is a symlink or has a symlink on its path"))
-        elif not os.path.isdir(s):
-            problems.append(_p("bad-scratch", f"the scratch {s} is not a directory"))
-        else:
-            scratch_real = os.path.realpath(s)
+    if request.get("scratch_id") is not None:
+        scratch_real, bad_scratch = _resolve_scratch(request["scratch_id"], places if places is not None else default_places())
+        if bad_scratch:
+            problems.append(bad_scratch)
     roots_real = [os.path.realpath(str(r)) for r in (roots if roots is not None else [SPIKE_ROOT])]
     if scratch_real is not None:
         roots_real.append(scratch_real)
@@ -155,9 +211,8 @@ def build_argv(request, scratch=None, roots=None):
 
 
 def _parse_cli(argv):
-    """(request, scratch) from the CLI arguments, with any option it does not know recorded as a raw flag."""
-    req = {"name": "", "image": "", "mounts": [], "env": {}, "workdir": None, "command": [], "raw": []}
-    scratch = None
+    """The request from the CLI arguments, with any option it does not know (`--scratch PATH` included) recorded as a raw flag."""
+    req = {"name": "", "image": "", "mounts": [], "env": {}, "workdir": None, "command": [], "raw": [], "scratch_id": None}
     i = 0
     n = len(argv)
     while i < n:
@@ -165,8 +220,8 @@ def _parse_cli(argv):
         if a == "--":
             req["command"] = argv[i + 1:]
             break
-        if a == "--scratch" and i + 1 < n:
-            scratch = argv[i + 1]
+        if a == "--scratch-id" and i + 1 < n:
+            req["scratch_id"] = argv[i + 1]
             i += 2
         elif a == "--name" and i + 1 < n:
             req["name"] = argv[i + 1]
@@ -187,12 +242,19 @@ def _parse_cli(argv):
         else:
             req["raw"].append(a)
             i += 1
-    return req, scratch
+    return req
 
 
 def main(argv):
-    req, scratch = _parse_cli(list(argv))
-    args, problems = build_argv(req, Path(scratch) if scratch else None)
+    if argv[:1] == ["scratch-new"]:
+        try:
+            sid, path = scratch_new(argv[1] if len(argv) == 2 else "")
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        sys.stdout.write(f"{sid}\n{path}\n")
+        return 0
+    args, problems = build_argv(_parse_cli(list(argv)))
     if problems:
         for p in problems:
             print(p, file=sys.stderr)

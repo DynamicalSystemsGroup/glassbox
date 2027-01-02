@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # THROWAWAY SPIKE (S0/WP25-U9, R10): sourced by every step that starts a container. Bash 3.2 compatible.
-# The one launch path: `policy_docker_run --scratch DIR --name N --image I [--workdir W] [--mount SRC DST MODE]...
+# The one launch path: `policy_docker_run [--scratch-id ID] --name N --image I [--workdir W] [--mount SRC DST MODE]...
 # [--env K=V]... -- COMMAND...`. A step passes a structured request, never docker flags. hygiene/mountpolicy.py decides and
 # writes the only docker argument list it knows (NUL-separated); this function runs `docker` with exactly that list, and only
 # if the policy exited 0 and wrote a non-empty list starting `run`. Anything else (a refusal, a crash, an empty or missing or
 # exit-0-and-silent policy program, a list that does not start `run`) starts nothing, prints `MOUNT-REFUSED ...` on stderr and
 # returns 126. `run.sh hygiene` checks, as a hint, that no `docker run` in the package is written outside this function.
 HYGIENE_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+# policy_scratch_new PLACE (lean|bridge): the policy makes a fresh scratch directory; sets POLICY_SCRATCH_ID and POLICY_SCRATCH.
+# Nothing else makes a scratch: a step never names a scratch path to the policy. Returns 1 (and sets nothing) on any failure.
+policy_scratch_new() {
+  POLICY_SCRATCH_ID=""; POLICY_SCRATCH=""
+  _ps_proj=${SPIKE_DIR:-$(cd "$HYGIENE_DIR/.." && pwd)}
+  _ps_out=$(UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project "$_ps_proj" python -I "$HYGIENE_DIR/mountpolicy.py" scratch-new "$1") || {
+    echo "MOUNT-REFUSED no-verdict: the policy made no scratch for '$1'" >&2; return 1; }
+  _ps_id=$(printf '%s\n' "$_ps_out" | sed -n 1p); _ps_path=$(printf '%s\n' "$_ps_out" | sed -n 2p)
+  case "$_ps_id" in "$1".*) ;; *) echo "MOUNT-REFUSED no-verdict: the policy's scratch answer is not an id" >&2; return 1 ;; esac
+  [ -n "$_ps_path" ] && [ -d "$_ps_path" ] || { echo "MOUNT-REFUSED no-verdict: the policy's scratch is not a directory" >&2; return 1; }
+  POLICY_SCRATCH_ID=$_ps_id; POLICY_SCRATCH=$_ps_path
+}
 
 policy_docker_run() {
   _pd_proj=${SPIKE_DIR:-$(cd "$HYGIENE_DIR/.." && pwd)}

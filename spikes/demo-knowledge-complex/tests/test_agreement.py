@@ -260,10 +260,14 @@ def test_a_lean_message_that_is_not_information_is_not_a_print(scratch):
 # ---- the container command: U2's isolation
 
 
-def test_docker_command_has_the_isolation_flags_and_one_writable_scratch(scratch):
+def test_docker_command_has_the_isolation_flags_and_one_writable_scratch(scratch, monkeypatch):
+    monkeypatch.setenv("KC_POLICY_PLACES_ROOT", str(scratch / "places"))  # the policy makes the scratch; redirect its place
+    (scratch / "places" / "bridge").mkdir(parents=True)
+    sid, path = leanprint.policy_scratch_new("bridge")
+    scratch = Path(path)
     (scratch / "in").mkdir()
     (scratch / "out").mkdir()
-    argv = leanprint.docker_argv("glassbox-kc-print-1-0", scratch / "in", scratch / "out", LEAN, limit=60)
+    argv = leanprint.docker_argv("glassbox-kc-print-1-0", scratch / "in", scratch / "out", LEAN, limit=60, scratch_id=sid)
     assert argv[:2] == ["docker", "run"]
     for flag in ("--rm", "--pull", "never", "--network", "none", "--read-only"):  # now written by the launch policy
         assert flag in argv

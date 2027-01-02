@@ -17,7 +17,8 @@ MODS="KC/Cx KC/Basic KC/Data/Clean KC/Data/OpenTriangle KC/Data/Degenerate KC/Cl
 # The scratch must be under the checkout: the container runtime shares only the home tree with containers, not /tmp.
 # It is gitignored (.scratch.*) and removed on exit.
 mkdir -p "$LEAN_DIR"
-SCR=$(mktemp -d "$LEAN_DIR/.scratch.XXXXXX")
+policy_scratch_new lean || exit 1   # the policy makes the scratch (hygiene/mountpolicy.py scratch-new); a step never names one
+SCR=$POLICY_SCRATCH; SCR_ID=$POLICY_SCRATCH_ID
 NAMES_FILE=$SCR/container-names
 trap cleanup EXIT
 trap 'exit 130' INT TERM

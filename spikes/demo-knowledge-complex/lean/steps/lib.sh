@@ -52,7 +52,7 @@ cleanup() {
 run_container() {
   name="glassbox-kc-$1-$$"; script=$2; shift 2
   echo "$name" >> "$NAMES_FILE"
-  policy_docker_run --scratch "${SCR:-}" --name "$name" --image "$IMAGE" --workdir /work \
+  policy_docker_run --scratch-id "${SCR_ID:-}" --name "$name" --image "$IMAGE" --workdir /work \
     --env KC_LEAN_TIMEOUT="$LIMIT" \
     --mount "$CACHE_VOLUME" /cache ro --mount "$LEAN_DIR" /work/lean ro "$@" \
     -- sh "/work/lean/inside/$script" &
