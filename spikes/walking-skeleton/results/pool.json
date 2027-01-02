@@ -1,0 +1,19 @@
+{
+  "header": "import Mathlib.Tactic",
+  "repl_cold_start_ms": 1631.5,
+  "trivial_latency_ms_median": 4.1,
+  "trivial_latency_ms_min": 3.6,
+  "trivial_latency_ms_max": 9.2,
+  "one_repl_rss_kb": 3368520,
+  "one_repl_pss_kb": 2283937,
+  "timeout_kill_to_respawn_ms": 1461.9,
+  "timeout_call_total_ms": 1963.2,
+  "old_group_left_after_timeout": false,
+  "cancel_kill_to_respawn_ms": 1333.9,
+  "orphans_after_cancel": 0,
+  "repl_warm_start_ms": 1190.7,
+  "three_repls_start_ms": [1223.1, 1176.7, 1315.0],
+  "three_repls_each": [{"rss_kb": 3358164, "pss_kb": 1039262}, {"rss_kb": 3358148, "pss_kb": 1039260}, {"rss_kb": 3358156, "pss_kb": 1039264}],
+  "three_repls_rss_kb_sum": 10074468,
+  "three_repls_pss_kb_sum": 3117786
+}
