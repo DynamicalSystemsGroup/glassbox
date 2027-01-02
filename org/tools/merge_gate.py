@@ -4,7 +4,10 @@
 
 Run it from the PM's own worktree. In order: refuse a bad command line (before any lock), take the merge lock
 (`records_lock.py take`, waiting at most `--wait` seconds), `git fetch <remote>`, detach on `<remote>/<base>`, require a
-clean tree, `git merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
+clean tree, merge `<remote>/main` first if it has commits the base lacks (`merge_upstream`: a commit of its own,
+`S0/records: main into dev (automatic)`, so governance the chief engineer merges to `main` reaches `dev` with the next run;
+a `main` that does not merge cleanly is skipped and said; the early pass does not include it, the verdict does), `git
+merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
 checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green (in a fresh checkout of the merged commit, for a real run), push the merged
 commit to `<base>`.
 
@@ -131,6 +134,8 @@ HOLDER_NAME = "merge-gate"
 MESSAGE_RE = re.compile(r"^(S\d+/WP\w+(-U\d+)?|S\d+/records): \S")
 MESSAGE_FORM = "S<n>/WP<id>-U<k>: <summary> (a unit), S<n>/WP<id>: <summary> (a package), or S<n>/records: <summary>"
 TAIL_LINES = 20
+UPSTREAM = "main"  # merged into the base first when it is ahead (merge_upstream)
+UPSTREAM_SUBJECT = "S0/records: main into dev (automatic)"
 DRAIN_SCRIPT = "org/tools/scheduled/watchdog.py"  # the merged tree's, run with `--drain-spool` (S0/WP22-R3)
 DRAIN_TIMEOUT = 60  # seconds: a slower drain is abandoned and the merge goes on
 LOCK_WAITS_LOG = "ops/logs/lock-waits.jsonl"  # folded by `fold_waits` (S0/WP22-R5)
@@ -1269,6 +1274,36 @@ def early_pass(args, top, run=None):
         shutil.rmtree(parent, ignore_errors=True)
 
 
+def merge_upstream(top, remote, base):
+    """Bring `<remote>/main` into the base first when it has commits the base lacks: governance reaches `main` by the chief
+    engineer's merge, and the sessions read `dev`. A commit of its own, checked and pushed with the units (a red check
+    pushes neither). A `main` that does not merge cleanly is aborted, said, and left to a person; the units still merge.
+    No `main` on the remote, a base that is `main`, or a `main` already in the base: nothing."""
+    ref = f"refs/remotes/{remote}/{UPSTREAM}"
+    if (
+        base == UPSTREAM
+        or git(top, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]
+    ):
+        return
+    if git(top, "merge-base", "--is-ancestor", ref, "HEAD")[0] == 0:
+        return
+    sha = git(top, "rev-parse", ref)[1]
+    rc, out = git(
+        top, "merge", "--no-ff", "-m", f"{UPSTREAM_SUBJECT} at {sha[:12]}", ref
+    )
+    if rc:
+        if git(top, "rev-parse", "-q", "--verify", "MERGE_HEAD")[0] == 0:
+            git(top, "merge", "--abort")
+        say(
+            f"{UPSTREAM} does not merge into {base} cleanly at {sha[:12]}; skipped, the units merge without it, a person "
+            f"resolves it:\n{tail(out)}"
+        )
+        return
+    say(
+        f"{UPSTREAM} into {base}: merged {remote}/{UPSTREAM} at {sha[:12]} first, as a commit of its own"
+    )
+
+
 def gate(args, top, common, token, run=None):
     """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
@@ -1280,6 +1315,7 @@ def gate(args, top, common, token, run=None):
     if (state := dirty(top)) != "":
         say(f"dirty tree, nothing was merged or checked; clean it first:\n{state}")
         return EXIT_USAGE
+    merge_upstream(top, remote, base)
     for branch in args.branches:
         ref = f"refs/heads/{branch}"
         if git(top, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]:
