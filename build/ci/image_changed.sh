@@ -20,7 +20,7 @@ yes() { echo "run=true"; exit 0; }
 [ "$event" = push ] && [ "$ref" = refs/heads/main ] && yes
 case "$before" in "" | 0000000000000000000000000000000000000000) yes ;; esac
 files=$(git diff --name-only "$before" "$sha" 2> /dev/null) || yes
-if printf '%s\n' "$files" | grep -Eq '^(build/|src/|tests/slice/|\.github/workflows/image\.yml$)'; then
+if printf '%s\n' "$files" | grep -Eq '^(build/|src/|tests/slice/|\.github/workflows/ci\.yml$)'; then
   yes
 fi
 echo "run=false"

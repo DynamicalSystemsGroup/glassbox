@@ -12,7 +12,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 CI_DIR = ROOT / "build" / "ci"
-WORKFLOW = ROOT / ".github" / "workflows" / "image.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 ZERO = "0" * 40
 
 
@@ -75,12 +75,12 @@ def repo(tmp_path):
         ("build/pins.md", "run=true"),
         ("src/glassbox-lean-relay/lib.rs", "run=true"),
         ("tests/slice/smoke.rs", "run=true"),
-        (".github/workflows/image.yml", "run=true"),
+        (".github/workflows/ci.yml", "run=true"),
+        (".github/workflows/image.yml", "run=false"),
         ("ops/logs/x.jsonl", "run=false"),
         ("docs/users.md", "run=false"),
         ("tests/design/test_x.py", "run=false"),
         ("org/PROTOCOL.md", "run=false"),
-        (".github/workflows/ci.yml", "run=false"),
         ("builder/notes.md", "run=false"),
     ],
 )
@@ -154,12 +154,28 @@ def test_the_workflow_triggers_and_runs_on_both_architectures():
     data, _ = steps()
     triggers = data.get("on", data.get(True))
     assert "workflow_dispatch" in triggers
-    assert "push" in triggers
+    assert {"dev", "main"} <= set(triggers["push"]["branches"])
+    assert "pull_request" in triggers
     job = data["jobs"]["image"]
     runners = {m["runner"] for m in job["strategy"]["matrix"]["include"]}
     assert runners == {"ubuntu-24.04", "ubuntu-24.04-arm"}
     assert job["needs"] == "changes"
     assert "needs.changes.outputs.run" in job["if"]
+
+
+def test_the_image_jobs_live_in_ci_yml_and_there_is_no_second_workflow_file():
+    data, _ = steps()
+    assert {"changes", "image"} <= set(data["jobs"])
+    assert sorted(p.name for p in WORKFLOW.parent.iterdir()) == ["ci.yml"]
+
+
+def test_both_jobs_are_read_only_and_the_filter_job_is_a_helper():
+    data, _ = steps()
+    for name in ("changes", "image"):
+        assert data["jobs"][name]["permissions"] == {"contents": "read"}, name
+    changes = data["jobs"]["changes"]
+    assert changes["outputs"]["run"] == "${{ steps.filter.outputs.run }}"
+    assert data["jobs"]["image"]["needs"] == "changes"
 
 
 def test_the_steps_run_in_the_order_that_never_fails_obscurely():

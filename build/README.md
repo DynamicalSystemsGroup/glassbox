@@ -74,7 +74,11 @@ What the walking skeleton measured on linux/arm64, for the same toolchain and ca
 resolves on `PATH`), `no-packages` (the package database lists no python, git or bubblewrap package) and
 `mathlib-probe` (its header says what each certifies). `build/image/tests/` shows each failing against a wrong image or
 a relaxed run flag and passing against a good one; those tests need Docker and local stand-in images, and skip without
-them.
+them. They are run by hand (no gate check or CI job runs them) and do not depend on how they are invoked: every Docker
+object they create is named with the process id (`glassbox-u6-<pid>-...`), so two xdist workers never share a name,
+and each test holds a file lock in the temporary directory, so only one runs containers at a time, across workers and
+across invocations (`-n 2` gives the same 13 passes as a serial run, just not faster). `build/ci/tests/
+test_image_tests_isolation.py` pins both by reading the module.
 
 **Where the guarantee is.** The claim that the shipped image has no Python, git or bubblewrap (S0/WP26-R4's citation) is
 this run-time check on the built image, the three absence properties above, and it runs in CI once the image builds
@@ -92,9 +96,10 @@ each architecture, two entries together are 4.4 GB.
 
 ## CI: the image workflow
 
-[`.github/workflows/image.yml`](../.github/workflows/image.yml) is a workflow of its own so that it can be filtered by
-path and leaves `ci.yml` alone. On each of `ubuntu-24.04` (linux/amd64) and `ubuntu-24.04-arm` (linux/arm64) its `image`
-job: frees disk by removing preinstalled toolchains it does not use, each by exact path (`/usr/share/dotnet`,
+Two jobs of [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), both `permissions: contents: read`: `changes`, a
+helper that decides from the paths whether the image has work to do, and `image`, which `needs: changes`. (The gate reads
+`ci.yml` only, so the jobs live there, not in a workflow file of their own.) On each of `ubuntu-24.04` (linux/amd64) and
+`ubuntu-24.04-arm` (linux/arm64) the `image` job: frees disk by removing preinstalled toolchains it does not use, each by exact path (`/usr/share/dotnet`,
 `/usr/local/lib/android`, `/opt/ghc`, `/usr/local/share/boost`, `/opt/hostedtoolcache/CodeQL`); prints `df -h` before and
 after; stops with a message unless 24 GB are free (`build/ci/require_free_disk.sh`: the image layers about 7.3 GB, the
 cache 7.8 GB, about 1 GB of download and scratch, half again as margin); builds `glassbox-lean:v4.37.0`; fills
@@ -103,8 +108,8 @@ cache 7.8 GB, about 1 GB of download and scratch, half again as margin); builds 
 published. Its downloads are the approved list only: the base image by digest, the Lean archive at the pinned hash, the
 Mathlib cache through its own tool, and apt in the non-shipped stages.
 
-It runs on a manual trigger, on every push to `main`, and on a push or pull request that changes `build/`, `src/`,
-`tests/slice/` or the workflow (`build/ci/image_changed.sh`, tested in `build/ci/tests/test_image_job.py`); a records-only
+It runs on a manual trigger (`workflow_dispatch`, which `ci.yml` now has), on every push to `main`, and on a push or pull
+request that changes `build/`, `src/`, `tests/slice/` or `ci.yml` itself (`build/ci/image_changed.sh`, tested in `build/ci/tests/test_image_job.py`); a records-only
 push does not run it. A push whose range cannot be read runs it. CI runs the rest on both architectures as before: rule
 R7, and the installer's fail-closed tests (`test_install_pinned.py`, no Docker).
 
