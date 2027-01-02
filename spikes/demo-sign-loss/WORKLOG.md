@@ -1023,6 +1023,41 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
     step. Never `| tail &&`, never `;` before a commit.
   - ACE closed it: the generic temporary root names no person, machine or session, so it is not private. No
     squash is needed on its account. Hygiene is rerun by the new rule after U10.
+- U10 fix pass done and committed as c1055a2.
+  - The forgery limit is disclosed in both DELIVERY files, and the page says "The binding record states that Lean
+    … accepted".
+  - A route (b) note is added.
+  - Gap plants added: m12, n03, the statement, m15, and m19 to m21.
+  - The real harness ran: 11 PASS, captured in `reconstruct/out/corrected-plants.log`.
+  - Checks by the new rule: pytest rc=0 (943 passed), hygiene rc=0 (11 of 11; U10's scratch folder is gone), then
+    the commit as a separate step.
+  - U10 recheck sent to the same reviewer, in its own worktree under `$HOME`.
+- U10 recheck (c1055a2): PASS. F2 is closed.
+  - The forgery limit is disclosed and pinned. The page wording is acceptable: it says what the record states.
+  - Harness log read: 11 PASS; the good record hash matches `corrected.json`.
+  - `mutate.py`: 7 of 8 killed.
+  - Survivor m15: the seal-check test also passes on the loader's similar error text, so the builder's claim that
+    m15 is killed was not true. It is non-blocking, since the state is "not established" either way.
+  - One-line assertion fix sent to the U10 builder. The PM verifies; no re-review.
+- U12 trust review (1679e77): PASS, with no code defect.
+  - Every ACE plant and the reviewer's own attacks hold: FIFO, directory, duplicate link, empty list, malformed
+    hash, unicode.
+  - `mutate.py`: 14 of 22 killed. Five survivors are redundant hardening; `dot` is dead code.
+  - Fix-required:
+    - `abs` and `emptypath` have no killing test;
+    - an older matching record with unchanged evidence kept "confirmed" while a later record's evidence had
+      changed.
+  - PM ruling on the last: the strict reading of the ACE's "every linked file". Only the latest matching record
+    can stand. It is logged here for the ACE.
+  - Pre-existing and not U12: a FIFO at the claim record hangs `choices.claim_from_record`. Noted as a follow-up,
+    out of scope.
+  - Pass sent to the U12 builder. The PM verifies; a narrow recheck by the same reviewer, because the
+    standing rule changes code.
+- U10 m15 fix: the test now asserts the seal check's own prefix from `status.py:442`.
+  - Red against the mutant in a scratch copy (rc=1); green on the real code (rc=0). The builder ran `tests` at 696
+    passed (rc=0).
+  - PM rerun: `test_corrected_binding.py` 56 passed, rc=0.
+  - Committed alone; U12's edits in flight are not staged. U10 is done.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

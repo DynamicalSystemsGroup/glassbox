@@ -311,7 +311,7 @@ def test_the_live_records_own_seal_is_checked_apart_from_the_loader(paths):
     data["hypotheses"] = []  # not resealed
     paths.cancellation_record.write_text(json.dumps(data))
     row = status.corrected_formal(paths, claim)
-    assert row["state"] == labels.NOT_ESTABLISHED and "not the hash of the record" in row["cause"]
+    assert row["state"] == labels.NOT_ESTABLISHED and "binding: reflect/out/cancellation.json: record_sha256 is not the hash of the record" in row["cause"]
 
 
 def test_the_binding_note_gate_needs_established_and_bound_and_the_caveat_label():
