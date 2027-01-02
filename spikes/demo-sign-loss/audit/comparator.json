@@ -1,0 +1,36 @@
+{
+  "schema": "s0-wp23-comparator-1",
+  "evidence_only": true,
+  "formal_checked": false,
+  "note": "Route (c) and the direct con-leche trial are evidence about Lean's statement-versus-solution tooling in this image. Neither result is a product claim and neither is read by the audit or copied into any formal-checked status.",
+  "attempts": [
+    {
+      "command": "lake comparator --config comparator.json --challenge-from-export challenge.ndjson --solution-from-export audit.ndjson --json",
+      "exit_code": 2,
+      "seconds": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "373773ccdea3e1de8c3eecfbf936fed288cac0ef53763538a622ab34a4b1ff50",
+      "stderr_first_line": "error: `lake comparator` needs `bwrap` to sandbox the code it checks, and it was not found.",
+      "stdout_first_line": "",
+      "result": "could not run",
+      "what": "lake comparator with the recipe statement as the challenge export and the audit export as the solution export; no sandbox-disabling option",
+      "id": "lake",
+      "route": "c",
+      "formal_checked": false
+    },
+    {
+      "command": "con-leche --compare challenge.ndjson audit.ndjson",
+      "exit_code": 0,
+      "seconds": 3,
+      "stdout_sha256": "f1217870b4950bc682d358b1bf6cab90b00d52939f9299455127f297a5a73938",
+      "stderr_sha256": "958d6a81c3be04d50cf5ee70ddf72c87d18eca9b1cc016adb30be0320b8e1a5b",
+      "stderr_first_line": "con-leche: stats: phases: parse 1.1s (index 0.0s), check 0.7s",
+      "stdout_first_line": "con-leche: accepted 10844 declarations, 1 axioms justified by the solution /work/s/audit.ndjson (10931 declarations accepted) (--verified)",
+      "result": "accepted",
+      "what": "direct con-leche --compare CHALLENGE SOLUTION: the challenge holds `magnitude` with the recipe statement (sorry), the solution is the audit export",
+      "id": "con-leche",
+      "route": "trial (evidence only)",
+      "formal_checked": false
+    }
+  ]
+}

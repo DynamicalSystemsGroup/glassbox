@@ -12,9 +12,13 @@ R4  the phase-0 pins agree: `lean-toolchain` is `leanprover/lean4:v<x.y.z>`; `.p
 R5  every workflow: `uses:` by full commit SHA with the version in a comment; no `-latest` runner; images by
     digest; a read-only token; no `secrets.`; nothing published, no image or ref pushed; Python only through uv.
 R6  every pin file this script knows is listed in `build/pins.md`.
+R7  the product image definition (S0/WP26-U6), when `build/image/` has one: every base by digest, the last stage ends
+    as a non-root user, no Python, uv or bubblewrap in any stage and no git in the last, every installer in
+    `installers.txt` pinned by a sha256; the two files are listed in `build/pins.md` (R6).
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -614,16 +618,171 @@ def check_pins_page(root: Path, found: Findings) -> None:
     if text is None:
         found.add(PINS_MD, None, "R6/pins-md", "absent: every pin must be listed there")
         return
-    for pin in KNOWN_PIN_FILES:
+    for pin in KNOWN_PIN_FILES + [p for p in IMAGE_PIN_FILES if (root / p).exists()]:
         if pin not in text:
             found.add(
                 PINS_MD, None, "R6/pins-md", f"{pin} is a pin file and is not listed"
             )
 
 
+# ------------------------------------------------------------------------------ R7: the product image definition
+
+IMAGE_DOCKERFILE = "build/image/Dockerfile"
+IMAGE_INSTALLERS = "build/image/installers.txt"
+IMAGE_MANIFEST = "build/image/project/lake-manifest.json"
+IMAGE_PIN_FILES = [IMAGE_DOCKERFILE, IMAGE_INSTALLERS, IMAGE_MANIFEST]
+HEX64_RE = re.compile(r"[0-9a-f]{64}")
+# Python (with its package tools and uv) and bubblewrap are in no stage of the image; git is in no stage the last stage
+# descends from. This is a text HINT, not the guarantee: it names the common spellings (python3*, python3-minimal,
+# python3-pip, git, git-core) and nothing cleverer. The guarantee is `build/image/check.sh` on the built image.
+FORBIDDEN_RE = re.compile(
+    r"(?<![\w-])(python3-minimal|python3-pip|python[\d.]*|pip[\d.]*|pipx|pypy[\d.]*|uv|uvx|bwrap|bubblewrap)(?![\w-])"
+)
+GIT_RE = re.compile(r"(?<![\w-])git(?:-core)?(?![\w-])")
+
+
+def dockerfile_instructions(text: str) -> list[tuple[int, str, str]]:
+    """(line, KEYWORD, arguments) of each instruction, continuations joined and comments dropped."""
+    out = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        start, cur = i, lines[i]
+        i += 1
+        if cur.strip().startswith("#") or not cur.strip():
+            continue
+        while cur.rstrip().endswith("\\") and i < len(lines):
+            cur = cur.rstrip()[:-1] + " " + lines[i].strip()
+            i += 1
+        keyword, _, args = cur.strip().partition(" ")
+        out.append((start + 1, keyword.upper(), args.strip()))
+    return out
+
+
+def check_manifest(root: Path, found: Findings) -> None:
+    """R7, when the cache project's manifest exists: its `mathlib` package is pinned by a full commit that
+    `build/pins.md` records, and was asked for by the tag of `lean-toolchain`."""
+    text = read(root / IMAGE_MANIFEST)
+    if text is None:
+        return
+
+    def finding(message: str) -> None:
+        found.add(IMAGE_MANIFEST, None, "R7/manifest-rev", message)
+
+    try:
+        data = json.loads(text)
+        packages = data["packages"]
+    except (ValueError, KeyError, TypeError):
+        finding("not a Lake manifest: no readable `packages` list")
+        return
+    mathlib = next(
+        (p for p in packages if isinstance(p, dict) and p.get("name") == "mathlib"),
+        None,
+    )
+    if mathlib is None:
+        finding("no `mathlib` package")
+        return
+    rev = mathlib.get("rev")
+    if not isinstance(rev, str) or not SHA_RE.fullmatch(rev):
+        finding(f"the mathlib rev {rev!r} is not a full commit")
+    elif rev not in (read(root / PINS_MD) or ""):
+        finding(f"the mathlib rev {rev} is not recorded in {PINS_MD}")
+    lean = (read(root / "lean-toolchain") or "").strip()
+    if LEAN_RE.fullmatch(lean):
+        tag = "v" + lean.rsplit(":v", 1)[1]
+        if mathlib.get("inputRev") != tag:
+            finding(
+                f"the mathlib inputRev is {mathlib.get('inputRev')!r}, lean-toolchain's tag is {tag!r}"
+            )
+
+
+def check_image(root: Path, found: Findings) -> None:
+    """R7, only when the product image definition exists: base by digest, a non-root last user, and no Python, uv,
+    bubblewrap (anywhere) or git (in the shipped stage); every installer pinned by a sha256."""
+    text = read(root / IMAGE_DOCKERFILE)
+    if text is not None:
+        stages: list[list[tuple[int, str, str]]] = []
+        parents: list[str] = []  # the FROM reference of each stage
+        names: dict[str, int] = {}  # stage name -> index
+        for line, keyword, args in dockerfile_instructions(text):
+            if keyword == "FROM":
+                words = args.split()
+                ref = words[0]
+                if ref != "scratch" and ref not in names and not DIGEST_RE.search(ref):
+                    found.add(
+                        IMAGE_DOCKERFILE,
+                        line,
+                        "R7/image-digest",
+                        f"base {ref!r} is not by digest",
+                    )
+                if len(words) >= 3 and words[1].upper() == "AS":
+                    names[words[2]] = len(stages)
+                stages.append([])
+                parents.append(ref)
+            if stages:
+                stages[-1].append((line, keyword, args))
+            if keyword != "FROM" and FORBIDDEN_RE.search(args):
+                found.add(
+                    IMAGE_DOCKERFILE,
+                    line,
+                    "R7/forbidden",
+                    "the image carries no Python, uv or bubblewrap",
+                )
+        if not stages:
+            found.add(IMAGE_DOCKERFILE, None, "R7/image-digest", "no FROM instruction")
+        else:
+            # the last stage's FROM chain, base first: what the shipped image inherits
+            chain = [len(stages) - 1]
+            while parents[chain[0]] in names and names[parents[chain[0]]] < chain[0]:
+                chain.insert(0, names[parents[chain[0]]])
+            last = [item for index in chain for item in stages[index]]
+            users = [(ln, a) for ln, k, a in last if k == "USER"]
+            if not users:
+                found.add(
+                    IMAGE_DOCKERFILE,
+                    None,
+                    "R7/user",
+                    "the last stage sets no USER: the image would run as root",
+                )
+            elif users[-1][1].split(":")[0] in ("root", "0"):
+                found.add(
+                    IMAGE_DOCKERFILE,
+                    users[-1][0],
+                    "R7/user",
+                    "the last stage ends as root",
+                )
+            for ln, k, a in last:
+                if k != "FROM" and GIT_RE.search(a):
+                    found.add(
+                        IMAGE_DOCKERFILE,
+                        ln,
+                        "R7/forbidden",
+                        "the shipped stage and the stages it builds from carry no git",
+                    )
+    check_manifest(root, found)
+    pins = read(root / IMAGE_INSTALLERS)
+    if pins is not None:
+        for number, raw in enumerate(pins.splitlines(), 1):
+            if not raw.strip() or raw.lstrip().startswith("#"):
+                continue
+            fields = raw.split()
+            if (
+                len(fields) != 5
+                or not HEX64_RE.fullmatch(fields[3])
+                or not fields[4].startswith("https://")
+            ):
+                found.add(
+                    IMAGE_INSTALLERS,
+                    number,
+                    "R7/installer-hash",
+                    "a line is `name version arch sha256 https-url`, with a 64-hex sha256",
+                )
+
+
 def run_checks(root: Path) -> list[str]:
     found = Findings()
     required = check_pins(root, found)
+    check_image(root, found)
     workflows = sorted(
         p for p in (root / WORKFLOWS).glob("*") if p.suffix in (".yml", ".yaml")
     )

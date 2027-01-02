@@ -1,0 +1,24 @@
+{"unsupported": "non-standard instance HMul.hMul",
+ "type_text":
+ "∀ (x : Real),\n  @Eq.{1} Real (@HMul.hMul.{0, 0, 0} Real Real Real (@instHMul.{0} Real Fixtures.badMul) x x)\n    (@OfNat.ofNat.{0} Real (nat_lit 0) (@Zero.toOfNat0.{0} Real Real.instZero))",
+ "type_sha256":
+ "c98cfe769ab4eb7b84c307365fbb689f086e9cc5a58b89c6e944b28b47f6c09d",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "source_pin":
+ {"module": "Fixtures",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Fixtures.bad_mul:c98cfe769ab4eb7b",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "d291c15baf40055079b4029753d53b36041f4c94dd0a19961d59c5cb329c59bf",
+ "reason":
+ "the instance argument of HMul.hMul is not defeq (at instances transparency) to the fixed named instance instHMul Real Real.instMul from the pinned Mathlib or Lean core, so it is not read as the standard real operation; nothing is guessed",
+ "origin": "reflector fixture (code)",
+ "loaded_modules_sha256":
+ "e21be893eea8bda4a25d07dc58408c4db9dae89c325a57ad0288f1b2ad95e2f3",
+ "loaded_modules_outside_core_mathlib": ["Fixtures", "Reflect"],
+ "loaded_modules_count": 4080,
+ "declaration": "Fixtures.bad_mul"}

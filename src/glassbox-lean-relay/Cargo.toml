@@ -1,0 +1,11 @@
+[package]
+name = "glassbox-lean-relay"
+version = "0.1.0"
+edition = "2021"
+description = "S2's relay: runs the status library in a policy-built container and passes its reply through unchanged"
+publish = false
+
+[dependencies]
+# Proposed for the ACE: the reply is validated against the v0 schema, which needs a JSON parser. Already in the lock of
+# spikes/spike4/driver, so nothing new to vet. The relay never serialises a reply; it only reads one.
+serde_json = "1"

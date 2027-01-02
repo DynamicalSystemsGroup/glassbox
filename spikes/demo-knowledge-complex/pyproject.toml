@@ -1,0 +1,17 @@
+[project]
+name = "demo-knowledge-complex"
+version = "0.0.0"
+description = "S0/WP25 spike: what does the shape check, and what does the proof say?"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "knowledgecomplex",
+    "rdflib",
+    "pyshacl",
+    "owlrl",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
