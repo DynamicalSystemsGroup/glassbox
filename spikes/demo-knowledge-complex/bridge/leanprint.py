@@ -255,11 +255,21 @@ def wait_for_load():
 
 REMOVE_BOUND = 120  # seconds cleanup waits for a timed-out container to be really gone (a loaded host is slow to remove)
 REMOVE_INTERVAL = 1.0
+KILL_BOUND = 30  # seconds the killed `docker run` client gets to exit before that is itself a loud cause
 REMOVE_SETTLE = 3  # consecutive clear `ps -a` polls that count as gone (a container still being created may appear late)
 
 
 class ContainerNotRemoved(RuntimeError):
     """Cleanup after a timeout could not show the container gone: the print is not established, never a quiet pass."""
+
+
+def containers_named(name):
+    """Ids of the containers (any state) whose name is exactly `name`: the one run's fixed `--name`, and no other session's
+    `glassbox-kc-` container. RuntimeError if docker fails (an error is not an empty answer)."""
+    ps = subprocess.run(["docker", "ps", "-a", "-q", "--filter", f"name=^{name}$"], capture_output=True, text=True)
+    if ps.returncode != 0:
+        raise RuntimeError(f"docker ps failed: {ps.stderr.strip()}")
+    return ps.stdout.split()
 
 
 def remove_container(name, bound=None, interval=None, settle=None):
@@ -304,9 +314,18 @@ def default_runner(ctx):
         try:
             return p.wait(timeout=ctx.hard)
         except subprocess.TimeoutExpired:
-            cause = remove_container(ctx.container)
+            # The client goes first: while it lives it can still be creating the container (at a load of 100 the bound fires
+            # mid-create), so removal before its exit can finish and leave a container that appears after it. Then remove by
+            # the fixed --name, and check once more just before returning.
             p.kill()
-            p.wait()
+            try:
+                p.wait(timeout=KILL_BOUND)
+                client_gone = True
+            except subprocess.TimeoutExpired:
+                client_gone = False
+            cause = remove_container(ctx.container) or remove_container(ctx.container, settle=1)
+            if cause is None and not client_gone:
+                cause = f"container not removed: {ctx.container} (the docker run client did not exit within {KILL_BOUND} s)"
             if cause is not None:
                 raise ContainerNotRemoved(cause)
             return None
@@ -314,7 +333,10 @@ def default_runner(ctx):
         subprocess.run(["docker", "rm", "-f", ctx.container], capture_output=True)
         if p.poll() is None:
             p.kill()
-            p.wait()
+            try:
+                p.wait(timeout=KILL_BOUND)
+            except subprocess.TimeoutExpired:
+                pass
         signal.signal(signal.SIGTERM, old)
 
 
