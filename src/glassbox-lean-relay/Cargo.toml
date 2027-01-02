@@ -1,0 +1,8 @@
+[package]
+name = "glassbox-lean-relay"
+version = "0.1.0"
+edition = "2021"
+description = "S2's relay: runs the status library in a policy-built container and passes its reply through unchanged"
+publish = false
+
+[dependencies]
