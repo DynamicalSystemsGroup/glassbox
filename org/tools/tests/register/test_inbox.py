@@ -1,5 +1,6 @@
 """Inbox completeness: every open alarm and PM escalation has an item in the ACE's inbox in time (S0/WP2a R9)."""
 
+import pytest
 from rhelpers import NOW, alarm, check, inbox, jl, make_tree, put, rule
 
 
@@ -172,6 +173,30 @@ def test_pinned_merge_order_dependency_an_item_extending_an_item_less_alarms_id(
     )
     code, lines = check(t2)
     assert code == 0 and not rule(lines, "inbox-mismatch")
+
+
+@pytest.mark.parametrize("ref", ["A-S3", "ZA-S3-10", "XA-S3-1"])
+def test_only_a_ref_that_begins_with_the_records_id_and_is_longer_extends_it(
+    tmp_path, ref
+):
+    """A shorter ref, or one that merely contains the id, is no mistyped id of this alarm: the warning stays."""
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
+        items=[item(refs=[ref], ts="2027-01-05T09:10:00Z")],
+    )
+    code, lines = check(t)
+    assert code == 0 and not rule(lines, "inbox-mismatch")
+    assert rule(lines, "inbox-missing")
+
+
+def test_a_ref_that_is_not_a_string_does_not_stop_the_rule(tmp_path):
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
+        items=[item(refs=[5], ts="2027-01-05T09:10:00Z")],
+    )
+    assert check(t)[0] != 2  # the rule reads it; the schema may call it a finding
 
 
 def test_closed_alarm_needs_no_item(tmp_path):

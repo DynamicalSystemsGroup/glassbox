@@ -55,7 +55,18 @@ MALFORMED = {
         "corrects": ["a", "b"],
     },
     "auditor-without-ts": {"by": "auditor", "decision": "audit-held"},
+    "not-a-dict": "a bare string where a record should be",
 }
+
+
+def real_audit_missed(fx):
+    """The one `audit-missed` entry, asserted to be the check's own finding and not the 'could not run' fallback that
+    `run_checks` writes when a check raises (which carries the same check id)."""
+    items = fx.ce_items("audit-missed")
+    assert len(items) == 1
+    assert "PM approval(s) older than" in items[0]["text"]
+    assert "could not run" not in items[0]["text"]
+    return items[0]
 
 
 # ---- the audit-missed code tolerates a malformed register line
@@ -71,7 +82,18 @@ def test_a_malformed_register_line_is_skipped_and_the_valid_approval_still_fires
     recent_unrelated_audit(fx)
     fx.moving(hours_ago=0.5)
     assert fx.run() == 0
-    assert len(fx.ce_items("audit-missed")) == 1
+    real_audit_missed(fx)
+
+
+def test_an_offset_format_ts_is_skipped_silently_a_known_blind_spot(fx):
+    """Pinned, not widened: a PM approval whose `ts` is `2027-01-01T00:00:00+00:00` is not read by the watchdog's parse_ts,
+    so it is never reported unaudited. The register schema (`utc`, ending in Z) forbids that form, and `records.py check`
+    refuses it; that, not the watchdog, is what keeps it out of the register."""
+    fx.jsonl("register", approval("2027-01-01T00:00:00+00:00"))
+    recent_unrelated_audit(fx)
+    fx.moving(hours_ago=0.5)
+    assert fx.run() == 0
+    assert fx.ce_items("audit-missed") == []
 
 
 # ---- one raising check does not stop the run
@@ -124,3 +146,43 @@ def test_only_a_pm_approval_fires_the_unaudited_condition(fx, by, decision):
     fx.moving(hours_ago=0.5)
     assert fx.run() == 0
     assert fx.ce_items("audit-missed") == []
+
+
+# ---- the copy of a missing auditor exception survives a malformed register line
+
+BAD_EXCEPTIONS = {
+    "no-ts": {"by": "office", "decision": "audit-exception"},
+    "yesterday": {"by": "office", "decision": "audit-exception", "ts": "yesterday"},
+    "ts-5": {"by": "office", "decision": "audit-exception", "ts": 5},
+    "not-a-dict": "a bare string where a record should be",
+}
+
+
+@pytest.mark.parametrize("line", BAD_EXCEPTIONS)
+def test_a_malformed_register_line_does_not_cost_the_exception_copy_or_the_notices(
+    fx, line
+):
+    """A pass certifies: with an audit-exception line that has no ts, an unreadable ts or a non-string ts, or a line that is not a record at all, the run exits 0, still copies a valid missing auditor exception to the ACE's inbox, raises `inbox-incomplete` and notifies for another check."""
+    fx.jsonl("register", BAD_EXCEPTIONS[line])
+    ts = ago(3)
+    fx.jsonl(
+        "register",
+        {
+            "ts": ts,
+            "subsystem": "S0",
+            "package": "S0/WP1a",
+            "decision": "audit-exception",
+            "by": "office",
+            "reviewers": [],
+            "evidence": [],
+            "corrects": "2027-01-01T00:00Z",
+            "note": "triage held back",
+        },
+    )
+    fx.ace_items([fx.ace_item(1, QUEUE_MAX + 1, "queue")])
+    assert fx.run() == 0
+    assert len(fx.ce_items("inbox-incomplete")) == 1
+    assert [
+        i["kind"] for i in fx.drained()[1]["items"] if i["source"] == "watchdog"
+    ] == ["audit-exception"]
+    assert len(fx.notified()) >= 1
