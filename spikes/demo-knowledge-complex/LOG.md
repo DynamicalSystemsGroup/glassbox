@@ -515,9 +515,13 @@ each world establish, where do they differ, and what must the interpretive runti
 All from the repository root, through `spikes/demo-knowledge-complex/run.sh`, on branch S0-WP25-U8 at 946f258 (dev), 2027-01-02. The unit's own commits (946f258 to 9ccd560) change only `LOG.md`
 (`git diff --name-only 946f258 9ccd560 -- spikes/demo-knowledge-complex`). The later merge of dev (7e35192) brought in U7's and
 U11's files: `DELIVERY.md`, `log/U7.md`, `log/U11.md`, `bridge/leanprint.py`, `failures/runner.py`, `failures/steps/all.sh`,
-`failures/steps/failures.sh`, `hygiene/mountpolicy.py`, `hygiene/policy.sh`, `hygiene/scan.py` and nine files under `tests/`. So the
+`failures/steps/failures.sh`, `hygiene/mountpolicy.py`, `hygiene/policy.sh`, `hygiene/scan.py` and eight files under `tests/`. So the
 runs below hold for 946f258 and for this unit's own changes; they were **not repeated** on 7e35192, and `bridge/leanprint.py` and
-`hygiene/` (which `run.sh bridge` uses) differ between the two.
+`hygiene/` (which `run.sh bridge` uses) differ between the two. The same code, differing only in LOG.md, was run in full on dev
+plus U11 (15ec7bb) in the PM's pre-gate check: spike suite 719 passed, `run.sh failures` 8 of 9 rows caught with row 7 partly
+caught (rc 1, as designed), `run.sh views` and `run.sh hygiene` rc 0, no leftover containers. That run is not kept as a record
+and was not rerun by this unit.
+
 Python only through uv (`uv.lock` sha256 `d5f4779208a0144570f5864cfc41f58519863a8c911f72bbc30b11277f473d14`). The image is
 `glassbox-skeleton`, id `sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6`, read by `run.sh env`.
 
