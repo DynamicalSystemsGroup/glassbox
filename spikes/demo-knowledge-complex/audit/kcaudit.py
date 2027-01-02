@@ -403,6 +403,9 @@ def build_report(facts, claims_exp, trusted_exp, names, tools=None):
     cnr = facts.get("could_not_run")
     member, axs, stru, conflicts = {}, {}, {}, []
     per_claim_reject = {}
+    dup = sorted(set(n for n in names if list(names).count(n) > 1))
+    if dup:
+        reasons.append("claims: a name is repeated: %s" % ", ".join(dup))
     if cnr:
         reasons.append("could not run: %s" % cnr)
     else:
@@ -459,12 +462,24 @@ def build_report(facts, claims_exp, trusted_exp, names, tools=None):
     rep["structural"] = stru
     shared = (len(set(claims_exp.units) & set(trusted_exp.units)) if claims_exp is not None and trusted_exp is not None else 0)
     rep["shared_declarations"] = {"checked": shared, "conflicts": conflicts}
-    rep["replays"] = {}
-    for t, r in facts.get("replays", {}).items():
-        res, cause = classify_replay(r)
-        rep["replays"][t] = {"command": r.get("command"), "exit_code": r.get("rc"), "result": res, "cause": cause, "seconds": r.get("seconds"),
-                             "report_sha256": r.get("report_sha256"), "binary_sha256": r.get("binary_sha256"), "toolchain": r.get("toolchain"),
-                             "export_hash_rechecked": r.get("hash_ok")}
+    # U4's fields: `replays` is a list of exactly two entries (default, paranoid), `cause` null only when accepted; the fuller record
+    # per tool is `replay_details`
+    rep["replay_details"] = {}
+    rep["replays"] = []
+    for mode, t in (("default", "leanchecker"), ("paranoid", "leanchecker-paranoid")):
+        r = facts.get("replays", {}).get(t)
+        if cnr:
+            res, cause = "could not run", cnr
+        elif r is None:
+            res, cause = "no result", "%s did not run" % t
+        else:
+            res, cause = classify_replay(r)
+            rep["replay_details"][t] = {"command": r.get("command"), "seconds": r.get("seconds"), "report_sha256": r.get("report_sha256"),
+                                        "binary_sha256": r.get("binary_sha256"), "toolchain": r.get("toolchain"), "export_hash_rechecked": r.get("hash_ok")}
+        rep["replays"].append({"mode": mode, "tool": t, "result": res, "exit_code": (r or {}).get("rc"),
+                               "cause": None if res == "accepted" else (cause or res)})
+    rep["sources"] = dict(facts.get("sources", {}))
+    rep["freshness"] = dict(facts.get("freshness", {}), export_matches_source=bool(facts.get("freshness", {}).get("fresh")) and not cnr)
     rep["status"] = "established" if not reasons else "not established"
     rep["reasons"] = reasons
     replay_rejected = any(classify_replay(r)[0] == "rejected" for r in facts.get("replays", {}).values())
@@ -483,7 +498,8 @@ def build_report(facts, claims_exp, trusted_exp, names, tools=None):
             b_res, detail = "no result", "not a member of the export (not in the export: route (b) says nothing about it)"
         else:
             b_res, detail = "no result", "route (b) is not established: " + "; ".join(reasons[:2])
-        row = {"name": n, "route_b_result": b_res, "axioms": axs.get(n, {}).get("axioms"), "structural": stru.get(n, {}).get("result")}
+        row = {"name": n, "route_b_result": b_res, "in_export": bool(member.get(n)), "axioms": axs.get(n, {}).get("axioms") or [],
+               "type_matches": stru.get(n, {}).get("result") == "equal", "structural": stru.get(n, {}).get("result")}
         if b_res in ("accepted", "rejected"):
             row.update(route="b", result=b_res, detail=detail, p2="")
         else:
@@ -501,6 +517,14 @@ def check_report_shape(rep):
     for k in ("tools", "commands", "membership", "axioms", "structural", "freshness", "replays", "claims", "certifies", "does_not_certify"):
         if k not in rep:
             errs.append("missing field %s" % k)
+    seen = set()
+    for c in rep.get("claims", []):
+        if c.get("name") in seen:
+            errs.append("%s: name repeated in claims" % c.get("name"))
+        seen.add(c.get("name"))
+    for r in rep.get("replays", []):
+        if r.get("result") == "accepted" and r.get("exit_code") != 0:
+            errs.append("replay %s: accepted with exit_code %r (must be 0)" % (r.get("mode"), r.get("exit_code")))
     for c in rep.get("claims", []):
         if c.get("route") not in ROUTES:
             errs.append("%s: route %r not in %s" % (c.get("name"), c.get("route"), ROUTES))
@@ -612,7 +636,9 @@ def cmd_finish(a):
     ra = _read_json(a.route_a) if a.route_a else None
     for c in (ra or {}).get("claims", []):
         route_a[c["name"]] = c.get("result", "")
-    facts = {"replays": replays, "freshness": {"fresh": fresh, "reasons": why}, "pins_ok": a.pins_ok == "1",
+    man = _read_json(os.path.join(a.exports, "manifest.json"))
+    srcs = (man or {}).get("sources") or current_inputs(a.lean_dir, [], {}, {})["sources"]   # what the export was made from
+    facts = {"sources": {"lean/" + k: v for k, v in srcs.items()}, "replays": replays, "freshness": {"fresh": fresh, "reasons": why}, "pins_ok": a.pins_ok == "1",
              "stages": stages.get("stages", []), "export": stages.get("export", {}), "trusted_export": stages.get("trusted_export", {}),
              "route_a": route_a, "could_not_run": could}
     rep = build_report(facts, claims_exp, trusted_exp, names, tools)

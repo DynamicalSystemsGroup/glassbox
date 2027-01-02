@@ -46,12 +46,14 @@
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.clean_boundaryClosed",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     },
     {
       "axioms": [
@@ -60,36 +62,42 @@
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.clean_wellFormed",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     },
     {
       "axioms": [
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.clean_counts",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     },
     {
       "axioms": [
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.clean_euler",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     },
     {
       "axioms": [
@@ -98,12 +106,14 @@
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.open_triangle_not_wellFormed",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     },
     {
       "axioms": [
@@ -112,12 +122,14 @@
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.degenerate_not_wellFormed",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     },
     {
       "axioms": [
@@ -126,19 +138,21 @@
         "propext"
       ],
       "detail": "replayed by leanchecker and leanchecker-paranoid; member; axioms inside the list; statement equal to the harness's",
+      "in_export": true,
       "name": "KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero",
       "p2": "",
       "result": "accepted",
       "route": "b",
       "route_b_result": "accepted",
-      "structural": "equal"
+      "structural": "equal",
+      "type_matches": true
     }
   ],
   "commands": [
     {
       "command": "lake env lean --root=/work/lean -o build/KC/Cx.olean KC/Cx.lean",
       "exit_code": 0,
-      "seconds": 1,
+      "seconds": 2,
       "stage": "build KC/Cx"
     },
     {
@@ -150,7 +164,7 @@
     {
       "command": "lake env lean --root=/work/lean -o build/KC/Data/Clean.olean KC/Data/Clean.lean",
       "exit_code": 0,
-      "seconds": 1,
+      "seconds": 0,
       "stage": "build KC/Data/Clean"
     },
     {
@@ -162,7 +176,7 @@
     {
       "command": "lake env lean --root=/work/lean -o build/KC/Data/Degenerate.olean KC/Data/Degenerate.lean",
       "exit_code": 0,
-      "seconds": 0,
+      "seconds": 1,
       "stage": "build KC/Data/Degenerate"
     },
     {
@@ -185,7 +199,7 @@
       "command": "cd /cache/project && LEAN_PATH=/tmp/build-stmts lake env leanexport KCStmts -- stmt_clean_boundaryClosed stmt_clean_wellFormed stmt_clean_counts stmt_clean_euler stmt_open_triangle_not_wellFormed stmt_degenerate_not_wellFormed stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
       "exit_code": 0,
       "host_sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
-      "seconds": 2,
+      "seconds": 1,
       "sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
       "stage": "trusted_export"
     }
@@ -201,6 +215,7 @@
     "stage": "export"
   },
   "freshness": {
+    "export_matches_source": true,
     "fresh": true,
     "reasons": []
   },
@@ -225,33 +240,52 @@
   "notes": [],
   "pins_ok": true,
   "reasons": [],
-  "replays": {
+  "replay_details": {
     "leanchecker": {
       "binary_sha256": "9b16589118248301962af443e432b8993c65d5d7ba400bc4fc6e88505c34c607",
-      "cause": "",
       "command": "leanchecker --from-export /export/export.ndjson",
-      "exit_code": 0,
       "export_hash_rechecked": true,
       "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
-      "result": "accepted",
-      "seconds": 0,
+      "seconds": 1,
       "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
     },
     "leanchecker-paranoid": {
       "binary_sha256": "c1242de9810b445202e23a12bdd2ca6ebe8cec7776c0a87f8aaed1afddcf57ee",
-      "cause": "",
       "command": "leanchecker-paranoid --from-export /export/export.ndjson",
-      "exit_code": 0,
       "export_hash_rechecked": true,
       "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
-      "result": "accepted",
       "seconds": 1,
       "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
     }
   },
+  "replays": [
+    {
+      "cause": null,
+      "exit_code": 0,
+      "mode": "default",
+      "result": "accepted",
+      "tool": "leanchecker"
+    },
+    {
+      "cause": null,
+      "exit_code": 0,
+      "mode": "paranoid",
+      "result": "accepted",
+      "tool": "leanchecker-paranoid"
+    }
+  ],
   "route": "b",
   "shared_declarations": {
+    "checked": 2991,
     "conflicts": []
+  },
+  "sources": {
+    "lean/KC/Basic.lean": "3d7761d70591a15415c38f6aceae80d8543b366b609587d17336062daadc2c41",
+    "lean/KC/Claims.lean": "d82131ead7f6036a36e7fece4eddca8563fa3c08bd2fad6704b820be031c1d14",
+    "lean/KC/Cx.lean": "a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa",
+    "lean/KC/Data/Clean.lean": "843f212afee40b07df5e44830071fad7ea5f23eb9761405012ac4fad9c83459e",
+    "lean/KC/Data/Degenerate.lean": "5484112dc01a8b086a75a395db1a9fa78f0d187a679cfec7ac1b30add286fc3d",
+    "lean/KC/Data/OpenTriangle.lean": "548b6fd48733eb0f3f3fb6bb556c4b06120ccf3ed7a145d608758620186962f5"
   },
   "status": "established",
   "structural": {
@@ -311,7 +345,7 @@
     "command": "cd /cache/project && LEAN_PATH=/tmp/build-stmts lake env leanexport KCStmts -- stmt_clean_boundaryClosed stmt_clean_wellFormed stmt_clean_counts stmt_clean_euler stmt_open_triangle_not_wellFormed stmt_degenerate_not_wellFormed stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
     "exit_code": 0,
     "host_sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
-    "seconds": 2,
+    "seconds": 1,
     "sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
     "stage": "trusted_export"
   },

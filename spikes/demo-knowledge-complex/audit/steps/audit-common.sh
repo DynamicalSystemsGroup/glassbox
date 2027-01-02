@@ -6,7 +6,9 @@ AUDIT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 . "$AUDIT_DIR/../lean/steps/lib.sh"        # LEAN_DIR, IMAGE, CACHE_VOLUME, policy.sh, wait_for_load, cleanup, HARD
 . "$STEPS_DIR/statements.sh"               # CLAIM_TABLE (the harness's Exprs), ALLOWED_AXIOMS, the pins
 AUDIT_INSIDE=$AUDIT_DIR/inside
-X=${KC_AUDIT_X:-$AUDIT_DIR/.exports}        # the persisted export, its manifest and stages (git-ignored)
+# the persisted export (8 MB: more than the package's own size test allows inside the tree), its manifest and stages: in this
+# checkout's git directory, which git never tracks. Nothing mounts it: the replays mount a host copy made inside the scratch.
+X=${KC_AUDIT_X:-$(git -C "$AUDIT_DIR" rev-parse --absolute-git-dir)/glassbox-kc-audit}
 REPORT=${KC_AUDIT_REPORT:-$AUDIT_DIR/report.json}
 REPORTS_DIR=$(dirname "$REPORT")/reports
 PYAUDIT() { UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project "$SPIKE_DIR" python -I "$AUDIT_DIR/kcaudit.py" "$@"; }

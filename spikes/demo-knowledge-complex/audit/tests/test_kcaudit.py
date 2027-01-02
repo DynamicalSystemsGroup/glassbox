@@ -321,6 +321,90 @@ def test_report_says_what_it_certifies_and_what_it_does_not(tmp_path):
         assert w in rep["does_not_certify"]
 
 
+def u4_problems(rep):
+    """What U4 reads (its field list): the problems it would name; empty when every field is present and rightly typed."""
+    p = []
+    if rep.get("route") != "b":
+        p.append("route")
+    s = rep.get("sources")
+    if not (isinstance(s, dict) and s and all(isinstance(k, str) and isinstance(v, str) and len(v) == 64 for k, v in s.items())):
+        p.append("sources")
+    if not (isinstance(rep.get("freshness"), dict) and isinstance(rep["freshness"].get("export_matches_source"), bool)):
+        p.append("freshness.export_matches_source")
+    r = rep.get("replays")
+    if not (isinstance(r, list) and [x.get("mode") for x in r] == ["default", "paranoid"]):
+        p.append("replays")
+    else:
+        for x in r:
+            if x.get("result") not in kcaudit.RESULTS or not (x.get("exit_code") is None or isinstance(x.get("exit_code"), int)):
+                p.append("replays.result")
+            if x.get("result") != "accepted" and not x.get("cause"):
+                p.append("replays.cause")
+            if x.get("result") == "accepted" and x.get("cause") is not None:
+                p.append("replays.cause-null")
+    for c in rep.get("claims", []):
+        if not (isinstance(c.get("name"), str) and isinstance(c.get("in_export"), bool) and isinstance(c.get("type_matches"), bool)
+                and isinstance(c.get("axioms"), list)):
+            p.append("claims." + str(c.get("name")))
+    return p
+
+
+def test_report_has_exactly_the_fields_u4_reads(tmp_path):
+    c, t = fresh_good(tmp_path)
+    f = good_facts()
+    f["sources"] = {"lean/KC/Cx.lean": "a" * 64}
+    rep = kcaudit.build_report(f, c, t, NAMES)
+    assert u4_problems(rep) == []
+    assert rep["freshness"]["export_matches_source"] is True
+    assert [x["mode"] for x in rep["replays"]] == ["default", "paranoid"]
+    assert all(x["cause"] is None for x in rep["replays"])
+    assert rep["claims"][0]["in_export"] is True and rep["claims"][0]["type_matches"] is True and rep["claims"][0]["axioms"] == ["propext"]
+    assert rep["sources"] == {"lean/KC/Cx.lean": "a" * 64}
+
+
+def test_u4_fields_when_things_go_wrong(tmp_path):
+    c, t = fresh_good(tmp_path)
+    f = good_facts()
+    f["sources"] = {"lean/KC/Cx.lean": "a" * 64}
+    f["freshness"] = {"fresh": False, "reasons": ["x"]}
+    del f["replays"]["leanchecker-paranoid"]
+    f["replays"]["leanchecker"].update(rc=1, report_text="bad")
+    rep = kcaudit.build_report(f, c, t, NAMES)
+    assert u4_problems(rep) == []
+    assert rep["freshness"]["export_matches_source"] is False
+    assert [x["result"] for x in rep["replays"]] == ["rejected", "no result"] and all(x["cause"] for x in rep["replays"])
+    rep = kcaudit.build_report(dict(good_facts(), could_not_run="no tool", sources={"lean/KC/Cx.lean": "a" * 64}), None, None, NAMES)
+    assert u4_problems(rep) == []
+    assert all(x["result"] == "could not run" and x["cause"] for x in rep["replays"])
+    assert all(x["in_export"] is False and x["type_matches"] is False and x["axioms"] == [] for x in rep["claims"])
+
+
+def test_a_repeated_claim_name_is_not_established(tmp_path):
+    c, t = fresh_good(tmp_path)
+    rep = kcaudit.build_report(good_facts(), c, t, NAMES + ["KC.Claims.c1"])
+    assert rep["status"] == "not established" and any("repeated" in r for r in rep["reasons"])
+    rep = kcaudit.build_report(good_facts(), c, t, NAMES)
+    bad = json.loads(json.dumps(rep))
+    bad["claims"].append(dict(bad["claims"][0]))
+    assert any("repeated" in p for p in kcaudit.check_report_shape(bad))
+
+
+def test_an_accepted_replay_has_exit_code_zero(tmp_path):
+    c, t = fresh_good(tmp_path)
+    rep = kcaudit.build_report(good_facts(), c, t, NAMES)
+    assert all(r["exit_code"] == 0 for r in rep["replays"] if r["result"] == "accepted")
+    bad = json.loads(json.dumps(rep))
+    bad["replays"][0]["exit_code"] = 1
+    assert any("exit_code" in p for p in kcaudit.check_report_shape(bad))
+
+
+def test_sources_are_exactly_the_kc_lean_files(tmp_path):
+    tree = make_tree(tmp_path / "lean")
+    (tree / "KC" / "notes.txt").write_text("not lean")
+    s = kcaudit.current_inputs(tree, [tree / "extra.sh"], {}, {})["sources"]
+    assert sorted(s) == ["KC/Basic.lean", "KC/Claims.lean", "KC/Data/Clean.lean"]      # no extras, no non-Lean file, no subset
+
+
 def test_a_host_hash_that_differs_from_the_container_record_is_not_established(tmp_path):
     c, t = fresh_good(tmp_path)
     f = good_facts()
