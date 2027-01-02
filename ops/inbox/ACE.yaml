@@ -1,4 +1,4 @@
-# The ACE's inbox (org/PROTOCOL.md §10). Written only by S0's gate PM. Schema: org/schemas/inbox.schema.yaml.
+# The ACE's inbox (org/PROTOCOL.md §10). Written by S0's gate PM, by records.py's append of a raised alarm (the alarm's item, under the lock) and by the watchdog's pickup of a missing alarm item or auditor exception (through the spool and the merge gate's drain). Schema: org/schemas/inbox.schema.yaml.
 owner: ACE
 gate_pm_stamp: '2027-01-01T16:54:57Z'
 items:
@@ -1099,5 +1099,37 @@ items:
     notes the form slip, and the PM merges units with their own subject in future; no rewrite of dev.'
   refs:
   - ops/logs/register.jsonl@2027-01-01T18:05:17Z
+  pile: queue
+  state: open
+- id: IN-ACE-68
+  ts: '2027-01-02T00:23:52Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T23:14:38Z copied by the watchdog: Register-audit run 4 of 2027-01-01, register
+    line 174: claimed a call moving the WP22 lock-wait measure file to glassbox-merge-waits.jsonl in the common directory,
+    with no WP2b change and the filter reverted. Found what landed on dev is a different placement (the per-user directory),
+    because the entry''s premise, that the lock''s glob is the only thing the WP2b tests check, was false: common_listing
+    lists the whole directory. Line 175 supersedes it 51 seconds later, but names lines 164 and 165, not 174, and the cited
+    evidence 8753b40 is the commit being reverted, not support for the call. Rule broken: PROTOCOL section 8 and the evidence
+    rule (a decision stands only if its evidence shows what it says); a superseded call should be named by the line that supersedes
+    it. Low severity, no product effect, scope and holder fine. Remedy: the ACE notes that line 175 also supersedes line 174.
+    1 entry audited, exception.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T23:14:38Z
+  pile: queue
+  state: open
+- id: IN-ACE-69
+  ts: '2027-01-02T01:23:54Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T23:27:05Z copied by the watchdog: Claimed: done, four fresh reviews in all,
+    review 4 pass, merged to dev. Found: gate checks green and zone, team, --no-ff and attribution hold, but no fresh review
+    record exists for U2 anywhere committed (no brief, no review event in the worklog), so the passing review cannot be checked;
+    also the fe3cda8 follow-up reached dev by 107eb8b, 23 s after the done line, under the subject of U3 not U2. Rules: PROTOCOL
+    7 and 8 (a fresh passing review is on record before merge) and the merge subject rule of merge_gate.py (a unit''s merge
+    carries its own unit id). The missing reviews are already named in the WP4a record and register line 160; this entry adds
+    the merge-subject and timing points.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T23:27:05Z
   pile: queue
   state: open

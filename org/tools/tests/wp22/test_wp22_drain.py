@@ -25,7 +25,19 @@ SPOOL_PY = TOOLS / "recordslib" / "spool.py"
 CE = "ops/inbox/chief-engineer.yaml"
 ACE = "ops/inbox/ACE.yaml"
 MSG = "S0/WP22-U2: merge the units"
-NAMES = ["ruff-check", "ruff-format", "pytest", "scheduled-pytest", "records-check"]
+# every check of the real map (ops/limits.yaml, copied into these worlds), in CHECKS' order (S0/WP24-R1)
+NAMES = [
+    "uv-lock",
+    "ruff-check",
+    "ruff-format",
+    "pin-check",
+    "pin-tests",
+    "pytest",
+    "design-tests",
+    "scheduled-pytest",
+    "records-check",
+    "link-check",
+]
 
 
 def load_spool():

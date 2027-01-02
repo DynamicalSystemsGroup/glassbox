@@ -22,6 +22,12 @@ it is no repository and no `.git` exists at or above it; any other failure to lo
 SIGHUP while the lock is held release it (exit 143, 129). A file of the tree that the scratch copy for the check cannot read is
 exit 2, `cannot run check: <first path> unreadable (and N more)`.
 
+A raised alarm (state `open` in alarm.schema.yaml) also gets its item (S0/WP24-R4): after the alarm line, under the same
+lock, the next `IN-ACE-<n>` (the larger of the tree's and origin/dev's last number, plus one) is appended as text at the
+end of `items` in ops/inbox/ACE.yaml, in the pile its trigger's triage gives. If the item cannot be written the alarm
+line stays, the exit is 2 and the message says so; the watchdog's `inbox-incomplete` check copies the item. A closing
+record writes no item. `--help` lists each trigger of org/signals.yaml with its closers (S0/WP24-R6).
+
 Two limits, by design: `check` is the second gate (append validates one line; the whole-log rules, such as duplicate
 alarm ids, the register tier and unplanned units, run in `check`), and `--as` is self-declared, an honest-caller
 guard and not authentication.
@@ -57,6 +63,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import records_lock
+import yaml
 
 from recordslib.check import run_check
 from recordslib.cutoff import load_cutoff, parse_ts
@@ -75,6 +82,18 @@ _NAME = re.compile(r"^[a-z][a-z-]*$")
 _REGISTER_BY = {"ACE": "ACE", "S0-gate": "office", "auditor": "auditor"}
 # A closing alarm's `raised_by` names its closer: ACE is ACE, S0 is S0's gate PM.
 _CLOSER_OF_RAISED_BY = {"ACE": "ACE", "S0": "S0-gate"}
+_RAISED_BY_OF_CLOSER = {v: k for k, v in _CLOSER_OF_RAISED_BY.items()}
+INBOX = "ops/inbox/ACE.yaml"
+_ITEM_NUMBER = re.compile(r"^- id: IN-ACE-(\d+)[ \t]*$", re.MULTILINE)
+
+
+def _closer_words(closer: str) -> str:
+    """A closer as a writer types it: the `--as` and the `raised_by` its closing record carries (S0-gate writes S0)."""
+    return f"--as {closer} (raised_by: {_RAISED_BY_OF_CLOSER.get(closer, closer)})"
+
+
+def _closers_words(listed) -> str:
+    return " or ".join(_closer_words(c) for c in listed) or "no one"
 
 
 class Refusal(Exception):
@@ -283,13 +302,92 @@ def _closing_check(who: Who, rel: str, line: dict, root: Path):
     if as_token not in listed:
         raise Refusal(
             3,
-            f"{who.name} may not close {target} ({trigger}); org/signals.yaml allows {', '.join(listed) or 'no one'}",
+            f"{who.name} may not close {target} ({trigger}); org/signals.yaml gives {trigger} these closers: "
+            f"{_closers_words(listed)}; a raiser is not a closer unless listed",
         )
     if claimed != as_token:
         raise Refusal(
             3,
-            f"/raised_by: {line.get('raised_by')!r} is not the closer {who.name} (ACE for ACE, S0 for S0-gate)",
+            f"/raised_by: {line.get('raised_by')!r} does not match --as {who.name}; "
+            f"a close by {who.name} carries raised_by: {_RAISED_BY_OF_CLOSER[who.name]}",
         )
+
+
+def _last_number(text: str) -> int:
+    return max((int(n) for n in _ITEM_NUMBER.findall(text)), default=0)
+
+
+def _origin_last(root: Path) -> int:
+    """The last `IN-ACE-<n>` number of the inbox on origin/dev; 0 when there is none to read (no such ref, no git).
+
+    Limits: `_ITEM_NUMBER` sees only a plain `- id: IN-ACE-<n>` line (a quoted id is invisible to it), and
+    `origin/dev:<path>` is relative to the repository's top, so a `--root` that is a subdirectory reads the wrong file."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), "show", f"origin/dev:{INBOX}"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    return _last_number(r.stdout) if r.returncode == 0 else 0
+
+
+def _write_item(root: Path, line: dict, origin_last: int) -> str:
+    """Append the raised alarm's item to the ACE's inbox as text at the end of `items`; return its id (S0/WP24-R4).
+
+    Called after the alarm line is written, under the same lock. Any failure is `Refusal(2)` saying the alarm was written
+    and its item was not; the watchdog's `inbox-incomplete` check then copies the item."""
+    try:
+        signals = load_yaml((root / "org/signals.yaml").read_text(encoding="utf-8"))
+        triage = {a["id"]: a.get("triage") for a in signals["alarms"]}[line["trigger"]]
+        _no_escape(root, INBOX)
+        target = root / INBOX
+        old = target.read_text(encoding="utf-8") if target.exists() else ""
+        item = {
+            "id": f"IN-ACE-{max(_last_number(old), origin_last) + 1}",
+            "ts": line["ts"],
+            "source": line["raised_by"],
+            "kind": "alarm",
+            "text": line["text"],
+            "refs": [line["id"]],
+            "pile": "now" if triage == "now" else "office",
+            "state": "open",
+        }
+        block = yaml.safe_dump(
+            [item], sort_keys=False, width=120, allow_unicode=True
+        ).encode()
+        empty = re.search(r"^items:[ \t]*\[\][ \t]*$", old, re.MULTILINE)
+        if not old:
+            new = b"owner: ACE\nitems:\n" + block
+        elif empty:
+            new = (old[: empty.start()] + "items:\n").encode() + block
+        else:
+            new = b"" if old.endswith("\n") else b"\n"
+            new += block
+        whole = (new if not old or empty else old.encode() + new).decode()
+        doc = load_yaml(whole)
+        if doc["items"][-1] != item:
+            raise ValueError(f"{INBOX} does not end with its items list")
+        bad = list(SchemaRegistry(root / SCHEMAS).validate("inbox.schema.yaml", doc))
+        if bad:
+            raise ValueError("; ".join(f"{p}: {m}" for p, m in bad))
+        if not old or empty:
+            tmp = target.with_name(target.name + ".append-tmp")
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(whole, encoding="utf-8")
+            os.replace(tmp, target)
+        else:
+            _write_line(target, new)
+    except (Refusal, OSError, ValueError, KeyError, TypeError, YamlError) as e:
+        raise Refusal(
+            2,
+            f"the alarm was written and its item was not written to {INBOX}: {e}; the watchdog's inbox-incomplete "
+            "check copies it after gates.latency_target_hours",
+        ) from e
+    return item["id"]
 
 
 def _scratch_root(root: Path, scratch: Path, rel: str, content: bytes) -> Path:
@@ -467,10 +565,28 @@ def _release(lock, common, token):
         )
 
 
-def _parser() -> argparse.ArgumentParser:
+def _closers_help(root: Path) -> str:
+    """Each alarm trigger of the root's org/signals.yaml with its closers, read when the help is printed (S0/WP24-R6)."""
+    try:
+        signals = load_yaml((root / "org/signals.yaml").read_text(encoding="utf-8"))
+        lines = [
+            f"  {a['id']}: closed by {_closers_words(a.get('closers') or [])}"
+            for a in signals["alarms"]
+        ]
+    except (OSError, UnicodeDecodeError, YamlError, KeyError, TypeError) as e:
+        return f"the closers could not be read from org/signals.yaml: {e}"
+    return (
+        "closing an alarm (from org/signals.yaml): write --as and the raised_by shown; a raiser is not a closer "
+        "unless listed:\n" + "\n".join(lines)
+    )
+
+
+def _parser(root: Path = DEFAULT_ROOT) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="records.py append",
         description="append one line to a JSON-lines record, if the writer is listed for it in org/records.yaml",
+        epilog=_closers_help(root),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("record", help="the record's path, relative to the root")
     p.add_argument("json", help="the line, a JSON object")
@@ -560,6 +676,8 @@ def _append(args) -> str:
             errors.append(f"/ts: {late}")
     if errors:
         raise Refusal(1, "\n".join(errors))
+    raises = schema == "alarm.schema.yaml" and line.get("state") == "open"
+    origin_last = _origin_last(root) if raises else 0  # a git read, before the lock
     with _merge_lock(root, who, args.wait, args.lock_token):
         _entry_checks(who, spec, rel, line, root)
         target = root / rel
@@ -584,12 +702,21 @@ def _append(args) -> str:
             raise Refusal(2, f"cannot write {rel}: {e}") from e
         _write_line(target, data)
         number = existing.count(b"\n") + 1
-        return f"appended {rel}:{number}"
+        done = f"appended {rel}:{number}"
+        if raises:
+            done += f"; item {_write_item(root, line, origin_last)} in {INBOX}"
+        return done
 
 
 def main(argv) -> int:
+    where = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+    where.add_argument("--root", default=str(DEFAULT_ROOT))
     try:
-        args = _parser().parse_args(argv)
+        root = Path(where.parse_known_args(argv)[0].root)
+    except argparse.ArgumentError:
+        root = DEFAULT_ROOT
+    try:
+        args = _parser(root).parse_args(argv)
     except SystemExit as e:
         if e.code in (0, None):
             raise

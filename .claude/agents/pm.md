@@ -76,8 +76,13 @@ Every unit brief also carries these lines, learned the hard way:
 - **For the environment:** run every check as CI runs it, with `PYTHONDONTWRITEBYTECODE` unset and no reliance on
   a global git identity. Any load or background process you start is time-bounded, started under a trap that kills
   its children, and its pids are recorded; stop exactly those.
+- **For the record:** every unit brief, and every review report of the unit, is committed under `ops/briefs/` with
+  its unit, as `S0-WP<n>-U<k>-brief.md` and `S0-WP<n>-U<k>-review.md`, in the unit's own merge or the next records
+  merge. That covers each review round, PASS or RETURN, and each report names the reviewed commit and the reviewer.
+  The delivery record's `team` check reads these files. A unit with no reviewed commit named there is unmet.
 
-**The merge gate** (`org/PROTOCOL.md` §7). Every unit has a fresh reviewer. Refuse the merge, with a push-back of
+**The merge gate** (`org/PROTOCOL.md` §7). Every unit has a fresh reviewer. Before a unit gates, its brief and its
+latest review report are on a branch that gates with it. Refuse the merge, with a push-back of
 checkable items, on any failed condition; never fix the work yourself. Two push-backs for the same reason go to the
 office. When it passes: merge it into `dev` from your own worktree through `uv run org/tools/merge_gate.py -m "<S>/WPn-Uk: <summary>" <branch>` as
 `org/PROTOCOL.md` §12 says (it takes the lock, merges `--no-ff`, runs the five checks, pushes, releases the lock; then clean up), then update the board and append to the worklog with realized points.
@@ -86,8 +91,8 @@ The gate does not yet run every step CI runs: after each merge, check CI on `dev
 branch you have handed to anyone; correct forward with a new commit.
 
 **Alarms** (`org/PROTOCOL.md` §13). Raise one, at once, when one of §13's triggers fires; never merge in the scope of an open
-alarm. An alarm appended by hand writes no inbox item: in the same turn, message S0's gate PM to file it (the check
-wants it within the hour). Only the closers `org/signals.yaml` names may close an alarm (dev-red: S0-gate or the
+alarm. Append it through `records.py`: it writes the alarm's inbox item under the same lock. If the item write
+fails, the alarm line stays and the watchdog copies the missing item. Only the closers `org/signals.yaml` names may close an alarm (dev-red: S0-gate or the
 ACE); send them the closing text. One record has one author: when a record is handed to you or by you, the
 hand-over names who writes it.
 

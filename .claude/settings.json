@@ -1,7 +1,12 @@
 {
   "permissions": {
     "allow": [
+      "Bash(bash spikes/demo-sign-loss/reconstruct/test_roundtrip.sh)",
+      "Bash(bash spikes/demo-sign-loss/reconstruct/test_roundtrip.sh real)",
+      "Bash(bash spikes/demo-sign-loss/reconstruct/test_roundtrip.sh demo)",
+      "Bash(bash spikes/demo-sign-loss/reconstruct/test_roundtrip.sh injection)",
       "Bash(sysctl -n vm.loadavg)",
+      "Bash(UV_PYTHON_PREFERENCE=only-managed uv run --quiet org/tools/mutate.py)",
       "Bash(uv run org/tools/records.py check)",
       "mcp__Claude_Browser__get_page_text",
       "mcp__Claude_Browser__find",
@@ -33,6 +38,15 @@
           {
             "type": "command",
             "command": "UV_PYTHON_PREFERENCE=only-managed uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/host_python_guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "UV_PYTHON_PREFERENCE=only-managed uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/shell_write_guard.py\""
           }
         ]
       }
