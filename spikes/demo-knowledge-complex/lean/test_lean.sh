@@ -11,6 +11,8 @@
 #        a true but different statement       -> exit non-zero, "statement mismatch" (bound by type, not by name)
 #        a well-formed complex in the degenerate data module -> its negation is rejected (a failed proof refutes nothing;
 #                                                 the negation is a theorem that must check)
+#   3. provenance (U2b): a prelude claim file with its own Eq/Int/OfNat/instOfNat, a claim file with its own KC.WellFormed,
+#      an extra import, and changed KC/Cx.lean or KC/Basic.lean (hash pins, refused before any container) are all rejected
 # The test reads exit codes and the structured files (results.json), never Lean's prose. It pins names, claims and
 # results, not the text of the data modules (the emitter replaces that text). Runs Lean one process at a time.
 # Bash 3.2 compatible.
@@ -120,7 +122,9 @@ expect_plant "repeated edge" clean_wellFormed '^rejected'
 # 2b. WellFormed weakened to always-true: the negations no longer check
 d=$(newcopy weak)
 edit "$d/KC/Basic.lean" '/^def WellFormed/ { print "def WellFormed (c : Cx) : Prop := True"; next } { print }'
+export KC_PIN_BASIC=$(shasum -a 256 "$d/KC/Basic.lean" | awk '{print $1}')   # the test edits Basic.lean on purpose: pin the edit
 plant_run "$d"
+unset KC_PIN_BASIC
 expect_plant "WellFormed := True" degenerate_not_wellFormed '^rejected'
 r=$(claim_result "$RJ" open_triangle_not_wellFormed)
 if printf '%s' "$r" | grep -Eq '^rejected'; then pass "plant WellFormed := True: open_triangle_not_wellFormed is rejected"; else fail "plant WellFormed := True: open_triangle_not_wellFormed is '$r'"; fi
@@ -218,6 +222,79 @@ d=$(newcopy notation)
 edit "$d/KC/Claims.lean" '/^theorem clean_euler / { print "notation \"KC.euler\" => (fun (_ : KC.Cx) => (1 : Int))"; print "theorem clean_euler : (1 : Int) = 1 := rfl"; next } { print }'
 plant_run "$d"
 expect_plant "global notation" clean_euler 'statement mismatch'
+
+# 2i. provenance. The gate compares the declared type with an Expr built from constant NAMES, and Expr equality compares
+# names, so a claim file that declares its own `Eq`, `Int`, `KC.WellFormed`, ... under the same names would satisfy the
+# comparison with other definitions. The gate must also resolve each constant's home module (Environment.getModuleIdxFor?),
+# check the claim module's own import list, and the host must hash-pin KC/Cx.lean and KC/Basic.lean.
+# (a) a `prelude` Claims.lean with its own Nat, Int, OfNat, instOfNat, Eq (with Eq.mk : forall a b, Eq a b), KC.Cx,
+#     KC.Data.Clean.cx and KC.euler, and a forged clean_euler built from them
+d=$(newcopy forged-prelude)
+cat > "$d/KC/Claims.lean" <<'LEAN'
+prelude
+set_option genCtorIdx false
+universe u
+axiom lcAny : Type
+inductive Nat : Type
+  | zero : Nat
+  | succ (n : Nat) : Nat
+inductive Int : Type
+  | ofNat (n : Nat) : Int
+  | negSucc (n : Nat) : Int
+class OfNat (α : Type u) (_ : Nat) where
+  ofNat : α
+instance instOfNat {n : Nat} : OfNat Int n := ⟨Int.ofNat n⟩
+inductive Eq {α : Sort u} : α → α → Prop
+  | mk (a b : α) : Eq a b
+def KC.Cx : Type := Nat
+def KC.Data.Clean.cx : KC.Cx := Nat.zero
+noncomputable def KC.euler (_ : KC.Cx) : Int := Int.ofNat (Nat.succ (Nat.succ Nat.zero))
+theorem KC.Claims.clean_euler : Eq (KC.euler KC.Data.Clean.cx) (1 : Int) :=
+  Eq.mk _ _
+LEAN
+plant_run "$d"
+expect_plant "prelude claim file with its own Eq/Int/OfNat" clean_euler 'header'
+# the provenance check alone also names it: the gate reports the constants that resolve to KC.Claims
+if grep -q 'PROV KC.Claims.clean_euler bad .*Eq@KC.Claims' "$d/captures/gate-output.jsonl" 2>/dev/null; then pass "plant prelude: the gate's provenance line names Eq@KC.Claims"; else fail "plant prelude: the gate's provenance line names Eq@KC.Claims"; fi
+
+# (b) a Claims.lean that imports nothing of ours and declares its own KC.WellFormed := True, KC.Data.Clean.cx and the claim
+d=$(newcopy forged-own-defs)
+cat > "$d/KC/Claims.lean" <<'LEAN'
+structure KC.Cx where
+  V : Nat
+def KC.Data.Clean.cx : KC.Cx := ⟨0⟩
+def KC.WellFormed (_ : KC.Cx) : Prop := True
+theorem KC.Claims.clean_wellFormed : KC.WellFormed KC.Data.Clean.cx := trivial
+LEAN
+plant_run "$d"
+expect_plant "own KC.WellFormed := True, own cx, imports nothing of ours" clean_wellFormed 'header'
+if grep -q 'PROV KC.Claims.clean_wellFormed bad .*KC.WellFormed@KC.Claims' "$d/captures/gate-output.jsonl" 2>/dev/null; then pass "plant own defs: the gate's provenance line names KC.WellFormed@KC.Claims"; else fail "plant own defs: the gate's provenance line names KC.WellFormed@KC.Claims"; fi
+
+# (c) the real modules plus one more import: the claim module's header must be exactly the expected list. (A shadow such as
+# `KC.Data.Degenerate.cx'` under a new name cannot change any compared constant, and re-declaring a real name under the real
+# imports is a duplicate-declaration error at compile time, so there is no further route through the real imports.)
+d=$(newcopy extra-import)
+edit "$d/KC/Claims.lean" '/^import KC.Data.Degenerate/ { print; print "import Mathlib.Algebra.BigOperators.Fin"; next } { print }'
+plant_run "$d"
+expect_plant "extra import in the claim module" clean_euler 'header'
+
+# the hash pins: each pin equals the hash of the file it pins, and a changed hand-written definition file is refused by the
+# host before any container starts (every claim "rejected", no container)
+pin_of() { ( . "$HERE/steps/lib.sh"; . "$HERE/steps/statements.sh"; eval "printf '%s' \"\$$1\"" ); }
+for pair in PIN_CX:KC/Cx.lean PIN_BASIC:KC/Basic.lean; do
+  want=$(pin_of "${pair%%:*}"); got=$(shasum -a 256 "$HERE/${pair##*:}" | awk '{print $1}')
+  if [ -n "$want" ] && [ "$want" = "$got" ]; then pass "${pair%%:*} equals the hash of ${pair##*:}"; else fail "${pair%%:*} ('$want') equals the hash of ${pair##*:} ($got)"; fi
+done
+if [ "$(pin_of PIN_CX)" = a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa ]; then pass "PIN_CX is the value the bridge pins"; else fail "PIN_CX is the value the bridge pins"; fi
+d=$(newcopy pin-cx)
+printf -- '-- changed\n' >> "$d/KC/Cx.lean"
+plant_run "$d"
+expect_plant "changed KC/Cx.lean" clean_euler 'pin'
+if ! grep -q 'container exit' "$d/step.out"; then pass "plant changed KC/Cx.lean: no container was started"; else fail "plant changed KC/Cx.lean: a container was started"; fi
+d=$(newcopy pin-basic)
+printf -- '-- changed\n' >> "$d/KC/Basic.lean"
+plant_run "$d"
+expect_plant "changed KC/Basic.lean" clean_euler 'pin'
 
 echo "failures: $fails"
 [ "$fails" -eq 0 ]
