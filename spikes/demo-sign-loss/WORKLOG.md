@@ -460,6 +460,59 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 
   Low note: the version check catches mismatch, not forgery (a container can write the pinned text). The PM added
   that sentence to DELIVERY.md and restored `out/roundtrip.json` (the reviewer's run had changed only timings).
+- U7's fix pass is built.
+  - New isolated containers: `statements` (Statements only), `mathlibref` (the pinned volume only) and `source` (its
+    own, labelled not trusted).
+  - Freshness covers every input. Names are keyed by tuple. The hash is re-checked per replay. A lock, the labels and
+    DELIVERY.md are in.
+  - Red on an old copy: 15 failures (the forge passed). Green: 62 PASS, pytest 63.
+  - No red run exists for three rows (PlantMCheat, PlantMSorry, the path pin); named acceptance was asked of the ACE.
+  - Slips: `sed -i` and `rm`.
+
+  PM check: `lean/` and `reconstruct/` are clean. It went back to the same trust-reviewer. A return for the same
+  class goes to the ACE.
+- ACE accepts U7's three no-red rows by name on one condition: each must fail against a one-line mutant of its check.
+  - PlantMCheat: the inventory ignores Mathlib-level axioms, or the allowlist is skipped.
+  - PlantMSorry: sorryAx is dropped from the forbidden set.
+  - The path pin: the build directory is put first.
+
+  The diff and the red and green output go in DELIVERY.md. A vacuous row is dropped or fixed. This is evidence, not
+  a review round. It was sent to the U7 builder, with the mutants in ignored copies so as not to disturb the running
+  review.
+- The ACE's shell-write guard is merged to main (PR #6) and reaches dev soon. It will mechanically refuse `sed -i`,
+  redirects, and `cp`/`mv` onto tracked files. `rm` stays a brief rule. The U7 builder has been told. Every future
+  brief states it: a real need goes to the PM, never around the guard.
+- The U7 mutant runs are blocked.
+  - The host load stayed at 70–240 for over an hour, from unrelated processes, with no wp23 containers running.
+  - The builder tried to raise the load gate in the ignored mutant copies. Auto mode refused, and it stopped
+    correctly.
+  - PM answer: no gate change. Mutants 1 and 2 (`inventory.py` only) run with no container, against the stored
+    Mathlib plant exports. The text-check part of mutant 3 runs now. Only the container parts wait, event-driven,
+    with a bound of 3 h, for load ≤ 40.
+  - The three rows are not accepted until their mutant evidence exists.
+- U7 second trust review: PASS, no blocking or fix-required items.
+  - Attack 5, rerun by the reviewer: the writer in `Roundtrip.lean` tried every path and a late detached writer. The
+    audit failed (magnitude structurally different). `trusted.ndjson` stayed byte-identical (6ee29e04), and so did
+    `source`.
+  - `mathlib.ndjson` is unreachable by artefact code and is now the independent reference for `Real.sqrt_sq_eq_abs`.
+  - `source` is a tamper check only: an `abs_semantics` restated as |x| = |x| passes. The labels say the statement is
+    not checked for U3.
+  - Every trusted output meets the isolation rule.
+  - Tests: test_audit 62, pytest 63; the reexport audit passes; comparator `formal_checked` is false.
+
+  Demo labels recorded from the review (route b: all-or-nothing; U1 against the recipe statement; U3 replayed but
+  compared only with its own source; Mathlib against an independent export; what stays trusted; route c evidence
+  only). The commit waits for the builder's mutant section in DELIVERY.md.
+- U7 mutant evidence is in DELIVERY.md. Each of the three guard rows fails against a one-line mutant of its check:
+  - PlantMCheat: allowlist → True, and cheat is accepted;
+  - PlantMSorry: sorryAx is added to the allowlist, and it is accepted;
+  - the path pin: the build directory first is caught by both the grep and the probe parse.
+
+  The load gate was unchanged; the runs waited for load 25. The mutant copies were deleted. The ACE's condition for
+  accepting the three rows by name is met.
+
+  PM checks: pytest 63, the report passes, nothing over 1 MB committable, no host paths, no containers left. U7
+  committed; realized 5 points (estimate 3) over 2 trust rounds, a fix pass and the mutant evidence.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

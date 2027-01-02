@@ -1,0 +1,6 @@
+.exports/
+.planted.*/
+.trust-*/
+.review-*/
+__pycache__/
+.pytest_cache/
