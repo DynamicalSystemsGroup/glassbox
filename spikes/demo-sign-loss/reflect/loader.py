@@ -54,6 +54,10 @@ class RecordHashMismatch(ReflectionGuardError):
     """`record_sha256` is not the hash of the record's canonical dump: the record was changed after it was written."""
 
 
+class SymbolAssumptionError(ReflectionGuardError):
+    """A variable's symbol carries assumptions other than those of `Symbol(name, real=True)`: the initial domain was altered."""
+
+
 @dataclass(frozen=True)
 class LoadedReflection:
     """The loaded claim and what the record said about it: the quantifier and domain SymPy's Eq does not carry."""
@@ -172,7 +176,7 @@ _RELATION_CLASSES = {
 
 def _from_sympy(expr: Any) -> dict:
     """A tree read off the SymPy object's own structure (class and args), never from its printed form."""
-    if isinstance(expr, Symbol):
+    if isinstance(expr, sympy.Symbol):
         return {"op": "var", "name": expr.name}
     if isinstance(expr, sympy.Rational) and not expr.is_Integer:
         return {"op": "rat", "p": int(expr.p), "q": int(expr.q)}
@@ -200,7 +204,7 @@ def _shape_ok(node: dict, expr: Any) -> bool:
     """Does the SymPy object still have the head the tree node asks for (nothing collapsed)?"""
     op = node["op"]
     if op == "var":
-        return isinstance(expr, Symbol)
+        return isinstance(expr, sympy.Symbol)
     if op == "num":
         return expr.is_Integer
     expected = {"add": Add, "mul": Mul, "pow": Pow, "sqrt": Pow, "abs": Abs,
@@ -210,6 +214,24 @@ def _shape_ok(node: dict, expr: Any) -> bool:
     if op == "sqrt" and expr.exp != Rational(1, 2):
         return False
     return True
+
+
+def check_symbol(symbol: Any) -> None:
+    """Raise SymbolAssumptionError unless `symbol` is exactly a plain `sympy.Symbol(name, real=True)`.
+
+    The whole implied assumption set (`assumptions0`) is compared against a fresh reference built from SymPy's own class (not the
+    loader's possibly replaced `Symbol`), so another spelling of the same assumption passes and any extra one (nonnegative,
+    positive, integer, ...), a missing one (complex), or another symbol class (Dummy, Wild) is refused.
+    """
+    name = getattr(symbol, "name", None)
+    if type(symbol) is not sympy.Symbol or not isinstance(name, str):
+        raise SymbolAssumptionError(f"the variable {symbol!r} is a {type(symbol).__name__}, not a plain Symbol: the initial domain was altered")
+    reference = sympy.Symbol(name, real=True).assumptions0
+    if symbol.assumptions0 != reference:
+        extra = sorted(k for k in symbol.assumptions0 if symbol.assumptions0[k] != reference.get(k))
+        raise SymbolAssumptionError(
+            f"the symbol {name!r} carries assumptions beyond (or other than) real: {extra}: the initial domain was altered"
+        )
 
 
 def guard(loaded: LoadedReflection) -> None:
@@ -227,7 +249,10 @@ def guard(loaded: LoadedReflection) -> None:
         raise ReflectionGuardError(f"lhs and rhs are not inspectable: {err}") from err
     # 3. the variables are real symbols, and the domain and quantifier are carried
     for v in loaded.variables:
-        if not (isinstance(v, Symbol) and v.is_real is True):
+        if not isinstance(v, sympy.Symbol):
+            raise ReflectionGuardError(f"variable {v!r} is not a real Symbol")
+        check_symbol(v)  # the exact assumption set of Symbol(name, real=True), nothing more, nothing less
+        if v.is_real is not True:
             raise ReflectionGuardError(f"variable {v!r} is not a real Symbol")
     if not loaded.domain or not loaded.quantifier:
         raise ReflectionGuardError("the domain and the quantifier of the record are not carried")

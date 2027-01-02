@@ -140,6 +140,17 @@ def test_row2_an_opening_that_does_not_refuse_is_not_caught(ctx):
     assert rows.probe_domain_altered(altered, ctx.spike / "lean/captures/source-pin.txt").fired is True  # the real defence
 
 
+def test_row2_the_literal_nonnegative_symbol_is_caught_and_a_non_defending_opening_is_not(ctx):
+    pin = ctx.spike / "lean/captures/source-pin.txt"
+    obs = rows.probe_nonnegative_symbol(pin)
+    assert obs.fired is True and obs.facts["symbol_is_nonnegative"] is True  # the defect really was in, and the opening refused it
+    planted = lambda record, pin: {"state": "established", "domain": "all real numbers", "control": {"input": "-3"}}  # noqa: E731
+    assert rows.probe_nonnegative_symbol(pin, build_open=planted).fired is False
+    import loader
+
+    assert loader.Symbol.__module__.startswith("sympy")  # the in-process plant was restored
+
+
 def test_row3_a_loader_that_does_not_guard_is_not_caught(ctx):
     record = json.loads((SPIKE / "reflect/out/reflection.json").read_text())
     assert rows.probe_eager_simplify(lambda rec: object(), record).fired is False

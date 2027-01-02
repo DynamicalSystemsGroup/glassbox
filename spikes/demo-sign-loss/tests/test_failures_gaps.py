@@ -28,12 +28,9 @@ RECORD = SPIKE / "reflect" / "out" / "reflection.json"
 PIN = SPIKE / "lean" / "captures" / "source-pin.txt"
 
 
-@pytest.mark.xfail(strict=True, reason="finding F1 (reflect/loader.py, U2; views/open_record.py, U6): the domain-preservation test reads the "
-                   "record's hypotheses only. A loader that makes the symbol `Symbol('x', real=True, nonnegative=True)` at ingestion passes "
-                   "every existing test and the opening still says `all real numbers` with no assumption added.")
 def test_a_nonnegative_assumption_on_the_symbol_at_ingestion_is_refused_by_the_opening(monkeypatch):
     monkeypatch.setattr(loader, "Symbol", partial(loader.Symbol, nonnegative=True))
-    assert loader.load_file(RECORD).variables[0].is_nonnegative is True  # the defect is in: the symbol carries the assumption
+    assert loader.Symbol("x", real=True).is_nonnegative is True  # the defect is in: the symbol made at ingestion carries the assumption
     opening = open_record.build_open(RECORD, PIN)
     assert opening.get("state") == "not established" and "initial domain was altered" in str(opening.get("cause"))
 

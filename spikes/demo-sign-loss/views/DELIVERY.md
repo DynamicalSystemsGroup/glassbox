@@ -10,6 +10,8 @@ symlinked output directory, is refused).
 `explore/provenance.py` first, the labels from `intent/labels.py`, the opening from U4's row code. A section whose records do not
 validate renders "not established" with its cause and plots nothing. Output is byte-deterministic.
 
+U11 (finding F1): `build_open` also refuses, as "not established" with "the initial domain was altered" and no value, a loaded symbol that carries any assumption beyond `real`; the loader refuses it first.
+
 ## Fix pass (first trust return: status honesty, escaping, chrome)
 
 1. **Cross-status guard (small, independent of U5).** The full route (b) precondition list lives in U5 only. The page backstops two

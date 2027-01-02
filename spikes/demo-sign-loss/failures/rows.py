@@ -243,8 +243,29 @@ def row2_clean(ctx: Context) -> Obs:
     return probe_domain_altered(SPIKE / RECORD, SPIKE / PIN)
 
 
+def probe_nonnegative_symbol(pin_path, build_open=None, symbol_maker=None) -> Obs:
+    """The literal defect, in process: the loader's `Symbol` is replaced for the probe by a maker of `Symbol(x, real=True, nonnegative=True)`
+    (restored afterwards; no tracked file and no delivered output is touched), then the opening is built from the delivered record."""
+    import loader
+    from sympy import Symbol
+
+    maker = symbol_maker or (lambda name, **kw: Symbol(name, nonnegative=True, **kw))
+    original = loader.Symbol
+    loader.Symbol = maker
+    try:
+        obs = probe_domain_altered(SPIKE / RECORD, pin_path, build_open)
+        obs.facts["symbol_is_nonnegative"] = maker("x", real=True).is_nonnegative
+    finally:
+        loader.Symbol = original
+    return obs
+
+
 def row2_inject(ctx: Context) -> Obs:
-    return probe_domain_altered(make_altered_record(ctx.dir("row2")), SPIKE / PIN)
+    obs = probe_nonnegative_symbol(SPIKE / PIN)  # the literal form: the symbol made nonnegative at ingestion
+    hyp = probe_domain_altered(make_altered_record(ctx.dir("row2")), SPIKE / PIN)  # the hypothesis form stays refused too
+    obs.fired = obs.fired and hyp.fired
+    obs.observed += f"; the hypothesis form (`0 ≤ x` in the record) too: {hyp.observed}"
+    return obs
 
 
 # ---- row 3: SymPy eagerly simplifying the relation ---------------------------------------------------------------------------
@@ -651,7 +672,7 @@ ROWS = [
     ),
     Row(
         2, "nonnegative-at-ingestion",
-        "a nonnegative assumption assigned at ingestion, injected in its hypothesis form (the reflection of the theorem carries `0 ≤ x` the user did not state); the literal form, a nonnegative symbol, is finding F1 and not caught yet",
+        "a nonnegative assumption assigned at ingestion, injected in its literal form (in process, the loader makes the symbol `Symbol('x', real=True, nonnegative=True)`), and also in its hypothesis form (the reflection of the theorem carries `0 ≤ x` the user did not state); both must be refused",
         "the domain-preservation test fails: the opening is refused as `not established`, shows no value, and tells the user the initial domain was altered",
         "reconstruct/tests/make_plants.py `record-hyp` (the same record plant); tests/test_open.py (the opening's refusal); views/open_record.py",
         ("reconstruct/tests/make_plants.py", "tests/test_open.py", "views/open_record.py"),

@@ -153,10 +153,11 @@ plants an EXAMPLE confirmation in a temporary store; it is not a user's confirma
 Two gaps the runner found in other units. They are reported and not fixed here. Each is pinned in `tests/test_failures_gaps.py`
 as a strict expected failure (`xfail(strict=True)`): an open finding, not a pass.
 
-- **F1 (recipe §9 row 2, in its literal form, is NOT caught yet).** A loader that gives the symbol a nonnegative assumption at
-  ingestion (`Symbol('x', real=True, nonnegative=True)`) passes the existing domain test. Row 2 above injects the hypothesis form
-  instead (the record carries `0 ≤ x`), and only that form is caught. Unit U11 makes the loader refuse the literal defect and moves
-  row 2 to it.
+- **F1 (recipe §9 row 2, in its literal form): FIXED by U11.** A loader that gave the symbol a nonnegative assumption at
+  ingestion (`Symbol('x', real=True, nonnegative=True)`) passed the domain test. The loader now refuses, with
+  `SymbolAssumptionError`, any symbol whose full `assumptions0` differs from `Symbol(name, real=True)` (or that is not a plain
+  `Symbol`), and the opening refuses as "not established" with "the initial domain was altered". Row 2 now injects the literal
+  form in process, and the hypothesis form as a second check; both are caught, and the F1 test is a plain passing test.
 - **F2.** The formal status of a corrected claim is keyed by the declaration name, not by the statement in the record. A
   corrected-claim record with its hypothesis dropped still reads "established". Unit U10 binds the corrected claim to its
   declaration by a Lean check through the round-trip mechanism.

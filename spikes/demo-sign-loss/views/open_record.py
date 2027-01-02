@@ -87,6 +87,9 @@ def build_open(record_path, pin_path) -> dict:
         loaded, meta = provenance.load_reflection(record_path)
         pin = provenance.read_pin(pin_path)
         prov = provenance.make_provenance(loaded, meta, pin)
+        for v in loaded.variables:  # a second look, independent of the loader's own refusal: the symbol is plain `real`, no more
+            if type(v) is not sympy.Symbol or v.assumptions0 != sympy.Symbol(v.name, real=True).assumptions0:
+                return _refused(f"the symbol {v!r} carries an assumption the user did not state: the initial domain was altered")
         if loaded.hypotheses:
             return _refused("the reflection carries a hypothesis the user did not state: the initial domain was altered")
         if loaded.quantifier != "forall" or loaded.domain not in DOMAIN_WORDS:

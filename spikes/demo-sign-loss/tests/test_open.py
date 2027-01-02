@@ -98,6 +98,36 @@ def test_the_values_do_not_depend_on_the_narration(opening):
     assert "narration" not in open_record.VALUE_SOURCES
 
 
+def test_the_opening_refuses_a_loaded_symbol_with_an_assumption_beyond_real(monkeypatch):
+    """Second look in build_open, independent of the loader's own refusal (U11, F1): the loader is handed a symbol it let through."""
+    import dataclasses
+
+    import sympy
+
+    from explore import provenance
+
+    real_load = provenance.load_reflection
+
+    def lax(path):
+        loaded, meta = real_load(path)
+        bad = sympy.Symbol("x", real=True, nonnegative=True)
+        return dataclasses.replace(loaded, variables=(bad,)), meta
+
+    monkeypatch.setattr(provenance, "load_reflection", lax)
+    opening = open_record.build_open(RECORD, PIN)
+    assert opening["state"] == "not established" and opening["control"] is None
+    assert "the initial domain was altered" in opening["cause"]
+
+
+def test_the_opening_refuses_a_record_that_carries_a_hypothesis_the_user_did_not_state(tmp_path):
+    record = loader.seal({**json.loads(RECORD.read_text()), "hypotheses": [
+        {"tree": {"op": "Le", "args": [{"op": "num", "value": 0}, {"op": "var", "name": "x"}]}, "sympy": "Le(0, x)"}]})
+    path = tmp_path / "reflection.json"
+    path.write_text(json.dumps(record, ensure_ascii=False))
+    opening = open_record.build_open(path, PIN)
+    assert opening["state"] == "not established" and opening["control"] is None and "initial domain was altered" in opening["cause"]
+
+
 def test_the_delivered_open_json_is_what_the_code_generates():
     """`run.sh views` writes views/out/open.json; it must be byte-equal to a fresh build."""
     if not OPEN_JSON.exists():
