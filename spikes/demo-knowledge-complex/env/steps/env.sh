@@ -79,9 +79,12 @@ printf '%s\n' "$pyout" | grep -q '^ENV-FAIL' && errs=$((errs + $(printf '%s\n' "
 
 # ---- in the container (not started unless the image id is the pin) ----
 mount_opt="$CACHE_VOLUME:/cache:ro"
-[ "${ENV_PLANT_MOUNT:-}" = rw ] && mount_opt="$CACHE_VOLUME:/cache"
+mount_mode=ro
+[ "${ENV_PLANT_MOUNT:-}" = rw ] && { mount_opt="$CACHE_VOLUME:/cache"; mount_mode=scratch-rw; }
+# the launch policy writes --network none itself; a step cannot ask for another network. The plant passes the raw flag, to be refused.
 net_args="--network none"
-[ "${ENV_PLANT_NETWORK:-}" = on ] && net_args="--network bridge"
+net_plant=""
+[ "${ENV_PLANT_NETWORK:-}" = on ] && { net_args="--network bridge"; net_plant="--network bridge"; }
 
 inner=$(cat <<'INNER'
 TCB=$(ls -d /opt/elan/toolchains/*/bin 2>/dev/null | head -1)
@@ -106,7 +109,7 @@ INNER
 
 if [ "$digest" = "$EXPECT_IMAGE_DIGEST" ]; then
   echo "container: $cname (image $IMAGE, $net_args, volume $mount_opt, time bound ${TIMEOUT}s)"
-  policy_docker_run "" --rm --pull never --name "$cname" $net_args -v "$mount_opt" "$IMAGE" bash -c "$inner" >"$tmp" 2>&1 &
+  policy_docker_run --scratch "" --name "$cname" --image "$IMAGE" --mount "$CACHE_VOLUME" /cache "$mount_mode" $net_plant -- bash -c "$inner" >"$tmp" 2>&1 &
   dpid=$!
   ( i=0; while [ "$i" -lt "$TIMEOUT" ]; do sleep 1; i=$((i + 1)); done; : > "$tmp.timeout"; docker rm -f "$cname" >/dev/null 2>&1 ) &
   wpid=$!
@@ -117,7 +120,8 @@ if [ "$digest" = "$EXPECT_IMAGE_DIGEST" ]; then
     refused=1
     echo "container: not started (refused by the mount policy)"
     grep '^MOUNT-REFUSED' "$tmp"
-    fail mount-writable "the launch was refused before it started: $(grep '^MOUNT-REFUSED' "$tmp" | tr '\n' ' ')"
+    if grep -q '^MOUNT-REFUSED raw-flag.*--network' "$tmp"; then refname=network-on; else refname=mount-writable; fi
+    fail "$refname" "the launch was refused before it started: $(grep '^MOUNT-REFUSED' "$tmp" | tr '\n' ' ')"
   else
     [ "$rc" -eq 0 ] || fail container-failed "docker run exited $rc: $(tail -3 "$tmp" | tr '\n' ' ')"
   fi

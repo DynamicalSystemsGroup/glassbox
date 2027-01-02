@@ -29,7 +29,7 @@ rm -f "$CAPD"/results.json "$CAPD"/declarations.txt "$CAPD"/axioms.txt "$CAPD"/g
 
 gen_gate > "$SCR/in/Gate.lean"; gen_decls > "$SCR/in/Decls.lean"; gen_axioms > "$SCR/in/Axioms.lean"
 wait_for_load || exit 1
-run_container lean check.sh -v "$SCR/in:/in:ro" -v "$SCR/out:/out" -e MODS="$MODS"
+run_container lean check.sh --mount "$SCR/in" /in ro --mount "$SCR/out" /out scratch-rw --env MODS="$MODS"
 crc=$?
 echo "lean: container exit $crc"
 if [ -n "$(docker ps -a -q --filter "name=^glassbox-kc-lean-$$\$")" ]; then echo "lean: the container is still present" >&2; exit 1; fi

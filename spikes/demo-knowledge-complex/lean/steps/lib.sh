@@ -44,17 +44,18 @@ cleanup() {
   [ -n "${SCR:-}" ] && rm -rf "$SCR"
 }
 
-# run_container NAME SCRIPT [docker args...]: one container, --rm --pull never --network none, named glassbox-kc-*. The
+# run_container NAME SCRIPT [policy request options: --mount SRC DST MODE, --env K=V]: one container, launched only through
+# policy_docker_run (hygiene/policy.sh), which writes --rm --pull never --network none --read-only ..., named glassbox-kc-*. The
 # Mathlib volume is read-only. The sources (LEAN_DIR) are read-only. The host-written inputs (/in) are read-only. The only
 # writable mount is this container's own scratch (/out): the host copies and hashes from it. Nothing trusted is mounted
 # writably. A host-side watchdog removes the container if it outlives HARD seconds.
 run_container() {
   name="glassbox-kc-$1-$$"; script=$2; shift 2
   echo "$name" >> "$NAMES_FILE"
-  policy_docker_run "${SCR:-}" --rm --name "$name" --pull never --network none \
-    -e KC_LEAN_TIMEOUT="$LIMIT" \
-    -v "$CACHE_VOLUME:/cache:ro" -v "$LEAN_DIR:/work/lean:ro" "$@" \
-    -w /work "$IMAGE" sh "/work/lean/inside/$script" &
+  policy_docker_run --scratch "${SCR:-}" --name "$name" --image "$IMAGE" --workdir /work \
+    --env KC_LEAN_TIMEOUT="$LIMIT" \
+    --mount "$CACHE_VOLUME" /cache ro --mount "$LEAN_DIR" /work/lean ro "$@" \
+    -- sh "/work/lean/inside/$script" &
   dpid=$!
   ( sleep "$HARD"; docker rm -f "$name" >/dev/null 2>&1 ) >/dev/null 2>&1 &
   wpid=$!

@@ -104,11 +104,30 @@ def test_the_policy_launcher_and_comments_are_not_launches():
 
 def test_a_python_launch_needs_the_policy_call_in_the_same_file():
     bad = {ZONE + "b/x.py": 'argv = ["docker", "run", "--rm"]\n'}
-    good = {ZONE + "b/x.py": 'argv = ["docker", "run", "--rm"]\nproblems = check_docker_args(argv, scratch)\n'}
+    good = {ZONE + "b/x.py": 'argv = ["docker", "run", "--rm"]\nargv, problems = build_argv(request, scratch)\n'}
     assert names(scan.check_launches(bad)) == ["HYGIENE-FAIL launch-unchecked"]
     assert scan.check_launches(good) == []
-    via_program = {ZONE + "b/x.py": 'argv = ["docker", "run"]\nproblems = mount_policy_problems(argv, scratch)\n'}
+    via_program = {ZONE + "b/x.py": 'argv = ["docker", "run"]\nargv, problems = policy_argv(request, scratch)\n'}
     assert scan.check_launches(via_program) == []
+
+
+def test_a_policy_call_name_in_a_comment_does_not_exempt_a_python_file():
+    files = {ZONE + "b/x.py": '# goes through policy_argv( and build_argv( somewhere\nargv = ["docker", "run"]\n'}
+    assert names(scan.check_launches(files)) == ["HYGIENE-FAIL launch-unchecked"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["docker container run --rm img", "command docker run img", '"docker" run img', "'docker' run img", "sudo docker run img",
+     "env A=1 docker run img", "x && docker run img", "if true; then docker run img; fi", "exec docker run img",
+     "docker container create x", "( docker run img )", "{ docker run img; }"],
+)  # fmt: skip
+def test_the_cheap_shell_spellings_of_a_launch_are_caught(line):
+    assert names(scan.check_launches({ZONE + "x/steps/a.sh": line + "\n"})) == ["HYGIENE-FAIL launch-unchecked"], line
+
+
+def test_a_python_docker_container_run_is_caught():
+    assert scan.check_launches({ZONE + "b/x.py": 'subprocess.run(["docker", "container", "run", "x"])\n'})
 
 
 def test_python_docker_create_and_start_are_launches_too():

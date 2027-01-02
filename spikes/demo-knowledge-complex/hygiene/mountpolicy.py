@@ -1,179 +1,204 @@
-"""THROWAWAY SPIKE (S0/WP25-U3c, R10): the one mount policy every container launch in the package goes through.
+"""THROWAWAY SPIKE (S0/WP25-U9, R10): the one launch policy every container in the package is started through.
 
-`check_docker_args(args, scratch)` receives the intended `docker run ...` arguments BEFORE launch and returns the problems
-(empty: allowed). Rule: no container that runs artefact code writes, or mounts writably, anything trusted. So a `-v` /
-`--volume` / `--mount` that is writable is refused unless its source is the run's own scratch directory (or inside it, by
-real path). Consequences: the Mathlib volume and the package's source directories must be `:ro`; a bind source that is a
-symlink is refused in any mode (a link to a trusted directory is the way round a path check); an anonymous volume is
-writable and so refused. `--privileged`, `--volumes-from` and `--device` reach trusted state another way and are refused.
+Closed by construction, not by parsing docker's flags. A launch site does not pass docker arguments; it passes a structured
+request: a name (`glassbox-...`), an image, mounts `(source, target, mode)` with mode `ro` or `scratch-rw`, environment
+variables, a working directory and a command. `build_argv(request, scratch)` returns the ONLY docker argument list this
+policy knows how to write, or the reasons it refused:
 
-Conservative by design: every token that looks like a volume flag is read as one, wherever it stands in the argument list
-(so a `-v` handed to the container's own command is refused too, never skipped). Standard library only. The shell call
-sites (`hygiene/policy.sh`) run this file, so there is one policy, not two.
+    run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp
+        --name N  --mount type=bind,src=<real path>,dst=T[,readonly]  (or type=volume for the Mathlib volume, readonly)
+        -e K=V ...  -w DIR  IMAGE  COMMAND...
 
-CLI: `mountpolicy.py [--scratch DIR] -- docker run ...`; exit 0 allowed, 1 refused (each problem on stderr), 2 usage.
+Refused: a raw docker flag from a caller (there is no way to pass one); a source outside the allowed roots (the package
+tree, the run's scratch; a named volume only if it is the Mathlib volume, and only `ro`); a source that is not a regular
+file or a directory (a socket, a device); a source whose real path differs from its absolute path (a symlink anywhere on
+it, a trailing slash on one included); a `scratch-rw` source whose real path is not inside the run's scratch; a comma,
+quote, newline or NUL in any value that reaches a `--mount` (it would add options); an unknown mode; a name, image, variable
+name or target outside a closed alphabet. Nothing from the caller reaches the output except as a value in one of those places.
+
+CLI (what the shell steps run): `mountpolicy.py --scratch DIR --name N --image I [--workdir W] [--mount SRC DST MODE]...
+[--env K=V]... -- COMMAND...`. Exit 0 with the arguments, NUL-separated, on stdout; exit 1 with each
+`MOUNT-REFUSED <code>: ...` on stderr and nothing on stdout. Any other option is a raw flag and is refused. Launchers run docker
+only if the exit was 0 and the output was a non-empty argument list starting `run`; anything else is a refusal.
+Standard library only.
 """
 
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
 PREFIX = "MOUNT-REFUSED"
-RO_WORDS = {"ro", "readonly"}
-TRUE = {"", "true", "1"}
+MATHLIB_VOLUME = "glassbox-skeleton-mathlib"
+SPIKE_ROOT = Path(__file__).resolve().parents[1]
+MODES = ("ro", "scratch-rw")
+FIXED = [
+    "run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
+    "--security-opt", "no-new-privileges", "--tmpfs", "/tmp",
+]  # fmt: skip
+NAME_RE = re.compile(r"glassbox-[A-Za-z0-9_.-]+")
+IMAGE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]*")
+TARGET_RE = re.compile(r"/[A-Za-z0-9_./-]*")
+VOLNAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+ENVNAME_RE =re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+BAD_IN_MOUNT = set(',"\'\n\r\0=')
 
 
-def _problem(code, detail):
+def _p(code, detail):
     return f"{PREFIX} {code}: {detail}"
 
 
-def _volume_spec(spec):
-    """(source, writable, error) from a `-v` value SRC:DST[:OPTS], DST alone being an anonymous volume."""
-    parts = spec.split(":")
-    if len(parts) == 1:
-        return None, True, None  # anonymous volume: writable, no source
-    opts = parts[2].split(",") if len(parts) > 2 else []
-    ro = any(o in RO_WORDS for o in opts)
-    rw = "rw" in opts
-    return parts[0], (rw or not ro), None
-
-
-def _mount_spec(spec):
-    """(source, writable, type) from a `--mount` value: comma-separated key=value."""
-    kv = {}
-    flags = set()
-    for item in spec.split(","):
-        if "=" in item:
-            k, v = item.split("=", 1)
-            kv[k.strip()] = v.strip()
-        elif item.strip():
-            flags.add(item.strip())
-    typ = kv.get("type", "volume")
-    src = kv.get("source", kv.get("src"))
-    ro = False
-    for k in ("readonly", "ro"):
-        if k in flags:
-            ro = True
-        if k in kv and kv[k].lower() in TRUE:
-            ro = True
-    return src, not ro, typ
-
-
-def _is_path(src):
-    return src.startswith(("/", ".", "~"))
-
-
-def _check_source(src, writable, scratch_real, shown):
-    """Problems for one mount with a source (a named volume or a host path)."""
-    out = []
-    if src is not None and _is_path(src) and os.path.islink(src):
-        out.append(_problem("symlink-source", f"{src} is a symlink (to {os.path.realpath(src)}); a mount source must be the directory itself ({shown})"))
-        return out
-    if not writable:
-        return out
-    if src is None or not _is_path(src):
-        out.append(_problem("writable-mount", f"{src if src is not None else 'an anonymous volume'} is mounted writable and is not the run's scratch ({shown}); add :ro"))
-        return out
+def _check_mount(src, dst, mode, scratch_real, roots_real):
+    """(mount option list for --mount, problems) for one requested mount."""
+    bad = []
+    if mode not in MODES:
+        return None, [_p("mode", f"mount mode {mode!r} is not one of {MODES}")]
+    if not isinstance(dst, str) or not TARGET_RE.fullmatch(dst) or ".." in dst.split("/"):
+        bad.append(_p("target", f"mount target {dst!r} is outside the closed alphabet"))
+    if not isinstance(src, str) or not src:
+        return None, bad + [_p("source", "a mount source is missing")]
+    if not src.startswith("/"):  # a named volume
+        if not VOLNAME_RE.fullmatch(src):
+            return None, bad + [_p("source", f"{src!r} is neither an absolute path nor a plain volume name")]
+        if src != MATHLIB_VOLUME:
+            bad.append(_p("volume", f"named volume {src!r} is not the Mathlib volume {MATHLIB_VOLUME}"))
+        elif mode != "ro":
+            bad.append(_p("writable-mount", f"the Mathlib volume {src} must be ro, not {mode}"))
+        if bad:
+            return None, bad
+        return ["type=volume", f"src={src}", f"dst={dst}", "readonly"], []
+    if any(c in BAD_IN_MOUNT for c in src):
+        return None, bad + [_p("source", f"{src!r} holds a character that would add --mount options")]
+    absol = os.path.abspath(src)
     real = os.path.realpath(src)
-    inside = scratch_real is not None and (real == scratch_real or real.startswith(scratch_real + os.sep))
-    if not inside:
-        out.append(_problem("writable-mount", f"{src} (real path {real}) is mounted writable and is not inside the run's scratch ({shown}); add :ro"))
-    return out
+    if real != absol:
+        bad.append(_p("symlink-source", f"{src} is not its own real path (resolves to {real}): a symlink is on the path"))
+        return None, bad
+    try:
+        mode_bits = os.lstat(real).st_mode
+    except OSError as e:
+        return None, bad + [_p("source", f"{src} cannot be read: {e.strerror}")]
+    if not (stat.S_ISDIR(mode_bits) or stat.S_ISREG(mode_bits)):
+        bad.append(_p("source-type", f"{src} is not a regular file or a directory (a socket, device or pipe)"))
+    inside_root = any(real == r or real.startswith(r + os.sep) for r in roots_real)
+    if not inside_root:
+        bad.append(_p("source-root", f"{src} is outside the allowed roots (the package tree and the run's scratch)"))
+    if mode == "scratch-rw":
+        inside = scratch_real is not None and (real == scratch_real or real.startswith(scratch_real + os.sep))
+        if not inside:
+            bad.append(_p("writable-mount", f"{src} (real path {real}) is requested writable and is not inside the run's scratch"))
+    if bad:
+        return None, bad
+    opts = ["type=bind", f"src={real}", f"dst={dst}"]
+    if mode == "ro":
+        opts.append("readonly")
+    return opts, []
 
 
-def _flag_values(args):
-    """Yield (kind, value) for each volume, mount and trusted-state flag in args, read conservatively."""
-    i = 0
-    n = len(args)
-    while i < n:
-        a = args[i]
-        nxt = args[i + 1] if i + 1 < n else ""
-        if a in ("-v", "--volume"):
-            yield "volume", nxt
-            i += 2
-            continue
-        if a == "--mount":
-            yield "mount", nxt
-            i += 2
-            continue
-        if a.startswith("--volume="):
-            yield "volume", a[len("--volume="):]
-        elif a.startswith("--mount="):
-            yield "mount", a[len("--mount="):]
-        elif a == "--privileged" or a.startswith("--privileged="):
-            yield "privileged", a
-        elif a == "--volumes-from":
-            yield "volumes-from", nxt
-            i += 2
-            continue
-        elif a.startswith("--volumes-from="):
-            yield "volumes-from", a
-        elif a == "--device":
-            yield "device", nxt
-            i += 2
-            continue
-        elif a.startswith("--device="):
-            yield "device", a
-        elif re.fullmatch(r"-[A-Za-z]+", a) and "v" in a[1:]:
-            # a short-flag cluster holding -v (-itv SRC:DST, -vSRC:DST): the value is the rest of the token, else the next one
-            rest = a[a.index("v", 1) + 1:]
-            if rest:
-                yield "volume", rest
-            else:
-                yield "volume", nxt
-                i += 2
-                continue
-        elif a.startswith("-v") and not a.startswith("--"):
-            yield "volume", a[2:].lstrip("=")  # -v/path:/dst and -v=/path:/dst
-        i += 1
+def build_argv(request, scratch=None, roots=None):
+    """(argv, problems). argv is the docker argument list (after `docker`), or None when anything was refused.
 
-
-def check_docker_args(args, scratch=None):
-    """Problems (strings starting `MOUNT-REFUSED <code>:`) with the docker arguments, [] if the launch is allowed.
-
-    scratch: the run's own scratch directory, the only place a writable mount may come from; None allows no writable mount.
-    """
-    args = [str(a) for a in args]
+    request: {"name", "image", "mounts": [(src, dst, mode)], "env": {name: value}, "workdir": str|None, "command": [str],
+    "raw": [flags a caller tried to pass, always refused]}. scratch: the run's own scratch directory, or None (no writable
+    mount). roots: allowed source roots (default: the package tree); the scratch is always one."""
     problems = []
+    for flag in request.get("raw", []):
+        problems.append(_p("raw-flag", f"{flag!r}: a caller cannot pass docker flags; the policy writes the only form it knows"))
+    name, image = request.get("name", ""), request.get("image", "")
+    if not isinstance(name, str) or not NAME_RE.fullmatch(name):
+        problems.append(_p("name", f"container name {name!r} must be glassbox- and a closed alphabet"))
+    if not isinstance(image, str) or not IMAGE_RE.fullmatch(image):
+        problems.append(_p("image", f"image {image!r} is outside the closed alphabet"))
     scratch_real = None
-    if scratch is not None:
+    if scratch is not None and str(scratch) != "":
         s = str(scratch)
-        if os.path.islink(s):
-            problems.append(_problem("bad-scratch", f"the scratch {s} is a symlink"))
+        if os.path.islink(s) or os.path.abspath(s) != os.path.realpath(s):
+            problems.append(_p("bad-scratch", f"the scratch {s} is a symlink or has a symlink on its path"))
         elif not os.path.isdir(s):
-            problems.append(_problem("bad-scratch", f"the scratch {s} is not a directory"))
+            problems.append(_p("bad-scratch", f"the scratch {s} is not a directory"))
         else:
             scratch_real = os.path.realpath(s)
-    for kind, value in _flag_values(args):
-        if kind in ("privileged", "volumes-from", "device"):
-            problems.append(_problem(kind, f"{value or kind} reaches trusted state without a mount"))
-        elif kind == "volume":
-            src, writable, _ = _volume_spec(value)
-            problems += _check_source(src, writable, scratch_real, f"-v {value}")
+    roots_real = [os.path.realpath(str(r)) for r in (roots if roots is not None else [SPIKE_ROOT])]
+    if scratch_real is not None:
+        roots_real.append(scratch_real)
+    mount_args = []
+    for m in request.get("mounts", []):
+        try:
+            src, dst, mode = m
+        except (TypeError, ValueError):
+            problems.append(_p("mount", f"{m!r} is not (source, target, mode)"))
+            continue
+        opts, bad = _check_mount(src, dst, mode, scratch_real, roots_real)
+        problems += bad
+        if opts:
+            mount_args += ["--mount", ",".join(opts)]
+    env_args = []
+    for k, v in request.get("env", {}).items():
+        if not isinstance(k, str) or not ENVNAME_RE.fullmatch(k) or not isinstance(v, str) or "\0" in v:
+            problems.append(_p("env", f"environment variable {k!r} is outside the closed form"))
         else:
-            src, writable, typ = _mount_spec(value)
-            if typ == "tmpfs":
-                continue
-            if typ not in ("bind", "volume"):
-                problems.append(_problem("mount-type", f"--mount type={typ} is not one of bind, volume, tmpfs ({value})"))
-                continue
-            problems += _check_source(src, writable, scratch_real, f"--mount {value}")
-    return problems
+            env_args += ["-e", f"{k}={v}"]
+    workdir = request.get("workdir")
+    wd_args = []
+    if workdir:
+        if not TARGET_RE.fullmatch(workdir):
+            problems.append(_p("workdir", f"working directory {workdir!r} is outside the closed alphabet"))
+        else:
+            wd_args = ["-w", workdir]
+    command = request.get("command", [])
+    if any(not isinstance(c, str) or "\0" in c for c in command):
+        problems.append(_p("command", "the command holds a non-string or a NUL"))
+    if problems:
+        return None, problems
+    return FIXED + ["--name", name] + mount_args + env_args + wd_args + [image] + list(command), []
+
+
+def _parse_cli(argv):
+    """(request, scratch) from the CLI arguments, with any option it does not know recorded as a raw flag."""
+    req = {"name": "", "image": "", "mounts": [], "env": {}, "workdir": None, "command": [], "raw": []}
+    scratch = None
+    i = 0
+    n = len(argv)
+    while i < n:
+        a = argv[i]
+        if a == "--":
+            req["command"] = argv[i + 1:]
+            break
+        if a == "--scratch" and i + 1 < n:
+            scratch = argv[i + 1]
+            i += 2
+        elif a == "--name" and i + 1 < n:
+            req["name"] = argv[i + 1]
+            i += 2
+        elif a == "--image" and i + 1 < n:
+            req["image"] = argv[i + 1]
+            i += 2
+        elif a == "--workdir" and i + 1 < n:
+            req["workdir"] = argv[i + 1]
+            i += 2
+        elif a == "--mount" and i + 3 < n:
+            req["mounts"].append((argv[i + 1], argv[i + 2], argv[i + 3]))
+            i += 4
+        elif a == "--env" and i + 1 < n and "=" in argv[i + 1]:
+            k, v = argv[i + 1].split("=", 1)
+            req["env"][k] = v
+            i += 2
+        else:
+            req["raw"].append(a)
+            i += 1
+    return req, scratch
 
 
 def main(argv):
-    scratch = None
-    a = list(argv)
-    if a[:1] == ["--scratch"] and len(a) >= 2:
-        scratch, a = a[1], a[2:]
-    if a[:1] != ["--"]:
-        print("usage: mountpolicy.py [--scratch DIR] -- docker run ...", file=sys.stderr)
-        return 2
-    problems = check_docker_args(a[1:], Path(scratch) if scratch else None)
-    for p in problems:
-        print(p, file=sys.stderr)
-    return 1 if problems else 0
+    req, scratch = _parse_cli(list(argv))
+    args, problems = build_argv(req, Path(scratch) if scratch else None)
+    if problems:
+        for p in problems:
+            print(p, file=sys.stderr)
+        return 1
+    sys.stdout.write("\0".join(args) + "\0")
+    return 0
 
 
 if __name__ == "__main__":

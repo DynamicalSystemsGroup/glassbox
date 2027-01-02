@@ -61,7 +61,7 @@ def lean_step_plant(setup, mounts):
 
 @pytest.mark.usefixtures("image")
 def test_docker_lean_step_with_lean_dir_mounted_writable_is_refused_and_starts_nothing():
-    p = lean_step_plant("", '-v "$LEAN_DIR:/work/lean2"')
+    p = lean_step_plant("", '--mount "$LEAN_DIR" /work/lean2 scratch-rw')
     out = p.stdout + p.stderr
     assert REFUSED in out, out
     assert "nosuch.sh" not in out, "the container ran: " + out
@@ -88,13 +88,14 @@ def test_docker_env_with_the_mathlib_volume_writable_is_refused_before_launch():
 
 
 def _plant_bridge(monkeypatch):
-    real = leanprint.docker_argv
+    real = leanprint.launch_request
 
     def planted(*a, **k):
-        argv = real(*a, **k)
-        return argv[:2] + ["-v", f"{BRIDGE}:/plant"] + argv[2:]
+        r = real(*a, **k)
+        r["mounts"] = list(r["mounts"]) + [(str(BRIDGE), "/plant", "scratch-rw")]
+        return r
 
-    monkeypatch.setattr(leanprint, "docker_argv", planted)
+    monkeypatch.setattr(leanprint, "launch_request", planted)
 
 
 def test_plant_print_with_bridge_writable_is_refused_and_the_runner_is_never_called(monkeypatch, tmp_path):
@@ -137,7 +138,7 @@ def test_docker_print_with_bridge_writable_starts_no_container(monkeypatch):
 
 @pytest.mark.usefixtures("image")
 def test_docker_lean_step_with_a_symlink_to_lean_as_a_writable_source_is_refused():
-    p = lean_step_plant('ln -s "$LEAN_DIR" "$SCR/link"', '-v "$SCR/link:/x"')
+    p = lean_step_plant('ln -s "$LEAN_DIR" "$SCR/link"', '--mount "$SCR/link" /x scratch-rw')
     out = p.stdout + p.stderr
     assert "MOUNT-REFUSED symlink-source" in out, out
     assert "nosuch.sh" not in out, "the container ran: " + out
@@ -146,21 +147,22 @@ def test_docker_lean_step_with_a_symlink_to_lean_as_a_writable_source_is_refused
 
 @pytest.mark.usefixtures("image")
 def test_docker_lean_step_with_a_symlink_to_lean_even_read_only_is_refused():
-    p = lean_step_plant('ln -s "$LEAN_DIR" "$SCR/link"', '-v "$SCR/link:/x:ro"')
+    p = lean_step_plant('ln -s "$LEAN_DIR" "$SCR/link"', '--mount "$SCR/link" /x ro')
     assert "MOUNT-REFUSED symlink-source" in p.stdout + p.stderr
     assert "nosuch.sh" not in p.stdout + p.stderr
 
 
 def test_plant_print_with_a_symlink_source_is_refused(monkeypatch, tmp_path):
-    real = leanprint.docker_argv
+    real = leanprint.launch_request
 
     def planted(container, in_dir, out_dir, lean_dir, limit, module="Clean"):
         link = Path(out_dir).parent / "link"
         link.symlink_to(BRIDGE, target_is_directory=True)
-        argv = real(container, in_dir, out_dir, lean_dir, limit, module)
-        return argv[:2] + ["-v", f"{link}:/plant"] + argv[2:]
+        r = real(container, in_dir, out_dir, lean_dir, limit, module)
+        r["mounts"] = list(r["mounts"]) + [(str(link), "/plant", "ro")]
+        return r
 
-    monkeypatch.setattr(leanprint, "docker_argv", planted)
+    monkeypatch.setattr(leanprint, "launch_request", planted)
     calls = []
     r = leanprint.print_cx("Clean", LEAN, runner=lambda ctx: calls.append(ctx) or 0, wait_load=False, scratch_root=tmp_path)
     assert calls == [] and r.status == "refused" and "MOUNT-REFUSED symlink-source" in r.cause

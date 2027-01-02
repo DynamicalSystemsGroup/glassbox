@@ -25,11 +25,15 @@ _VENDORS = ["anth" + "ropic", "open" + "ai", "chat" + "gpt", "gem" + "ini", "cla
 VENDOR_RE = re.compile("|".join(_VENDORS), re.IGNORECASE)
 
 # a shell launch: `docker run` where a command can start (line start, after ; & | ( $( or a keyword), not inside a message
-SH_LAUNCH_RE = re.compile(r"(?:^|[;&|(`]|\$\(|\b(?:then|do|else|exec))\s*docker\s+(?:run|create|start)\b")
-PY_LAUNCH_RE = re.compile(r"""["']docker["']\s*,\s*["'](run|create|start)["']|\bdocker\s+(run|create|start)\b""")
+SH_LAUNCH_RE = re.compile(
+    r"""(?:^|[;&|(`{]|\$\(|\b(?:then|do|else|exec|command|sudo|env))\s*["']?docker["']?\s+(?:container\s+)?(?:run|create|start)\b"""
+)
+PY_LAUNCH_RE = re.compile(
+    r"""["']docker["']\s*,\s*(?:["']container["']\s*,\s*)?["'](run|create|start)["']|\bdocker\s+(?:container\s+)?(run|create|start)\b"""
+)
 
 
-POLICY_CALLS = ("check_docker_args(", "mount_policy_problems(")  # the policy as a function, and as the program bridge/ runs
+POLICY_CALLS = ("build_argv(", "policy_argv(")  # the policy as a function, and as the program bridge/ runs
 
 
 class NoBase(Exception):
@@ -80,9 +84,14 @@ def _launch_exempt(path):
     return rel.startswith(("tests/", "hygiene/")) or not rel.endswith((".sh", ".py"))
 
 
+def _code_only(text):
+    return "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+
+
 def check_launches(files):
-    """files: {path: text}. Every container launch in the package goes through the mount policy: a shell `docker run` (or
-    create, start) is only through `policy_docker_run`, a Python one only in a file that calls `check_docker_args`. A hint."""
+    """files: {path: text}. Every container launch in the package goes through the launch policy: a shell `docker run` (or
+    create, start; `docker container run`, `command docker`, a quoted docker) is only through `policy_docker_run`, a Python one
+    only in a file that calls `build_argv(` or `policy_argv(` outside a comment. A hint: see log/U9.md for the spellings it misses."""
     out = []
     for path, text in files.items():
         if _launch_exempt(path):
@@ -91,7 +100,7 @@ def check_launches(files):
             for n, line in enumerate(text.splitlines(), 1):
                 if not line.lstrip().startswith("#") and SH_LAUNCH_RE.search(line):
                     out.append(_fail("launch-unchecked", f"{path}:{n} starts a container outside policy_docker_run {LAUNCH_HINT}"))
-        elif not any(call in text for call in POLICY_CALLS):
+        elif not any(call in _code_only(text) for call in POLICY_CALLS):
             for n, line in enumerate(text.splitlines(), 1):
                 if not line.lstrip().startswith("#") and PY_LAUNCH_RE.search(line):
                     out.append(_fail("launch-unchecked", f"{path}:{n} starts a container in a file that never asks the mount policy ({' or '.join(POLICY_CALLS)}) {LAUNCH_HINT}"))
