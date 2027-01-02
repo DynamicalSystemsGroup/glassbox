@@ -112,6 +112,20 @@ def test_ignoring_a_defect_leaves_the_other_rows_caught():
     assert [r.status for r in res] == ["caught", "missed"]
 
 
+def test_a_row_whose_defect_and_clean_worlds_look_the_same_is_missed_even_if_it_says_ok(monkeypatch):
+    """Caught needs a DIFFERENCE between the two worlds: a row that reports the same thing with and without the defect is no proof."""
+    same = runner.Row(1, "a defect", "an expectation", "a source", lambda ctx, on: ("same either way", True))
+    monkeypatch.setattr(runner, "ROWS", (same,))
+    res = runner.run(spike=SPIKE, printer=module_printer)
+    assert [r.status for r in res] == ["missed"]
+
+
+def test_a_row_whose_clean_world_fails_is_not_a_pass(monkeypatch):
+    broken = runner.Row(1, "a defect", "an expectation", "a source", lambda ctx, on: ("red" if on else "green", on))
+    monkeypatch.setattr(runner, "ROWS", (broken,))
+    assert [r.status for r in runner.run(spike=SPIKE, printer=module_printer)] == ["green failed"]
+
+
 # ---- row 4: the two worlds
 
 
