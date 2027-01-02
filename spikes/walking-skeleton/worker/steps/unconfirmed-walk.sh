@@ -8,6 +8,9 @@ set -eu
 scratch_dir
 fails=0
 env_facts
+echo "== the interpreter (uv-managed only; a planted non-managed interpreter must be refused)"
+interp_check || fails=$((fails + 1))
+echo "$SUBSTITUTION_NOTE"
 echo "== the checker refuses each planted reply body, and passes the control"
 wuv python -m checks.cli reply "$W/test/planted/walk/reply-ok.json" || { echo "FAIL: the control reply was refused"; fails=$((fails + 1)); }
 for f in omits-field no-meaning says-confirmed hidden-confirmed; do

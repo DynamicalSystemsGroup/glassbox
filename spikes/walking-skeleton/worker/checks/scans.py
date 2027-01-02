@@ -85,12 +85,7 @@ def _norm(name: str) -> str:
     return re.sub(r"[-_.]+", "_", name.strip().lower())
 
 
-def _req_name(spec: str) -> str:
-    m = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", spec)
-    return _norm(m.group(1)) if m else _norm(spec)
-
-
-def no_model_scan(root: Path, models: set[str]) -> list[str]:
+def no_model_scan(root: Path) -> list[str]:
     findings: list[str] = []
     stdlib = set(sys.stdlib_module_names)
     pkg_dir = root / "gb_worker"
@@ -102,9 +97,7 @@ def no_model_scan(root: Path, models: set[str]) -> list[str]:
         findings += [u for u in unresolved if "import" in u]
         for c in cands:
             top = c.split(".")[0]
-            if _norm(top) in models or any(_norm(c).startswith(m + "_") or _norm(c) == m for m in models):
-                findings.append(f"{f.name}: imports a model client ({c})")
-            elif top not in stdlib and top != "gb_worker":
+            if top not in stdlib and top != "gb_worker":
                 findings.append(f"{f.name}: imports {c}, which is not the standard library")
     pyproject = root / "pyproject.toml"
     deps: list[str] = []
@@ -127,6 +120,5 @@ def no_model_scan(root: Path, models: set[str]) -> list[str]:
     else:
         findings.append("uv.lock is missing")
     for d in deps:
-        n = _req_name(d)
-        findings.append(f"dependency {d}: " + ("a model client" if n in models else "beyond the standard library"))
+        findings.append(f"dependency {d}: beyond the standard library")
     return findings

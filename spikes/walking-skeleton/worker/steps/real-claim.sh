@@ -9,6 +9,9 @@ set -eu
 scratch_dir
 fails=0
 env_facts
+echo "== the interpreter (uv-managed only; a planted non-managed interpreter must be refused)"
+interp_check || fails=$((fails + 1))
+echo "$SUBSTITUTION_NOTE"
 echo "== the network-disabled check has teeth: the probe connects to a listener it starts; without the sandbox it must connect, inside it must not"
 wuv python -m checks.cli netprobe --expect open
 wuv_nonet python -m checks.cli netprobe --expect closed

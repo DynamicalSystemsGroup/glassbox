@@ -19,6 +19,36 @@ nonet() {
   fi
 }
 
+# Every host-side run is on uv's MANAGED Python (UV_PYTHON_PREFERENCE=only-managed), never the host's own python3. managed_python PATH succeeds only when PATH,
+# resolved through every symlink, lies inside uv's managed-python directory.
+managed_python() {
+  mp_dir=$(readlink -f "$(uv python dir)") || return 1
+  mp_real=$(readlink -f "$1" 2> /dev/null) || return 1
+  case "$mp_real" in "$mp_dir"/*) return 0 ;; *) return 1 ;; esac
+}
+
+# Record the interpreter every step runs on, refuse it unless managed, and show the check refusing planted non-managed interpreters (paths only: they are never run).
+interp_check() {
+  ic_fail=0
+  if [ "${UV_PYTHON_PREFERENCE:-}" != only-managed ]; then echo "FAIL: UV_PYTHON_PREFERENCE is not only-managed"; ic_fail=1; fi
+  exe=$(wuv python -c 'import sys; print(sys.executable)')
+  ver=$(wuv python -c 'import sys; print(sys.version.split()[0])')
+  echo "interpreter: $exe (real path $(readlink -f "$exe")), version $ver, managed-python dir $(readlink -f "$(uv python dir)")"
+  if ! managed_python "$exe"; then echo "FAIL: the interpreter $exe is not uv-managed"; ic_fail=1; fi
+  ic=$(mktemp -d "${TMPDIR:-/tmp}/glassbox-u5-interp.XXXXXX")
+  ln -s /usr/bin/python3 "$ic/python3"
+  host3=$(command -v python3 || true)
+  [ -n "$host3" ] && ln -s "$host3" "$ic/host-python3"
+  for p in /usr/bin/python3 "$ic/python3" "$ic/host-python3"; do
+    [ -e "$p" ] || [ -L "$p" ] || continue
+    if managed_python "$p"; then echo "FAIL: the planted non-managed interpreter $p was accepted"; ic_fail=1; else echo "   refused, as required: non-managed interpreter $p"; fi
+  done
+  rm -f "$ic/python3" "$ic/host-python3"; rmdir "$ic"
+  return "$ic_fail"
+}
+
+SUBSTITUTION_NOTE="SUBSTITUTION (recorded deviation): the scope says the reflection runs with the container's network disabled; the image has no Python, so Lean runs in the container with --network none and the Python worker runs on the host under a network-denying sandbox (sandbox-exec / unshare), shown denied by a probe. This certifies no network use by the Python side of THIS run on THIS host; it is not the product image and not a container."
+
 wuv_nonet() { nonet uv run --frozen --offline --project "$W" --directory "$W" "$@"; }
 
 SCRATCH=""

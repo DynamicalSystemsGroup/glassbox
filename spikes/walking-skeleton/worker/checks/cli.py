@@ -371,8 +371,7 @@ def main(argv=None) -> int:
         print(f"b9 {a.package_dir}: {len(found)} finding(s)")
         return 1 if found else 0
     if a.cmd == "no-model":
-        models = {m.strip() for m in (HERE / "model_packages.txt").read_text().splitlines() if m.strip() and not m.startswith("#")}
-        found = scans.no_model_scan(Path(a.root), models)
+        found = scans.no_model_scan(Path(a.root))
         for f in found:
             print(f"NO-MODEL: {f}")
         print(f"no-model {a.root}: {len(found)} finding(s)")

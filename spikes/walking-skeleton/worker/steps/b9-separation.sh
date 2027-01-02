@@ -5,6 +5,8 @@
 set -eu
 . "$SPIKE_DIR/worker/lib.sh"
 fails=0
+echo "== the interpreter (uv-managed only; a planted non-managed interpreter must be refused)"
+interp_check || fails=$((fails + 1))
 echo "== the worker's own reflection side"
 wuv python -m checks.cli b9 "$W/gb_worker" || { echo "FAIL: the worker's reflection side reaches projection"; fails=$((fails + 1)); }
 echo "== the control (a reflection module that does not import projection) must pass"

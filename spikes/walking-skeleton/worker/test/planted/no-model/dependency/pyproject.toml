@@ -2,4 +2,4 @@
 name = "planted-worker"
 version = "0.0.0"
 requires-python = ">=3.12"
-dependencies = ["litellm>=1.0"]
+dependencies = ["modelclientlib>=1.0"]

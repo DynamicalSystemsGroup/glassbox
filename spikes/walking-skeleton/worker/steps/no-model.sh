@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # THROWAWAY SPIKE (S0/WP7-U5): step `no-model` (R4, B3). A search of the worker's imports, declared dependencies and locked packages for a model client; it also
-# refuses every import or dependency beyond the standard library, which does not depend on the list of client names. Shown failing on four planted workers.
+# refuses every import or dependency beyond the standard library: that one rule is the check (no list of client names is kept). Shown failing on four planted workers.
 # A pass certifies what the search reads: the worker's Python imports (written and by import string) and its pyproject.toml and uv.lock; not what a
 # standard-library module could be made to do at run time.
 set -eu
 . "$SPIKE_DIR/worker/lib.sh"
 fails=0
+echo "== the interpreter (uv-managed only; a planted non-managed interpreter must be refused)"
+interp_check || fails=$((fails + 1))
 echo "== the lock is current and names only the worker"
 uv lock --check --offline --project "$W" || { echo "FAIL: uv.lock is not current"; fails=$((fails + 1)); }
 echo "== the worker"

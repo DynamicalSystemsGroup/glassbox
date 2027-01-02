@@ -1,9 +1,9 @@
-"""THROWAWAY SPIKE (S0/WP7-U5), PLANTED: a worker that imports a model client. `run.sh no-model` must fail on it."""
+"""THROWAWAY SPIKE (S0/WP7-U5), PLANTED: a worker that imports a model client (a stand-in name). `run.sh no-model` must fail on it, by the standard-library-only rule."""
 
 import json
 
-import openai
+import modelclient_a
 
 
 def handle(artefact):
-    return json.dumps({"drafted": openai.__name__})
+    return json.dumps({"drafted": modelclient_a.__name__})
