@@ -34,9 +34,8 @@ The exact numbers, from `explore/out/rows.json` and the Lean records:
 - The theorem is `Real.sqrt_sq_eq_abs`: `∀ x : ℝ, Real.sqrt (x ^ 2) = |x|`. It has no hypothesis.
 - The sample is 33 exact points: x = k/2 for k = -16..16, held as exact rationals (no floats).
 - 16 negative inputs fail the cancellation `Real.sqrt (x ^ 2) = x`; 17 nonnegative inputs satisfy it.
-- At x = -3: the square is 9 (square 9), the nonnegative square root 3 (nonnegative square root 3), the result expected by
-  cancellation -3 (expected by cancellation -3). Both sides are 3 (both sides of the theorem read 3) and the gap 6 (gap 6 between
-  the expected -3 and the actual 3).
+- At x = -3: square 9, nonnegative square root 3, expected by cancellation -3. The theorem's both sides read 3. The distance
+  from the expected -3 to the actual 3 is the gap 6.
 - The simulation agrees with the theorem at 33 of 33 points and with the initial expectation (cancellation) at 17 of 33.
 - The counterexample in Lean is `negative_counterexample : Real.sqrt ((-3 : ℝ) ^ 2) ≠ (-3 : ℝ)`, checked by route (a) and
   replayed by route (b).
@@ -124,8 +123,10 @@ Each target is `bash spikes/demo-sign-loss/run.sh <target>`; `run.sh all` runs t
 
 Hygiene reads the diff scope from `119cbdb^` on the first-parent chain. A one-parent commit counts by its own paths. A merge counts
 by its combined diff, which is empty for a clean merge, so the paths a merge brings in from `main` are excluded and a path smuggled
-in through a merge is not. A second cross-check lists anything outside the spike against the last merge's main-side parent. The
-image `glassbox-skeleton` and the volume `glassbox-skeleton-mathlib` are the two named exceptions.
+in through a merge is not. Every merge's second parent must be an ancestor of `origin/main` (a merged side branch is refused, even
+one that carries `src/`), and a second cross-check lists anything outside the spike against that main-side parent. The commit
+messages of the range are scanned like the files. The image `glassbox-skeleton` and the volume `glassbox-skeleton-mathlib` are the
+two named exceptions.
 
 ## Failure tests (desk and builder evidence, never counted toward R-30 or the user tests)
 
@@ -135,8 +136,8 @@ beside it. It exits 0 only if all nine are caught and the tenth, a planted case 
 
 | n | Injected defect | Result |
 |---|---|---|
-| 1 | `Abs(x)` replaced by `x` | caught |
-| 2 | a nonnegative assumption assigned at ingestion | caught |
+| 1 | `Abs(x)` replaced by `x` (shows the generated instance only: the defective generated file, rejected by route (a)) | caught |
+| 2 | a nonnegative assumption assigned at ingestion: the literal defect (the symbol made nonnegative, in process) and also the hypothesis form (`0 ≤ x` in the record) | caught |
 | 3 | SymPy eagerly simplifying the relation | caught |
 | 4 | `x ≥ 0` dropped from the corrected claim | caught |
 | 5 | an unsupported Python AST construct | caught |
@@ -146,23 +147,36 @@ beside it. It exits 0 only if all nine are caught and the tenth, a planted case 
 | 9 | the claim changed after confirmation | caught |
 | 10 | planted, no defect injected | not triggered |
 
-Limits of the table: each row is one defect injected in one place, on a copy, with the delivered system as the control. Rows 1 and
-4 run Lean in a container by route (a), to which the P2 hole applies; the runner reads only named regular files from scratch. Row 9
-plants an EXAMPLE confirmation in a temporary store; it is not a user's confirmation and the delivered store is never written.
+What "9 caught" covers: only the nine rows as worded. `all_nine_caught` in `failures/out/results.json` means each defect, in the one
+form and place its row words, was injected on a copy and the named guard fired while the delivered system stayed silent. It does not
+say the system is free of other defects or of the same defect injected elsewhere. The file carries a `caveats` field with the limits
+below.
 
-Two gaps the runner found in other units. They are reported and not fixed here. Each is pinned in `tests/test_failures_gaps.py`
-as a strict expected failure (`xfail(strict=True)`): an open finding, not a pass.
+Limits of the table (the `caveats` of `results.json`):
 
-- **F1 (recipe §9 row 2, in its literal form): FIXED by U11.** A loader that gave the symbol a nonnegative assumption at
-  ingestion (`Symbol('x', real=True, nonnegative=True)`) passed the domain test. The loader now refuses, with
-  `SymbolAssumptionError`, any symbol whose full `assumptions0` differs from `Symbol(name, real=True)` (or that is not a plain
-  `Symbol`), and the opening refuses as "not established" with "the initial domain was altered". Row 2 now injects the literal
-  form in process, and the hypothesis form as a second check; both are caught, and the F1 test is a plain passing test.
-- **F2.** The formal status of a corrected claim is keyed by the declaration name, not by the statement in the record. A
-  corrected-claim record with its hypothesis dropped still reads "established". Unit U10 binds the corrected claim to its
-  declaration by a Lean check through the round-trip mechanism.
+- Each row is one defect injected in one place, on a copy, with the delivered system as the control.
+- Rows 1 and 4 run Lean in a container by route (a), to which the P2 hole applies: a claim file is code and could forge what it
+  reports. Route (b) replay closes that and is not re-run for an injected artefact. The runner reads only named regular files from
+  scratch. Row 1 shows the generated instance only.
+- Row 4 needs the cancellation to read exactly `rejected` with the error in its own range (a `no result` from a lake, module, timeout
+  or crash failure is never `caught`).
+- Row 9 plants an EXAMPLE confirmation in a temporary store; it is not a user's confirmation and the delivered store is never written.
 
-When U10 and U11 land, each xfail turns into a pass, which is their red and green.
+Two findings the runner made in other units. They are reported and not fixed by U8.
+
+- **F1 (recipe §9 row 2, literal form): fixed by U11.** A loader that gave the symbol a nonnegative assumption at ingestion
+  (`Symbol('x', real=True, nonnegative=True)`) passed the domain test. The loader now refuses any symbol whose `assumptions0`
+  differs from `Symbol(name, real=True)` (or that is not a plain `Symbol`), and the opening refuses as "not established" with "the
+  initial domain was altered". Row 2 injects the literal form in process and also checks the hypothesis form; it is caught only if
+  both are refused. The F1 test in `tests/test_failures_gaps.py` is a plain passing test.
+- **F2.** The formal status of a corrected claim is keyed by the declaration name, not by the statement in the record: a
+  corrected-claim record with its hypothesis dropped still read "established".
+  - U10 (commit 0a0749b, trust review pending) compiles the corrected-claim record and checks it in Lean by route (a) against the
+    type of `cancellation`. It writes `reconstruct/out/corrected.json`, bound by hash to the record.
+  - The corrected claim reads "established" only while that binding is fresh and accepted.
+  - The F2 test in `tests/test_failures_gaps.py` is now a plain passing test.
+  - Until U10's review passes, F2 counts as fixed-pending-review, not closed.
+  - No row depends on it: row 4 is an end-to-end Lean result by route (a), not a status-layer one.
 
 ## Points overran
 

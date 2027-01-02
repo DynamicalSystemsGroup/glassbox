@@ -859,6 +859,98 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
     - F1 fix proposed: the loader refuses symbol assumptions, about 0.5 point.
   - U8 is held. `run.sh all` regenerated four tracked evidence files (timings and pids) that `failures/out`
     records; one rerun and commit after the fixes.
+- ACE rulings on F1 and F2:
+  - F2, option A: this is the third status-honesty return against U5. U5 stops, with no patch by its builder. New
+    unit U10 binds the corrected claim to its declaration through a route (a) Lean check bound by hash, with its
+    own builder, a fresh review and mutants through `mutate.py`. The return and its cause count against U5's
+    points.
+  - F1: new unit U11 (the loader refuses symbol assumptions, about 0.5 point) with a fresh review. No record
+    claims the literal row 2 is caught until it lands.
+  - Commit U8 now, stating the xfails explicitly. Commit the regenerated evidence with it. Rerun `run.sh all` once
+    after U10 and U11.
+  - U9 runs in parallel.
+- U8 committed as 27c9406.
+  - DELIVERY.md names F1 and F2, says the literal row 2 is NOT caught yet, and says the xfails are open findings.
+    Row 2's text says it injects the hypothesis form.
+  - Checks: 719 passed, 2 xfailed; hygiene 9 of 9; no MUTANT marker; dependencies unchanged.
+- Started in parallel:
+  - U10 (lean-engineer; `reconstruct/`, `intent/choices.py` and `status.py`, the F2 test);
+  - U11 (python-developer; `reflect/loader.py`, `views/open_record.py`, row 2, the F1 test);
+  - U8 trust review (fresh, with `mutate.py` project profile, at most one Lean row);
+  - U9 (researcher; `LOG.md` only, based on 27c9406).
+  Each brief names the others' files as off-limits. Lean runs are gated on load below 25 and no other
+  `glassbox-wp23-` container.
+- Points: U5's third return (F2) is recorded against U5. Cause: "the corrected claim's status read the
+  declaration name, not the statement".
+- U11 is done and committed as a47f97a.
+  - The loader's `check_symbol` requires an exact `sympy.Symbol` whose `assumptions0` equal those of
+    `Symbol(real=True)`. `build_open` has a second independent check.
+  - Row 2 injects the literal defect: caught, and `--ignore 2` exits 1. The F1 test is now a plain pass.
+  - `reflect/out` is byte-identical.
+  - The shared `tests/test_failures_gaps.py` had U10's F2 edit in flight, so only U11's F1 hunk was staged, by
+    `git apply --cached` of a one-hunk patch. The staged tree was tested in scratch: 732 passed, F2 still xfail,
+    and 3 hygiene tests fail only because the scratch copy has no `.git`.
+  - Builder-disclosed weak spots go to the review: the F1 red was a TypeError, and the open second-look test was
+    never red.
+  - Fresh U11 trust review started, using `mutate.py`.
+- U9 is done. `LOG.md` answers "partly": yes for the refused meaning and the theorem, no for the confirmed meaning
+  (intent pending).
+  - 11 findings, F1 to F11, each tied to a path and hash. 39 of 48 hashes are file hashes matching at 27c9406; the
+    rest are record hashes from committed records.
+  - PM correction: the log claimed "no real browser was run". The PM did run the delivered page in the app's browser
+    under the CSP. Corrected in three places; the payload pages were not opened in a browser.
+  - Committed as 1d5e8ea. Placeholders remain for the F1 and F2 fix results and the final `run.sh all`.
+- U11 trust review (`mutate.py` at 1d5e8ea, 7 of 10 killed): RETURN, test gaps only, nothing blocking. Three
+  mutants survived:
+  - u6: the opening's plain-class check;
+  - u8: row 2's literal injection replaced by the hypothesis probe;
+  - u10: "both forms fired" dropped.
+  - Each layer refuses on its own, the F1 test is genuine, `reflect/out` is unchanged, and DELIVERY is honest.
+  - Sent back to the U11 builder for tests only (`test_failures.py`, `test_open.py`). This is not the
+    status-honesty class.
+- Hazard: two reviewers shared `.mutants/plan.json` in one worktree. U11's reviewer overwrote and removed a plan
+  left by U8's reviewer. U8's reviewer was warned to rerun and verify its mutant ids. From now on, one
+  `mutate.py` user at a time per worktree. Debrief learning: the tool's single plan path needs serialising, or a
+  worktree per reviewer.
+- U11 return: three tests added (row 2's literal injection, both forms needed, the opening's plain-class check
+  parametrized). Each was red against its mutant (u8, u10, u6) in a builder scratch copy, then green: 62 pass.
+  - Committed as 604df8a.
+  - The recheck of u6, u8 and u10 through `mutate.py` by the U11 reviewer waits until U8's reviewer has finished
+    with the tool (one user per worktree).
+- U8 trust review (27c9406): RETURN, U8's first. `mutate.py`: 6 of 14 killed. Isolation and planted overwrites
+  PASS.
+  - Blocking:
+    - the hygiene merge smuggle (the second parent is not checked to be in main);
+    - row 4 counts "no result" as caught.
+  - Fix-required:
+    - loose observations in rows 3, 6 and 8;
+    - the docker regex misses `-d`, `-it` and compose;
+    - commit messages are not scanned;
+    - the F1 caveat is missing from the table and `results.json`.
+  - Sent to the U8 builder for one fix pass.
+  - The reviewer's tenth defect found F12: a confirmation stays "confirmed" after its linked Lean results change;
+    only the claim binding is rechecked. It is in U5's code and U5 is stopped, so it was escalated to the ACE with
+    options A (unit U12, about 0.5 to 1 point, recommended) and B (finding only).
+  - No Lean row was run by the reviewer: the load stayed at 40 to 55 for about 15 minutes.
+- The U8 reviewer is done with the tool, so the U11 recheck via `mutate.py` started.
+- PM check after the U8 reviewer stopped: no `glassbox-wp23-` container, no `~/.glassbox-failures-*`, and no
+  reviewer scratch left.
+- ACE rulings:
+  1. F12, option A: unit U12 (intent is "confirmed" only if every linked file's current sha256 matches the one
+     recorded), with a new builder and a fresh `mutate.py` review.
+     - Plants: a linked file changed, removed, symlinked or unreadable; a path swapped to a same-name file
+       elsewhere; a recorded hash edited in the store.
+     - U12 shares `intent/choices.py` with U10, so it starts after U10 lands.
+     - Recorded against U5, with cause "evidence binding not rechecked". U5 stays stopped.
+  2. U8's return: one fix pass. Row 4 must distinguish "caught" from "could not run", and "could not run" is never
+     caught. A second return for the same reason goes to the ACE.
+  3. The `mutate.py` collision: from now on each reviewer gets its own worktree, detached at the commit under
+     review and removed afterwards. No serialising. This goes in every reviewer brief, and is raised at the
+     debrief as the rule.
+  4. U11 recheck and U9 noted; "partly" is the honest answer.
+- U11 recheck: PASS. `mutate.py` at 604df8a killed 10 of 10 (u6, u8 and u10 are now killed; u1 to u5, u7 and u9
+  still killed). The new tests assert the literal injection, both forms, and the plain class. U11 is done and F1 is
+  closed. Its stale docstring in `test_failures_gaps.py` is left to U10, who owns that file now.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

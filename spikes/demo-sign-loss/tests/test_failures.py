@@ -193,6 +193,11 @@ def test_row4_a_rejected_cancellation_with_the_negation_checked_is_read_as_caugh
         if d["name"] == "cancellation":
             d["result"] = "rejected"
             d["exit_code"] = 1
+        elif d["name"] in ("magnitude", "negative_counterexample"):
+            d["result"] = "could not run or no result"  # PM return 1 (item 2): a rejected cancellation is the module's rejection, see _dropped_shape
+    for f in results["files"]:
+        if f["file"] == "SignLoss/Claims.lean":
+            f["outcome"] = "rejected"
     fake = {
         "cancellation": {"state": "not established", "routes": {"a": "rejected", "b": "rejected"}, "text": "not established"},
         "unrestricted_false": {"state": "not established", "routes": {"a": "accepted", "b": "rejected"}, "text": "not established"},
@@ -201,6 +206,123 @@ def test_row4_a_rejected_cancellation_with_the_negation_checked_is_read_as_caugh
     # a record that words the unrestricted claim "proved" is never the expected observation
     results["claims"][0]["status"] = "proved"
     assert rows.probe_dropped_hypothesis(results, fake).fired is False
+
+
+def _dropped_shape(cancellation="rejected", others="could not run or no result", claims_file="rejected"):
+    """The shape of the delivered failures/out/row4-injected-results.json, with one part changed."""
+    results = json.loads((SPIKE / "failures/out/row4-injected-results.json").read_text())
+    for d in results["declarations"]:
+        if d["name"] == "cancellation":
+            d["result"] = cancellation
+        elif d["name"] in ("magnitude", "negative_counterexample"):
+            d["result"] = others
+    for f in results["files"]:
+        if f["file"] == "SignLoss/Claims.lean":
+            f["outcome"] = claims_file
+    return results
+
+
+_FORMAL_NOT_ESTABLISHED = {
+    "cancellation": {"state": "not established", "routes": {"a": "rejected", "b": "rejected"}, "text": "not established"},
+    "unrestricted_false": {"state": "not established", "routes": {"a": "accepted", "b": "rejected"}, "text": "not established"},
+}
+
+
+def test_row4_the_delivered_injected_shape_is_caught():
+    assert rows.probe_dropped_hypothesis(_dropped_shape(), _FORMAL_NOT_ESTABLISHED).fired is True
+
+
+@pytest.mark.parametrize(
+    "cancellation",
+    ["could not run or no result", "no result", "timeout", "crash", "rejected (statement mismatch)", "rejected (axiom outside the allowlist: sorryAx)", None],
+)
+def test_row4_anything_but_exactly_rejected_for_cancellation_is_not_caught(cancellation):
+    """`no result` (a lake or Claims-module failure, a timeout, a crash) says nothing about the dropped hypothesis: it is never `caught`."""
+    results = _dropped_shape(cancellation=cancellation)
+    if cancellation is None:
+        results["declarations"] = [d for d in results["declarations"] if d["name"] != "cancellation"]
+    assert rows.probe_dropped_hypothesis(results, _FORMAL_NOT_ESTABLISHED).fired is False
+
+
+def test_row4_a_whole_module_failure_is_not_the_cancellations_own_rejection():
+    """Every Claims declaration reading `no result` while the file is not rejected (a lake or toolchain failure), or every one
+    `rejected` (the errors are not in cancellation's own range), is not the expected observation."""
+    assert rows.probe_dropped_hypothesis(_dropped_shape(claims_file="no result"), _FORMAL_NOT_ESTABLISHED).fired is False
+    assert rows.probe_dropped_hypothesis(_dropped_shape(claims_file="accepted"), _FORMAL_NOT_ESTABLISHED).fired is False
+    assert rows.probe_dropped_hypothesis(_dropped_shape(others="rejected"), _FORMAL_NOT_ESTABLISHED).fired is False
+
+
+def test_row4_a_could_not_run_shape_reads_not_triggered_through_the_runner(ctx):
+    results = _dropped_shape(cancellation="could not run or no result", claims_file="no result")
+    planted = rows.Row(98, "planted", "d", "e", "c", (), clean=lambda c: rows.Obs(False, "ok"),
+                       inject=lambda c: rows.probe_dropped_hypothesis(results, _FORMAL_NOT_ESTABLISHED))
+    assert run_failures.evaluate(planted, ctx)["result"] == "not triggered"
+
+
+def test_row3_any_exception_is_not_the_structure_guard_firing():
+    record = json.loads((SPIKE / "reflect/out/reflection.json").read_text())
+
+    def crashes(rec):
+        raise ValueError("the loader fell over for another reason")
+
+    with pytest.raises(ValueError):
+        rows.probe_eager_simplify(crashes, record)  # never turned into `fired`
+    planted = rows.Row(97, "planted", "d", "e", "c", (), clean=lambda c: rows.Obs(False, "ok"), inject=lambda c: rows.probe_eager_simplify(crashes, record))
+    got = run_failures.evaluate(planted, rows.Context(spike=SPIKE, work=pathlib.Path("."), lean=False))
+    assert got["result"].startswith("no result (") and "ValueError" in got["result"]
+
+
+def test_row3_the_guard_refusing_for_another_reason_is_not_the_relation_collapsing():
+    record = json.loads((SPIKE / "reflect/out/reflection.json").read_text())
+
+    class ReflectionGuardError(Exception):
+        pass
+
+    def refuses(rec):
+        raise ReflectionGuardError("the record names an unsupported node 'Lambda'")
+
+    assert rows.probe_eager_simplify(refuses, record).fired is False
+
+
+def test_row3_the_real_collapse_message_is_caught():
+    record = json.loads((SPIKE / "reflect/out/reflection.json").read_text())
+
+    class ReflectionGuardError(Exception):
+        pass
+
+    def collapses(rec):
+        raise ReflectionGuardError("the relation collapsed to True: the claim was evaluated away (True)")
+
+    assert rows.probe_eager_simplify(collapses, record).fired is True
+
+
+@pytest.mark.parametrize("problem", ["explore/out/curve.svg: sidecar is missing", "rows.json: cannot be read", "rows.json row k=-11: a field is missing", "figure: no provenance"])
+def test_row6_a_validator_failing_for_an_unrelated_reason_is_not_caught(ctx, problem):
+    planted = ctx.work / "row6-wrong-reason"
+    assert rows.probe_foreign_provenance(lambda out, record, pin: [problem], planted, ctx.spike, make=True).fired is False
+
+
+def test_row6_a_problem_naming_the_row_and_source_pin_is_caught(ctx):
+    planted = ctx.work / "row6-right-reason"
+    problem = "rows.json row k=-11: provenance field source_pin names '000', the current one is 'abc'"
+    assert rows.probe_foreign_provenance(lambda out, record, pin: [problem], planted, ctx.spike, make=True).fired is True
+
+
+@pytest.mark.parametrize(
+    "formal_cause, audit_cause",
+    [
+        ("the checker crashed", "the checker timed out after 1 s"),  # the crash names no cause
+        ("the checker crashed: ValueError: something else", "the checker timed out after 1 s"),  # a different cause
+        ("the checker crashed: RuntimeError: simulated checker crash", "the checker failed"),  # no timeout
+        ("no cause given", "no cause given"),
+    ],
+)
+def test_row8_a_no_result_with_a_different_or_missing_cause_is_not_caught(formal_cause, audit_cause):
+    def other(paths, checkers=None, timeout=1.0):
+        causes = {"formal": formal_cause, "audit": audit_cause}
+        return [{"key": k, "state": "no result", "text": "no result", "cause": causes.get(k)} for k in ("formal", "audit", "roundtrip", "simulation", "intent")]
+
+    assert rows.probe_checker_no_result(SPIKE, compute_all=other).fired is False
 
 
 def test_row5_a_compiler_that_guesses_is_not_caught():
@@ -274,6 +396,25 @@ def test_the_exit_code_is_zero_only_when_all_nine_are_caught_and_the_tenth_is_no
     assert run_failures.verdict_ok(nine + [{"n": 10, "result": "caught"}]) is False
     assert run_failures.verdict_ok(nine[:-1] + [{"n": 9, "result": "no result (docker is not available)"}, tenth]) is False
     assert run_failures.verdict_ok(nine[:-1] + [{"n": 9, "result": "false alarm"}, tenth]) is False
+
+
+def test_a_result_set_missing_a_row_never_reads_as_a_pass():
+    full = [{"n": n, "result": "caught"} for n in range(1, 10)] + [{"n": 10, "result": "not triggered"}]
+    assert run_failures.verdict_ok(full) is True
+    for missing in range(1, 11):
+        assert run_failures.verdict_ok([r for r in full if r["n"] != missing]) is False, missing
+    assert run_failures.verdict_ok([]) is False
+
+
+def test_the_document_states_its_caveats_and_what_all_nine_caught_covers():
+    results = [{"n": n, "key": "k", "defect": "d", "expected": "e", "cites": "c", "clean": {}, "injected": {}, "result": "caught"} for n in range(1, 10)]
+    results.append({"n": 10, "key": "k", "defect": "d", "expected": "e", "cites": "c", "clean": {}, "injected": {}, "result": "not triggered"})
+    doc = run_failures.build_document(results, {})
+    text = " ".join(doc["caveats"])
+    assert "rows 1 and 4" in text.lower() and "route (a)" in text and "P2" in text
+    assert "F2" in text and "U10" in text
+    assert "only the nine rows as worded" in doc["all_nine_caught_means"]
+    assert "not" in doc["all_nine_caught_means"] and "recipe" in doc["all_nine_caught_means"]
 
 
 def test_a_false_alarm_is_named_when_the_guard_fires_on_the_clean_system(ctx, monkeypatch):

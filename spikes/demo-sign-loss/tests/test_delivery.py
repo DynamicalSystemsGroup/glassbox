@@ -148,6 +148,34 @@ def test_the_failure_results_are_the_runners_and_the_ten_cases_are_listed(text):
     assert text.count("caught") >= 9
 
 
+def test_row_1_of_the_failure_table_shows_the_u3_limit(text):
+    (line,) = [ln for ln in text.splitlines() if re.match(r"\|\s*1\s*\|", ln)]
+    assert U3_LIMIT in line, line
+
+
+def test_row_2_of_the_failure_table_says_it_injects_the_literal_defect_and_checks_the_hypothesis_form_too(text):
+    (line,) = [ln for ln in text.splitlines() if re.match(r"\|\s*2\s*\|", ln)]
+    assert "literal" in line and "hypothesis form" in line, line
+    assert "F1" in text and "U11" in text
+    f1 = text.split("**F1", 1)[1].split("**F2", 1)[0]
+    assert "xfail" not in f1 and "expected failure" not in f1, "F1 is fixed: its test is a plain passing test, not an expected failure"
+
+
+def test_the_failure_section_states_the_caveats_the_results_file_states(text):
+    doc = json.loads((SPIKE / "failures/out/results.json").read_text())
+    assert doc["caveats"] and doc["all_nine_caught_means"]
+    section = text.split("## Failure tests", 1)[1].split("\n## ", 1)[0]
+    assert "P2" in section and "route (a)" in section
+    assert "F2" in section and "U10" in section
+    assert doc["all_nine_caught_means"] in text or "only the nine rows as worded" in section
+
+
+def test_no_phrase_is_repeated_in_parentheses_right_after_itself(text):
+    for m in re.finditer(r"\(([^()`]{4,80})\)", text):
+        before = text[max(0, m.start() - len(m.group(1)) - 2): m.start()].rstrip()
+        assert not before.endswith(m.group(1)), f"duplicated parenthetical: {m.group(1)!r}"
+
+
 def test_the_checks_and_the_targets_are_named(text):
     for target in ("env", "lean", "lean-negative", "reflect", "roundtrip", "audit", "explore", "intent", "views", "failures", "hygiene", "all"):
         assert f"run.sh {target}" in text, f"run.sh {target} is not named"

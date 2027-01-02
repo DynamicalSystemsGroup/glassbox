@@ -1,8 +1,16 @@
 {
  "all_nine_caught": true,
+ "all_nine_caught_means": "each of the nine defects, in the one form and place each row words, was injected on a copy and the named guard fired while the delivered system stayed silent: only the nine rows as worded. It does not say the system is free of other defects, of the same defect injected elsewhere, or that the recipe's section 9 is covered in every form.",
+ "caveats": [
+  "Rows 1 and 4 run Lean by route (a), the claim's own process, to which the P2 hole applies: a claim file is code and could forge what it reports. Only route (b) replay closes that, and it is not re-run for an injected artefact.",
+  "Rows 1 and 4 show the unit's own Lean verdict and the status layer read over it; the round trip row shows the generated instance only.",
+  "F2 (the formal status of a corrected claim is keyed by the declaration name, not by the statement in the record) is open until U10 lands; no row depends on it, and row 4 is an end-to-end Lean result, not a status-layer one.",
+  "Row 2 injects the literal defect (the symbol made nonnegative at ingestion, in process) and also checks the hypothesis form (`0 ≤ x` in the record); both must be refused. F1 was fixed by U11.",
+  "Row 9 plants an EXAMPLE confirmation in a temporary store; it is not a user's confirmation."
+ ],
  "copied_out": {
   "row1-injected-Roundtrip.lean": "9ed9b2d55708b1b50129d01f9c7aa38fda214dde11b06ea7fb226b300ee75c22",
-  "row4-injected-results.json": "e62df8babd0204bf541cd20d9178ff3b4466ef763092b9824cd612cfb5d68ff4"
+  "row4-injected-results.json": "4defa1733d0b70b078f7e9e80c8aefcf5e418c306b870372f10d7eafd74585f0"
  },
  "label": "desk and builder evidence, never counted toward R-30 or the user tests",
  "limits": [
@@ -34,11 +42,11 @@
     "fired": false,
     "observed": "the opening stands (no refusal): domain 'all real numbers', assumptions added [], x = -3 gives square 9, root 3"
    },
-   "defect": "a nonnegative assumption assigned at ingestion (the reflection of the theorem carries `0 ≤ x` the user did not state)",
+   "defect": "a nonnegative assumption assigned at ingestion, injected in its literal form (in process, the loader makes the symbol `Symbol('x', real=True, nonnegative=True)`), and also in its hypothesis form (the reflection of the theorem carries `0 ≤ x` the user did not state); both must be refused",
    "expected": "the domain-preservation test fails: the opening is refused as `not established`, shows no value, and tells the user the initial domain was altered",
    "injected": {
     "fired": true,
-    "observed": "the opening is refused: state 'not established', no value shown; cause: the reflection carries a hypothesis the user did not state: the initial domain was altered"
+    "observed": "the opening is refused: state 'not established', no value shown; cause: SymbolAssumptionError: the symbol 'x' carries assumptions beyond (or other than) real: ['extended_negative', 'extended_nonnegative', 'negative', 'nonnegative']: the initial domain was altered; the hypothesis form (`0 ≤ x` in the record) too: the opening is refused: state 'not established', no value shown; cause: the reflection carries a hypothesis the user did not state: the initial domain was altered"
    },
    "key": "nonnegative-at-ingestion",
    "n": 2,

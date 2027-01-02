@@ -5,7 +5,8 @@ Checks (each prints PASS or FAIL; exit 0 only if every one passes):
      origin/main, so it cannot be read as "what this branch changed". The paths are therefore taken commit by commit along the
      FIRST PARENTS from 119cbdb^ to HEAD: a one-parent commit by its own diff; a merge commit by its COMBINED diff (`git diff-tree -c`),
      which lists only what differs from every parent (the merge's own resolution), so what main brought is excluded and a file
-     smuggled into a merge is not. The exclusion is then cross-checked: outside the zone, HEAD must equal the merge's second parent
+     smuggled into a merge is not. Every merge's second parent must be an ancestor of origin/main (a clean merge of a side branch
+     has an empty combined diff and equals its own second parent, so only this finds it). The exclusion is then cross-checked: outside the zone, HEAD must equal the merge's second parent
      (the main side) byte for byte (`git diff --name-only <second parent> HEAD -- . ':(exclude)<zone>'` is empty). All of the branch's
      own paths must be under spikes/demo-sign-loss/, none under src/, and so must every modified or untracked path in the working tree.
   2. no file over 1 MB, and no .ndjson or .gz (R1), among the files git lists under the zone.
@@ -28,6 +29,9 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 START = "119cbdb^"
+MAIN_REF = "origin/main"
+# the checker and its own tests hold planted docker commands as data, so the static docker check does not read them
+SELF_TESTING = ("spikes/demo-sign-loss/failures/hygiene.py", "spikes/demo-sign-loss/tests/test_hygiene.py")
 ZONE = "spikes/demo-sign-loss/"
 EXCEPTIONS = {"images": ("glassbox-skeleton",), "volumes": ("glassbox-skeleton-mathlib",)}
 MAX_BYTES = 1024 * 1024
@@ -49,12 +53,43 @@ def _lines(text: str) -> list[str]:
 
 
 def _in_zone(path: str, zone: str) -> bool:
-    return path.startswith(zone)
+    return path.startswith(zone.rstrip("/") + "/")  # `spikes/demo-sign-loss-x/...` is not inside `spikes/demo-sign-loss`
 
 
-def scope(repo, start, zone=ZONE, head="HEAD") -> dict:
-    """The branch's own paths (first parents, merges by combined diff), what each merge brought, and the cross-checks."""
+def _is_ancestor(repo, commit, ref) -> bool:
+    proc = subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=repo, capture_output=True, text=True, check=False)
+    if proc.returncode not in (0, 1):
+        raise HygieneError(f"git merge-base --is-ancestor {commit} {ref} failed: {proc.stderr.strip()}")
+    return proc.returncode == 0
+
+
+def scope_problems(got: dict) -> list[str]:
+    """What the scope result says is wrong, one line each (empty when nothing is)."""
+    problems = []
+    if got["outside_zone"]:
+        problems.append("branch paths outside the zone: " + ", ".join(got["outside_zone"][:10]))
+    if got["foreign_merges"]:
+        problems.append("a merge whose second parent is not in main: " + ", ".join(f"{m['merge'][:7]} (second parent {m['second_parent'][:7]})" for m in got["foreign_merges"]))
+    if got["outside_incoming"]:
+        problems.append("outside the zone, HEAD differs from the main side: " + ", ".join(got["outside_incoming"][:10]))
+    if got["src_paths"] or any(p.startswith("src/") for p in got["outside_incoming"]):
+        problems.append("a src/ path: " + ", ".join(got["src_paths"][:10]))
+    if got["worktree_outside_zone"]:
+        problems.append("working-tree paths outside the zone: " + ", ".join(got["worktree_outside_zone"][:10]))
+    return problems
+
+
+def scope(repo, start, zone=ZONE, head="HEAD", main_ref="origin/main") -> dict:
+    """The branch's own paths (first parents, merges by combined diff), what each merge brought, and the cross-checks.
+
+    Every merge's second parent must be an ancestor of `main_ref`: a clean merge of a side branch has an empty combined diff, and
+    HEAD equals its second parent outside the zone, so without this the two checks would pass a merged side branch carrying src/.
+    """
     repo = pathlib.Path(repo)
+    try:
+        _git(repo, "rev-parse", "--verify", "--quiet", f"{main_ref}^{{commit}}")
+    except HygieneError as err:
+        raise HygieneError(f"the main ref {main_ref!r} does not resolve: {err}") from err
     try:
         base = _git(repo, "rev-parse", "--verify", "--quiet", f"{start}^{{commit}}").strip()
     except HygieneError as err:
@@ -71,7 +106,8 @@ def scope(repo, start, zone=ZONE, head="HEAD") -> dict:
             continue
         own.update(_lines(_git(repo, "diff-tree", "-c", "--no-commit-id", "--name-only", "-r", sha)))
         incoming = sorted(_lines(_git(repo, "diff", "--name-only", parents[0], sha)))
-        merges.append({"merge": sha, "first_parent": parents[0], "second_parent": parents[1], "incoming_paths": incoming})
+        in_main = all(_is_ancestor(repo, p, main_ref) for p in parents[1:])
+        merges.append({"merge": sha, "first_parent": parents[0], "second_parent": parents[1], "incoming_paths": incoming, "in_main": in_main})
     branch_paths = sorted(own)
     cross_base = merges[-1]["second_parent"] if merges else base
     outside_incoming = sorted(_lines(_git(repo, "diff", "--name-only", cross_base, head, "--", ".", f":(exclude){zone.rstrip('/')}")))
@@ -97,6 +133,7 @@ def scope(repo, start, zone=ZONE, head="HEAD") -> dict:
         "outside_zone": [p for p in branch_paths if not _in_zone(p, zone)],
         "src_paths": [p for p in branch_paths if p == "src" or p.startswith("src/")],
         "merges": merges,
+        "foreign_merges": [m for m in merges if not m["in_main"]],
         "outside_incoming": outside_incoming,
         "worktree_paths": sorted(worktree),
         "worktree_outside_zone": sorted(p for p in worktree if not _in_zone(p, zone)),
@@ -113,18 +150,25 @@ def zone_files(repo, zone=ZONE) -> list[str]:
 # ---- scanners ------------------------------------------------------------------------------------------------------------------
 
 _PATTERNS = (
-    ("host path", re.compile(r"/Users/[A-Za-z0-9._-]+|/private/[A-Za-z]|/home/[A-Za-z0-9._-]+/|/var/folders/[A-Za-z0-9_]{2}")),
+    (
+        "host path",
+        re.compile(
+            r"/Users/[A-Za-z0-9._-]+|/private/[A-Za-z]|/home/[A-Za-z0-9._-]+/|/var/folders/[A-Za-z0-9_]{2}"
+            r"|(?i:\b[a-z]:[\\/]users[\\/])|(?<![\w.$}-])/ro" r"ot/"  # split: this file must not match its own scanner
+        ),
+    ),
     (
         "secret",
         re.compile(
             r"AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}"
             r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
-            r"|(?i:\b(?:password|passwd|api[_-]?key|secret)\b\s*[:=]\s*['\"]?[^\s'\"]{4,})"
+            # an assignment of a literal: a quoted string, or an unquoted token with a digit in it (`secret = tmp_path / ...` is code, not a secret)
+            r"|(?i:\b(?:password|passwd|api[_-]?key|secret|token)\b\s*[:=]\s*(?:['\"][^\s'\"]{4,}|(?=[^\s'\"]*\d)[^\s'\"]{6,}))"
         ),
     ),
     ("personal name", re.compile("(?i)" + "zarg" + "ham")),
     ("email address", re.compile(r"\b[A-Za-z0-9._%+-]+@(?!example\.invalid\b)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")),
-    ("AI attribution", re.compile(r"(?i)co-authored-by\s*:|generated (?:with|by) (?:claude|chatgpt|an? ai\b)")),
+    ("AI attribution", re.compile(r"(?i)co-authored-by\s*:|generated (?:with|by) (?:claude|chatgpt|an? ai\b)|\bGenerated with\b")),
 )
 
 
@@ -135,6 +179,17 @@ def scan_text(name: str, text: str) -> list[dict]:
         for kind, pattern in _PATTERNS:
             if pattern.search(line):
                 hits.append({"file": name, "line": number, "kind": kind})
+    return hits
+
+
+def scan_commit_messages(repo, start, head="HEAD") -> list[dict]:
+    """The same scanners over the messages of the branch's own commits (first parents from `start`; what main brought is not ours)."""
+    repo = pathlib.Path(repo)
+    base = _git(repo, "rev-parse", "--verify", "--quiet", f"{start}^{{commit}}").strip()
+    hits = []
+    for sha in _lines(_git(repo, "rev-list", "--first-parent", f"{base}..{head}")):
+        message = _git(repo, "log", "-n", "1", "--format=%B", sha)
+        hits.extend(scan_text(f"commit {sha[:7]}", message))
     return hits
 
 
@@ -177,9 +232,16 @@ def docker_problems(containers, images, volumes) -> list[str]:
     return problems
 
 
-# A command, not prose or a quoted example: the two words followed by an option, not directly after a quote or backtick; or the
-# Python list form (the two words as separate strings). A docker object is made or fetched by the volume-create verb and its like.
-_RUN = re.compile(r"(?<![\w'\"`.])docker\s+run\s+--|\"docker\",\s*\"run\"")
+# A command, not prose or a quoted example: the two words (any options, any spacing), not directly after a quote or backtick and not
+# on a comment line; or the Python list form (the two words as separate strings). Compose, in either spelling, is refused outright.
+# A docker object is made or fetched by the volume-create verb and its like.
+_RUN = re.compile(r"(?<![\w'\"`.-])docker\s+run\b|\"docker\",\s*\"run\"")
+_COMPOSE = re.compile(r"(?<![\w'\"`.])docker(?:-compose|\s+compose)\b|\"docker-compose\"|\"docker\",\s*\"compose\"")
+
+
+def _commented(text: str, offset: int) -> bool:
+    start = text.rfind("\n", 0, offset) + 1
+    return text[start:offset].lstrip().startswith("#")
 _CREATE = re.compile(r"(?<![\w'\"`.])docker\s+(?:volume\s+create|network\s+create|build|tag|commit|create|import|load|pull)\b")
 
 
@@ -187,11 +249,18 @@ def static_docker_problems(texts: dict) -> list[str]:
     problems = []
     for name, text in sorted(texts.items()):
         has_name = "glassbox-" in text
+        for m in _COMPOSE.finditer(text):
+            if not _commented(text, m.start()):
+                problems.append(f"{name}: docker compose near offset {m.start()} (a compose file creates containers, networks and volumes under other names)")
+        starts = [m.start() for m in _RUN.finditer(text)]
         for m in _RUN.finditer(text):
-            window = text[m.start(): m.start() + 500].split("\n\n", 1)[0]
-            if "--rm" not in window:
+            if _commented(text, m.start()):
+                continue
+            later = [s for s in starts if s > m.start()]
+            window = text[m.start(): min([m.start() + 500] + later[:1])].split("\n\n", 1)[0]  # this command only, not the next one
+            if not re.search(r"(?<![\w-])--rm\b", window):
                 problems.append(f"{name}: a docker run without --rm near offset {m.start()}")
-            found = re.search(r"--name[\s\"',]+([^\s\"',]+)", window)
+            found = re.search(r"--name(?:[\s\"',=]+)([^\s\"',]+)", window)
             if not found:
                 problems.append(f"{name}: a docker run without --name near offset {m.start()}")
                 continue
@@ -226,7 +295,7 @@ def main(argv=None) -> int:
     results: list[bool] = []
     repo = REPO
     try:
-        got = scope(repo, START)
+        got = scope(repo, START, main_ref=MAIN_REF)
     except HygieneError as err:
         _report(results, "diff scope", False, f"no result: {err}")
         got = None
@@ -237,6 +306,8 @@ def main(argv=None) -> int:
         for item in m:
             print(f"     excluded: merge {item['merge'][:7]} brought {len(item['incoming_paths'])} main-side paths from {item['second_parent'][:7]} "
                   f"(a merge counts by its combined diff only, which is empty when it only merges)")
+        _report(results, f"every merge's second parent is in {MAIN_REF} ({len(m)} merge(s))", not got["foreign_merges"],
+                "; ".join(f"merge {x['merge'][:7]}, second parent {x['second_parent'][:7]}" for x in got["foreign_merges"]))
         _report(results, "merge cross-check: outside the zone, HEAD equals what the merge brought (the second parent)" if m else "merge cross-check: no merge, so outside the zone HEAD equals the start",
                 not got["outside_incoming"], ", ".join(got["outside_incoming"][:10]))
         _report(results, "no src/ path among the branch's paths, and none differs from the main side", not got["src_paths"] and not any(p.startswith("src/") for p in got["outside_incoming"]),
@@ -254,6 +325,12 @@ def main(argv=None) -> int:
     _report(results, f"no secret, host path, personal name, email address or AI attribution in {len(files)} files", not hits,
             "; ".join(f"{h['file']}:{h['line']} {h['kind']}" for h in hits[:10]))
     try:
+        msg_hits = scan_commit_messages(repo, START)
+        _report(results, "no secret, host path, personal name, email address or AI attribution in the commit messages of the range (first parents)", not msg_hits,
+                "; ".join(f"{h['file']}:{h['line']} {h['kind']}" for h in msg_hits[:10]))
+    except HygieneError as err:
+        _report(results, "commit messages", False, f"no result: {err}")
+    try:
         containers = _docker_list("ps", "-a", "--format", "{{.Names}}")
         images = _docker_list("images", "--format", "{{.Repository}}:{{.Tag}}")
         volumes = _docker_list("volume", "ls", "--format", "{{.Name}}")
@@ -264,7 +341,7 @@ def main(argv=None) -> int:
     print(f"     excepted and listed: image {EXCEPTIONS['images'][0]}, volume {EXCEPTIONS['volumes'][0]} (made before this package; the volume is only ever mounted read-only)")
     texts = {}
     for rel in files:
-        if rel.endswith((".sh", ".py")) and (repo / rel).is_file() and not rel.startswith(ZONE + "failures/hygiene.py"):
+        if rel.endswith((".sh", ".py")) and (repo / rel).is_file() and rel not in SELF_TESTING:
             try:
                 texts[rel] = (repo / rel).read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):

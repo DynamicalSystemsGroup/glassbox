@@ -50,6 +50,23 @@ LIMITS = (
 )
 
 
+ALL_NINE_MEANS = (
+    "each of the nine defects, in the one form and place each row words, was injected on a copy and the named guard fired while the "
+    "delivered system stayed silent: only the nine rows as worded. It does not say the system is free of other defects, of the "
+    "same defect injected elsewhere, or that the recipe's section 9 is covered in every form."
+)
+CAVEATS = (
+    "Rows 1 and 4 run Lean by route (a), the claim's own process, to which the P2 hole applies: a claim file is code and could forge "
+    "what it reports. Only route (b) replay closes that, and it is not re-run for an injected artefact.",
+    "Rows 1 and 4 show the unit's own Lean verdict and the status layer read over it; the round trip row shows the generated instance only.",
+    "F2 (the formal status of a corrected claim is keyed by the declaration name, not by the statement in the record) is open until U10 "
+    "lands; no row depends on it, and row 4 is an end-to-end Lean result, not a status-layer one.",
+    "Row 2 injects the literal defect (the symbol made nonnegative at ingestion, in process) and also checks the hypothesis form "
+    "(`0 ≤ x` in the record); both must be refused. F1 was fixed by U11.",
+    "Row 9 plants an EXAMPLE confirmation in a temporary store; it is not a user's confirmation.",
+)
+
+
 def _listing(root: pathlib.Path) -> list[str]:
     return sorted(str(p.relative_to(root)) for p in root.rglob("*")) if root.exists() else []
 
@@ -125,7 +142,9 @@ def build_document(results, copied: dict) -> dict:
             for r in sorted(results, key=lambda r: r["n"])
         ],
         "all_nine_caught": all(by_n.get(n, {}).get("result") == "caught" for n in range(1, 10)),
+        "all_nine_caught_means": ALL_NINE_MEANS,
         "tenth_not_triggered": by_n.get(10, {}).get("result") == "not triggered",
+        "caveats": list(CAVEATS),
         "copied_out": copied,
         "limits": list(LIMITS),
     }
@@ -194,7 +213,7 @@ def main(argv=None) -> int:
             return 4
         print(f"\nfailures: wrote results.json and {len(copied)} copied-out file(s) to {args.out_dir}")
         caught = sum(1 for r in results if r["n"] <= 9 and r["result"] == "caught")
-        print(f"failures: {caught} of 9 defects caught; the tenth (planted, not injected) reads {next(r['result'] for r in results if r['n'] == 10)!r}")
+        print(f"failures: {caught} of 9 defects caught (only the nine rows as worded; caveats in results.json); the tenth (planted, not injected) reads {next(r['result'] for r in results if r['n'] == 10)!r}")
         return 0 if ok else 1
     finally:
         shutil.rmtree(work, ignore_errors=True)

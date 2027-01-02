@@ -291,9 +291,11 @@ def probe_eager_simplify(load, record, guard_errors=("ReflectionGuardError",)) -
     try:
         loaded = load(record)
     except Exception as err:  # noqa: BLE001
-        if type(err).__name__ in guard_errors:
+        if type(err).__name__ in guard_errors and "collapsed to True" in str(err):  # the guard refusing for another reason is not the collapse
             return Obs(True, f"the structure guard refused the load ({type(err).__name__}): {err}", {"error": type(err).__name__})
-        raise
+        if type(err).__name__ in guard_errors:
+            return Obs(False, f"the structure guard refused the load for another reason ({type(err).__name__}): {err}", {"error": type(err).__name__})
+        raise  # any other exception is not the guard: the runner reads it as `no result (cause)`
     relation = getattr(loaded, "relation", None)
     lhs, rhs = getattr(relation, "lhs", None), getattr(relation, "rhs", None)
     return Obs(False, f"the relation loaded as {relation!r}: left side {lhs!r} ({type(lhs).__name__}), right side {rhs!r} ({type(rhs).__name__}), both inspectable", {})
@@ -327,8 +329,15 @@ def probe_dropped_hypothesis(results: dict, formal_rows: dict) -> Obs:
     refuted = [c for c in claims if c.get("evidence") == "unrestricted_false"]
     canc = decls.get("cancellation", {})
     row = formal_rows.get("cancellation", {})
+    files = {f.get("file"): f.get("outcome") for f in results.get("files", []) if isinstance(f, dict)}
+    # Exactly `rejected`: U1's checker (lean/inside/check.sh) gives a declaration `rejected` only when Lean's error lies inside that
+    # declaration's own source range and no error lies outside every range; a lake, module, timeout or crash failure is `no result`,
+    # and a statement or axiom failure is `rejected (...)`. The other claims of the module must then not be `rejected` (their own
+    # ranges hold no error) and the module itself reads `rejected`.
     fired = (
-        canc.get("result") not in (None, "accepted")
+        canc.get("result") == "rejected"
+        and files.get("SignLoss/Claims.lean") == "rejected"
+        and all(decls.get(n, {}).get("result") != "rejected" for n in ("magnitude", "negative_counterexample"))
         and row.get("state") not in (None, labels.ESTABLISHED)
         and (row.get("routes") or {}).get("a") not in (None, "accepted")
         and row.get("text") != labels.CHECKED
@@ -449,7 +458,8 @@ def probe_foreign_provenance(validate, out_dir, spike=SPIKE, make=False) -> Obs:
         row["provenance"]["reflection"] = {**row["provenance"]["reflection"], "version": "glassbox-reflect/0.2"}
         path.write_text(json.dumps(doc, sort_keys=True, indent=1))
     problems = validate(out, spike / RECORD, spike / PIN)
-    fired = bool(problems) and any("rows.json" in p and "source_pin" in p for p in problems)
+    # the expected observation: a problem that names the sample table's row and the `source_pin` field, not just any failure
+    fired = bool(problems) and any("rows.json row k=" in p and "source_pin" in p for p in problems)
     if problems:
         observed = f"provenance validation fails with {len(problems)} problem(s), first: {problems[0]}"
     else:
@@ -555,6 +565,7 @@ def probe_checker_no_result(spike, compute_all=None, inject=True) -> Obs:
     formal_cause, audit_cause = str(got["formal"].get("cause")), str(got["audit"].get("cause"))
     status_fired = (
         got["formal"]["state"] == labels.NO_RESULT and "crashed" in formal_cause and "RuntimeError" in formal_cause
+        and "simulated checker crash" in formal_cause  # the cause the planted crash had, not any crash
         and got["audit"]["state"] == labels.NO_RESULT and "timed out" in audit_cause
     )
     # the round trip's own judge: a Lean that was killed (exit 137) or timed out is `no result (cause)`, never accepted or rejected
