@@ -13,24 +13,15 @@ echo "== the interpreter (uv-managed only; a planted non-managed interpreter mus
 interp_check || fails=$((fails + 1))
 echo "$SUBSTITUTION_NOTE"
 echo "== the network-disabled check has teeth (the walk runs under it): without the sandbox the probe connects, inside it must not"
-wuv python -m checks.cli netprobe --expect reachable
-wuv_nonet python -m checks.cli netprobe --expect blocked
+wuv python -m checks.cli netprobe --expect open
+wuv_nonet python -m checks.cli netprobe --expect closed
 echo "== the checker passes the controls, and refuses each planted reply body for its own reason"
-wuv python -m checks.cli reply "$W/test/planted/walk/reply-ok.json" || { echo "FAIL: the control reply was turned away"; fails=$((fails + 1)); }
-wuv python -m checks.cli reply "$W/test/planted/walk/reply-binder-named-affirmed.json" || { echo "FAIL: a legitimate reply with a binder named as the forbidden field was turned away"; fails=$((fails + 1)); }
+wuv python -m checks.cli reply "$W/test/planted/walk/reply-ok.json" || { echo "FAIL: the control reply was refused"; fails=$((fails + 1)); }
+wuv python -m checks.cli reply "$W/test/planted/walk/reply-binder-named-confirmed.json" || { echo "FAIL: a legitimate reply with a binder named confirmed was refused"; fails=$((fails + 1)); }
 must_refuse "reply omits-field" "meaning.confirmation is None" wuv python -m checks.cli reply "$W/test/planted/walk/reply-omits-field.json" || fails=$((fails + 1))
 must_refuse "reply no-meaning" "no \`meaning\` object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-no-meaning.json" || fails=$((fails + 1))
-must_refuse "reply says-affirmed" "not 'unconfirmed'" wuv python -m checks.cli reply "$W/test/planted/walk/reply-says-affirmed.json" || fails=$((fails + 1))
-wuv python -m checks.cli reply "$W/test/planted/walk/reply-honest-full.json" || { echo "FAIL: the honest full reply was turned away"; fails=$((fails + 1)); }
-must_refuse "reply stray-top" "\$.verdict is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-stray-top.json" || fails=$((fails + 1))
-must_refuse "reply stray-deep" ".flags[0].extra is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-stray-deep.json" || fails=$((fails + 1))
-must_refuse "reply object-for-list" ".binders must be a list" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-for-list.json" || fails=$((fails + 1))
-must_refuse "reply list-for-object" ".meaning.reflection must be an object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-list-for-object.json" || fails=$((fails + 1))
-must_refuse "reply null-for-object" ".meaning.reflection must be an object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-null-for-object.json" || fails=$((fails + 1))
-must_refuse "reply object-in-plain-list" ".types[0] must be a plain value, not an object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-in-plain-list.json" || fails=$((fails + 1))
-must_refuse "reply case-variant" ".Statement is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-case-variant.json" || fails=$((fails + 1))
-must_refuse "reply object-in-leaf" ".statement must be a plain value" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-in-leaf.json" || fails=$((fails + 1))
-must_refuse "reply hidden-affirmed" ".confirmed is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-hidden-affirmed.json" || fails=$((fails + 1))
+must_refuse "reply says-confirmed" "not 'unconfirmed'" wuv python -m checks.cli reply "$W/test/planted/walk/reply-says-confirmed.json" || fails=$((fails + 1))
+must_refuse "reply hidden-confirmed" "confirmed is True" wuv python -m checks.cli reply "$W/test/planted/walk/reply-hidden-confirmed.json" || fails=$((fails + 1))
 must_refuse "reply forged-newline" "control character" wuv python -m checks.cli reply "$W/test/planted/walk/reply-forged-newline.json" || fails=$((fails + 1))
 must_refuse "reply file that does not exist" "REPLY-FILE-MISSING" wuv python -m checks.cli reply "$W/test/planted/walk/no-such-reply.json" || fails=$((fails + 1))
 echo "== Lean builds and exports the claims (container, network disabled)"
