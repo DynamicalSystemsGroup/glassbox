@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560">
+<title>Reflected left side against x at 33 exact points</title>
+<metadata>{"expression":"Eq(sqrt(x**2), Abs(x))","reflection":{"id":"reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931","record_sha256":"376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82","version":"glassbox-reflect/0.1"},"sample_population":"33 exact points k/2, k = -16..16","source_pin":"b19a33db3379b26e9dd8e640ee93c4f0548fca0a","theorem":"Real.sqrt_sq_eq_abs"}</metadata>
+<rect width="760" height="560" fill="#ffffff"/>
+<text x="70.00" y="28.00" font-family="sans-serif" font-size="15" text-anchor="start" font-weight="bold">Left side of the reflected claim against x: 33 exact points k/2</text>
+<text x="70.00" y="48.00" font-family="sans-serif" font-size="12" text-anchor="start" font-weight="normal">claim: Eq(sqrt(x**2), Abs(x))   (Real.sqrt_sq_eq_abs)</text>
+<line x1="100.00" y1="70" x2="100.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="432.73" x2="730" y2="432.73" stroke="#e3e3e3"/>
+<text x="100.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">-8</text>
+<text x="62.00" y="436.73" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">-8</text>
+<line x1="175.00" y1="70" x2="175.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="389.55" x2="730" y2="389.55" stroke="#e3e3e3"/>
+<text x="175.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">-6</text>
+<text x="62.00" y="393.55" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">-6</text>
+<line x1="250.00" y1="70" x2="250.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="346.36" x2="730" y2="346.36" stroke="#e3e3e3"/>
+<text x="250.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">-4</text>
+<text x="62.00" y="350.36" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">-4</text>
+<line x1="325.00" y1="70" x2="325.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="303.18" x2="730" y2="303.18" stroke="#e3e3e3"/>
+<text x="325.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">-2</text>
+<text x="62.00" y="307.18" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">-2</text>
+<line x1="400.00" y1="70" x2="400.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="260.00" x2="730" y2="260.00" stroke="#e3e3e3"/>
+<text x="400.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">0</text>
+<text x="62.00" y="264.00" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">0</text>
+<line x1="475.00" y1="70" x2="475.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="216.82" x2="730" y2="216.82" stroke="#e3e3e3"/>
+<text x="475.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">2</text>
+<text x="62.00" y="220.82" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">2</text>
+<line x1="550.00" y1="70" x2="550.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="173.64" x2="730" y2="173.64" stroke="#e3e3e3"/>
+<text x="550.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">4</text>
+<text x="62.00" y="177.64" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">4</text>
+<line x1="625.00" y1="70" x2="625.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="130.45" x2="730" y2="130.45" stroke="#e3e3e3"/>
+<text x="625.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">6</text>
+<text x="62.00" y="134.45" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">6</text>
+<line x1="700.00" y1="70" x2="700.00" y2="450" stroke="#e3e3e3"/>
+<line x1="70" y1="87.27" x2="730" y2="87.27" stroke="#e3e3e3"/>
+<text x="700.00" y="466.00" font-family="sans-serif" font-size="11" text-anchor="middle" font-weight="normal">8</text>
+<text x="62.00" y="91.27" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">8</text>
+<rect x="70" y="70" width="660" height="380" fill="none" stroke="#444444"/>
+<line x1="400.00" y1="70" x2="400.00" y2="450" stroke="#999999"/>
+<line x1="70" y1="260.00" x2="730" y2="260.00" stroke="#999999"/>
+<line class="diagonal" x1="70.00" y1="450.00" x2="730.00" y2="70.00" stroke="#777777" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline class="aid" points="100.00,87.27 118.75,98.07 137.50,108.86 156.25,119.66 175.00,130.45 193.75,141.25 212.50,152.05 231.25,162.84 250.00,173.64 268.75,184.43 287.50,195.23 306.25,206.02 325.00,216.82 343.75,227.61 362.50,238.41 381.25,249.20 400.00,260.00 418.75,249.20 437.50,238.41 456.25,227.61 475.00,216.82 493.75,206.02 512.50,195.23 531.25,184.43 550.00,173.64 568.75,162.84 587.50,152.05 606.25,141.25 625.00,130.45 643.75,119.66 662.50,108.86 681.25,98.07 700.00,87.27" fill="none" stroke="#8aa9c9" stroke-width="1.5"/>
+<circle class="point" id="pt-k=-16" cx="100.00" cy="87.27" r="4" fill="#c0392b"><title>k=-16: x = -8, left side = 8, right side = 8, gap = 16</title></circle>
+<circle class="point" id="pt-k=-15" cx="118.75" cy="98.07" r="4" fill="#c0392b"><title>k=-15: x = -15/2, left side = 15/2, right side = 15/2, gap = 15</title></circle>
+<circle class="point" id="pt-k=-14" cx="137.50" cy="108.86" r="4" fill="#c0392b"><title>k=-14: x = -7, left side = 7, right side = 7, gap = 14</title></circle>
+<circle class="point" id="pt-k=-13" cx="156.25" cy="119.66" r="4" fill="#c0392b"><title>k=-13: x = -13/2, left side = 13/2, right side = 13/2, gap = 13</title></circle>
+<circle class="point" id="pt-k=-12" cx="175.00" cy="130.45" r="4" fill="#c0392b"><title>k=-12: x = -6, left side = 6, right side = 6, gap = 12</title></circle>
+<circle class="point" id="pt-k=-11" cx="193.75" cy="141.25" r="4" fill="#c0392b"><title>k=-11: x = -11/2, left side = 11/2, right side = 11/2, gap = 11</title></circle>
+<circle class="point" id="pt-k=-10" cx="212.50" cy="152.05" r="4" fill="#c0392b"><title>k=-10: x = -5, left side = 5, right side = 5, gap = 10</title></circle>
+<circle class="point" id="pt-k=-9" cx="231.25" cy="162.84" r="4" fill="#c0392b"><title>k=-9: x = -9/2, left side = 9/2, right side = 9/2, gap = 9</title></circle>
+<circle class="point" id="pt-k=-8" cx="250.00" cy="173.64" r="4" fill="#c0392b"><title>k=-8: x = -4, left side = 4, right side = 4, gap = 8</title></circle>
+<circle class="point" id="pt-k=-7" cx="268.75" cy="184.43" r="4" fill="#c0392b"><title>k=-7: x = -7/2, left side = 7/2, right side = 7/2, gap = 7</title></circle>
+<circle class="point" id="pt-k=-6" cx="287.50" cy="195.23" r="4" fill="#c0392b"><title>k=-6: x = -3, left side = 3, right side = 3, gap = 6</title></circle>
+<circle class="point" id="pt-k=-5" cx="306.25" cy="206.02" r="4" fill="#c0392b"><title>k=-5: x = -5/2, left side = 5/2, right side = 5/2, gap = 5</title></circle>
+<circle class="point" id="pt-k=-4" cx="325.00" cy="216.82" r="4" fill="#c0392b"><title>k=-4: x = -2, left side = 2, right side = 2, gap = 4</title></circle>
+<circle class="point" id="pt-k=-3" cx="343.75" cy="227.61" r="4" fill="#c0392b"><title>k=-3: x = -3/2, left side = 3/2, right side = 3/2, gap = 3</title></circle>
+<circle class="point" id="pt-k=-2" cx="362.50" cy="238.41" r="4" fill="#c0392b"><title>k=-2: x = -1, left side = 1, right side = 1, gap = 2</title></circle>
+<circle class="point" id="pt-k=-1" cx="381.25" cy="249.20" r="4" fill="#c0392b"><title>k=-1: x = -1/2, left side = 1/2, right side = 1/2, gap = 1</title></circle>
+<circle class="point" id="pt-k=0" cx="400.00" cy="260.00" r="4" fill="#1f5fa8"><title>k=0: x = 0, left side = 0, right side = 0, gap = 0</title></circle>
+<circle class="point" id="pt-k=1" cx="418.75" cy="249.20" r="4" fill="#1f5fa8"><title>k=1: x = 1/2, left side = 1/2, right side = 1/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=2" cx="437.50" cy="238.41" r="4" fill="#1f5fa8"><title>k=2: x = 1, left side = 1, right side = 1, gap = 0</title></circle>
+<circle class="point" id="pt-k=3" cx="456.25" cy="227.61" r="4" fill="#1f5fa8"><title>k=3: x = 3/2, left side = 3/2, right side = 3/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=4" cx="475.00" cy="216.82" r="4" fill="#1f5fa8"><title>k=4: x = 2, left side = 2, right side = 2, gap = 0</title></circle>
+<circle class="point" id="pt-k=5" cx="493.75" cy="206.02" r="4" fill="#1f5fa8"><title>k=5: x = 5/2, left side = 5/2, right side = 5/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=6" cx="512.50" cy="195.23" r="4" fill="#1f5fa8"><title>k=6: x = 3, left side = 3, right side = 3, gap = 0</title></circle>
+<circle class="point" id="pt-k=7" cx="531.25" cy="184.43" r="4" fill="#1f5fa8"><title>k=7: x = 7/2, left side = 7/2, right side = 7/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=8" cx="550.00" cy="173.64" r="4" fill="#1f5fa8"><title>k=8: x = 4, left side = 4, right side = 4, gap = 0</title></circle>
+<circle class="point" id="pt-k=9" cx="568.75" cy="162.84" r="4" fill="#1f5fa8"><title>k=9: x = 9/2, left side = 9/2, right side = 9/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=10" cx="587.50" cy="152.05" r="4" fill="#1f5fa8"><title>k=10: x = 5, left side = 5, right side = 5, gap = 0</title></circle>
+<circle class="point" id="pt-k=11" cx="606.25" cy="141.25" r="4" fill="#1f5fa8"><title>k=11: x = 11/2, left side = 11/2, right side = 11/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=12" cx="625.00" cy="130.45" r="4" fill="#1f5fa8"><title>k=12: x = 6, left side = 6, right side = 6, gap = 0</title></circle>
+<circle class="point" id="pt-k=13" cx="643.75" cy="119.66" r="4" fill="#1f5fa8"><title>k=13: x = 13/2, left side = 13/2, right side = 13/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=14" cx="662.50" cy="108.86" r="4" fill="#1f5fa8"><title>k=14: x = 7, left side = 7, right side = 7, gap = 0</title></circle>
+<circle class="point" id="pt-k=15" cx="681.25" cy="98.07" r="4" fill="#1f5fa8"><title>k=15: x = 15/2, left side = 15/2, right side = 15/2, gap = 0</title></circle>
+<circle class="point" id="pt-k=16" cx="700.00" cy="87.27" r="4" fill="#1f5fa8"><title>k=16: x = 8, left side = 8, right side = 8, gap = 0</title></circle>
+<text x="400.00" y="484.00" font-family="sans-serif" font-size="12" text-anchor="middle" font-weight="normal">x (exact inputs k/2)</text>
+<text x="16.00" y="260.00" font-family="sans-serif" font-size="12" text-anchor="middle" font-weight="normal" transform="rotate(-90 16 260.00)">left side</text>
+<line x1="70" y1="502" x2="100" y2="502" stroke="#777777" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="108.00" y="506.00" font-family="sans-serif" font-size="11" text-anchor="start" font-weight="normal">identity diagonal y = x (the expected cancellation)</text>
+<line x1="70" y1="518" x2="100" y2="518" stroke="#8aa9c9" stroke-width="1.5"/>
+<text x="108.00" y="522.00" font-family="sans-serif" font-size="11" text-anchor="start" font-weight="normal">connecting lines: a visual aid only, drawn between the 33 exact points</text>
+<circle cx="85" cy="534" r="4" fill="#1f5fa8"/>
+<text x="108.00" y="538.00" font-family="sans-serif" font-size="11" text-anchor="start" font-weight="normal">exact point where left side equals x</text>
+<circle cx="400" cy="534" r="4" fill="#c0392b"/>
+<text x="413.00" y="538.00" font-family="sans-serif" font-size="11" text-anchor="start" font-weight="normal">exact point where left side differs from x</text>
+<text x="70.00" y="554.00" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal">Evidence about a grid of points, never a proof. Floats are used for drawing only.</text>
+</svg>

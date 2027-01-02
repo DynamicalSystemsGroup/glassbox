@@ -1,0 +1,13 @@
+# THROWAWAY SPIKE (S0/WP23-U1): the demonstrator's Lake project. Mathlib is the one already built in the volume
+# glassbox-skeleton-mathlib (/cache/project/.lake/packages/mathlib, mounted read-only); this project never builds or
+# fetches it. lake-manifest.json pins the same commit as the walking skeleton's. The steps check the claims with
+# `lake env lean` run in the volume's project (whose LEAN_PATH holds the built Mathlib) on these files; see steps/lean.sh.
+name = "sign_loss"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "SignLoss"
