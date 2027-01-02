@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # THROWAWAY SPIKE (S0/WP7-U5): step `b9-separation` (R4, B9). The worker's reflection side imports nothing from projection by the routes the scan reads, and is shown
-# refusing each planted reflection module, FOR THE REASON written in the plant's expect.txt (a refusal for another reason, a missing plant directory or fewer than 17 plants, or an empty expected text, fails
+# refusing each planted reflection module, FOR THE REASON written in the plant's expect.txt (a refusal for another reason, a missing plant directory or fewer than 20 plants, or an empty expected text, fails
 # the step). A pass certifies: no import path from `reflection.py` or the package `__init__.py` reaches `projection` (written imports, relative imports, subpackage directories, a loader imported under another name, a star import, the package root),
 # no `projection` token in a name, attribute or string on the reflection side, and no use of the routes the scan cannot read (`getattr`, `vars`, `sys.modules`, `import_module`, `__import__`,
 # `exec`, `eval`, `compile`, ...). It does NOT certify: data flow (both modules live in one process), a module file read as text and run, or any route not in that list. A scan is not a boundary.
@@ -23,6 +23,6 @@ for d in "$W"/test/planted/b9/*/gb_worker; do
   count=$((count + 1))
   must_refuse "b9 case $(basename "$case_dir")" "$want" wuv python -m checks.cli b9 "$d" || fails=$((fails + 1))
 done
-plant_count_check b9 "$count" 17 || fails=$((fails + 1))
+plant_count_check b9 "$count" 20 || fails=$((fails + 1))
 echo "b9-separation: $fails failure(s)"
 [ "$fails" = 0 ]

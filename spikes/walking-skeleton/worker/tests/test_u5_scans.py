@@ -11,8 +11,8 @@ NM_CASES = sorted(p for p in (WORKER / "test" / "planted" / "no-model").iterdir(
 
 
 def test_the_plant_directories_are_not_empty():
-    assert len(B9_CASES) >= 17
-    assert len(NM_CASES) >= 8
+    assert len(B9_CASES) >= 20
+    assert len(NM_CASES) >= 10
 
 
 @pytest.mark.parametrize("case", B9_CASES, ids=lambda p: p.name)

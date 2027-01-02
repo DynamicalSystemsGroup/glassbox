@@ -88,7 +88,8 @@ class Worker:
         )
         self.pid = self.proc.pid
         self.lines: queue.Queue = queue.Queue()
-        threading.Thread(target=self._pump, daemon=True).start()
+        self.pump = threading.Thread(target=self._pump, daemon=True)
+        self.pump.start()
 
     def _pump(self):
         for line in self.proc.stdout:
@@ -136,6 +137,21 @@ class Worker:
         except Exception:
             self.proc.kill()
             self.proc.wait()
+        self.pump.join(timeout=2)  # the pump ends at EOF: everything the worker wrote before it exited is then in `lines`
+
+    def leftovers(self) -> list[dict]:
+        """Every frame still unread (after close(): what the worker wrote after the walk stopped reading, up to its exit)."""
+        out = []
+        while True:
+            try:
+                line = self.lines.get_nowait()
+            except queue.Empty:
+                return out
+            if line is not None:
+                try:
+                    out.append(json.loads(line))
+                except ValueError:
+                    out.append({"type": "unparsable", "raw": line[:80]})
 
 
 def plant_rows() -> list[tuple[str, str]]:
@@ -221,6 +237,9 @@ def walk(cmd, requests, drain: float = 0.3, timeout: float = 240.0, linger: floa
             fails.append(f"after the last request: stray frame {json.dumps(f)[:120]}")
     finally:
         w.close()
+        # close() waited for the process to exit (or killed it after 5 s) and joined the pump: read to the end what it wrote meanwhile (a worker that never exits is a bounded blind spot)
+        for f in w.leftovers():
+            fails.append(f"after the last request: stray frame {json.dumps(f)[:120]}")
     return fails, replies, errors
 
 

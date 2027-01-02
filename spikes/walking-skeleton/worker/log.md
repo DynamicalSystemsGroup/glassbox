@@ -141,6 +141,15 @@ Red (each plant or test written first): against the code of `344019a` the suite 
 - `request.export_path` and `olean_sha256` are taken as given and are forgeable; nothing here binds an export to an olean.
 - The pretty-printer adds parentheses around every application used as an argument (`(Finset.card ℕ (range (Int.toNat k)))`): readable but not Lean syntax.
 
+## Round-3 delta review: one blocker fixed, survivors covered, more limits recorded
+
+- **Blocker (walk passes by timing after EOF).** Red first: `worker_late_after_eof.py` (a confirmed reply 2.5 s after its input ends, then exit) and the timer-thread variant gave no failure on `381b5d5` (2 of 14 walk tests failed: `worker_late_after_eof.py`, `worker_late_after_eof_thread.py`). Fix: after the quiet period the walk closes the worker, waits for it to exit (killed after 5 s), joins the output pump (it ends at EOF) and reads everything the worker wrote meanwhile; each frame is `after the last request: stray frame`. Green: `82 passed`; both planted workers refused for "stray frame" in the step. A worker that never exits is a bounded blind spot (killed after 5 s; what it wrote is still read, but a frame it would write later is not).
+- **Cheap plants for the surviving mutants** (they pass the code as it is; they exist to kill the mutants): b4 `mentions-name` (`mentions projection (projection)`) and `mentions-attribute` (`(projection_input)`); b8 `dotted-prefix-init` (`import gb_worker.sub.inner` runs `sub/__init__.py`, which imports projection); n4 `lock-only` (`dependency modelclientlib2` declared only in `uv.lock`); n5 `nested-import` (a third-party import two directories down, found by `rglob`). Floors: b9 20, no-model 10.
+- **Decoy name collision (no code).** `inst_positions` (export_reader) keys on the printed name and the first declaration wins: a one-component `«f.g»` declared before the real `f.g` makes `f.g n (succ n)` print as `f.g n _`. It needs a malicious drafter; same family as the shadow case (`claim.main`).
+- **`reply_findings` and `projection_input`.** It refuses a reply whose `projection_input.source_text` holds a newline (a false refusal: wrong polarity, though on the refusing side). The walk never sends `source_text`, so the `projection_input` path is never walked; U7 will hit it.
+- **no-model does not see** computed names (`from builtins import __dict__` with `d['ex' + 'ec']`), `_socket`, `pickle`, `code`, `posix`, `importlib.machinery.SourceFileLoader`. **b9 does not see** `find_spec`, `pkgutil`, `__globals__`, `__module__`, `inspect`.
+- **`must_refuse`** refuses an empty or blank text but does not guard a non-empty text that occurs in every output (for example a text that is part of the step's own banner).
+
 ## Findings for U7's rows
 
 1. **What the reflection needed from Lean that the logical decisions did not list:** (a) the declaration's TYPE as elaborated, in a structured form (the export), not pretty-printed text: U4's printed statement hides the exponent's type in `x ^ (0 : ℝ)` and has no notation, so it could not tell a real power from a natural one; (b) the

@@ -55,7 +55,7 @@ def test_planted_workers_are_refused_for_their_reason(worker, text):
 
 @pytest.mark.parametrize(
     "worker",
-    ["worker_late_stray.py", "worker_eof_frame.py", "worker_duplicate_reply.py"],
+    ["worker_late_stray.py", "worker_eof_frame.py", "worker_duplicate_reply.py", "worker_late_after_eof.py", "worker_late_after_eof_thread.py"],
 )
 def test_a_frame_after_the_last_answer_is_refused(worker):
     """Only one request, so nothing follows the answer except the linger after the last request: a frame at 1 s, at EOF, or a duplicate must still be read."""

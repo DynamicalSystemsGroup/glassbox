@@ -2,7 +2,7 @@
 # THROWAWAY SPIKE (S0/WP7-U5): step `unconfirmed-walk` (R4, R-42). The worker is driven over every claim of U6's plant table and this unit's own (built and exported in the container, network
 # disabled) and over four bad requests, UNDER the network-denying sandbox (with the probe). Every frame the worker writes, of any id or type, is read: each request (one per claim row, the
 # count is printed, plus the four bad ones) must get exactly its answer (a reply for each claim, an error for each bad request), a reply body must carry `meaning.confirmation` =
-# `unconfirmed`, an error frame no meaning, and ANY other frame is a failure, including one written up to 2 s after the last answer, after the worker's input is closed, or at EOF. Shown refusing planted reply bodies and planted workers, each for its own reason. A pass certifies the worker's frames in this walk. It does not walk the server's
+# `unconfirmed`, an error frame no meaning, and ANY other frame is a failure, including one written up to 2 s after the last answer, after the worker's input is closed, at EOF, or at any time before the worker EXITS (after a 2 s quiet period the walk waits up to 5 s for the exit, then reads what the worker wrote). A worker that never exits is a bounded blind spot. Shown refusing planted reply bodies and planted workers, each for its own reason. A pass certifies the worker's frames in this walk. It does not walk the server's
 # envelope (the REPL's reply text beside the worker's body): there is no Python in the image to run the chain.
 set -eu
 . "$SPIKE_DIR/worker/lib.sh"
@@ -31,6 +31,8 @@ must_refuse "worker omits the field after its first reply" "meaning.confirmation
 must_refuse "worker errors on every claim" "expected a reply, got an error" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_errors_on_claims.py" || fails=$((fails + 1))
 must_refuse "worker replies once and errors on the rest" "expected a reply, got an error" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_replies_once.py" || fails=$((fails + 1))
 must_refuse "worker writes a late stray confirmed frame after its answer" "stray frame" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_late_stray.py" || fails=$((fails + 1))
+must_refuse "worker writes a confirmed frame 2.5 s after its input ends, then exits" "stray frame" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_late_after_eof.py" || fails=$((fails + 1))
+must_refuse "worker (timer thread) writes a confirmed frame 2.5 s after each answer" "stray frame" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_late_after_eof_thread.py" || fails=$((fails + 1))
 must_refuse "worker writes a confirmed frame at EOF" "stray frame" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_eof_frame.py" || fails=$((fails + 1))
 must_refuse "worker answers twice" "stray frame" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_duplicate_reply.py" || fails=$((fails + 1))
 must_refuse "worker writes a stray confirmed frame" "stray frame" wuv_nonet python -m checks.cli walk --artefacts "$SCRATCH/art" --worker-cmd python "$W/test/planted/walk/worker_stray_confirmed.py" || fails=$((fails + 1))
