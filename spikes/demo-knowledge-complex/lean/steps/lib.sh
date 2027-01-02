@@ -12,6 +12,14 @@ LEAN_PIN="Lean (version 4.37.0"
 LIMIT=${KC_LEAN_TIMEOUT:-600}       # seconds per Lean process inside the container
 HARD=$((LIMIT * 8 + 120))           # seconds for a whole container, enforced from the host
 
+# out_bad_entries OUT: prints every entry of a container's output directory that the host must not read: anything that is not a
+# regular file or a directory (a symlink, dangling or not, fifo, socket, device; `find` does not follow links), a directory
+# outside OUT/build, and any failure to look (no OUT/build). Empty output means the tree is plain files.
+out_bad_entries() {
+  { find "$1" ! -type f ! -type d; find "$1/build" ! -type f ! -type d
+    find "$1" -mindepth 1 -type d ! -path "$1/build" ! -path "$1/build/*"; } 2>&1
+}
+
 # The machine is shared: wait while the 1-minute load average is above 40 (at most 30 minutes).
 wait_for_load() {
   waited=0

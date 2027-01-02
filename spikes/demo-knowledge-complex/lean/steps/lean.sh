@@ -48,6 +48,31 @@ jerr() { # FILE: "line col" of each error message in a lean --json output
 sha() { shasum -a 256 "$1" | awk '{print $1}'; }
 in_list() { case " $2 " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
+# ---- what the container left in /out is not trusted (P2: claim code ran there, as root, with /out writable). Before any read,
+# every entry must be a regular file or a directory, and a directory only under build/. A symlink (dangling or not), fifo,
+# socket or device is refused: the host would otherwise follow the link (cp, cat) and copy a host file into the captures, or
+# block on, or silently skip, a fifo. Nothing is read from /out in that case; every claim has "no result". `find` does not
+# follow links; it runs after the container has exited, so nothing can change between this check and the reads below.
+BADOUT=$(out_bad_entries "$OUT")
+if [ -n "$BADOUT" ] || [ ! -d "$OUT/build" ]; then
+  echo "lean: the container's output holds an entry that is not a regular file or a directory under build/ (or no build/): nothing in it is read" >&2
+  printf '%s\n' "$BADOUT" | sed "s|$OUT|/out|g" | sed 's/^/lean:   /' >&2
+  NORES="no result (the container's output holds a non-regular entry: not read)"
+  CR=""
+  while IFS='|' read -r n says s _; do
+    rec="{\"name\": $(json_str "$n"), \"says\": $(json_str "$says"), \"statement\": $(json_str "$s"), \"route\": \"a\", \"result\": $(json_str "$NORES"), \"axioms\": [], \"axioms_reported\": false, \"certifies\": $(json_str "$CERTIFIES")}"
+    echo "lean: $n: $NORES"
+    if [ -z "$CR" ]; then CR=$rec; else CR="$CR, $rec"; fi
+  done <<< "$CLAIM_TABLE"
+  {
+    printf '{\n  "unit": "S0/WP25-U2",\n  "ok": false,\n  "route": "a",\n'
+    printf '  "lean_version": "", "mathlib_rev": "",\n  "modules": [],\n  "claims": [%s],\n  "captures": [],\n' "$CR"
+    printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
+  } > "$CAPD/results.json"
+  echo "lean: NOT all claims accepted (see captures/results.json)" >&2
+  exit 1
+fi
+
 # ---- modules
 MODROWS=""; BADMOD=""
 for m in $MODS; do
@@ -56,7 +81,8 @@ for m in $MODS; do
   if [ -z "$row" ]; then res="not run"; rc=null; secs=0; cmd=""
   else
     rc=$(printf '%s' "$row" | cut -f2); secs=$(printf '%s' "$row" | cut -f3); cmd=$(printf '%s' "$row" | cut -f4)
-    if [ "$rc" -eq 0 ]; then res=accepted
+    if [ "$rc" -eq 0 ] && [ ! -f "$OUT/mod-$tag.jsonl" ]; then res="no result (the module's message file is missing)"
+    elif [ "$rc" -eq 0 ]; then res=accepted
     elif [ "$rc" -eq 124 ]; then res="no result (timeout)"
     elif [ "$rc" -eq 1 ] && [ -n "$(jerr "$OUT/mod-$tag.jsonl")" ]; then res=rejected
     else res="no result (crash)"; fi
@@ -78,15 +104,20 @@ while IFS='|' read -r n _ _; do
 done <<< "$CLAIM_TABLE"
 
 if [ -z "$BADMOD" ]; then
-  # the gate: example k is on line 2 + k; an error there is a statement mismatch
+  # the gate (steps/statements.sh gen_gate): a process that does not import the claim file; it loads KC.Claims as data and, per
+  # claim, prints "GATE <name> match|mismatch|missing" (declared type against the Expr the harness built) and "AXIOMS ...".
+  # Any error message from the gate file itself, or a non-zero exit of it, is no result.
   GJ=$OUT/gate.jsonl; jerr "$GJ" > "$SCR/gate.errs"
-  k=0
-  while IFS='|' read -r n _ _; do
-    k=$((k + 1))
+  grc=$(awk -F'\t' '$1 == "gate.jsonl" { print $2 }' "$OUT/cap.tsv")
+  while IFS='|' read -r n _ _ _; do
+    gl=$(grep -o "GATE $n [a-z]*" "$GJ" | tail -1); gl=${gl#"GATE $n "}
     line=$(grep -o "AXIOMS $n [^\"\\\\]*" "$GJ" | tail -1)
     if [ -n "$line" ]; then rep=true; axs=${line#"AXIOMS $n "}; else rep=false; axs=""; fi
     printf '%s\n' "$axs" > "$SCR/res/$n.axioms"; echo $rep > "$SCR/res/$n.reported"
-    if awk -v L=$((2 + k)) '$1 == L { f = 1 } END { exit !f }' "$SCR/gate.errs"; then r="rejected (statement mismatch)"
+    if [ "$grc" != 0 ] || [ -s "$SCR/gate.errs" ]; then r="no result (the gate did not run cleanly)"
+    elif [ "$gl" = mismatch ]; then r="rejected (statement mismatch)"
+    elif [ "$gl" = missing ]; then r="rejected (statement mismatch: no declaration of that name)"
+    elif [ "$gl" != match ]; then r="no result (gate did not report the statement)"
     elif [ $rep = false ]; then r="no result (axiom inventory not reported)"
     else
       bad=""; for a in $axs; do in_list "$a" "$ALLOWED_AXIOMS" || bad="$bad $a"; done
@@ -118,7 +149,7 @@ CAPFAIL=0
 if [ -z "$BADMOD" ]; then
   for f in declarations.txt axioms.txt gate.jsonl; do
     row=$(awk -F'\t' -v f="$f" '$1 == f' "$OUT/cap.tsv")
-    if [ -z "$row" ]; then CAPFAIL=1; continue; fi
+    if [ -z "$row" ] || [ ! -f "$OUT/$f" ]; then CAPFAIL=1; continue; fi
     dest=$f; [ "$f" = gate.jsonl ] && dest=gate-output.jsonl
     cp "$OUT/$f" "$CAPD/$dest"
     crc2=$(printf '%s' "$row" | cut -f2)
@@ -134,7 +165,7 @@ fi
 
 # ---- results.json and the exit code
 ALLOK=1; CLAIMROWS=""
-while IFS='|' read -r n says s; do
+while IFS='|' read -r n says s _; do
   r=$(cat "$SCR/res/$n.result"); axs=$(cat "$SCR/res/$n.axioms"); rep=$(cat "$SCR/res/$n.reported")
   [ "$r" = accepted ] || ALLOK=0
   echo "lean: $n: $r"

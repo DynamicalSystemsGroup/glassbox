@@ -150,5 +150,74 @@ awk '/^namespace/ { print "namespace KC.Data.Degenerate"; next } /^end / { print
 plant_run "$d"
 expect_plant "well-formed degenerate data" degenerate_not_wellFormed '^rejected'
 
+# 2g. what the container leaves in /out is not trusted: a symlink, a dangling symlink or a fifo where a file belongs makes the
+# step refuse every claim ("no result") and exit non-zero, and nothing from the host file it points at reaches the captures.
+# The plant is a #eval at the end of the scratch Claims.lean, run by the container.
+SECRET_TEXT="KC-HOST-SECRET-$$"
+# expect_all_no_result LABEL: non-zero exit, every claim "no result", the secret text not in any capture
+expect_all_no_result() {
+  label=$1
+  if [ "$PRC" -ne 0 ]; then pass "plant $label: step exits non-zero (rc=$PRC)"; else fail "plant $label: step exits non-zero (rc=$PRC)"; fi
+  rs=$(pyjson "$RJ" '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print("\n".join(c["result"] for c in d["claims"]))
+' 2>/dev/null)
+  n=$(printf '%s\n' "$rs" | grep -c '^no result')
+  t=$(printf '%s\n' "$rs" | grep -c .)
+  if [ "$t" -eq 7 ] && [ "$n" -eq 7 ]; then pass "plant $label: all seven claims are 'no result'"; else fail "plant $label: $n of $t claims are 'no result' (want 7 of 7)"; fi
+  if grep -rqF "$SECRET_TEXT" "$(dirname "$RJ")" 2>/dev/null; then fail "plant $label: host file text reached the captures"; else pass "plant $label: host file text did not reach the captures"; fi
+}
+# special_plant LABEL SHELLCMD: Claims.lean ends with a #eval that runs SHELLCMD in the container
+special_plant() {
+  label=$1; shellcmd=$2
+  d=$(newcopy "special-$(printf '%s' "$label" | tr -c 'A-Za-z0-9\n' -)")
+  printf '%s\n' "$SECRET_TEXT" > "$d/secret.txt"
+  edit "$d/KC/Claims.lean" '/^end KC.Claims/ { print "#eval show IO Unit from do"; print "  discard <| IO.Process.output { cmd := \"sh\", args := #[\"-c\", \"'"$(printf '%s' "$shellcmd" | sed "s|SECRET|$d/secret.txt|g")"'\"] }"; print; next } { print }'
+  plant_run "$d"
+  expect_all_no_result "$label"
+}
+# the symlink from the module's message file to a host file
+special_plant "symlink in /out" 'rm -f /out/mod-KC.Claims.jsonl; ln -s SECRET /out/mod-KC.Claims.jsonl'
+# a dangling (to the container) symlink where a capture file goes
+special_plant "dangling symlink in /out" 'ln -s SECRET /out/declarations.txt'
+# a fifo in place of the module's message file. On this host's bind mounts the container's mkfifo is refused, so the file is
+# only removed here (the step must not accept a module whose message file is gone); on a host where the fifo can be made,
+# the find check refuses it. The find check itself is tested below against host-made entries, whatever the mount allows.
+special_plant "fifo in /out" 'rm -f /out/mod-KC.Claims.jsonl; mkfifo /out/mod-KC.Claims.jsonl'
+
+# out_bad_entries (steps/lib.sh, used by lean.sh before any read) on a tree made on the host: plain files and directories
+# under build/ give nothing; a symlink (dangling too), a fifo, a directory outside build/ and a missing build/ each give output.
+obe() { ( . "$HERE/steps/lib.sh"; out_bad_entries "$1" ); }
+o=$TMPROOT/obe-ok; mkdir -p "$o/build/KC/Data"; : > "$o/build.tsv"; : > "$o/build/KC/Data/x.olean"
+if [ -z "$(obe "$o")" ]; then pass "out_bad_entries: regular files and directories under build/ are accepted"; else fail "out_bad_entries: regular tree refused"; fi
+for kind in symlink dangling fifo dir nobuild; do
+  o=$TMPROOT/obe-$kind; mkdir -p "$o/build"; : > "$o/build.tsv"
+  case $kind in
+    symlink) ln -s "$TMPROOT/obe-ok/build.tsv" "$o/mod.jsonl" ;;
+    dangling) ln -s /nonexistent/host-file "$o/declarations.txt" ;;
+    fifo) mkfifo "$o/mod.jsonl" ;;
+    dir) mkdir "$o/elsewhere" ;;
+    nobuild) rmdir "$o/build" ;;
+  esac
+  if [ -n "$(obe "$o")" ]; then pass "out_bad_entries: $kind is refused"; else fail "out_bad_entries: $kind is not refused"; fi
+done
+o=$TMPROOT/obe-build-link; mkdir -p "$o"; ln -s "$TMPROOT/obe-ok/build" "$o/build"
+if [ -n "$(obe "$o")" ]; then pass "out_bad_entries: build/ as a symlink is refused"; else fail "out_bad_entries: build/ as a symlink is not refused"; fi
+
+# 2h. a claim file must not change how the gate's statement elaborates: a global macro_rules or notation in Claims.lean
+# persists into any file that imports it. The claim is then proved under the changed meaning (its declared type is `True`,
+# or `1 = 1` when a notation makes the gate's token `KC.euler` a constant function); the gate must compare the declared
+# type with an Expr the harness builds, so it reports a statement mismatch.
+d=$(newcopy macro)
+edit "$d/KC/Claims.lean" '/^theorem clean_euler / { print "macro_rules | `($a = $b) => `(True)"; print "theorem clean_euler : euler Data.Clean.cx = 1 := trivial"; next } { print }'
+plant_run "$d"
+expect_plant "global macro_rules" clean_euler 'statement mismatch'
+
+d=$(newcopy notation)
+edit "$d/KC/Claims.lean" '/^theorem clean_euler / { print "notation \"KC.euler\" => (fun (_ : KC.Cx) => (1 : Int))"; print "theorem clean_euler : (1 : Int) = 1 := rfl"; next } { print }'
+plant_run "$d"
+expect_plant "global notation" clean_euler 'statement mismatch'
+
 echo "failures: $fails"
 [ "$fails" -eq 0 ]
