@@ -4,7 +4,7 @@ title: "what does the shape check, and what does the proof say? A demonstrator o
 type: T1
 subsystem: S0
 status: approved
-approval: "the ACE (S0's own work package; a T1 spike that exercises the trust path), with the trust-reviewer attending; register line on branch ace/wp25-scope-approval at 0118705. Approved as two halves: WP25a (U0 to U3, the spine) now, and WP25b (U4 to U8) on the ACE's one-line go after WP25a's spine report, with no new scope round"
+approval: "the ACE (S0's own work package; a T1 spike that exercises the trust path); the trust-reviewer did not attend the approval: its review was held after the fact (PASS WITH CONDITIONS, folded in below as revision 1) and stands as the attendance, with the ACE's corrective register line; register line on branch ace/wp25-scope-approval at 0118705. Approved as two halves: WP25a (U0 to U3, the spine) now, and WP25b (U4 to U8) on the ACE's one-line go after WP25a's spine report, with no new scope round"
 acceptance: "the ACE, with the trust-reviewer; recorded under spikes/demo-knowledge-complex/ (LOG.md and DELIVERY.md), and the ACE logs the register lines. WP25a reports its spine to the ACE at its gate; WP25b is accepted as the whole package"
 goals:
   - id: S0/WP25-G1
@@ -504,6 +504,12 @@ Goals G1 to G6 with every check rerun inside this package, with:
 Good enough is met, no open item remains, and the ACE has accepted it by the record above (LOG.md and DELIVERY.md under
 `spikes/demo-knowledge-complex/`, and the ACE's register line).
 
+- **Open item** means an entry in the list headed "Open items" in DELIVERY.md, each with its owner and what would close it; no open
+  item remains when that list is empty or every entry on it is handed to a named owner outside this package and recorded as handed.
+- **Route (b) could not run.** Good enough item 3 counts as met without route (b) only when the "could not run" finding, with its cause,
+  has been handed to the ACE and recorded in DELIVERY.md; every claim then reads "route (a) only", with the P2 caveat, wherever it is
+  stated (records, page, log).
+
 ## Agent's defaults
 
 - *(default)* The package id is S0/WP25, assigned by the ACE. Layout: `complex/`, `semweb/`, `lean/`, `bridge/`, `status/`, `audit/`,
@@ -557,3 +563,63 @@ The ACE approved the draft with these rulings. None is open.
 
 No question is open about pulling `knowledgecomplex` and its dependencies from PyPI into the spike's own locked uv project: the ACE has
 decided it (R1), and the lock with its hashes is the record.
+
+## Revision 1 (the trust review, held after approval; the PM's fold-in, sent with the Gate A report)
+
+The trust review of this scope found it PASS WITH CONDITIONS. The conditions are folded in here; where this section and the text above
+differ, this section governs.
+
+1. **Attendance.** The approval line above is corrected: the trust review was held after approval and stands as the attendance.
+2. **B6, no back-flow (WP25b, U10).** The emitter (projection, RDF to Lean) and the Lean-print reader (reflection, Lean to the
+   agreement check) are split into modules under `bridge/` that do not import each other; a test asserts it by reading their import
+   graphs. A test asserts that no Lean claim file imports anything generated except the data module. A planted back-flow (the emitter
+   reading the Lean print, or a claim file importing a generated module other than the data module) fails a named test.
+3. **The B13 floor (WP25b, U10).** A scan of the claim and data modules for `notation`, `macro`, `macro_rules`, `syntax`, `elab`,
+   `implemented_by`, `extern`, `partial`, `unsafe` and `opaque`, with one plant for each word. The scan is a hint and never the
+   guarantee: the guarantee is the gate that compares each declared type, as an `Expr`, with the harness's own, and checks where each of
+   its constants comes from (U2, U2b). U2's global-notation hole is the case this floor names.
+4. **Isolation at Gate A.** The hygiene target and the writable-mount plant (R10's last check; R13's `run.sh hygiene`) move from U7 into
+   WP25a, as unit U9 (test-engineer, 3 points), because containers already run in WP25a. U7 keeps the failure runner and delivery notes.
+5. **Definition of done.** "Open item" and route (b) "could not run" are defined in the definition of done above.
+6. **R6's scan.** The scan of `bridge/` for a model client and for imports from `lean/` is a hint; the guarantee is the pinned, hashed
+   imports of the lock and the network being off.
+
+**Units added in WP25a after approval**, each with its own log file under `log/` (LOG.md is kept as an index):
+
+| Unit | Role | Pts | What | Files |
+|---|---|---|---|---|
+| U2b | lean-engineer; trust-reviewer | 2 (+1) | the gate checks where each constant comes from and the claim module's exact imports, refuses `prelude`, and pins `KC/Cx.lean` and `KC/Basic.lean` (a forged-prelude claim file was accepted before) | `lean/`, `log/U2b.md` |
+| U9 | test-engineer | 3 | `run.sh hygiene`, one mount policy that every container launch passes, and the writable-mount plants (condition 4) | `hygiene/`, `tests/test_hygiene*`, launch call sites, `log/U9.md` |
+
+Unit ids are numbers (`org/schemas/_defs.schema.yaml`: letters belong to packages); U2b keeps its name as merged, and later follow-ups
+take U10 and up. The LOG.md index maps each name to its log file.
+
+**Points.** WP25a realised about 30.5 against 12 planned, over the 21-point cap; the overrun is in the trust fixes found in review
+(U2's output-folder leak and gate macro, U3's forged `Cx.lean`, the prelude hole, U9's mount policy). Under the cap rule above it went to
+the ACE, who raised WP25a's cap from 21 to 30 points (register line 207) and accepted the half point over it at Gate A (register line
+208). DELIVERY.md gives the per-unit figures.
+
+## Revision 2 (Gate A, the ACE's rulings, register line 208)
+
+Gate A passed. The remaining work is split into two halves; where this section and the text above differ, this section governs.
+
+**WP25b, cap 21, started at Gate A.** The trust spine's second part: one verdict record and route (b), with the trust items carried
+from WP25a.
+
+| Unit | Role | Pts | What | Files |
+|---|---|---|---|---|
+| U4 | python-developer; trust-reviewer | 8 | one verdict record, four statuses, the trust table as structured records, stale detection (R8, R9); it refuses a Lean result whose pin was overridden (A1, consumer side) | `status/`, `tests/test_status*`, `log/U4.md` |
+| U5 | lean-engineer; trust-reviewer | 7 | one export, leanchecker default and paranoid, membership, axioms, structural types, freshness (R10), which closes the forged-output hole (P2) for the named claims; in `lean/`: a pin override marks the run not ok (A1, producer side) and a plant for the pin check after the container (C) | `audit/`, `lean/`, `log/U5.md` |
+| U10 | python-developer; trust-reviewer | 5 | condition 2 (the B6 split of `bridge/` and the back-flow plant), condition 3 (the B13 scan as a hint, one plant per word), the `KC/Cx.lean` pin cross-checked against the bridge's pin (D), and U9's five carried items (the image pinned by the policy, refused and duplicate targets, an isolated test of the policy answer's terminator, `KC_POLICY_PLACES_ROOT` recorded or confined, a symlinked marker refused) | `bridge/`, `hygiene/`, `tests/`, `log/U10.md` |
+
+Planned 20. A cap crossing is reported to the ACE when it happens.
+
+**WP25c, cap 10, starts only on the ACE's go at WP25b's end**, when the ACE weighs the page against the demonstrator's purpose: U6 (the
+three-worlds page, R11), U7 (the failure runner and DELIVERY.md, R12 and R14's delivery part; hygiene is already U9's, so U7 is
+trimmed to the runner and the delivery notes), U8 (LOG.md's answer and findings, R14). Gate B (acceptance) follows WP25c.
+
+**Issues.** None is filed from this package now: Lean backs none of the five library surprises or witness (b), and the ACE's standing
+authorisation covers Lean-backed issues only. They are findings in DELIVERY.md; a Lean-backed one found in U4 or U5 goes to the ACE.
+
+**Habits.** A fresh trust reviewer per trust unit; unit ids by number (U10 and up); one log file per unit under `log/`, indexed in
+LOG.md.

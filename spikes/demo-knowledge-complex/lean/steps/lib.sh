@@ -7,6 +7,7 @@ SPIKE_DIR=${SPIKE_DIR:-$(cd "$STEPS_DIR/../.." && pwd)}
 IMAGE=${IMAGE:-glassbox-skeleton}
 CACHE_VOLUME=${CACHE_VOLUME:-glassbox-skeleton-mathlib}
 LEAN_DIR=${KC_LEAN_DIR:-$SPIKE_DIR/lean}
+. "$SPIKE_DIR/hygiene/policy.sh"     # policy_docker_run: the one mount policy (R10)
 MATHLIB_PIN=b19a33db3379b26e9dd8e640ee93c4f0548fca0a
 LEAN_PIN="Lean (version 4.37.0"
 LIMIT=${KC_LEAN_TIMEOUT:-600}       # seconds per Lean process inside the container
@@ -43,17 +44,18 @@ cleanup() {
   [ -n "${SCR:-}" ] && rm -rf "$SCR"
 }
 
-# run_container NAME SCRIPT [docker args...]: one container, --rm --pull never --network none, named glassbox-kc-*. The
+# run_container NAME SCRIPT [policy request options: --mount SRC DST MODE, --env K=V]: one container, launched only through
+# policy_docker_run (hygiene/policy.sh), which writes --rm --pull never --network none --read-only ..., named glassbox-kc-*. The
 # Mathlib volume is read-only. The sources (LEAN_DIR) are read-only. The host-written inputs (/in) are read-only. The only
 # writable mount is this container's own scratch (/out): the host copies and hashes from it. Nothing trusted is mounted
 # writably. A host-side watchdog removes the container if it outlives HARD seconds.
 run_container() {
   name="glassbox-kc-$1-$$"; script=$2; shift 2
   echo "$name" >> "$NAMES_FILE"
-  docker run --rm --name "$name" --pull never --network none \
-    -e KC_LEAN_TIMEOUT="$LIMIT" \
-    -v "$CACHE_VOLUME:/cache:ro" -v "$LEAN_DIR:/work/lean:ro" "$@" \
-    -w /work "$IMAGE" sh "/work/lean/inside/$script" &
+  policy_docker_run --scratch-id "${SCR_ID:-}" --name "$name" --image "$IMAGE" --workdir /work \
+    --env KC_LEAN_TIMEOUT="$LIMIT" \
+    --mount "$CACHE_VOLUME" /cache ro --mount "$LEAN_DIR" /work/lean ro "$@" \
+    -- sh "/work/lean/inside/$script" &
   dpid=$!
   ( sleep "$HARD"; docker rm -f "$name" >/dev/null 2>&1 ) >/dev/null 2>&1 &
   wpid=$!
