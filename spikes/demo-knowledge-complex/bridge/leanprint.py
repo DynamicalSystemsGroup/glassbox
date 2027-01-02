@@ -9,7 +9,7 @@ host-written inputs read-only, one writable mount (this container's own scratch,
 the scratch only after the container has exited, and only after every entry in it has been checked to be a regular file or a
 directory (a symlink, a fifo, a socket or a device rejects the whole output, before anything is read).
 
-A result is one of: ok | missing | crashed | timeout | unsafe_output | malformed. Only "ok" carries lists.
+A result is one of: ok | missing | crashed | timeout | unsafe_output | malformed | refused. Only "ok" carries lists.
 """
 
 import hashlib
@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BRIDGE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BRIDGE_DIR.parent))  # the spike directory, so `hygiene` imports when this file is run as a script
+from hygiene import mountpolicy  # noqa: E402  (R10: every launch is checked against the one mount policy)
 IMAGE = "glassbox-skeleton"
 CACHE_VOLUME = "glassbox-skeleton-mathlib"
 MODULE_RE = re.compile(r"[A-Z][A-Za-z0-9]*")  # used with fullmatch: `$` would accept a trailing newline
@@ -299,6 +301,9 @@ def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None, 
             docker_argv(container, in_dir, out_dir, lean_stage, limit, name),
             container, in_dir, out_dir, sorted(os.listdir(in_dir)), hard,
         )  # fmt: skip
+        refused = mountpolicy.check_docker_args(ctx.argv, scratch)
+        if refused:
+            return PrintResult("refused", "; ".join(refused), None, hashes)
         rc = (runner or default_runner)(ctx)
         if rc is None:
             return PrintResult("timeout", f"the container hit the host time bound ({hard} s) and was removed", None, hashes)

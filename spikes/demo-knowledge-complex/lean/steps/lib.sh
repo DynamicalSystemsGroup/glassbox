@@ -7,6 +7,7 @@ SPIKE_DIR=${SPIKE_DIR:-$(cd "$STEPS_DIR/../.." && pwd)}
 IMAGE=${IMAGE:-glassbox-skeleton}
 CACHE_VOLUME=${CACHE_VOLUME:-glassbox-skeleton-mathlib}
 LEAN_DIR=${KC_LEAN_DIR:-$SPIKE_DIR/lean}
+. "$SPIKE_DIR/hygiene/policy.sh"     # policy_docker_run: the one mount policy (R10)
 MATHLIB_PIN=b19a33db3379b26e9dd8e640ee93c4f0548fca0a
 LEAN_PIN="Lean (version 4.37.0"
 LIMIT=${KC_LEAN_TIMEOUT:-600}       # seconds per Lean process inside the container
@@ -50,7 +51,7 @@ cleanup() {
 run_container() {
   name="glassbox-kc-$1-$$"; script=$2; shift 2
   echo "$name" >> "$NAMES_FILE"
-  docker run --rm --name "$name" --pull never --network none \
+  policy_docker_run "${SCR:-}" --rm --name "$name" --pull never --network none \
     -e KC_LEAN_TIMEOUT="$LIMIT" \
     -v "$CACHE_VOLUME:/cache:ro" -v "$LEAN_DIR:/work/lean:ro" "$@" \
     -w /work "$IMAGE" sh "/work/lean/inside/$script" &
