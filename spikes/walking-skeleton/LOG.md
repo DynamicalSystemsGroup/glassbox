@@ -186,6 +186,25 @@ field) and the honest minimal reply passing, and the earlier plants (a binder na
 reply of the real worker (19 requests, 15 replies, 0 failures), so every field the real worker writes is on the list. Then
 `run.sh no-status-parse` over the real tree: `PASS real tree: clean, exit 0`, 83 planted cases, 0 failures.
 
+**Trust review of that fix: one blocker, closed.** The review found the allow-list correct but two of its refusals pinned by no test (mutants
+that removed the "must be a list" and "must be an object" findings survived). Added, with the run against the committed code first: plants
+for a dict where a list of objects belongs (`reply-object-for-list`, `.binders must be a list`), a list and a null where an object belongs
+(`reply-list-for-object`, `reply-null-for-object`, `.meaning.reflection must be an object`), an object inside a list of plain values
+(`reply-object-in-plain-list`, `.types[0] must be a plain value, not an object`), and the case variants of two allowed keys
+(`reply-case-variant`: `Statement` and `Binders`, each refused as `is not an allowed field`; the check is exact, so no case-insensitive
+match exists and there is no crash), each in the step's `must_refuse` with its text and in the parametrised pytest (92 host tests, 86 before).
+Mutation with the org profile (`org/tools/mutate.py`, plan of seven mutants on `worker/checks/cli.py` against `test_u5_reply.py`): before the
+new tests `4 of 7 killed at faa99779b458`, the survivors being the list check, the object check and a case-insensitive key match
+(`u7-mut-red.txt`); after them `7 of 7 killed at d4ba5dcc8dc0` (`u7-mut-green.txt`). The reviewer's m14 is reported by the reviewer as
+equivalent; it is not among these seven and this unit did not see it, so it was not re-derived here.
+
+**What the allow-list does and does not certify, in plain words.** No FIELD can carry a confirmation: a field not on the list is refused
+whatever its name or value. Free text in an ALLOWED field (a statement, a binder name, `source_text`) can still say the word; that is data and
+is not read. Known limits, recorded and not coded: a multi-line `source_text` is refused by the control-character rule (the walk never sends
+`source_text`, so the steps do not meet it); a JSON document with a duplicated key keeps the last value under Python's default decoder and no
+hook refuses the duplicate; a reply nested deeper than the interpreter's recursion limit would raise a `RecursionError` in the walk instead of
+a finding.
+
 `server/inside/scan.sh` scans every Rust, Python and shell file for a line that compares, matches or parses a status word or field;
 the step first scans the real tree (must be clean), then the planted cases made in a scratch directory. **Before the final fix, seen today: exit 1 in 6 s. The planted cases all behave (83 planted cases; every pattern has a case that names it) but the scan over the real tree flags files of
 the worker (U5): a docstring (`worker/gb_worker/worker.py:6`), a comparison (`worker/checks/cli.py:62`, `:427`), a docstring

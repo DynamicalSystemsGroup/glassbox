@@ -473,7 +473,11 @@ is missing (it pins a known hole).
    carry (exactly those the worker writes, at any depth, no wildcard, an object where a plain value belongs refused), so a forbidden field is
    refused because it is unknown. The scan is unchanged (`git diff` on `server/` and `lean-status/` is empty) and the step exits 0 over the real
    tree (E08); the row `LD1-no-status-parse` reads `holds`. Plants, red first: an unknown field at the top, one inside a list of objects, an
-   object where a plain value belongs, and the forbidden field set true.
+   object where a plain value belongs, and the forbidden field set true; after the trust review also a dict where a list belongs, a list and
+   a null where an object belongs, an object inside a list of plain values, and case variants of allowed keys (mutation: 7 of 7 killed).
+   What it certifies: no FIELD can carry a confirmation (a field not on the list is refused whatever its name or value). Free text in an
+   allowed field can still say the word; a multi-line `source_text` is refused by the control-character rule (a known limit; the walk never
+   sends `source_text`); a duplicated JSON key and a reply nested past the recursion limit are recorded in the log, not coded.
 2. `run.sh real-claim` exited 1 because U6's plant table grew a claim (`stmt_rewritten`) that U5's expected-reflection table had no row for.
    The row was written by hand from the rule before the reflection was read (the macro rewrites the written `(1 : Nat) = 2` to `True`: statement
    `True`, no quantifier, `Eq` absent, the flag `trivial-conclusion`, nothing junk-prone); it equalled the deterministic output, so it is a
