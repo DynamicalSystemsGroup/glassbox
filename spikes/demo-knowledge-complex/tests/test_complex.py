@@ -239,3 +239,70 @@ def test_no_complex_file_is_large():
     for p in SPIKE.rglob("*"):
         if p.is_file() and ".venv" not in p.parts and "__pycache__" not in p.parts:
             assert p.stat().st_size <= 1_048_576, p
+
+
+# ---- the recorded edits checked against the fixed defect definitions, with no uv and no run.sh ----------------------
+# The expected edits below are written from the scope's defect definitions, not read from make_defects.py's own record.
+
+_KC = "https://w3id.org/kc#"
+_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+
+
+def _ns(n):
+    return f"{BASE}{n}"
+
+
+# name: (triples removed from clean, triples added to clean), each (subject, predicate, object) as full IRIs
+EXPECTED_EDITS = {
+    "open_triangle": (
+        {(_ns("f2"), _KC + "boundedBy", _ns("e5"))},
+        {(_ns("f2"), _KC + "boundedBy", _ns("e1"))},
+    ),
+    "degenerate": (
+        set(),
+        {(_ns(e), _TYPE, _ns("relates")) for e in ("e6", "e7")}
+        | {(_ns(e), _KC + "boundedBy", _ns(v)) for e in ("e6", "e7") for v in ("v1", "v2")}
+        | {(_ns("f3"), _TYPE, _ns("cluster"))}
+        | {(_ns("f3"), _KC + "boundedBy", _ns(e)) for e in ("e1", "e6", "e7")}
+        | {(_ns("_complex"), _KC + "hasElement", _ns(x)) for x in ("e6", "e7", "f3")},
+    ),
+    "mistyped_edge": (
+        {(_ns("e5"), _TYPE, _ns("cites"))},
+        {(_ns("e5"), _TYPE, _ns("concept"))},
+    ),
+    "dangling_boundary": (
+        {(_ns("f1"), _KC + "boundedBy", _ns("e3"))},
+        {(_ns("f1"), _KC + "boundedBy", _ns("e9"))},
+    ),
+}
+
+
+def _spo(t):
+    return tuple(str(x) for x in t)
+
+
+def _check_recorded_edits(out: Path):
+    clean = _ground(_load(COMMITTED / "clean.ttl"))
+    rec = {d["name"]: d for d in json.loads((out / "defects.json").read_text())["defects"]}
+    for name, (want_removed, want_added) in EXPECTED_EDITS.items():
+        d = rec[name]
+        rec_removed = {_spo(next(iter(_parse_nt(e["triple"])))) for e in d["edits"] if e["op"] == "remove"}
+        rec_added = {_spo(next(iter(_parse_nt(e["triple"])))) for e in d["edits"] if e["op"] == "add"}
+        assert rec_removed == want_removed, name
+        assert rec_added == want_added, name
+        defect = _ground(_load(out / d["file"]))
+        assert {_spo(t) for t in clean - defect} == want_removed, name
+        assert {_spo(t) for t in defect - clean} == want_added, name
+
+
+def test_committed_recorded_edits_are_the_fixed_defect_definitions():
+    _check_recorded_edits(COMMITTED)
+
+
+def test_make_defects_in_process_records_the_fixed_defect_definitions(tmp_path):
+    """The same check on a fresh make() run in this process (no run.sh, no uv), so an edit applied to the wrong
+    element in make_defects.py is seen even where the committed files are not regenerated."""
+    from complex import make_defects
+
+    make_defects.make(COMMITTED / "clean.ttl", tmp_path)
+    _check_recorded_edits(tmp_path)

@@ -100,8 +100,8 @@ items:
   ts: '2027-01-01T04:53:15Z'
   source: watchdog
   kind: escalation
-  text: 'watchdog gate-pm-silent: work is moving and no commit has touched ops/inbox/ACE.yaml for 5.0 h (limit 4 h; last 2027-01-01T07:20:40Z);
-    age 5.0 h; count 2'
+  text: 'watchdog gate-pm-silent: work is moving and no commit has touched ops/inbox/ACE.yaml for 6.2 h (limit 4 h; last 2027-01-01T23:13:53Z);
+    age 6.2 h; count 3'
   refs:
   - watchdog:gate-pm-silent
   state: open

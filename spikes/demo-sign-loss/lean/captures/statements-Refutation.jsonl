@@ -1,0 +1,1 @@
+{"caption":"","data":"{\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"decl\":\"unrestricted_false\"}\n","endPos":{"column":5,"line":10},"fileName":"/work/lean/captures/statements-Refutation.lean","isSilent":false,"keepFullRange":false,"kind":"[anonymous]","pos":{"column":0,"line":10},"severity":"information"}

@@ -67,6 +67,10 @@ watchdog:
   - {id: chief-engineer-waiting, when: "the oldest item in his inbox is older than human.chief_engineer_silent_days and blocks a phase"}
   - {id: ci-red, when: "the latest completed CI run on dev has been red, counted from the first failing run of its streak, for longer than alarms.dev_red_hours, and no dev-red alarm is open"}
   - {id: ci-unreadable, when: "CI's result on dev could not be read in this run"}
+  - {id: unreadable-alarms, when: "the readers skipped one or more unreadable lines of ops/logs/alarms.jsonl in this run; the entry gives the count, never a line's content"}
+  - {id: unreadable-channel, when: "the readers skipped one or more unreadable lines of ops/logs/channel.jsonl in this run; the entry gives the count, never a line's content"}
+  - {id: unreadable-worklog, when: "the readers skipped one or more unreadable lines of ops/logs/worklog.jsonl in this run; the entry gives the count, never a line's content"}
+  - {id: unreadable-register, when: "the readers skipped one or more unreadable lines of ops/logs/register.jsonl in this run; the entry gives the count, never a line's content"}
   effect: >-
     one open entry per check in ops/inbox/chief-engineer.yaml, updated in place with its age and a count; he is
     notified through the app when it is first raised and again only at each step in gates.watchdog_notify_hours; the

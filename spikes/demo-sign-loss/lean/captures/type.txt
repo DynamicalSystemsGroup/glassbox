@@ -1,0 +1,7 @@
+# command: cd /cache/project && LEAN_PATH=/work/lean/.lake/build/lib/lean lake env lean /work/lean/SignLoss/CaptureType.lean
+Real.sqrt_sq_eq_abs : ∀ (x : ℝ), √(x ^ 2) = |x|
+Real.sqrt_sq_eq_abs : ∀ (x : Real),
+  @Eq Real
+    (@HPow.hPow Real Nat Real (@instHPow Real Nat (@NPow.toPow Real (@Monoid.toNPow Real Real.instMonoid))) x
+        (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))).sqrt
+    (@abs Real Real.lattice Real.instAddGroup x)
