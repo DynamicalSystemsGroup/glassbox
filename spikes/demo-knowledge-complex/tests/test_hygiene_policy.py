@@ -9,6 +9,7 @@ Replaces the U9 first version, which parsed docker's flags (`-v`, `--mount`) and
 refuses, or cannot express.
 """
 
+import os
 import socket
 import subprocess
 import sys
@@ -139,12 +140,22 @@ def test_slash_and_every_ancestor_of_the_repository_are_refused(world):
 def test_a_socket_source_is_refused_even_read_only(world, monkeypatch):
     monkeypatch.chdir(world["pkg"])  # a unix socket path must be short: bind by a relative name
     s = socket.socket(socket.AF_UNIX)
-    s.bind("sock")
+    try:
+        s.bind("sock")
+    except OSError:
+        s.close()
+        pytest.skip("this sandbox does not allow a unix socket (the fifo test below covers the same rule)")
     try:
         codes, _ = refusal(world, (str(world["pkg"] / "sock"), "/var/run/docker.sock", "ro"))
     finally:
         s.close()
     assert codes == ["MOUNT-REFUSED source-type"]
+
+
+def test_a_fifo_source_is_refused_even_read_only(world):
+    fifo = world["pkg"] / "pipe"
+    os.mkfifo(fifo)
+    assert refusal(world, (str(fifo), "/p", "ro"))[0] == ["MOUNT-REFUSED source-type"]
 
 
 def test_a_source_that_does_not_exist_is_refused(world):
