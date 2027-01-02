@@ -570,11 +570,11 @@ The trust review of this scope found it PASS WITH CONDITIONS. The conditions are
 differ, this section governs.
 
 1. **Attendance.** The approval line above is corrected: the trust review was held after approval and stands as the attendance.
-2. **B6, no back-flow (WP25b, U4 and U7).** The emitter (projection, RDF to Lean) and the Lean-print reader (reflection, Lean to the
+2. **B6, no back-flow (WP25b, U10).** The emitter (projection, RDF to Lean) and the Lean-print reader (reflection, Lean to the
    agreement check) are split into modules under `bridge/` that do not import each other; a test asserts it by reading their import
    graphs. A test asserts that no Lean claim file imports anything generated except the data module. A planted back-flow (the emitter
    reading the Lean print, or a claim file importing a generated module other than the data module) fails a named test.
-3. **The B13 floor (WP25b, U5 or U7).** A scan of the claim and data modules for `notation`, `macro`, `macro_rules`, `syntax`, `elab`,
+3. **The B13 floor (WP25b, U10).** A scan of the claim and data modules for `notation`, `macro`, `macro_rules`, `syntax`, `elab`,
    `implemented_by`, `extern`, `partial`, `unsafe` and `opaque`, with one plant for each word. The scan is a hint and never the
    guarantee: the guarantee is the gate that compares each declared type, as an `Expr`, with the harness's own, and checks where each of
    its constants comes from (U2, U2b). U2's global-notation hole is the case this floor names.
@@ -594,8 +594,32 @@ differ, this section governs.
 Unit ids are numbers (`org/schemas/_defs.schema.yaml`: letters belong to packages); U2b keeps its name as merged, and later follow-ups
 take U10 and up. The LOG.md index maps each name to its log file.
 
-**Points.** WP25a realised is about 25 against 12 planned (28 with U9), past the 21-point cap; the overrun is in the trust fixes
-found in review (U2's output-folder leak and gate macro, U3's forged `Cx.lean`, the prelude hole). Under the cap rule above it went to
-the ACE, who raised WP25a's cap from 21 to 30 points (register line 207): the overrun is findings the spike exists to surface. WP25a
-adds nothing beyond U2b and U9. WP25b stays at 15 planned until the Gate A report re-estimates it from WP25a's realised rates, and
-the ACE rules its cap at Gate A. DELIVERY.md gives the per-unit figures.
+**Points.** WP25a realised about 30.5 against 12 planned, over the 21-point cap; the overrun is in the trust fixes found in review
+(U2's output-folder leak and gate macro, U3's forged `Cx.lean`, the prelude hole, U9's mount policy). Under the cap rule above it went to
+the ACE, who raised WP25a's cap from 21 to 30 points (register line 207) and accepted the half point over it at Gate A (register line
+208). DELIVERY.md gives the per-unit figures.
+
+## Revision 2 (Gate A, the ACE's rulings, register line 208)
+
+Gate A passed. The remaining work is split into two halves; where this section and the text above differ, this section governs.
+
+**WP25b, cap 21, started at Gate A.** The trust spine's second part: one verdict record and route (b), with the trust items carried
+from WP25a.
+
+| Unit | Role | Pts | What | Files |
+|---|---|---|---|---|
+| U4 | python-developer; trust-reviewer | 8 | one verdict record, four statuses, the trust table as structured records, stale detection (R8, R9); it refuses a Lean result whose pin was overridden (A1, consumer side) | `status/`, `tests/test_status*`, `log/U4.md` |
+| U5 | lean-engineer; trust-reviewer | 7 | one export, leanchecker default and paranoid, membership, axioms, structural types, freshness (R10), which closes the forged-output hole (P2) for the named claims; in `lean/`: a pin override marks the run not ok (A1, producer side) and a plant for the pin check after the container (C) | `audit/`, `lean/`, `log/U5.md` |
+| U10 | python-developer; trust-reviewer | 5 | condition 2 (the B6 split of `bridge/` and the back-flow plant), condition 3 (the B13 scan as a hint, one plant per word), the `KC/Cx.lean` pin cross-checked against the bridge's pin (D), and U9's five carried items (the image pinned by the policy, refused and duplicate targets, an isolated test of the policy answer's terminator, `KC_POLICY_PLACES_ROOT` recorded or confined, a symlinked marker refused) | `bridge/`, `hygiene/`, `tests/`, `log/U10.md` |
+
+Planned 20. A cap crossing is reported to the ACE when it happens.
+
+**WP25c, cap 10, starts only on the ACE's go at WP25b's end**, when the ACE weighs the page against the demonstrator's purpose: U6 (the
+three-worlds page, R11), U7 (the failure runner and DELIVERY.md, R12 and R14's delivery part; hygiene is already U9's, so U7 is
+trimmed to the runner and the delivery notes), U8 (LOG.md's answer and findings, R14). Gate B (acceptance) follows WP25c.
+
+**Issues.** None is filed from this package now: Lean backs none of the five library surprises or witness (b), and the ACE's standing
+authorisation covers Lean-backed issues only. They are findings in DELIVERY.md; a Lean-backed one found in U4 or U5 goes to the ACE.
+
+**Habits.** A fresh trust reviewer per trust unit; unit ids by number (U10 and up); one log file per unit under `log/`, indexed in
+LOG.md.
