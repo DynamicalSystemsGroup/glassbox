@@ -6,7 +6,7 @@ from pathlib import Path
 SPIKE = Path(__file__).resolve().parents[1]
 
 
-def test_env_script_and_its_plants():
+def test_docker_env_script_and_its_plants():
     proc = subprocess.run(
         ["bash", str(SPIKE / "env" / "test_env.sh")], capture_output=True, text=True, timeout=600
     )
