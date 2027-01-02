@@ -80,6 +80,14 @@ rewritten	constant	True
 rewritten	constant_absent	LE.le
 rewritten	flag	trivial-conclusion
 rewritten	no_junk
+# U6's plant P6 (`stmt_rewritten`, added to U6's table after this file was written; written here by U7 from the rule, before its reflection was read): the claim file's global
+# macro_rules turns the written `(1 : Nat) = 2` into `True`, so the artefact's TYPE is `True`: no binder, no quantifier, no `Eq`, the trivial conclusion flagged, nothing junk-prone.
+stmt_rewritten	statement	True
+stmt_rewritten	no_quantifiers
+stmt_rewritten	constant	True
+stmt_rewritten	constant_absent	Eq
+stmt_rewritten	flag	trivial-conclusion
+stmt_rewritten	no_junk
 # P7 (trust review) a cast in an argument position: `Finset.range (Int.toNat k)` and the right-hand `Int.toNat k` are BOTH casts from ℤ to ℕ; a name-prefix guess must not hide the first.
 hid_int_to_nat	quantifiers	∀ k : ℤ
 hid_int_to_nat	cast_count	ℤ	ℕ	2
