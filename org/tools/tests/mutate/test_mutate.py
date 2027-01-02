@@ -326,6 +326,35 @@ def test_without_a_sandbox_no_mutant_runs(repo):
     assert not (repo / ".mutants" / "result.json").exists()
 
 
+@needs_sandbox
+def test_a_mutant_path_through_a_committed_symlink_is_never_written(repo, tmp_path):
+    """A directory symlink committed in the repository must not let the unconfined tool write outside the copy."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    victim = outside / "victim.py"
+    victim.write_text("x = 1\n")
+    (repo / "link").symlink_to(outside)
+    subprocess.run([*GIT, "-C", str(repo), "add", "link"], check=True)
+    subprocess.run([*GIT, "-C", str(repo), "commit", "-qm", "link"], check=True)
+    plan(
+        repo,
+        [
+            KILLED,
+            {
+                "id": "through-link",
+                "path": "link/victim.py",
+                "old": "x = 1",
+                "new": "x = 2",
+            },
+        ],
+    )
+    r = run(repo)
+    assert r.returncode == 2
+    assert "path" in r.stderr
+    assert victim.read_text() == "x = 1\n"
+    assert not (repo / ".mutants" / "result.json").exists()
+
+
 def test_a_missing_plan_is_refused(repo):
     r = run(repo)
     assert r.returncode == 2

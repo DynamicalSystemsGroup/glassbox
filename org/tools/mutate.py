@@ -19,7 +19,9 @@ A mutant is arbitrary code, so the allowance is safe only because every test run
 sandbox-exec with no network and no write outside the run's own temporary directory, from a minimal environment. Where
 there is no sandbox the tool refuses (exit 2); it never runs a mutant unconfined. The test environment is built by uv
 before any mutant exists, outside the sandbox (uv needs its cache and the network); the runs then use its python
-directly, so a test that itself starts uv fails in the sandbox and shows as a red baseline. pytest's arguments are
+directly, so a test that itself starts uv fails in the sandbox and shows as a red baseline. That build is the one
+unconfined step: it follows the commit's own dependency declarations (its pyproject and lock), exactly as any test run
+of that commit does; the plan cannot change it. A mutant's path must reach its file through no symlink. pytest's arguments are
 limited to -q -x -v, -k and -n with a value, and test paths inside the worktree.
 
 It clones the worktree's committed HEAD (not its uncommitted edits) into a new temporary directory outside every
@@ -134,9 +136,10 @@ def load_plan(root: Path) -> dict:
             or ".." in rel.parts
             or not m["path"]
             or not (root / rel).is_file()
+            or not no_symlink_on_the_way(root, rel)
         ):
             raise PlanError(
-                f"mutant {m['id']}: path {m['path']!r} must name a file inside the worktree"
+                f"mutant {m['id']}: path {m['path']!r} must name a file inside the worktree, reached through no symlink"
             )
         if not m["old"]:
             raise PlanError(f"mutant {m['id']}: old must not be empty")
@@ -266,6 +269,13 @@ def run_tests(copy: Path, scratch: Path, python: Path, plan: dict) -> str:
     return "pass" if done.returncode == 0 else "fail"
 
 
+def no_symlink_on_the_way(top: Path, rel: PurePosixPath) -> bool:
+    """True when `top/rel` resolves to exactly itself inside `top`: no component of it is a symlink."""
+    top = top.resolve()
+    target = top.joinpath(*rel.parts)
+    return target.resolve() == target and target.is_relative_to(top)
+
+
 def write_no_follow(target: Path, text: str) -> None:
     """Write a file of the copy without following a symlink (the sandbox cannot write the copy; this is the backstop)."""
     fd = os.open(target, os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW)
@@ -337,10 +347,7 @@ def mutate(root: Path) -> int:
         results = []
         for m in plan["mutants"]:
             target = copy / m["path"]
-            if (
-                target.is_symlink()
-                or target.resolve().parent != (copy / m["path"]).parent.resolve()
-            ):
+            if not no_symlink_on_the_way(copy, PurePosixPath(m["path"])):
                 status = "not-applied"  # a path through a symlink is never written
                 results.append({"id": m["id"], "status": status})
                 print(f"{m['id']} {status}", flush=True)
