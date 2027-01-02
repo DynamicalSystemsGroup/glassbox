@@ -12,6 +12,8 @@
   {"file": "tests/wp2b/test_wp2b_lock_review.py", "call": "sleep(3)", "count": 1, "reason": "an observation window for a non-event: the lock taken by the detached process must still be valid after its parent has gone; there is no event to poll for"},
   {"file": "tests/wp2b/test_wp2b_merge_gate.py", "call": "sleep(120)", "count": 1, "reason": "a child check that holds until the test sends SIGTERM; bounded by the kill"},
   {"file": "tests/wp2b/test_wp2b_merge_gate.py", "call": "sleep(0.05)", "count": 2, "reason": "the poll interval of the two loops bounded by a deadline (the marker file, the child's exit)"},
+  {"file": "tests/wp24/test_wp24_u2_fresh.py", "call": "sleep(0.1)", "count": 1, "reason": "the body of a child check that announces itself and then holds until the test sends SIGTERM (the early pass killed while it runs); bounded by its 600-step loop and by the test's kill"},
+  {"file": "tests/wp24/test_wp24_u2_round3.py", "call": "sleep(1.5)", "count": 1, "reason": "the body of a child check that is slow on purpose: the early pass must take longer than the wait bound so the test can see that wait= does not count it; the duration is the test's subject"},
   {"file": "tests/wp2b/wp2bhelpers.py", "call": "sleep(0.0005)", "count": 1, "reason": "the spin of a racer's barrier in a child script: it waits for the start file the parent creates, the fine interval is what makes the race tight"},
   {"file": "tests/wp2b/wp2bhelpers.py", "call": "sleep(0.001)", "count": 1, "reason": "the poll interval of a loop bounded by a deadline, waiting for every racer to reach the barrier"}
 ]

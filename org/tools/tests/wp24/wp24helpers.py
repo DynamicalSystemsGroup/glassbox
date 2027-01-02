@@ -12,11 +12,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 TOOLS = ROOT / "org" / "tools"
-for extra in (TOOLS, TOOLS / "tests" / "wp2b"):
+for extra in (TOOLS, TOOLS / "tests" / "wp2b", TOOLS / "tests" / "wp22"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
 import merge_gate as mg  # noqa: F401 - the module under test, for the test files
+from queuehelpers import wait_for  # noqa: F401 - the suite's wait on an event (S0/WP22)
 from wp2bhelpers import Result, clean_env, dead_pid, git, plant_lock  # noqa: F401
 
 MG = TOOLS / "merge_gate.py"

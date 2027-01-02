@@ -7,11 +7,10 @@ run, or cannot run here, are named on stderr, never skipped in silence.
 
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
-from wp24helpers import MG, MSG, Gate, git, mg, plant_lock
+from wp24helpers import MG, MSG, Gate, git, mg, plant_lock, wait_for
 
 FRESH = "--with-fresh-checkout"
 
@@ -173,10 +172,7 @@ def test_the_early_scratch_worktree_is_removed_after_a_green_a_red_and_a_killed_
         text=True,
     )
     try:
-        for _ in range(300):
-            if marker.exists() and marker.read_text():
-                break
-            time.sleep(0.1)
+        wait_for(lambda: marker.exists() and marker.read_text(), timeout=30)
         assert marker.exists(), "the early pass never started"
         scratch = Path(marker.read_text())
         assert "glassbox-gate-early-" in str(scratch)
