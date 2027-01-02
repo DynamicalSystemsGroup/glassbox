@@ -1,0 +1,4 @@
+{"shapes":{
+ "smoke":{"in_process":{"status_path":{"cold_ms":1,"warm_median_ms":1,"warm_min_ms":1,"warm_max_ms":1}},"separate":{"status_path":{"cold_ms":1,"warm_median_ms":1,"warm_min_ms":1,"warm_max_ms":1}}},
+ "native_decide":{"in_process":{"status_path":{"cold_ms":1,"warm_median_ms":1,"warm_min_ms":1,"warm_max_ms":1}},"separate":{"status_path":{"cold_ms":1,"warm_median_ms":1,"warm_min_ms":1,"warm_max_ms":1}}},
+ "real":{"in_process":{"status_path":{"cold_ms":null,"warm_median_ms":"x","warm_min_ms":1,"warm_max_ms":1}},"separate":{"status_path":{"cold_ms":1,"warm_median_ms":1,"warm_min_ms":1,"warm_max_ms":1}}}}}
