@@ -1,0 +1,388 @@
+# The rows of S0/WP7 (the walking skeleton, half-skeleton and status trust path), written by S0/WP7-U7 under
+# ../skeleton-checks.schema.yaml and checked by `check_rows.py`.
+#
+# THE ROWS ARE FINDINGS THAT INFORM THE DESIGN. They are never evidence that a trust property holds in the product: the skeleton
+# is throwaway (it lives in its own spike folder and is never promoted), and a contract, a decision or a boundary is accepted on its own contract tests, its fakes
+# and its adapter tests, never on a row. `holds` means only: a PLANTED case behaved as the decision says, in one run that the log
+# records. Every `command` is a dispatcher command (`run.sh <step>`, run from the spike's directory) and its entry in
+# spikes/walking-skeleton/LOG.md carries the same command, the same date and exit status 0.
+#
+# Claimed here: LD1 and the reflection half of LD2's view, and the boundary rows and external interfaces as far as the skeleton
+# touched them. Not claimed: LD2's Confirm half, LD3 and the module manifest (moved to S0/WP7c, which writes its own file) and LD2's
+# view-integrity half (the client matrix, S0/WP7b; it reads `not exercised` here whatever that package's file says, by the ACE's
+# ruling). No decision of S0/WP4b has landed (landed.yaml is empty), so no row is owed for one.
+slug: walking-skeleton
+note: >-
+  Findings of a throwaway skeleton, run on one host (linux/arm64 container, Lean v4.37.0, Mathlib b19a33db). Never acceptance
+  evidence. `holds` is for planted cases only.
+rows:
+  - id: LD1-passthrough
+    decision: LD1
+    boundary: B11
+    scope: throwaway-skeleton
+    did: >-
+      A stand-in for the Lean-side emitter sent a status value no component has seen (status-xyz), a floor item and an
+      export-check value, and a worker stand-in sent a reflection text with a planted marker; the Rust server (pool, transport,
+      MCP) delivered each byte for byte to the client and added no structured field, so no Rust code computed, mapped or defaulted
+      a status.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: passthrough
+    log_entry: E07
+    command: run.sh passthrough
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      The behaviour of a server over stand-ins, not of the real emitter; says nothing about a client that alters the reply
+      (LD2's view-integrity half); the reply carries no provenance between Lean's part and the worker's part (finding F09 in
+      skeleton-findings.md).
+  - id: LD1-no-status-parse
+    decision: LD1
+    boundary: B11
+    scope: throwaway-skeleton
+    did: >-
+      A text scan over the Rust, Python and shell sources flags the planted files that compare, match or parse a status value
+      (its 83 planted cases behave), but over the real tree it flags files of the worker unit, so the step exits 1 on the
+      development tip and a `holds` row cannot cite it (finding F33).
+    verdict: not exercised
+    version: "0.1"
+    reason: >-
+      run.sh no-status-parse exits 1 over the real tree on the development tip (worker files are flagged, entry E08), so no
+      run with exit status 0 exists to cite; the decision to exempt or fix those files is the delivery PM's. The behavioural check
+      (LD1-passthrough) does not depend on this scan.
+    limits: A tripwire for the phrasings our own agents write, not a boundary; single lines only (the unit log lists what evades it).
+  - id: LD1-faults
+    decision: LD1
+    boundary: B1
+    scope: throwaway-skeleton
+    did: >-
+      A REPL timeout, a worker timeout, a worker crash, a malformed reply and a reply of the wrong shape that holds a valid
+      status word each ended in `no_result` with a fixed cause and no status; a planted renderer that maps `no_result` to proved,
+      failed or unknown was caught; a late reply and a duplicate reply were dropped by request id and never answered the next call.
+      The skeleton has no `unknown` variant and renders none.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: faults
+    log_entry: E06
+    command: run.sh faults
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      The REPL's wire has no request id, so the id rule holds structurally for the worker half only; for the REPL half it holds
+      because the REPL answers one request at a time and the process is killed on timeout or cancel (finding F02).
+  - id: LD1-floor-items
+    decision: LD1
+    boundary: B13
+    scope: throwaway-skeleton
+    did: >-
+      The four planted claims (sorry, a user axiom, native_decide, a partial def) came out of Lean's emitter with the floor item
+      Lean gives and none reads plain proved by the emitter's own fields; the partial def claim went red against an emitter that
+      runs only `#print axioms`.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: planted-claims
+    log_entry: E11
+    command: run.sh planted-claims
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      Only the planted kinds (plus implemented_by and extern by two extra plants). An axiom, native_decide or partial def claim
+      still reads `proved` in the status field with the floor item beside it (finding F11). Detection of native_decide is by a
+      generated name, which is brittle across Lean versions.
+  - id: LD1-export-check
+    decision: LD1
+    scope: throwaway-skeleton
+    did: >-
+      The export route ran on the claims: `export_check` is emitted by the Lean program as accepted for the smoke claim and for
+      the partial def claim, rejected for sorry, a user axiom and native_decide, and no_result with cause `not run` where no
+      artefact exists; presence of the declaration in the export is a separate read by the emitter.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: planted-claims
+    log_entry: E11
+    command: run.sh planted-claims
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      The audit half of the label ran for axioms, floor items and `export_check` only; pins, imports and open roads were not
+      emitted. The route ran with its sandbox switched off (no bwrap in the image). Issue 17691 is not shown absent (see the
+      library-location row).
+  - id: LD1-failed-vs-open
+    decision: LD1
+    scope: throwaway-skeleton
+    did: >-
+      The smoke claim without its hypothesis, which Plausible refutes, read `failed` with Lean's counterexample quoted in the
+      separate process and under the emitter (Lean writes no artefact when the file has an error), and `open` with a sorry floor
+      item in the worker's own process (the REPL keeps the claim's messages in its snapshot, so the library sees an error-recovered
+      sorry). LD1 and the glossary say an open claim may carry a note that a counterexample was found; on the pinned toolchain the
+      counterexample reaches only Lean's quoted messages, and the same claim reads two statuses in two forms.
+    verdict: contradicted
+    version: "0.1"
+    log_entry: E27
+    reopens: LD1 (the status wording for a falsified claim, and the reading of a Lean error as open or failed)
+    evidence: >-
+      LOG.md entry E27 (the unit log of lean-real, section on a fourth shape) and the smoke step (E10), where SmokeGap reads
+      `failed` with `n := 0` in the quoted messages. Read by hand once for the in-process form, not by a step.
+    limits: Pinned v4.37.0 only; the in-process reading is a by-hand run, not a step.
+  - id: LD1-library-location
+    decision: LD1
+    boundary: B1
+    scope: throwaway-skeleton
+    did: >-
+      Three planted attempts by the checked code against the library: in the worker's process a raw write to the REPL's standard
+      output put a forged typed reply first (`reached`), the interrupt class of Lean issue 17691 dropped the theorem and the
+      library emitted no_result (`blocked`), and a tampered .olean was refused by the hash (`blocked`); as a separate process on
+      the built artefact the forged text stayed quoted inside the checked code's own messages (`blocked`). Each stand-in read
+      `reached` or `blocked` as required. The separate process is the default of LD1 and the figures name its cost.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: library-process
+    log_entry: E14
+    command: run.sh library-process
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      `blocked` holds only for the pinned v4.37.0 and is not a proof of absence; 17691 is open and unreviewed. The figures are one
+      host and a few runs, not a benchmark. A pooled or kept separate process under load is not exercised.
+  - id: B13-beyond-planted
+    decision: LD1
+    boundary: B13
+    scope: throwaway-skeleton
+    did: >-
+      Floor items beyond the planted kinds were not planted: the emitter does not report constants of Init, Std and Lean by
+      design, so a floor item inside those modules is invisible to it.
+    verdict: not exercised
+    version: "0.1"
+    reason: >-
+      only the six planted kinds were run; the floor list is bounded by module roots, and what else a real Mathlib closure can hold
+      was not planted (B13 reads `holds` for planted cases only).
+  - id: LD2-reflection-derivation
+    decision: LD2-reflection
+    boundary: B3
+    scope: throwaway-skeleton
+    did: >-
+      The reflection was derived from Lean's own export of the declaration, never from the claim text: in the run of entry E16 the
+      explicit-cast claim and the implicit one gave byte-identical reflections, the derivative claim's reflection was byte-identical
+      across two runs, after another claim and in fresh processes under two hash seeds, 14 of 15 claims matched the hand-written
+      table, and a claim whose macro rewrote its statement to True reflected as `ℝ → True` with the flag that a reflection from the
+      text would have missed. The step exits 1, though: the 15th claim (U6's statement-rewrite plant) has no row in U5's table.
+    verdict: not exercised
+    version: "0.1"
+    reason: >-
+      run.sh real-claim exits 1 on the development tip (entry E16): U6's `stmt_rewritten` claim has no row in U5's expected table, so
+      no run with exit status 0 exists to cite and a `holds` row may not stand on a step that exits non-zero (finding F33). The fix
+      is a row in U5's table, which is not this unit's file. Until then this row makes no claim.
+    limits: >-
+      When the step passes: the Python worker ran on the host under a network-denying sandbox, not in the container (the image has
+      no Python), so it shows the reflection code made no network use, not that the product image can run it; the throwaway reflection
+      has known blind spots (a local instance, a user-defined Real, alias carriers, axiom claims that read as ordinary statements).
+  - id: LD2-reflection-no-model
+    decision: LD2-reflection
+    boundary: B3
+    scope: throwaway-skeleton
+    did: >-
+      A search of the worker's imports, declared dependencies and locked packages found only the standard library and no module
+      able to reach the network or start a program, and refused each of 10 or more planted workers for the reason written beside it.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: no-model
+    log_entry: E17
+    command: run.sh no-model
+    date: "2027-01-02"
+    exit_status: 0
+    limits: A search of what is written, not of what a permitted module does at run time; the unit log lists the modules it does not see.
+  - id: LD2-reflection-separation
+    decision: LD2-reflection
+    boundary: B9
+    scope: throwaway-skeleton
+    did: >-
+      No import path from the reflection module reaches the projection module by the routes the scan reads, and each of at least
+      20 planted reflection modules was refused for the reason written beside it.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: b9-separation
+    log_entry: E18
+    command: run.sh b9-separation
+    date: "2027-01-02"
+    exit_status: 0
+    limits: Written imports only; data flow is not covered (both modules live in one process). A scan is not a boundary.
+  - id: LD2-reflection-unconfirmed
+    decision: LD2-reflection
+    boundary: B4
+    scope: throwaway-skeleton
+    did: >-
+      Every frame of the worker over 14 claims and 4 bad requests was read: each reply carries the meaning as unconfirmed, an error
+      frame carries no meaning, and planted workers (one omitting the field, one with a stray frame, one late after EOF) were each
+      refused for their reason.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: unconfirmed-walk
+    log_entry: E19
+    command: run.sh unconfirmed-walk
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      The worker's frames only: the server's envelope (the REPL's text beside the worker's body) is not walked, and there is no
+      Confirm in this package (it is S0/WP7c's).
+  - id: B3-server-passthrough
+    decision: LD2-reflection
+    boundary: B3
+    scope: throwaway-skeleton
+    did: >-
+      The server side of B3's unaltered half: the reflection text with a planted marker arrived at the client byte for byte.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: passthrough
+    log_entry: E07
+    command: run.sh passthrough
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      The presentation half (a client presents structured content without altering it) cannot be shown over plain MCP and is
+      S0/WP7b's rendering check; nothing here says anything about it.
+  - id: B6-reflected-object-into-proof
+    decision: LD2-reflection
+    boundary: B6
+    scope: throwaway-skeleton
+    did: Nothing turns a reflection into Lean text or a proof in this package.
+    verdict: not exercised
+    version: "0.1"
+    reason: B6 (a reflected object feeding back into a proof) was not built; the reflection round trip (the chief engineer's candidate) was not built either.
+  - id: LD2-confirm
+    decision: LD2-confirm
+    scope: throwaway-skeleton
+    did: The Confirm and its six refusals were not built here.
+    verdict: not exercised
+    version: "0.1"
+    reason: not exercised (moved to S0/WP7c)
+  - id: B5-caller
+    decision: LD2-confirm
+    boundary: B5
+    scope: throwaway-skeleton
+    did: Who called confirm, and who designated the responsible agent, was not exercised.
+    verdict: not exercised
+    version: "0.1"
+    reason: not exercised (moved to S0/WP7c); B5 reads holds only for planted cases
+  - id: LD2-view-integrity
+    decision: LD2-view-integrity
+    scope: throwaway-skeleton
+    did: >-
+      Whether a client presents the reflection unaltered was not measured here. Over plain MCP the server cannot see it, and
+      the hostile client planted by S0/WP7c is the test of that gap.
+    verdict: not exercised
+    version: "0.1"
+    reason: >-
+      not exercised (S0/WP7b): the client matrix's rendering check; docs/design/client-matrix-findings.md does not exist with the
+      header `accepted by S0/WP7b`, and by the ACE's ruling this row stays not exercised in this file whatever that file says.
+  - id: LD3
+    decision: LD3
+    scope: throwaway-skeleton
+    did: links/ and record/ as plain YAML were not built here.
+    verdict: not exercised
+    version: "0.1"
+    reason: not exercised (moved to S0/WP7c)
+  - id: MODULE-MANIFEST
+    decision: MODULE-MANIFEST
+    scope: throwaway-skeleton
+    did: The stub module hook, its manifest and the load and call refusals were not built here.
+    verdict: not exercised
+    version: "0.1"
+    reason: not exercised (moved to S0/WP7c)
+  - id: B8-module-runtime
+    decision: MODULE-MANIFEST
+    boundary: B8
+    scope: throwaway-skeleton
+    did: A module's runtime (its hook writing a status) was not exercised.
+    verdict: not exercised
+    version: "0.1"
+    reason: not exercised (moved to S0/WP7c); B8 reads holds only for planted cases
+  - id: EXT-MCP
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: >-
+      A hand-written server spoke newline-delimited JSON-RPC over stdio (initialize, tools/list, tools/call, cancellation,
+      progress); the official Rust SDK was not used. One deviation found: a cancelled call gets a `no_result` reply where MCP says a
+      receiver should not answer it.
+    verdict: not exercised
+    version: "0.1"
+    reason: the official Rust SDK, the pinned protocol revision and a second connection were not used; what was written is a stand-in for S1's adapter.
+  - id: EXT-REPL
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: >-
+      The pinned REPL (tag v4.37.0) ran under a keyed pool: a timeout and a cancel killed the process group and respawned with no
+      orphan, a late line had no route to the next call, recycling, a crash and streaming behaved as stated. The REPL has no cancel
+      of its own: a cancel is a kill and costs the import.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: pool
+    log_entry: E05
+    command: run.sh pool
+    date: "2027-01-02"
+    exit_status: 0
+    limits: One host; start and respawn times depend on the page cache (the unit log gives the spread). The pool is not thread-safe.
+  - id: EXT-BEAM
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: The name of the Lean Beam commands in the pinned toolchain was confirmed (beam-daemon, lean-beam, lean-beam-mcp).
+    verdict: not exercised
+    version: "0.1"
+    reason: Lean Beam was not driven (S0/WP7c's benchmark uses it); only the command names were read.
+  - id: EXT-LANGUAGE-SERVER
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: The language server was not touched.
+    verdict: not exercised
+    version: "0.1"
+    reason: no unit used it.
+  - id: EXT-LOOGLE
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: Loogle was not touched.
+    verdict: not exercised
+    version: "0.1"
+    reason: Loogle is S0/WP7b's memory measurement.
+  - id: EXT-GIT
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: The session branch and the fetch through git were not built.
+    verdict: not exercised
+    version: "0.1"
+    reason: sessions and the fetch are S0/WP7c's.
+  - id: EXT-CONTAINER
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: >-
+      The attempts ran in a container with no network and exactly two mounts (the repository and the read-only cache volume),
+      read by `docker inspect` before the container started; a planted socket, a write outside scratch, a host write, an extra
+      mount, a symlink and a fifo in the output, a symlinked results file and a guessed temporary name were each noticed or
+      refused before or after the run.
+    verdict: holds
+    version: "0.1"
+    planted: true
+    step: containment-test
+    log_entry: E15
+    command: run.sh containment-test
+    date: "2027-01-02"
+    exit_status: 0
+    limits: >-
+      The watches inside the container are tripwires, not a boundary (a hard link, a same-size edit with a restored time and the
+      stamp kept in /tmp are not covered); the boundary is the host-side facts. The pid-guessing plant cannot show the old code
+      red reliably (finding F29).
+  - id: EXT-CLIENT-MATRIX
+    decision: EXTERNAL-INTERFACES
+    scope: throwaway-skeleton
+    did: The client matrix was not run.
+    verdict: not exercised
+    version: "0.1"
+    reason: the client matrix is S0/WP7b's.
