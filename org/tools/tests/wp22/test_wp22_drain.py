@@ -75,6 +75,12 @@ class World:
         # A clean runner writes bytecode; a developer's shell may set this. The fixture must not depend on it.
         self.env.pop("PYTHONDONTWRITEBYTECODE", None)
         self.home.mkdir()
+        # The real watchdog also reads CI with `gh` (S0/WP24-R3); a throwaway repository has no remote, so a stub answers.
+        stub = base / "wp24u4-ghbin"
+        stub.mkdir()
+        (stub / "gh").write_text("#!/bin/sh\necho '[]'\n")
+        (stub / "gh").chmod(0o755)
+        self.env["PATH"] = str(stub) + os.pathsep + self.env["PATH"]
         self.origin = base / "origin.git"
         self.work = base / "work"
         self.log = base / "checks.log"

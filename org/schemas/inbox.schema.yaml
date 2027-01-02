@@ -2,7 +2,7 @@ $schema: https://json-schema.org/draft/2020-12/schema
 $id: inbox.schema.yaml
 title: >-
   ops/inbox/<owner>.yaml, an inbox kept as data: one entry per item, updated in place as it moves. ACE.yaml is written
-  by S0's gate PM (the ACE's chief of staff), and by the watchdog for a missing auditor exception (OD-27) and, from the stand-up's heartbeat check, one watchdog:heartbeat-stale alarm; chief-engineer.yaml by the ACE, and by the watchdog for its own alarms (OD-26) (org/PROTOCOL.md §10, DIR-31,
+  by S0's gate PM (the ACE's chief of staff), by `records.py append` of a raised alarm (that alarm's item), and by the watchdog for a missing auditor exception or the missing item of an alarm (OD-27) and, from the stand-up's heartbeat check, one watchdog:heartbeat-stale alarm; chief-engineer.yaml by the ACE, and by the watchdog for its own alarms (OD-26) (org/PROTOCOL.md §10, DIR-31,
   DIR-33)
 type: object
 required: [owner, items]

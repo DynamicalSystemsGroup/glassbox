@@ -24,7 +24,9 @@ alarms:
   closers: [ACE]
   chief_engineer: same-hour
 - id: dev-red
-  when: dev red and unreverted past the limit
+  when: >-
+    dev red and unreverted past the limit. Red is read from the merge gate's results and from CI's runs on dev
+    (the watchdog's ci-red check)
   threshold: [alarms.dev_red_hours]
   counts_from: the first failing check, not the start of a build
   triage: office
@@ -60,9 +62,11 @@ watchdog:
   - {id: inbox-stale, when: "an item in ops/inbox/ACE.yaml in the queue pile older than gates.queue_max_hours"}
   - {id: alarm-stale, when: "an open alarm older than alarms.alarm_open_hours that has not reached the ACE"}
   - {id: gate-pm-silent, when: "work is moving and no commit has touched ops/inbox/ACE.yaml (the gate PM's inbox writes and its gate_pm_stamp commits) for gates.gate_pm_silent_hours"}
-  - {id: inbox-incomplete, when: "an alarm, PM escalation, register-auditor exception or scout finding addressed to the ACE that is not in ops/inbox/ACE.yaml within gates.latency_target_hours; the watchdog copies a missing auditor exception there itself"}
+  - {id: inbox-incomplete, when: "an alarm, PM escalation, register-auditor exception or scout finding addressed to the ACE that is not in ops/inbox/ACE.yaml within gates.latency_target_hours; records.py writes a raised alarm's item under the lock, and the watchdog copies a missing alarm item or auditor exception there itself"}
   - {id: audit-missed, when: "the register_audit cadence passed with no audit run while work is moving"}
   - {id: chief-engineer-waiting, when: "the oldest item in his inbox is older than human.chief_engineer_silent_days and blocks a phase"}
+  - {id: ci-red, when: "the latest completed CI run on dev has been red, counted from the first failing run of its streak, for longer than alarms.dev_red_hours, and no dev-red alarm is open"}
+  - {id: ci-unreadable, when: "CI's result on dev could not be read in this run"}
   effect: >-
     one open entry per check in ops/inbox/chief-engineer.yaml, updated in place with its age and a count; he is
     notified through the app when it is first raised and again only at each step in gates.watchdog_notify_hours; the

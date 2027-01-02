@@ -40,8 +40,50 @@ def hermetic_env(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(fake_home))
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    # a shell's PYTHONDONTWRITEBYTECODE=1 must not decide a result (S0/WP24-R9 (b)), here or in a child process
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
     for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         monkeypatch.delenv(k, raising=False)
+
+
+def write_fake_gh(bindir, runs=(), *, raw=None, code=0, err="", hang=False):
+    """A stub `gh` in `bindir`: it logs `<cwd>|<args>` to gh.calls there and prints `runs` (a list of run dicts) or `raw`.
+
+    It never touches the network. `code` is its exit status, `err` what it prints on stderr, `hang` makes it sleep."""
+    bindir = Path(bindir)
+    bindir.mkdir(parents=True, exist_ok=True)
+    (bindir / "gh.out").write_text(raw if raw is not None else json.dumps(list(runs)))
+    (bindir / "gh.err").write_text(err)
+    script = bindir / "gh"
+    script.write_text(
+        "#!/bin/sh\n"
+        f'printf "%s|%s\\n" "$PWD" "$*" >> "{bindir}/gh.calls"\n'
+        + ("exec sleep 30\n" if hang else "")
+        + f'cat "{bindir}/gh.out"\ncat "{bindir}/gh.err" >&2\nexit {code}\n'
+    )
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    return script
+
+
+def ci_run(run_id, sha, conclusion, updated, status="completed"):
+    """One entry of `gh run list --json ...`: `updated` is a datetime."""
+    return {
+        "databaseId": run_id,
+        "headSha": sha,
+        "status": status,
+        "conclusion": conclusion,
+        "createdAt": iso(updated - timedelta(minutes=8)),
+        "updatedAt": iso(updated),
+    }
+
+
+@pytest.fixture(autouse=True)
+def fake_gh_on_path(monkeypatch, tmp_path):
+    """Every test sees a stub `gh` that reports one green run first on PATH: no test reaches the network or the real CI."""
+    bindir = tmp_path / "wp24u4-bin"
+    write_fake_gh(bindir, [ci_run(1, "a" * 40, "success", NOW - timedelta(hours=5))])
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    return bindir
 
 
 @pytest.fixture

@@ -557,16 +557,22 @@ def permission_problems(permissions: object) -> list[str]:
 
 
 def test_settings_json_hook_entry_is_present_and_unchanged():
-    """OD-30: exactly one PreToolUse entry, matcher Bash, one command hook, the command byte for byte."""
+    """OD-30: exactly two PreToolUse entries, matcher Bash, one command hook each, byte for byte: this guard first,
+    then the shell-write guard (chief engineer's decision, 2027-01-01)."""
     data = json.loads(SETTINGS.read_text())
     assert list(data["hooks"]) == ["PreToolUse"]
     entries = data["hooks"]["PreToolUse"]
-    assert len(entries) == 1
-    assert entries[0]["matcher"] == "Bash"
-    assert len(entries[0]["hooks"]) == 1
-    hook = entries[0]["hooks"][0]
-    assert hook["type"] == "command"
-    assert hook["command"] == HOOK_COMMAND
+    assert len(entries) == 2
+    expected = [
+        HOOK_COMMAND,
+        HOOK_COMMAND.replace("host_python_guard.py", "shell_write_guard.py"),
+    ]
+    for entry, command in zip(entries, expected, strict=True):
+        assert entry["matcher"] == "Bash"
+        assert len(entry["hooks"]) == 1
+        hook = entry["hooks"][0]
+        assert hook["type"] == "command"
+        assert hook["command"] == command
 
 
 def test_settings_json_permissions_widen_nothing_but_a_safe_allowlist():

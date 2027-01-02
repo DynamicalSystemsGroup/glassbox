@@ -77,13 +77,21 @@ WRAPPERS = {
 }
 
 
-def split_commands(text, depth=0):
-    """Return the simple commands of a command line as lists of words (quotes removed, heredoc bodies dropped)."""
+REDIRECT_MARK = "\x00"  # prefix of a kept redirection: MARK + operator + MARK + target
+
+
+def split_commands(text, depth=0, keep_redirects=False):
+    """Return the simple commands of a command line as lists of words (quotes removed, heredoc bodies dropped).
+
+    With keep_redirects, a file redirection stays in its command as one word, REDIRECT_MARK + op + REDIRECT_MARK +
+    target (used by shell_write_guard.py); without it, redirection targets are dropped.
+    """
     commands = []  # finished simple commands, nested ones included
     cur = []  # words of the simple command being read
     stack = []  # the enclosing commands while inside $( ) or ( )
     heredocs = []  # (delimiter, strip_tabs) waiting for the next newline
     redir = None  # None, "file" or "heredoc": what the word being read is the target of
+    redir_op = ""  # the operator of the file redirection being read
     word = []
     in_word = False  # true for an empty quoted word too
     strip_tabs = False
@@ -100,6 +108,8 @@ def split_commands(text, depth=0):
             heredocs.append((value, strip_tabs))
         elif redir is None:
             cur.append(value)
+        elif keep_redirects:
+            cur.append(REDIRECT_MARK + redir_op + REDIRECT_MARK + value)
         redir = None
 
     def end_command():
@@ -112,7 +122,7 @@ def split_commands(text, depth=0):
 
     def nested(inner):
         if depth < DEPTH:
-            commands.extend(split_commands(inner, depth + 1))
+            commands.extend(split_commands(inner, depth + 1, keep_redirects))
 
     while i < n:
         c = text[i]
@@ -192,7 +202,7 @@ def split_commands(text, depth=0):
             elif op == "<<":
                 redir, strip_tabs = "heredoc", False
             else:
-                redir = "file"
+                redir, redir_op = "file", op
             i += len(op)
         else:
             word.append(c)

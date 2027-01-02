@@ -10,6 +10,13 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def _no_ambient_bytecode_variable(monkeypatch):
+    """A shell that sets PYTHONDONTWRITEBYTECODE=1 must not decide a test's result (S0/WP24-R9 (b)): remove it for the
+    test and for the processes the test starts."""
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _user_directory_in_a_temporary_place(tmp_path_factory, monkeypatch):
     base = tmp_path_factory.mktemp("user-dir")
     monkeypatch.setenv("GLASSBOX_SPOOL_DIR", str(base / "spool"))
