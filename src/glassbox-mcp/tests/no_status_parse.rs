@@ -133,10 +133,41 @@ fn scan_line(line: &str) -> Vec<&'static str> {
     found
 }
 
+/// The crate's own typed spellings: a claim word variant anywhere, a disposition variant outside `exit_code` (the one
+/// mapping Rust does), and a `.status` field access (a method call `.status(` is the relay seam and is not one).
+fn scan_typed(line: &str, in_exit_code: bool) -> Vec<&'static str> {
+    let mut found = Vec::new();
+    if line.trim_start().starts_with("//") {
+        return found;
+    }
+    if line.contains("ClaimWord::") || (!in_exit_code && line.contains("Disposition::")) {
+        found.push("variant");
+    }
+    let mut from = 0;
+    while let Some(i) = line[from..].find(".status") {
+        let end = from + i + ".status".len();
+        let next = line[end..].chars().next();
+        if next.is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '(')) {
+            found.push("status-field");
+        }
+        from = end;
+    }
+    found
+}
+
 fn scan_source(text: &str) -> Vec<Finding> {
     let mut out = Vec::new();
+    let mut in_exit_code = false;
     for (n, line) in text.lines().enumerate() {
-        for pattern in scan_line(line) {
+        if line.starts_with("pub fn exit_code") {
+            in_exit_code = true;
+        }
+        let mut found = scan_line(line);
+        found.extend(scan_typed(line, in_exit_code));
+        if in_exit_code && line == "}" {
+            in_exit_code = false;
+        }
+        for pattern in found {
             out.push(Finding {
                 pattern,
                 line: n + 1,
@@ -270,6 +301,46 @@ fn planted() -> Vec<(&'static str, &'static str, Option<&'static str>)> {
             "index-read",
             "fn f(v: &Json) { let _ = v[\"floor_items\"]; }",
             Some("field-read"),
+        ),
+        (
+            "variant-matches",
+            "fn f(c: &C) -> bool { matches!(c.word, ClaimWord::Proved) }",
+            Some("variant"),
+        ),
+        (
+            "variant-split-over-lines",
+            "fn f(c: &C) -> bool {\n    matches!(\n        c.word,\n        ClaimWord::Failed\n    )\n}",
+            Some("variant"),
+        ),
+        (
+            "disposition-variant-outside-exit-code",
+            "fn f(d: D) -> bool { d == Disposition::AllProved }",
+            Some("variant"),
+        ),
+        (
+            "disposition-variant-inside-exit-code",
+            "pub fn exit_code(p: &P) -> i32 {\n    match p.d() {\n        Disposition::AllProved => 0,\n        Disposition::Open => 11,\n    }\n}",
+            None,
+        ),
+        (
+            "disposition-after-exit-code",
+            "pub fn exit_code(p: &P) -> i32 {\n    0\n}\nfn g(d: D) -> bool { matches!(d, Disposition::Open) }",
+            Some("variant"),
+        ),
+        (
+            "status-field-access",
+            "fn f(c: &C) -> bool { let s = &c.status; true }",
+            Some("status-field"),
+        ),
+        (
+            "status-field-split",
+            "fn f(c: &C) {\n    let s = c\n        .status;\n}",
+            Some("status-field"),
+        ),
+        (
+            "status-method-call-is-not-a-field",
+            "fn f(r: &R) { let _ = r.status(p); let _ = r.status_of(p); }",
+            None,
         ),
         (
             "path-attr",

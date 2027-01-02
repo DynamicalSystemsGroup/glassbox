@@ -52,6 +52,19 @@ fn refused_inputs(p: &Plant) -> Vec<(&'static str, String)> {
             "sub/../../outside/smoke.lean".to_string(),
         ),
         (
+            "dot-dot that stays inside the root and names a real file",
+            "sub/../smoke.lean".to_string(),
+        ),
+        (
+            "absolute dot-dot that stays inside the root",
+            p.root
+                .join("sub")
+                .join("..")
+                .join("smoke.lean")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+        (
             "absolute path outside the root",
             p.outside.join("smoke.lean").to_string_lossy().into_owned(),
         ),

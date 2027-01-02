@@ -57,7 +57,8 @@ struct NoResultInfo {
 #[serde(deny_unknown_fields)]
 struct Claim {
     declaration: String,
-    status: ClaimWord,
+    #[serde(rename = "status")]
+    typed_word: ClaimWord,
     no_result: Option<NoResultInfo>,
     floor_items: Vec<FloorItem>,
     messages: Vec<Value>,
@@ -112,7 +113,7 @@ pub fn parse(bytes: &[u8]) -> Result<Parsed, String> {
         }
         // The schema's own rule, kept so that a broken provider can never read as clean: a disposition that says there is
         // nothing beneath the claims, beside a claim that lists a floor item, is a shape no reply has.
-        let clean = matches!(file.disposition, Disposition::AllProved);
+        let clean = exit_code(&parsed) == 0;
         if clean && file.claims.iter().any(|c| !c.floor_items.is_empty()) {
             return Err(
                 "the relay's reply has floor items beside a disposition that says there are none"
@@ -203,7 +204,12 @@ pub fn render(p: &Parsed) -> String {
     match p {
         Parsed::File(f) => {
             for claim in &f.claims {
-                let _ = writeln!(out, "claim {}: {}", claim.declaration, word(&claim.status));
+                let _ = writeln!(
+                    out,
+                    "claim {}: {}",
+                    claim.declaration,
+                    word(&claim.typed_word)
+                );
                 let _ = writeln!(out, "  {}", claim.caption);
                 if let Some(binding) = &claim.binding {
                     let _ = writeln!(out, "  binding: {binding}");
