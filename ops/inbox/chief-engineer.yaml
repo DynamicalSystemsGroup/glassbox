@@ -19,7 +19,7 @@ items:
   ts: '2026-12-31T03:37:48Z'
   source: watchdog
   kind: escalation
-  text: 'watchdog watchdog-failed: WatchdogError: the merge lock /Users/z/Documents/GitHub/glassbox/.git/glassbox-merge.lock
+  text: 'watchdog watchdog-failed: WatchdogError: the merge lock (the file glassbox-merge.lock in the git directory)
     is held; age 0.0 h; count 1'
   refs:
   - watchdog:watchdog-failed
@@ -91,7 +91,7 @@ items:
   source: watchdog
   kind: escalation
   text: 'watchdog watchdog-failed: WatchdogError: the merge lock is held: merge-lock: refused, the lock is held by merge-gate
-    (worktree /Users/z/Documents/GitHub/glassbox-wt/S0-pm, pid 18937, host MacBookPro.lan) took it at 2027-01-01T06:19:27Z,
+    (worktree S0-pm, pid 18937, host name removed) took it at 2027-01-01T06:19:27Z,
     expires 2027-01-01T06:39:27Z; age 0.0 h; count 2'
   refs:
   - watchdog:watchdog-failed
