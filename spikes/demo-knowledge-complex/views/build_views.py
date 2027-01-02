@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from rdflib import RDF, RDFS, Graph, Namespace, URIRef
+from rdflib.plugins.parsers.notation3 import BadSyntax
 from status import verdict
 
 KC = Namespace("https://w3id.org/kc#")
@@ -139,10 +140,12 @@ def four_statuses(root: Path, rec_):
 
 def read_complex(name, path: Path, defect) -> dict:
     g = Graph()
+    error = None
     try:
         g.parse(path, format="turtle")
-    except (OSError, ValueError):
-        pass
+    except (OSError, ValueError, BadSyntax) as e:
+        g = Graph()
+        error = f"{type(e).__name__}: {e}"
     kind, uri = {}, {}
     for cls, k in ((KC.Vertex, "vertex"), (KC.Edge, "edge"), (KC.Face, "face")):
         for sub in set(g.transitive_subjects(RDFS.subClassOf, cls)):
@@ -172,6 +175,7 @@ def read_complex(name, path: Path, defect) -> dict:
         "bounded": bounded,
         "planted": planted,
         "defect": defect,
+        "error": error,
         "has_complex": any(True for _ in g.subjects(RDF.type, KC.Complex)),
     }
 
@@ -201,7 +205,7 @@ def draw(cx: dict) -> tuple[str, list]:
 
     def g(elem, inner, kind, title, extra=""):
         mark = f' data-planted="{T(name)}"' if elem in planted else ""
-        tip = title + (f" (planted defect: {name})" if elem in planted else "")
+        tip = title + (" (planted defect)" if elem in planted else "")
         return (
             f'<g id="{T(key_id("concept", name, elem))}" data-sel="{T(name)}:{T(elem)}" data-kind="{kind}"{mark}{extra} '
             f'aria-selected="false" tabindex="0"><title>{T(tip)}</title>{inner}</g>'
@@ -319,7 +323,11 @@ def draw(cx: dict) -> tuple[str, list]:
         )
     cx_planted = cx["defect"] is not None and "_complex" in cx["planted"]
     cmark = f' data-planted="{T(name)}"' if cx_planted else ""
-    cap = f"complex {name}" + ("" if cx["has_complex"] else " (no kc:Complex node)")
+    cap = (
+        "complex"
+        + (" (planted defect)" if cx["defect"] else "")
+        + ("" if cx["has_complex"] else " (no kc:Complex node)")
+    )
     parts.append(
         f'<g id="{T(key_id("concept", name, "_cx"))}" data-sel="{T(name)}:_cx" data-kind="complex"{cmark} '
         f'aria-selected="false" tabindex="0"><title>{T(cap)}</title>'
@@ -345,7 +353,7 @@ def draw(cx: dict) -> tuple[str, list]:
 
 
 def table(headers, rows) -> str:
-    th = "".join(f"<th>{T(h)}</th>" for h in headers)
+    th = "".join(f"<th>{code(h)}</th>" for h in headers)
     body = "".join(
         "<tr>" + "".join(f"<td>{code(c)}</td>" for c in r) + "</tr>" for r in rows
     )
@@ -681,16 +689,20 @@ def verdict_box(R, cx) -> str:
         note = (
             f"<p class='differ'>The two worlds differ here: the SHACL validation result is {st('conforms', 'shape')} while Lean "
             f"{st('accepted', 'claim')} {code(refuted[0]['name'].split('.')[-1])}, the refutation of WellFormed. The shape is an "
-            "approximation (trust rows shacl-1 and shacl-7): on disagreement the Lean result governs.</p>"
+            "approximation (trust rows shacl-1 and shacl-7): on disagreement the Lean result governs. In plain words: the shape "
+            "checks that a face has three edges that close, while Lean's WellFormed asks that the boundary operator applied "
+            "twice gives zero, mod 2, which fails here.</p>"
         )
     elif word == "conforms" and r and not r.get("complex_nodes_targeted"):
         note = "<p class='differ'>conforms over no targeted complex node: the closure constraint never fired (trust row shacl-2).</p>"
     defect = cx["defect"]
-    head = f"<h3>{T(name)}</h3>" + (
+    head = f"<h3>{code(name)}</h3>" + (
         f"<p>planted defect: {rec(defect.get('description'))}</p>"
         if defect
         else "<p>the clean complex</p>"
     )
+    if cx["error"]:
+        head += f"<p>{st('no result', 'shape')} this complex's Turtle cannot be read as Turtle: {rec(cx['error'])}</p>"
     return (
         f'<div class="verdict" id="verdict-{T(name)}" data-cx="{T(name)}" data-defect="{1 if defect else 0}">{head}'
         f'<div class="two"><div>{"".join(left)}</div><div>{"".join(right)}</div></div>{note}</div>'
@@ -793,9 +805,9 @@ def build(root: Path) -> str:
     for cx in cxs:
         name = cx["name"]
         svg, elems = draw(cx)
-        label = name if cx["defect"] is None else f"{name} (defect)"
+        label = code(name) + ("" if cx["defect"] is None else " (defect)")
         tabs.append(
-            f'<button id="tab-{T(name)}" data-sel="{T(name)}:_cx" aria-selected="false">{T(label)}</button>'
+            f'<button id="tab-{T(name)}" data-sel="{T(name)}:_cx" aria-selected="false">{label}</button>'
         )
         concept.append(f'<div id="draw-{T(name)}" data-cx="{T(name)}">{svg}</div>')
         names = {e: (e if e != "_cx" else "complex") for e in elems}

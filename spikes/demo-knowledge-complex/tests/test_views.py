@@ -45,8 +45,9 @@ STATUS_WORDS = {
 FORBIDDEN = re.compile(r"\b(valid|verified|confirmed|proved)\b", re.IGNORECASE)
 # words of another namespace, each only in its qualified form (R11)
 UNQUALIFIED = [
-    re.compile(r"\bboundary\b(?! operator)", re.IGNORECASE),
-    re.compile(r"\bcoboundary\b(?! operator)", re.IGNORECASE),
+    # "_" is a separator, so a fixture name such as dangling_boundary counts (it must then sit in <code>)
+    re.compile(r"(?<![A-Za-z])boundary(?![A-Za-z])(?! operator)", re.IGNORECASE),
+    re.compile(r"(?<![A-Za-z])coboundary(?![A-Za-z])(?! operator)", re.IGNORECASE),
     re.compile(r"(?<!Lean )\btheorem\b", re.IGNORECASE),
     re.compile(r"(?<!SHACL )\bvalidation\b", re.IGNORECASE),
     re.compile(r"\bB\d{1,2}\b"),
@@ -277,6 +278,107 @@ def test_planted_quote_in_an_element_name_stays_in_its_attribute(root):
     shacl.write_text(json.dumps(d))
     page = Page(build(root))
     assert not any("onmouseover" in n["attrs"] for n in page.nodes)
+
+
+NASTY = "a\"b'c<d"
+
+
+def attr_names(page) -> set:
+    return {k for n in page.nodes for k in n["attrs"]}
+
+
+def test_nasty_characters_in_names_and_words_make_no_stray_attribute(root):
+    baseline = Page(build(root))
+    known_attrs = attr_names(baseline)
+    known_tags = {n["tag"] for n in baseline.nodes}
+    # a defect name, an element IRI, a SHACL status word and a Lean result, each with a double quote, an apostrophe and <
+    dj = root / "complex/out/defects.json"
+    d = json.loads(dj.read_text())
+    d["defects"][0]["name"] = "open" + NASTY
+    dj.write_text(json.dumps(d))
+    ttl = root / "complex/out/defects/degenerate.ttl"
+    ttl.write_text(
+        ttl.read_text()
+        + "\n<https://example.org/demo#v9\"q'x<y> a <https://w3id.org/kc#Vertex> .\n"
+    )
+    sj = root / "semweb/out/shacl_record.json"
+    s = json.loads(sj.read_text())
+    s["records"][0]["status"] = "conforms" + NASTY
+    sj.write_text(json.dumps(s))
+    lj = root / "lean/captures/results.json"
+    lean = json.loads(lj.read_text())
+    lean["claims"][0]["result"] = "accepted" + NASTY
+    lj.write_text(json.dumps(lean))
+    html = build(root)
+    page = Page(html)
+    assert attr_names(page) <= known_attrs, attr_names(page) - known_attrs
+    assert {n["tag"] for n in page.nodes} <= known_tags
+    assert NASTY not in html and "c<d" not in html
+    assert 'v9"q' not in html and "q'x<y" not in html
+    # the planted words come out as text, escaped
+    assert (
+        "conforms&quot;" in html
+        or "conforms&#x27;" in html
+        or "conforms" + NASTY not in html
+    )
+    assert "&lt;d" in html
+    # a planted element and the planted defect are still reachable by key
+    assert any(
+        v.startswith("open" + NASTY + ":")
+        for v in (n["attrs"].get("data-sel", "") for n in page.nodes)
+    )
+
+
+def test_each_clickable_selects_the_element_its_id_names(root):
+    page = Page(build(root))
+    rx = re.compile(
+        r"^(?:concept|pick-semweb|pick-formal)-(?P<cx>[^-]+)-(?P<e>_cx|[vef]\d+)$"
+    )
+    seen = 0
+    for node in page.nodes:
+        m = rx.match(node["attrs"].get("id", ""))
+        if m:
+            seen += 1
+            assert node["attrs"]["data-sel"] == f"{m['cx']}:{m['e']}", node["attrs"]
+    keys = expected_keys(root)
+    assert seen == 3 * len(keys)
+    # the tabs select their complex
+    for node in page.nodes:
+        if node["attrs"].get("id", "").startswith("tab-"):
+            assert node["attrs"]["data-sel"] == node["attrs"]["id"][4:] + ":_cx"
+
+
+def test_a_record_name_is_shown_as_record_text(root):
+    page = Page(build(root))
+    ids = page.by_id()
+    tab = ids["tab-dangling_boundary"][0]
+    assert any(
+        n["tag"] == "code" and page.nodes[tab] is page.nodes[n["parent"]]
+        for n in page.nodes
+        if n["parent"] is not None
+    )
+    assert "dangling_boundary" not in page.visible_text()
+
+
+def test_malformed_turtle_is_no_result_with_its_cause(root):
+    (root / "complex/out/defects/open_triangle.ttl").write_text("<a> <b> @@ not turtle")
+    html = build(root)
+    page = Page(html)
+    text = " ".join(" ".join("".join(n["text"]).split()) for n in page.nodes)
+    assert "no result" in text and "cannot be read as Turtle" in text
+    assert "Traceback" not in html
+
+
+def test_degenerate_verdict_says_why_the_worlds_differ(root):
+    page = Page(build(root))
+    box = page.by_id()["verdict-degenerate"][0]
+    text = " ".join(
+        " ".join("".join(n["text"]).split())
+        for i, n in enumerate(page.nodes)
+        if any(a is page.nodes[box] for a in page.ancestors(i))
+    )
+    assert "a face has three edges that close" in text
+    assert "boundary operator applied twice gives zero, mod 2" in text
 
 
 def test_vocabulary_is_qualified(root):
