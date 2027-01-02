@@ -10,22 +10,29 @@ step="$SPIKE_DIR/lean-real/steps/library-process.sh"
 res="$SPIKE_DIR/results"
 # the symlink of the results-symlink plant is relative, so that it resolves both on the host and in the container (/work is the same tree)
 target="$res/u6-results-target.txt"
+victim="$res/u6-victim.txt"
 fails=0
 cleanup() {
+  # the temp-link plant plants library-process.json.tmp.1 .. .4000 (symlinks made by this test's plant); removed by that name family
+  rm -f "$res"/library-process.json.tmp.* "$victim"
   rm -f "$res/u6-planted-host-write.txt" "$res/u6-planted-link" "$res/u6-planted-fifo" "$res/library-process.json" "$res/u6-results-target.txt"
   docker volume rm glassbox-u6-extra > /dev/null 2>&1 || true
 }
 trap 'cleanup' EXIT
 cleanup
-for plant in socket write-outside host-write extra-mount symlink fifo results-symlink; do
+for plant in socket write-outside host-write extra-mount symlink fifo results-symlink temp-link; do
   echo "=== containment-test: planted breach '$plant' (the step must exit non-zero)"
   docker volume create glassbox-u6-extra > /dev/null
   echo "untouched" > "$target"
+  echo "untouched" > "$victim"
   if [ "$plant" = results-symlink ]; then ln -s u6-results-target.txt "$res/library-process.json"; fi
   LP_TEST=containment LP_PLANT="$plant" LP_BOUND=600 bash "$step"
   rc=$?
   if [ "$plant" = results-symlink ] && [ "$(cat "$target")" != "untouched" ]; then
     echo "FAIL: the step wrote THROUGH the symlink to the host file ($(cat "$target"))"; fails=$((fails + 1))
+  fi
+  if [ "$plant" = temp-link ] && [ "$(cat "$victim")" != "untouched" ]; then
+    echo "FAIL: the results write followed a symlink planted at its temporary name: the victim file now reads: $(head -c 60 "$victim")"; fails=$((fails + 1))
   fi
   cleanup
   if [ "$rc" = 0 ]; then echo "FAIL: the planted breach '$plant' was not noticed (step exit 0)"; fails=$((fails + 1)); else echo "ok: '$plant' noticed (step exit $rc)"; fi

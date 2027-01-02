@@ -63,6 +63,7 @@ run_plant() {
     write-outside) f=PlantWrite ;;
     host-write) f=PlantHostWrite ;;
     symlink) f=PlantSymlink ;;
+    temp-link) f=PlantTempLink ;;
     fifo) f=PlantFifo ;;
     ""|extra-mount|results-symlink) return 0 ;;
     *) echo "containment: unknown plant ${LP_PLANT}"; return 1 ;;
