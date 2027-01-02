@@ -1,10 +1,14 @@
 """No back-flow (S0/WP25-U10, B6, condition 2): projection and reflection are separate modules.
 
 `bridge/emit.py` is the projection (RDF to Lean data); `bridge/leanprint.py` is the reflection (Lean's print, read back).
-Neither may import the other, directly or through a third module, so what Lean printed can never reach the emitter's
-output. `bridge/agreement.py` (and the driver `run_bridge.py`) may import both. The import graphs are read with `ast`.
+What this covers: neither imports the other, directly or through a third module (import edges read with `ast`);
+neither does a run-time import (`importlib`, `__import__`, `sys.modules`); and `emit.py` names none of the paths the Lean
+print writes. `bridge/agreement.py` (and the driver `run_bridge.py`) may import both. All of it is a HINT, a text check: it
+misses a shared helper that carries data, any indirect path (a file, an environment variable, a process) not named, and a
+spelling of a path it does not list. The guarantee is the pinned print inputs plus U2b's gate, and for B6 in the product,
+process separation (the emitter runs without read access to Lean's output). Not this test.
 A second static test: no Lean claim file imports a generated module except the data modules (`KC.Data.*`); U2b's gate
-enforces the claim module's exact imports at run time, this is the static test beside it.
+enforces the claim module's exact imports at run time, this is the static test beside it (also a hint; see log/U10.md).
 
 These are static checks over source files. Pure tests: plants are copies under tmp_path, no docker.
 """
@@ -68,6 +72,59 @@ def back_flow(bridge_dir):
     if PROJECTION in reach(REFLECTION):
         out.append(f"back-flow: {REFLECTION}.py reaches {PROJECTION}.py (via {sorted(reach(REFLECTION))})")
     return out
+
+
+PRINT_PATHS = ("bridge/out", "print.jsonl", "status.tsv", "print.txt", "/out/")  # what the print writes, and where it is read
+HINT = "(hint: a text check, not the guarantee; the guarantee is process separation and the pinned print inputs)"
+
+
+def dynamic_and_path_problems(bridge_dir):
+    """Hints: a run-time import in emit.py or leanprint.py; a Lean print output path named in emit.py (a string or a docstring)."""
+    bridge_dir = Path(bridge_dir)
+    out = []
+    for name in ("emit.py", "leanprint.py"):
+        tree = ast.parse((bridge_dir / name).read_text())
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Name) and n.id in ("importlib", "__import__"):
+                out.append(f"{name}:{n.lineno} uses {n.id}, a run-time import {HINT}")
+            elif isinstance(n, ast.Attribute) and n.attr == "modules" and isinstance(n.value, ast.Name) and n.value.id == "sys":
+                out.append(f"{name}:{n.lineno} uses sys.modules {HINT}")
+            elif isinstance(n, (ast.Import, ast.ImportFrom)):
+                mods = [a.name for a in n.names] + ([n.module] if isinstance(n, ast.ImportFrom) and n.module else [])
+                if any(m.split(".")[0] == "importlib" for m in mods):
+                    out.append(f"{name}:{n.lineno} imports importlib {HINT}")
+    text = (bridge_dir / "emit.py").read_text()
+    for needle in PRINT_PATHS:
+        if needle in text:
+            out.append(f"emit.py names the Lean print path `{needle}` {HINT}")
+    return out
+
+
+def test_no_run_time_import_and_the_emitter_names_no_print_path():
+    assert dynamic_and_path_problems(BRIDGE) == []
+
+
+@pytest.mark.parametrize(
+    "target,line,word",
+    [
+        ("emit.py", "import importlib\n", "importlib"),
+        ("emit.py", "m = __import__('bridge.leanprint')\n", "__import__"),
+        ("emit.py", "m = sys.modules['bridge.leanprint']\n", "sys.modules"),
+        ("leanprint.py", "import importlib\n", "importlib"),
+        ("leanprint.py", "m = __import__('bridge.emit')\n", "__import__"),
+        ("leanprint.py", "m = sys.modules['bridge.emit']\n", "sys.modules"),
+        ("emit.py", "data = open('bridge/out/print.txt').read()\n", "bridge/out"),
+        ("emit.py", "data = open('x/print.jsonl').read()\n", "print.jsonl"),
+        ("emit.py", "data = open('x/status.tsv').read()\n", "status.tsv"),
+    ],
+)
+def test_plant_a_run_time_import_or_a_print_path_is_caught_and_labelled_a_hint(tmp_path, target, line, word):
+    d = _copy_bridge(tmp_path)
+    assert dynamic_and_path_problems(d) == []
+    (d / target).write_text((d / target).read_text() + "\n" + line)
+    msgs = dynamic_and_path_problems(d)
+    assert msgs and any(word in m for m in msgs), msgs
+    assert all("hint" in m and "not the guarantee" in m for m in msgs)
 
 
 def _copy_bridge(tmp_path):

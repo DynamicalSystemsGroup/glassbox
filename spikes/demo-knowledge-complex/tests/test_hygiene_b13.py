@@ -70,6 +70,12 @@ def test_every_message_says_it_is_a_hint_and_names_the_guarantee():
     assert "U2b" in m
 
 
+def test_the_hint_names_its_known_misses_in_short_form():
+    (m,) = scan.check_b13({"lean/KC/Claims.lean": "opaque a : Nat\n"})
+    for part in ("strings", "unterminated", "other words", "other files"):
+        assert part in m, part
+
+
 def test_the_hygiene_step_calls_the_scan_and_its_clean_line_says_hint():
     src = (SPIKE / "hygiene" / "scan.py").read_text()
     assert "check_b13(" in src.split("def run_checks", 1)[1]

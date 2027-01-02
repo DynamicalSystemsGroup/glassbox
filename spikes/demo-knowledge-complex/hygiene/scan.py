@@ -84,7 +84,9 @@ B13_WORDS = ("notation", "macro", "macro_rules", "syntax", "elab", "implemented_
 B13_RE = re.compile(r"(?<![A-Za-z0-9_.'])(%s)(?![A-Za-z0-9_'])" % "|".join(B13_WORDS))
 B13_HINT = (
     "(hint: a text scan, not the guarantee; the guarantee is U2b's gate in lean/steps/statements.sh: structural Expr "
-    "comparison, the origin of each constant, the claim module's exact imports, and the pins)"
+    "comparison, the origin of each constant, the claim module's exact imports, and the pins; known misses: strings and "
+    "unterminated comments confuse the comment blanker, other words (axiom, initialize, infix, run_cmd, #eval, sorry) and "
+    "other files are not read)"
 )
 
 
