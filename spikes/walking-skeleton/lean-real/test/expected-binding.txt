@@ -5,3 +5,5 @@
 PlantRewrite	stmt_rewritten	eq_1_2	no_result:statement mismatch
 # control: no rewrite, the type is the expected term: accepted (proved).
 PlantRewriteControl	stmt_control	eq_1_1	proved
+# P7 (round 2, trust review): a `prelude` file declares its own Nat, OfNat, Eq: the type equals the term by NAME, but no constant is core's: NOT accepted, in both forms.
+PlantPrelude	stmt_bypass	eq_1_2	no_result:statement constant not from core
