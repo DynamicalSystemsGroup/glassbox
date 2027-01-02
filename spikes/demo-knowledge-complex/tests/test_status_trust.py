@@ -113,6 +113,7 @@ def test_a_planted_row_with_no_witness_fails(root):
     rows = trust.build(root, spec=trust.SPEC + [planted])
     probs = trust.problems(rows)
     assert any("planted" in p and "no witness" in p for p in probs)
+    assert by_id(rows)["planted"]["holds"] is False
 
 
 def test_a_planted_row_whose_witness_file_does_not_exist_fails(root):
