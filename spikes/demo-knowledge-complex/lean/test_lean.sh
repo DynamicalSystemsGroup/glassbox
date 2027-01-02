@@ -125,6 +125,7 @@ edit "$d/KC/Basic.lean" '/^def WellFormed/ { print "def WellFormed (c : Cx) : Pr
 export KC_PIN_BASIC=$(shasum -a 256 "$d/KC/Basic.lean" | awk '{print $1}')   # the test edits Basic.lean on purpose: pin the edit
 plant_run "$d"
 unset KC_PIN_BASIC
+if [ "$(pyjson "$RJ" 'import json, sys; print(json.load(open(sys.argv[1])).get("pin_overridden"))' 2>/dev/null)" = True ] && grep -q 'pin overridden' "$d/step.out"; then pass "plant WellFormed := True: the pin override is recorded (results.json and step output)"; else fail "plant WellFormed := True: the pin override is recorded (results.json and step output)"; fi
 expect_plant "WellFormed := True" degenerate_not_wellFormed '^rejected'
 r=$(claim_result "$RJ" open_triangle_not_wellFormed)
 if printf '%s' "$r" | grep -Eq '^rejected'; then pass "plant WellFormed := True: open_triangle_not_wellFormed is rejected"; else fail "plant WellFormed := True: open_triangle_not_wellFormed is '$r'"; fi
@@ -285,7 +286,7 @@ for pair in PIN_CX:KC/Cx.lean PIN_BASIC:KC/Basic.lean; do
   want=$(pin_of "${pair%%:*}"); got=$(shasum -a 256 "$HERE/${pair##*:}" | awk '{print $1}')
   if [ -n "$want" ] && [ "$want" = "$got" ]; then pass "${pair%%:*} equals the hash of ${pair##*:}"; else fail "${pair%%:*} ('$want') equals the hash of ${pair##*:} ($got)"; fi
 done
-if [ "$(pin_of PIN_CX)" = a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa ]; then pass "PIN_CX is the value the bridge pins"; else fail "PIN_CX is the value the bridge pins"; fi
+if [ "$(pin_of PIN_CX)" = a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa ]; then pass "PIN_CX is the value the PM gave (to be cross-checked against bridge/leanprint.py after U3 is on dev)"; else fail "PIN_CX is the value the PM gave"; fi
 d=$(newcopy pin-cx)
 printf -- '-- changed\n' >> "$d/KC/Cx.lean"
 plant_run "$d"
@@ -295,6 +296,19 @@ d=$(newcopy pin-basic)
 printf -- '-- changed\n' >> "$d/KC/Basic.lean"
 plant_run "$d"
 expect_plant "changed KC/Basic.lean" clean_euler 'pin'
+
+# the pin override is honoured only in a scratch copy: on the real tree a set KC_PIN_BASIC is ignored (the run is accepted, and
+# nothing says "pin overridden"), so an exported variable cannot weaken the pin
+out=$(KC_PIN_BASIC=0000000000000000000000000000000000000000000000000000000000000000 bash "$HERE/steps/lean.sh" 2>&1); rc=$?
+if [ "$rc" -eq 0 ]; then pass "real tree: a set KC_PIN_BASIC is ignored (rc=0)"; else fail "real tree: a set KC_PIN_BASIC is ignored (rc=$rc)"; fi
+if printf '%s' "$out" | grep -q 'pin overridden'; then fail "real tree: the run says 'pin overridden'"; else pass "real tree: the run does not say 'pin overridden'"; fi
+if [ "$(pyjson "$CAP/results.json" 'import json, sys; print(json.load(open(sys.argv[1])).get("pin_overridden"))' 2>/dev/null)" = False ]; then pass "real tree: results.json pin_overridden is false"; else fail "real tree: results.json pin_overridden is false"; fi
+
+# 2j. a data module must import exactly {Init, KC.Cx}: a `prelude` data module that imports only KC.Cx (no Init of its own)
+d=$(newcopy data-prelude)
+{ echo prelude; cat "$HERE/KC/Data/Degenerate.lean"; } > "$d/KC/Data/Degenerate.lean"
+plant_run "$d"
+expect_plant "prelude data module" degenerate_not_wellFormed 'header'
 
 echo "failures: $fails"
 [ "$fails" -eq 0 ]

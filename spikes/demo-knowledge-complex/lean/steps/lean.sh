@@ -12,6 +12,7 @@
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 . "$STEPS_DIR/statements.sh"
+[ "$PIN_OVERRIDDEN" = true ] && echo "lean: pin overridden (KC_PIN_BASIC, test scratch copy)"
 MODS="KC/Cx KC/Basic KC/Data/Clean KC/Data/OpenTriangle KC/Data/Degenerate KC/Claims"
 
 # The scratch must be under the checkout: the container runtime shares only the home tree with containers, not /tmp.
@@ -47,7 +48,7 @@ refuse_all() {
     if [ -z "$CR" ]; then CR=$rec; else CR="$CR, $rec"; fi
   done <<< "$CLAIM_TABLE"
   {
-    printf '{\n  "unit": "S0/WP25-U2b",\n  "ok": false,\n  "route": "a",\n'
+    printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": false,\n  "route": "a",\n' "$PIN_OVERRIDDEN"
     printf '  "lean_version": "", "mathlib_rev": "",\n  "modules": [],\n  "claims": [%s],\n  "captures": [],\n' "$CR"
     printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
   } > "$CAPD/results.json"
@@ -198,7 +199,7 @@ done <<< "$CLAIM_TABLE"
 [ "$PINOK" -eq 1 ] && [ "$CAPFAIL" -eq 0 ] && [ "$crc" -eq 0 ] || ALLOK=0
 if [ "$ALLOK" -eq 1 ]; then OKW=true; else OKW=false; fi
 {
-  printf '{\n  "unit": "S0/WP25-U2b",\n  "ok": %s,\n  "route": "a",\n' "$OKW"
+  printf '{\n  "unit": "S0/WP25-U2b",\n  "pin_overridden": %s,\n  "ok": %s,\n  "route": "a",\n' "$PIN_OVERRIDDEN" "$OKW"
   printf '  "lean_version": %s,\n  "mathlib_rev": %s,\n' "$(json_str "$LEANV")" "$(json_str "$MREV")"
   printf '  "modules": [%s],\n  "claims": [%s],\n  "captures": [%s],\n' "$MODROWS" "$CLAIMROWS" "$CAPROWS"
   printf '  "allowed_axioms": [%s],\n  "caveat": %s\n}\n' '"propext", "Classical.choice", "Quot.sound"' "$(json_str "$CAVEAT")"
