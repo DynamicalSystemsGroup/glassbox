@@ -85,3 +85,6 @@ the evidence is (a unit log) and what it bears on. Nothing here is a ruling.
     an empty plant glob that printed "refused, as required: *", a refusal counted for any non-zero exit, a fixed wait that let
     a late frame pass by timing, a plant that depended on a process id, and a rule that refused every real-number statement.
     Units' steps now assert the expected text per plant and a plant-count floor.
+20. **A pid-guessing plant cannot show the old code red reliably in the step:** the plant for a guessable temporary name
+    depends on the script's process id, and that id is not under the plant's control. The product should plant with an
+    injected temporary name (U6 log, section 6).
