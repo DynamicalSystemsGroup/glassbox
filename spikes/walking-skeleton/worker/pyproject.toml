@@ -1,0 +1,10 @@
+# THROWAWAY SPIKE (S0/WP7-U5): the walking skeleton's Python worker. Its own uv project; NO dependency beyond the standard library.
+[project]
+name = "glassbox-skeleton-worker"
+version = "0.0.0"
+description = "Throwaway spike: the worker that reads a Lean artefact and writes the reflection (S0/WP7-U5)"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
