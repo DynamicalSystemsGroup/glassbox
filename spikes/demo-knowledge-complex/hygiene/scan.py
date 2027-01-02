@@ -137,6 +137,48 @@ def check_b13(files):
     return out
 
 
+# R6 (condition 6): a model client, or an import from lean/, in a bridge Python file.
+_CLIENT_MODULES = ["anth" + "ropic", "open" + "ai", "google.generativeai", "litellm", "langchain", "ollama", "cohere", "mistralai"]
+_LEAN_MODULES = ["lean", "KC"]
+BRIDGE_HINT = (
+    "(hint: a static scan of import statements, not the guarantee; the guarantee is the lock's pinned, hashed imports "
+    "(uv run --frozen from uv.lock) and the network being off)"
+)
+
+
+def _imported_modules(tree):
+    import ast
+
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                yield n.lineno, a.name
+        elif isinstance(n, ast.ImportFrom) and n.level == 0 and n.module:
+            yield n.lineno, n.module
+
+
+def check_bridge_imports(files):
+    """files: {path: text}. Only `bridge/*.py` (relative to the spike, or with the zone prefix) is read. A hint."""
+    import ast
+
+    out = []
+    for path, text in files.items():
+        rel = path[len(ZONE):] if path.startswith(ZONE) else path
+        if not (rel.startswith("bridge/") and rel.endswith(".py")):
+            continue
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            out.append(_fail("bridge-import", f"{path} does not parse, so its imports were not read {BRIDGE_HINT}"))
+            continue
+        for n, mod in _imported_modules(tree):
+            if any(mod == c or mod.startswith(c + ".") for c in _CLIENT_MODULES):
+                out.append(_fail("bridge-import", f"{path}:{n} imports `{mod}`, a model client {BRIDGE_HINT}"))
+            elif mod.split(".")[0] in _LEAN_MODULES:
+                out.append(_fail("bridge-import", f"{path}:{n} imports `{mod}` from lean/ {BRIDGE_HINT}"))
+    return out
+
+
 def _launch_exempt(path):
     rel = path[len(ZONE):] if path.startswith(ZONE) else path
     return rel.startswith(("tests/", "hygiene/")) or not rel.endswith((".sh", ".py"))
@@ -243,6 +285,7 @@ def run_checks(repo, base, containers):
     texts = read_texts(repo, zone)
     msgs += check_text(texts) + check_launches(texts)
     msgs += check_b13(b13_texts(Path(repo) / ZONE))
+    msgs += check_bridge_imports(texts)
     return msgs
 
 
@@ -260,7 +303,7 @@ def main(argv):
     if msgs:
         print(f"hygiene: {len(msgs)} problem(s) (base {base})")
         return 1
-    print(f"hygiene: clean (base {base}; the host-path, vendor-name, launch-site and b13-word checks are hints, not the guarantee)")
+    print(f"hygiene: clean (base {base}; the host-path, vendor-name, launch-site, b13-word and bridge-import checks are hints, not the guarantee)")
     return 0
 
 
