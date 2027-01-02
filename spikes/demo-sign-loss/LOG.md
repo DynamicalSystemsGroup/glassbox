@@ -4,8 +4,9 @@ Everything in this log is desk and builder evidence, never counted toward R-30 o
 
 T1 spike, `spikes/demo-sign-loss/`. Reworked by U9 (R21) from the unit-by-unit log; what was still true is kept (the U0
 environment section, below). Every path is under `spikes/demo-sign-loss/`. Every hash is the SHA-256 of the file as committed at
-`27c9406` (the PM re-checks them after U10 and U11 land; the command is at the end). Nothing here was rerun: the commands, exit
-codes and hashes are read from the committed outputs and the DELIVERY and WORKLOG notes.
+`b664340` (recomputed after U10, U11 and U12 landed; the command is at the end). Closed out after the fixes: F1, F2 and F12 are
+fixed, and section 6 holds the final `run.sh all` output. The per-target commands, exit codes and hashes in section 3 are read from
+the committed outputs and the DELIVERY and WORKLOG notes; only the final `run.sh all` of section 6 was run for this close-out.
 
 **The question** (R21, quoted). Can glassbox's loop (Ask, Ingest, Analysis, Reflection, Experiment, Interpretation, Confirm) carry a
 user from the -3 surprise to a confirmed or refused meaning for Mathlib's `Real.sqrt_sq_eq_abs`, `∀ x : ℝ, Real.sqrt (x ^ 2) = |x|`,
@@ -25,18 +26,23 @@ fixture, and where it breaks.
   "refuted (negation checked)" (`unrestricted_false`, route (a), replayed by route (b)). Lean rejected the attempted proof too, but
   that failed attempt is not the refutation (`lean/captures/negative.json`, exit 1). The theorem `Real.sqrt_sq_eq_abs` itself is
   "established" on routes (a) and (b), with the corrected claim `cancellation` (hypothesis `0 ≤ x`) beside it and the 16 excluded
-  sample points kept as counterexamples to the original expectation.
+  sample points kept as counterexamples to the original expectation. The corrected claim's formal status is now bound to the
+  statement its record states, by a route (a) Lean check (`reconstruct/out/corrected.json`, F2), not to a declaration name.
 - **No, for the confirmed meaning.** The last status, "user intent confirmed", reads "pending: no confirmation exists in the store".
   No person confirmed anything; no agent ran `confirm.py`; the transcript is an example and never evidence. The Confirm step exists
-  as code and was tested on temporary stores only.
+  as code and was tested on temporary stores only. If a confirmation were ever recorded, intent would read "confirmed" only while
+  the latest matching confirmation's linked evidence files are all unchanged (F12).
+
+The yes is no longer conditional on the three findings raised during the build. Each is fixed and recorded in section 5: F1 (the
+opening said "all real numbers" while a loader that put `nonnegative=True` on the symbol at ingestion passed), F2 (the corrected
+claim's formal status was keyed by declaration name, so a record with its hypothesis dropped still read "established") and F12 (a
+confirmation's linked evidence changed and intent still read "confirmed").
 
 Conditions under which the yes holds:
 
-1. **Two findings were open at `27c9406`**, so two displayed successes were not yet backed by their own evidence: F1 (the opening
-   says "all real numbers" with no assumption added, yet a loader that puts `nonnegative=True` on the symbol at ingestion passes) and
-   F2 (the corrected claim's formal status is keyed by declaration name, so a record with its hypothesis dropped still reads
-   "established"). PLACEHOLDER (PM): update F1 and F2 in section 5 when U11 and U10 land; the yes is unconditional on these two only
-   after that.
+1. **Forgery limit of the corrected claim's binding (F2).** A binding forged to match a tampered record, with all hashes
+   recomputed, reads "established"; only rerunning `run.sh corrected` (or U7's replay) detects it. The binding record is integrity,
+   not authenticity.
 2. **It is one fixture, an honest one.** The Lean files were written by the package, not by an adversary. Where a claim file is code
    the guarantee is route (b), which covers the named declarations in one export, not the library, the reflector, the compiler,
    SymPy, the plots or intent.
@@ -52,30 +58,31 @@ route (b)'s replay. It does not show the compiler's correctness in general, SymP
 ## 2. The loop, step by step
 
 Status words are the product's own (`intent/labels.py`): established, not established, no result, pending, confirmed. "Established"
-here means the record read "established" at `27c9406`; the limit column says what that does not cover. Hashes are full SHA-256 of
-the files at `27c9406`.
+here means the record read "established" at `b664340`; the limit column says what that does not cover. Hashes are full SHA-256 of
+the files at `b664340`. Where a file changed in meaning since the earlier `27c9406` log, the row says so; where only dates, seconds
+or container process ids changed, it says that.
 
 | Step | What happened | Evidence file | SHA-256 | Status and limit |
 |---|---|---|---|---|
-| Ask | The opening shows the user's expectation ("Squaring it and taking the square root should give the measurement back"), domain "all real numbers", `assumptions_added: []`, and at -3: square 9, root 3, expected by cancellation -3. Values come from the reflection, not the narration. | `views/out/open.json` | `0417f2933b6c41ce5a325a22cf483bd0d6526b7f596061869dcf821314682027` | shown; F1 open (a symbol-level assumption is not seen by the domain test) |
-| Ask (page) | The linked three-worlds page | `views/index.html` | `eeab2ee520c9f0ab3f4a079da318ebc829eb2de8d5f6ca32c4f0b5a94debed27` | rendered; CSP pinned by a test; run in a real browser by the PM (script ran, selection linked) |
+| Ask | The opening shows the user's expectation ("Squaring it and taking the square root should give the measurement back"), domain "all real numbers", `assumptions_added: []`, and at -3: square 9, root 3, expected by cancellation -3. Values come from the reflection, not the narration. | `views/out/open.json` | `0417f2933b6c41ce5a325a22cf483bd0d6526b7f596061869dcf821314682027` | shown; F1 fixed by U11 (a47f97a, 604df8a): the opening refuses a symbol-level assumption (file unchanged since `27c9406`) |
+| Ask (page) | The linked three-worlds page | `views/index.html` | `7647fa3cf1bb83cf99f1f686f760ae2aa5587898f56d97dae147090aa4a2673e` | rendered; CSP pinned by a test; run in a real browser by the PM (script ran, selection linked) at the earlier `27c9406` page; the page was regenerated after the fixes (changed in meaning: it now states what the corrected claim's binding record states, per `intent/DELIVERY.md`) and was not reopened in a browser |
 | Ingest | The elaborated declaration becomes a record: `Eq(sqrt(x**2), Abs(x))`, quantifier forall, hypotheses `[]`, record hash `376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82` | `reflect/out/reflection.json` | `76bcc1b285a69da579a752ed70296154eefdabc263d5f177801dc2d7fc85b335` | established as a computed view; the reflector is in-process elaborator code (P2), so not a checked result |
-| Ingest (corrected claim) | `cancellation`, hypothesis `0 ≤ x`, its own reflection id and version | `reflect/out/cancellation.json` | `b1195c58a776a72a52e72ae3bba7078e73f0287ad347817196b91d80dacb13c8` | established as a computed view; F2 open (status keyed by name) |
-| Ingest (loader) | The guarded loader; refuses a relation collapsed to `True` | `reflect/loader.py` | `83fe8348924aa869dad1301552157697801f3d35e9f82188fcb3c8f5acc0e9b9` | F1 open: no refusal of a symbol assumption |
-| Analysis (route (a)) | Four declarations accepted by `lake env lean` in a container, each with statement check "matched" and structural check "equal", axioms within {propext, Classical.choice, Quot.sound} | `lean/captures/results.json` | `07d66e14172031e39bdbae0c2ca1a434450123603fee185b97a37bf52d6c2d2e` | established on route (a); a claim file is code (P2) |
-| Analysis (statement) | Structural comparison of each claim with the recipe statement, from a container that mounts only `Statements.lean` | `lean/captures/structural.json`, `lean/trusted/Statements.lean` | `fb70d423928c47f58516a4e7adc0bce66150568f0bca3b1a825548ebe20313a0`, `6dfbad94b648cdba451597b759a5ed27db201ed7f6a2e83da5db237b2de264fe` | established; statement meaning by constant name is still trusted |
+| Ingest (corrected claim) | `cancellation`, hypothesis `0 ≤ x`, its own reflection id and version | `reflect/out/cancellation.json` | `b1195c58a776a72a52e72ae3bba7078e73f0287ad347817196b91d80dacb13c8` | established as a computed view; F2 fixed by U10 (0a0749b, c1055a2, e0cd2da): the status is bound to the statement by `reconstruct/out/corrected.json` (`f400216898807bbfa75946fadf07eaedcd6fcbbafaf1a74dd12e7e8d38ecd2f9`), not keyed by name; forgery limit in section 5 |
+| Ingest (loader) | The guarded loader; refuses a relation collapsed to `True` | `reflect/loader.py` | `bbcb7200ac0b77b792e126b51e03f836d973ca249543dcafe2539f5cb653a53f` | changed in meaning: F1 fixed by U11 (a47f97a, 604df8a); the loader now refuses any symbol whose assumptions differ from `Symbol(name, real=True)` (`SymbolAssumptionError`) |
+| Analysis (route (a)) | Four declarations accepted by `lake env lean` in a container, each with statement check "matched" and structural check "equal", axioms within {propext, Classical.choice, Quot.sound} | `lean/captures/results.json` | `e2ce5c9cfd6165d69a09d2807e6e37447fd42b76c8587fff68b143ae312602a5` | established on route (a); a claim file is code (P2); rerun after the fixes, differing from `27c9406` only in seconds |
+| Analysis (statement) | Structural comparison of each claim with the recipe statement, from a container that mounts only `Statements.lean` | `lean/captures/structural.json`, `lean/trusted/Statements.lean` | `3b9ac5dc1550497a751a6ef8b9a06fd0dbb5fe4831f4f4f6743aa06c2e699334`, `6dfbad94b648cdba451597b759a5ed27db201ed7f6a2e83da5db237b2de264fe` | established; statement meaning by constant name is still trusted; `structural.json` differs from `27c9406` only in export seconds |
 | Analysis (claims) | `magnitude`, `negative_counterexample`, `cancellation` | `lean/SignLoss/Claims.lean` | `73c70594a6fbd87c450ab08fd4ce609c041eecc80a3d94a59418080f42dfc9c6` | input |
 | Analysis (refutation) | `unrestricted_false`, the negation of the unrestricted cancellation | `lean/SignLoss/Refutation.lean` | `8e40a5f7a9b7a528ba856f29d475b5c97c7f913c6d9b55828a773b55ad5f97d8` | input; reads "refuted (negation checked)" |
-| Analysis (failed attempt) | Lean rejects a direct proof of the unrestricted statement. Not a refutation. | `lean/captures/negative.json`, `lean/captures/negative-error.txt` | `360b3054f250a7acb4b08b1dde1f6afa293203df34037a61af661c278ad8be4e`, `daabaa216c0eb18137310fa54e4f49616d179b8a9e644814fafcfcf096d6eb50` | rejected, exit 1, as expected; meaning: the attempt failed |
+| Analysis (failed attempt) | Lean rejects a direct proof of the unrestricted statement. Not a refutation. | `lean/captures/negative.json`, `lean/captures/negative-error.txt` | `a37e8d0a507b6f9ba548eba6a0359dd162011c34cc05d4780bfd189a4838dfcc`, `daabaa216c0eb18137310fa54e4f49616d179b8a9e644814fafcfcf096d6eb50` | rejected, exit 1, as expected; meaning: the attempt failed (`negative.json` differs from `27c9406` only in seconds) |
 | Analysis (route (b)) | Export of 11 names (10,928 declarations) replayed by leanchecker, leanchecker-paranoid and lean4lean; all three accepted; 11 declaration rows accepted, each a member, axioms within the allowlist, structural type equal | `audit/report.json` | `fcf14372438a08310ccdb795b512d7d08c6de72f9e994b06d55a9ee90ba855e0` | established; replay is all-or-nothing; exporter and kernels trusted |
-| Reflection | The round trip: `Roundtrip.lean` generated from the record, checked by route (a) in two processes; five theorems accepted, `overall: pass`. **U3 limit: generated instance only.** | `reconstruct/out/roundtrip.json` | `e56d818e4588488808e4504df5a2e7eeb08ab24a004e53f86cbfa7029e53a85c` | established for the generated instance only; the statement is compared only with a recompile of the same file |
+| Reflection | The round trip: `Roundtrip.lean` generated from the record, checked by route (a) in two processes; five theorems accepted, `overall: pass`. **U3 limit: generated instance only.** | `reconstruct/out/roundtrip.json` | `83311b6349c5f34b9ba7151d89170b0223c5b5526a7d7cd071341f25e4de75f2` | established for the generated instance only; the statement is compared only with a recompile of the same file; differs from `27c9406` only in container process ids and seconds |
 | Reflection (generated) | The generated Lean (U3 limit: generated instance only) | `reconstruct/out/Roundtrip.lean`, `reconstruct/out/Axioms.lean` | `362a34a5433323e785bdafb7c4e6ef1782a89dcce8eedfa387afdebab6b64e11`, `6666290fdc936d740dbaddc9b2cbc9e572d48320377ae1684bfaebc91e53262a` | as above |
 | Experiment | 33 exact points x = k/2, k = -16..16: 33 of 33 agree with the theorem; 17 of 33 with the initial expectation; 16 negative inputs fail cancellation | `explore/out/rows.json` | `9ea86ca5cdbc293d4921808dfc285fcd6ef8a4ff4a19dd49c9826ac3cccab956` | established as agreement on this grid; evidence, never a proof |
 | Experiment (plots) | Curve and gap histogram (caption: "this grid of 33 points, not a probability law over the real numbers") | `explore/out/curve.svg`, `explore/out/gap-histogram.svg` | `b8592613db6c2d66ed9a59ebbc8f40a4d185d4ce3034cf9c7ca117a3e01b5a6c`, `037a01d200ad0a64bdd0d6bb2fcfb3e1f2ff3d5be8947ab94cf15105abca49ab` | as above |
-| Interpretation | The five statuses side by side, each from its own files; the corrected claim with its 16 excluded points | `intent/out/status.json` | `31c2f5cefc3e236db0b55cb9e91e7ef2fcf03ea93ffabdf0d9c9fec004b0c3a0` | four established, one pending; F2 open |
-| Confirm | No confirmation in the store (the store holds only its README); the transcript is an example | `intent/store/README.md`, `transcript/EXAMPLE-intent-loop-transcript.md` | `f27b8ff869951c2cefae4b87d6707c6e0279eb7153ed2086d57549a6d6c3c963`, `33bc8a4b3596726adaab86637af8f77372925780f108e768b3c7fbdbca2fd920` | pending: no confirmation exists in the store |
+| Interpretation | The five statuses side by side, each from its own files; the corrected claim with its 16 excluded points | `intent/out/status.json` | `8e291ecb2eda300c1766e1fffa45277f8bb015c9f280a0736e79299016204539` | four established, one pending; changed in meaning since `27c9406`: the corrected claim now carries a `binding` block (route (a) Lean check of the record's statement, F2 fixed by U10) and intent rechecks a confirmation's linked evidence (F12 fixed by U12) |
+| Confirm | No confirmation in the store (the store holds only its README); the transcript is an example | `intent/store/README.md`, `transcript/EXAMPLE-intent-loop-transcript.md` | `f27b8ff869951c2cefae4b87d6707c6e0279eb7153ed2086d57549a6d6c3c963`, `33bc8a4b3596726adaab86637af8f77372925780f108e768b3c7fbdbca2fd920` | pending: no confirmation exists in the store (F12: a confirmation would stand only while its linked evidence is unchanged; none exists) |
 
-The five statuses at `27c9406` (`intent/out/status.json`, titles from `intent/labels.py`):
+The five statuses at `b664340` (`intent/out/status.json`, titles from `intent/labels.py`):
 
 | Title | State |
 |---|---|
@@ -95,7 +102,7 @@ image id `sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a
 
 | Target | Command and result | Exit | Output and hash |
 |---|---|---|---|
-| env | `run.sh env`: image, aarch64, Lean, Mathlib rev read two ways, volume `ro`, write probe refused, only `lo` | 0 (U0 section below) | `audit/env.json` `9f71ec7dc4accda9d9bf1c5d2993e940b88b55759e9cf6353ad129e42a6888bb` |
+| env | `run.sh env`: image, aarch64, Lean, Mathlib rev read two ways, volume `ro`, write probe refused, only `lo` | 0 (U0 section below; again 0 in the final `run.sh all`, section 6) | `audit/env.json` `e5719b008a2c792fa4945a35d70bdc219be5d222ff827866a12c626976e2cb52` (differs from `27c9406` only in `date_utc`) |
 | env tests | `env/test_env.sh`: red first (8 FAIL, rc 1), then 8 PASS | 0 | U0 section |
 | lean | `lake env lean --json --root=/work/lean -o ... SignLoss/Claims.lean` and `.../Refutation.lean`; four declarations accepted, 1 to 2 seconds each | 0 each | `lean/captures/results.json` (above) |
 | lean exports | `leanexport` for `trusted` (47,128,878 bytes), `Claims` (47,781,931) and `Refutation` (47,778,979), 5 seconds each | 0 each | sha256 `6ee29e0483b1ec4c8880fe6af6a13a4aa5ca28cec6ba5bfba3afeacb3803dd4c`, `add8fe8144622bb56dc94e19f1d8ed1b9fda0f4bbfba3c218ed61a3c5203bd86`, `415928f308404929c3565c27ca8bebddbba0c649bb07bd514e5ebf62ac808387` (exports are git-ignored; cited by hash) |
@@ -109,28 +116,29 @@ image id `sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a
 | explore | 33 exact rows, integer recomputation equal before anything is written | not recorded in the outputs | `explore/out/rows.json` (above) |
 | intent | five statuses; reads the store, never writes it | not recorded in the outputs | `intent/out/status.json` (above) |
 | views | the linked page; five statuses and the opening | not recorded in the outputs | `views/index.html`, `views/out/open.json` (above) |
-| failures | nine injected defects caught, the tenth planted case `not triggered`; `--ignore N` exits 1 | 0 (WORKLOG, U8 build) | `failures/out/results.json` `c8132cc86384ac13d18352a3a996b1473160c05e8c5c4a04f7e1675b323f2f24` (`all_nine_caught: true`) |
-| hygiene | diff scope, no `src/`, no leftover container, `glassbox-` names, no secret, host path or name; 9 of 9 | 0 (WORKLOG, U8 build) | none committed |
-| all | all targets in order, without stopping at the first failure | 0 (WORKLOG, U8 build, before the fixes) | see placeholder in section 6 |
-| tests | spike environment, `uv run --project spikes/demo-sign-loss`; 520 passed, 2 xfailed (F1 and F2, strict) | WORKLOG, U8 build | `tests/test_failures_gaps.py` `d37cd7c3abe9d92732de9ac2001c699563ee09b76b8105c5da9f7f8294317c5b` |
+| failures | nine injected defects caught, the tenth planted case `not triggered`; `--ignore N` exits 1 | 0 (and 0 in the final `run.sh all`, section 6) | `failures/out/results.json` `210ab743161f9b6fc307673ffd8949a42b385616989d6a145b614103f78ce0d6` (`all_nine_caught: true`; changed in meaning since `27c9406`: row 2 now injects the literal symbol-assumption defect and also the hypothesis form, both refused, F1 fixed by U11, and the file gained `all_nine_caught_means` and `caveats`) |
+| hygiene | diff scope, no `src/`, no leftover container, `glassbox-` names, no secret, host path or name; 9 of 9 | 0 (and 0 in the final `run.sh all`, section 6) | none committed |
+| corrected | the corrected claim's statement compiled from its record and checked against `type_of% cancellation` by route (a) (U10, F2) | 0 (final `run.sh all`, section 6) | `reconstruct/out/corrected.json` `f400216898807bbfa75946fadf07eaedcd6fcbbafaf1a74dd12e7e8d38ecd2f9` |
+| all | all targets in order, without stopping at the first failure | 0: every target exited 0 (final run at `1a32d54`, section 6) | section 6 |
+| tests | spike environment, `uv run --project spikes/demo-sign-loss`; 949 passed across `tests`, `reflect/tests`, `reconstruct/tests` and `audit/tests`, no xfails (the two strict xfails for F1 and F2 are now plain passing tests) | 949 is the count from the final check after the last fix; of these, the `tests` directory alone was rerun in this close-out: 702 passed, exit 0 | `tests/test_failures_gaps.py` `66f3e6ab6c0797dc1eb71808ae501f04668284322bf964eff950d75795b28061` (its module docstring still describes the tests as strict expected failures; the marks are gone) |
 
 The nine injected defects, from `failures/out/results.json`: (1) `Abs(x)` replaced by `x`; (2) a nonnegative assumption assigned at
-ingestion, in its hypothesis form only (see F1); (3) SymPy eagerly simplifying the relation; (4) `x ≥ 0` dropped from the corrected
+ingestion, in its literal form (the symbol made nonnegative) and in its hypothesis form, both refused since U11 (see F1); (3) SymPy eagerly simplifying the relation; (4) `x ≥ 0` dropped from the corrected
 claim's Lean source; (5) an unsupported Python construct; (6) a sampled statement citing another theorem version; (7) an export
 that omits a named declaration; (8) a checker that crashes or times out; (9) the claim changed after confirmation (an EXAMPLE
 confirmation in a temporary store). All caught; the tenth, with no defect, reads `not triggered`. Each is one defect in one place
 on a copy. Rows 1 and 4 run Lean by route (a), to which the P2 hole applies. Row 1 evidence: `failures/out/row1-injected-Roundtrip.lean`
 `9ed9b2d55708b1b50129d01f9c7aa38fda214dde11b06ea7fb226b300ee75c22` (generated from a compiler copy with the defect; never a
 delivered claim; it shows the guard rejected `abs_semantics` and `roundtrip` and kept the refutations of `|x| = x`), row 4:
-`failures/out/row4-injected-results.json` `e62df8babd0204bf541cd20d9178ff3b4466ef763092b9824cd612cfb5d68ff4`.
+`failures/out/row4-injected-results.json` `4defa1733d0b70b078f7e9e80c8aefcf5e418c306b870372f10d7eafd74585f0`.
 
 Test-first evidence per unit (red then green, pasted) lives in each unit's DELIVERY note: `audit/DELIVERY.md`
 `2a07fdded282775c0906229c92acb774155beea03a988e6b3c81deb270e97afe`, `explore/DELIVERY.md`
 `0a187a7be29eeec0db03875e0698036ee57d6fd05a7dd8464e4d4f55ed09eeb7`, `intent/DELIVERY.md`
-`b6a827fd92c14ff47c454aa023de3858c72dd281632113bd250bcfa3a27248fa`, `views/DELIVERY.md`
-`c15ca638c9faf4eb89b43b3c3bd2350656a18a9fe38c5917bfb4a3593b37d5fc`, `reconstruct/DELIVERY.md`
-`d60319268d130dc2e74f263516d7737ae582faf583c104e2174db789ec5cc88c`, and the package note `DELIVERY.md`
-`c628d4e2ceb14f041ad96c339e9d3035226bb73136ce093287961e8b9fa954cc`. U1 (`lean/`) and U2 (`reflect/`) have no DELIVERY note at this
+`81f6491a8dd8a8a93a41478011ee22386744642fd9fc9a2dacaebc5e199acae9`, `views/DELIVERY.md`
+`875795dbc90ef2ef67bd7e3a0399992eeb683558c5bfaaf97e8b15943be2e3b6`, `reconstruct/DELIVERY.md`
+`23b7a6c40c729f810a301a6ecdb2ade336ca598faac24adcdc466f4a256884f1`, and the package note `DELIVERY.md`
+`47e8b34122f4c6bd249931eaf8a182cb3711bf102bc599b83a865faa01e7813e`. U1 (`lean/`) and U2 (`reflect/`) have no DELIVERY note at this
 commit; their history is in `WORKLOG.md`.
 
 ## 4. Failed and could-not-run outcomes
@@ -166,14 +174,15 @@ Each is a result. None is counted as a pass.
    (a container that sleeps, timed out) was not seen red. `run.sh failures` rows 2, 3, 5 to 9 run host Python on copies.
 8. **Reviewer and process limits.** The trust reviewers had no Write or Edit tool for their first mutants, so the U5 and U6
    mutants in those notes are labelled "PM-run, not reviewer evidence". The PM opened the delivered page (`views/index.html`,
-   `eeab2ee5…`) in a real browser under its content security policy. The page's own script ran, with no console message. A click on
+   `eeab2ee5…`, the page at `27c9406`) in a real browser under its content security policy. The page's own script ran, with no console message. A click on
    k=-6 selected it in all three worlds, and the assumption toggle marked 16 samples in each. The pages with planted payloads were
    not opened in a browser. For those, the no-script claim rests on the policy text (hashes, no `unsafe-inline`) and the absence of
    planted markup in the page. The confirm tool has never been run by an agent: no confirmation exists.
 9. **The prototype's numbers are claims, not results here.** The prototype's export was 47,792,263 bytes with six declarations; this
    package's audit export is 47,795,777 bytes with eleven named declarations. They were regenerated and compared by structure, not
    by byte.
-10. **F1 and F2 (open at `27c9406`).** See section 5.
+10. **F1, F2 and F12 were failed outcomes during the build and are now fixed.** F1 (U11), F2 (U10) and F12 (U12); see section 5.
+    F2's forgery limit remains and is disclosed there.
 
 ## 5. Findings for the product
 
@@ -184,25 +193,48 @@ toward R-30 or the user tests.
 
 - **Claim.** The domain-preservation test reads the record's hypotheses only. A loader that gives the symbol `Symbol('x', real=True,
   nonnegative=True)` at ingestion passes every existing test and the opening still says "all real numbers" with no assumption
-  added. Recipe section 9 row 2 is therefore caught in its hypothesis form only. Pinned as a strict expected failure in
-  `tests/test_failures_gaps.py` (`d37cd7c3abe9d92732de9ac2001c699563ee09b76b8105c5da9f7f8294317c5b`); the loader is
-  `reflect/loader.py` (`83fe8348924aa869dad1301552157697801f3d35e9f82188fcb3c8f5acc0e9b9`) and the opening is `views/open_record.py`
-  (`2fa03b00ee4fe53df8feae89e3b194672824297518f08d5c3f4390524f8d7447`).
+  added. Recipe section 9 row 2 was therefore caught in its hypothesis form only. It was pinned as a strict expected failure in
+  `tests/test_failures_gaps.py` (`66f3e6ab6c0797dc1eb71808ae501f04668284322bf964eff950d75795b28061`, now a plain passing test); the loader is
+  `reflect/loader.py` (`bbcb7200ac0b77b792e126b51e03f836d973ca249543dcafe2539f5cb653a53f`) and the opening is `views/open_record.py`
+  (`dd157ea8aaf0c84e489937b9b914f3700b6e2b5430530d31582bca2427a6e398`).
 - **The product must.** Refuse any symbol-level assumption at ingestion (the loader makes symbols with no assumptions beyond the
   record's domain), and prove the opening's "initial domain" from the reflection's own variables and hypotheses, never from a library
   default.
-- **Status: fix pending: U11.** PLACEHOLDER (PM): replace with the U11 commit, its hash, and the strict xfail turning into a pass.
+- **Status: fixed by U11, commits a47f97a and 604df8a; recheck PASS, `mutate.py` 10 of 10.** The loader now refuses any symbol whose
+  assumption set is not that of `Symbol(name, real=True)` (`SymbolAssumptionError`), and the opening makes a second, independent
+  check of the plain class and assumptions. Row 2 of the failure runner now injects the literal defect as well as the hypothesis
+  form, and both are refused. The strict expected failure became a passing test.
 
 ### F2. The corrected claim's formal status is keyed by declaration name
 
-- **Claim.** `intent/choices.py` (`a9a5f79092301d7fb5545e0a8bce9af09bd9003da8cf2a7bb55bfd2e1a7c8a42`) and `intent/status.py`
-  (`775226fe2eaf37c68f95c75515316703500d41ac42f0049dd627e7ea16759b0a`) look the formal status up by the declaration name in the
+- **Claim.** `intent/choices.py` (`093f229963a03b7ebbdf8e276f32ef4c6f944c8357b56eae26fa95bc3d46830f`) and `intent/status.py`
+  (`6221056bbfbf15638ec76795d6a17017f248c6025c02c91312b146d3f3be71fb`) look the formal status up by the declaration name in the
   record, not by the statement the record states. A resealed corrected-claim record with its hypothesis dropped that still names
-  `cancellation` reads "established" / "checked by Lean" beside 16 `violation` rows. Pinned as a strict expected failure in
-  `tests/test_failures_gaps.py` (hash above).
+  `cancellation` read "established" / "checked by Lean" beside 16 `violation` rows. It was pinned as a strict expected failure in
+  `tests/test_failures_gaps.py` (hash above, now a plain passing test). The hashes of `intent/choices.py` and `intent/status.py`
+  given here are of the fixed files.
 - **The product must.** Bind the claim to its declaration by a Lean check of the statement (the round-trip mechanism: the record's
   compiled relation against the declaration's type), so a status is about the statement displayed, never about a name.
-- **Status: fix pending: U10.** PLACEHOLDER (PM): replace with the U10 commit, its hash, and the strict xfail turning into a pass.
+- **Status: fixed by U10, commits 0a0749b, c1055a2 and e0cd2da; trust review, recheck PASS.** The corrected claim's record is
+  compiled to a statement and bound to the declaration by a route (a) Lean check against `type_of% cancellation`
+  (`reconstruct/out/corrected.json`), and the status reads that binding, not the name. **The limit** (from `intent/DELIVERY.md`):
+  a binding forged to match a tampered record, with all hashes recomputed (`claim_version` included), reads "established"; only
+  rerunning `run.sh corrected`, or U7's replay, detects it. `corrected.json` is integrity, not authenticity, as `results.json` is.
+  A test pins this as the known limit. The page states what the binding record states, not that Lean accepted it, and route (b)
+  covers the constant, not what the record says.
+
+### F12. A confirmation's linked evidence changed and intent still read "confirmed"
+
+- **Claim.** Found by U8's trust reviewer. A confirmation recorded the SHA-256 of each evidence file it linked, but only its claim
+  binding was rechecked. After a linked Lean results file changed, intent still read "confirmed". Evidence: `intent/DELIVERY.md`
+  (`81f6491a8dd8a8a93a41478011ee22386744642fd9fc9a2dacaebc5e199acae9`, section "U12"), code `intent/status.py` (hash under F2).
+- **The product must.** Recheck, on every read, each file a confirmation linked, with safe reads, against the hash recorded at
+  confirmation time, and let a confirmation stand only while its evidence is unchanged.
+- **Status: fixed by U12, commits 1679e77 and 1a32d54; trust review, recheck PASS.** Intent reads "confirmed" only if the latest
+  confirmation matching the current claim has all its linked files unchanged. Otherwise it reads "not confirmed" with the cause
+  "the evidence this confirmation linked has changed since", and the old record stays in history. A symlinked or non-regular linked
+  file, and an absolute or `..` path, count as changed. Here no confirmation exists, so intent still reads "pending: no
+  confirmation exists in the store"; F12 is tested on temporary stores only.
 
 ### F3. Status honesty: one verdict per status, and a small independent guard
 
@@ -211,8 +243,8 @@ toward R-30 or the user tests.
   (a duplicate, unknown or tripled replay tool; a row with `member: false` or `axioms_within_allowlist: false` that was still
   `accepted`; `route` not "b"; `export_declarations: 0`; the audit export's hash not verified; `exports` missing;
   `formal_status.route_b_replay` rejected; a non-dict declaration; a structural type "different"). Evidence: `intent/DELIVERY.md`
-  (`b6a827fd92c14ff47c454aa023de3858c72dd281632113bd250bcfa3a27248fa`), code `intent/status.py` (hash under F2), guard
-  `views/build.py` (`07c460d313de34e3885e01139774d49b707dbe3e23b6b22dd2831e08816795db`).
+  (`81f6491a8dd8a8a93a41478011ee22386744642fd9fc9a2dacaebc5e199acae9`), code `intent/status.py` (hash under F2), guard
+  `views/build.py` (`7768c2f96d0ddfe765298d1bb5bbd483c8f1bc1147a9894e6f0537a2fb6da370`).
 - **The product must.** Have exactly one implementation of each status's verdict (here `status.route_b_verdict`), with a status never
   reading rows that a different status owns: formal is established only if the audit is, and the failing precondition is the cause.
   Guard it with an invariant test over every single-field mutation of the delivered evidence (formal is never established unless the
@@ -241,8 +273,8 @@ toward R-30 or the user tests.
   `default-src 'none'; script-src 'sha256-<page script>'; style-src 'sha256-<page style>'; form-action 'none'; base-uri 'none'`, with
   no `unsafe-inline`; three payloads (markup, a fake green badge, an attribute-breaking handler) planted in every field the review
   named, in record fields and store fields, show as text. Evidence: `views/build.py` (hash under F3), `views/index.html`
-  (`eeab2ee520c9f0ab3f4a079da318ebc829eb2de8d5f6ca32c4f0b5a94debed27`), `views/DELIVERY.md`
-  (`c15ca638c9faf4eb89b43b3c3bd2350656a18a9fe38c5917bfb4a3593b37d5fc`).
+  (`7647fa3cf1bb83cf99f1f686f760ae2aa5587898f56d97dae147090aa4a2673e`), `views/DELIVERY.md`
+  (`875795dbc90ef2ef67bd7e3a0399992eeb683558c5bfaaf97e8b15943be2e3b6`).
 - **The product must.** Escape by default (a type for trusted markup, never a flag to escape), compute the script and style hashes at
   build time, forbid `unsafe-inline`, pin the exact directives by a test, and treat every record and store field as untrusted text.
   The delivered page ran under the policy in a real browser (PM check: script ran, no console message). The no-script claim for
@@ -291,7 +323,7 @@ toward R-30 or the user tests.
   file; the variable name, integers and node classes are validated first), checks it in two processes, and accepts a theorem only
   when process 1 is clean for it and process 2's axioms are within the allowlist. Rejections come only from the first compile; a
   crash, timeout or early exit is "no result (cause)", never accepted and never rejected. `reconstruct/out/roundtrip.json`
-  (`e56d818e4588488808e4504df5a2e7eeb08ab24a004e53f86cbfa7029e53a85c`), `reconstruct/DELIVERY.md` (hash above).
+  (`83311b6349c5f34b9ba7151d89170b0223c5b5526a7d7cd071341f25e4de75f2`), `reconstruct/DELIVERY.md` (hash above).
   **U3 limit: generated instance only.**
   Label (`intent/labels.py`, `U3_THEOREMS`): "Replayed and axiom-checked. The statement is compared only with a recompile of the same
   file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json`
@@ -327,16 +359,38 @@ toward R-30 or the user tests.
 
 ## 6. The final `run.sh all` output
 
-PLACEHOLDER (PM): paste the output of `bash spikes/demo-sign-loss/run.sh all` after U10 and U11 land: the command, each target's
-exit code, the tail of each, and the overall exit code, with the date and the commit. U9 did not run it.
+Command: `bash spikes/demo-sign-loss/run.sh all`. Run at commit `1a32d54`, before its outputs were committed in `b664340`. The
+per-target summary:
+
+```
+  env: exit 0 (4 s)
+  lean: exit 0 (39 s)
+  lean-negative: exit 0 (2 s)
+  reflect: exit 0 (22 s)
+  roundtrip: exit 0 (3 s)
+  corrected: exit 0 (20 s)
+  audit: exit 0 (27 s)
+  explore: exit 0 (0 s)
+  intent: exit 0 (1 s)
+  views: exit 0 (0 s)
+  failures: exit 0 (30 s)
+  hygiene: exit 0 (4 s)
+run.sh all: every target exited 0
+```
+
+The regenerated outputs differed from the previous commit only in dates, seconds and container process ids; the Lean verdicts and
+the export hashes were identical.
 
 ## 7. Hash check
 
-Every hash in this file is the SHA-256 of the file as committed at `27c9406`:
+Every hash in this file is the SHA-256 of the file as committed at `b664340` (the tree at HEAD when this log was closed out):
 
 ```
-git show 27c9406:spikes/demo-sign-loss/<path> | shasum -a 256
+git show b664340:spikes/demo-sign-loss/<path> | shasum -a 256
 ```
+
+Hashes that are not of a committed file are the record hash (`376dd82a...`, inside `reflect/out/reflection.json`), the image id,
+the git-ignored exports and the prototype's export; those are cited from the recording output.
 
 Files whose hash is quoted in short form (`362a34a5...`, `6ee29e04...`, `b4a5a211...`, `a50e0899...`) are prefixes of the full hashes
 given in full elsewhere in this file or in `audit/report.json`. The export files (`*.ndjson`) are git-ignored and are cited by the

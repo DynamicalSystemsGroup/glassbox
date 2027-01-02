@@ -1099,6 +1099,27 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   - Checks after the run: pytest rc=0 (949 passed), hygiene rc=0 (11 of 11).
   - Committed with DELIVERY's points section. LOG.md is updated next: several of its hashes were stale, some since
     before this run.
+- LOG.md refresh given to a researcher: every hash recomputed at HEAD, F1, F2 and F12 closed, section 6 filled.
+- Knowledge-complex scope draft delivered, outside the repository in the shared notes folder, and sent to the ACE
+  for approval.
+  - 27 points against the 21 cap.
+  - 5 open decisions.
+  - PM view: split at U3 rather than waive.
+- ACE approved it as S0/WP25 (register 0118705), split at the spine: WP25a is U0 to U3, WP25b is U4 to U8.
+  - Its own branch `claude/demo-knowledge-complex` from dev, in its own worktree. Its worklog is kept there, not
+    here.
+- LOG.md close-out done by the researcher.
+  - 19 hash rows refreshed; `corrected.json` added; F1, F2 and F12 fixed; section 6 filled; no placeholder.
+  - PM verification:
+    - every 64-hex string in LOG.md was looked up against the sha256 of every tracked file at HEAD. 40 match a file,
+      and each line or its wrapped predecessor names that file;
+    - the 9 others are recorded artefacts (a record hash, an image id, git-ignored export hashes, the prototype's
+      export), as section 7 states.
+  - The PM's earlier "stale" flags on four files were a faulty PM check (the first pairing regex mis-paired table
+    cells), not stale log rows.
+  - Left as-is: the stale docstring at the top of `tests/test_failures_gaps.py` (it still says strict xfail). The
+    LOG row names it. It goes into the debrief as a nit, not a fix this late.
+  - Hygiene check in the researcher's run: rc=0, 11 of 11. `tests` 702 passed, rc=0.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
