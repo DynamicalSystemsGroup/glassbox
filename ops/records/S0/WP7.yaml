@@ -77,11 +77,11 @@ items:
   - ref: S0/WP7-D1
     status: met
     evidence: >-
-      spikes/walking-skeleton/: 423 tracked files (`git ls-files spikes/walking-skeleton`, RUN), all under the folder, with its own
+      spikes/walking-skeleton/: 314 tracked files (`git ls-files spikes/walking-skeleton`, RUN), all under the folder, with its own
       pins: pool/Cargo.lock and server/Cargo.lock (the scope names the server's lock as the one lock; the pool crate carries its
       own as well), worker/pyproject.toml and worker/uv.lock, lean-project/lake-manifest.json with lean-toolchain and lakefile.toml,
       image/installers.txt. Delivered by U1 (ab8119b), U3 (ea0854d), U2 (c177835, c33e91f), U4 (26fcb0c), U6 (46580f3), U5
-      (d01803c) and U7 (d569b7a). `run.sh hygiene` rc 0 (RUN): every one of 423 source files listed begins with the throwaway
+      (d01803c) and U7 (d569b7a). `run.sh hygiene` rc 0 (RUN): every one of 314 source files listed begins with the throwaway
       notice (two planted input files of U6 are exempt by exact path), nothing under the spike is referenced from outside it.
       Observations, not defects of the scope: the tree also tracks run outputs under results/ (U1, U3 and the emitter's rows)
       and findings-draft.md, a draft the file itself says is not a deliverable and was not reviewed; both are inside the
@@ -235,7 +235,7 @@ items:
     evidence: >-
       RUN here: `run.sh hygiene` rc 0 (35 planted inputs behave: a file without the notice, a home path in two forms, a vendor
       name, a personal name, paths outside the zone, a reference from outside, bare Python commands; then the repository: the
-      diff inside the blast zone, 423 source files with the notice, no vendor name, home path or personal name in 428 files of the
+      diff inside the blast zone, 314 source files with the notice, no vendor name, home path or personal name in 319 files of the
       spike and the design documents, nothing under the spike referenced from outside, every Python command in 8 logs
       prefixed, and `records.py check` rc 0). `uv run org/tools/records.py check` rc 0 (RUN). The glue sizes are in LOG.md
       (a table of each piece in lines with what a Lean or Mathlib bump breaks: the spike folder 10,481 source lines, 10,904 with
