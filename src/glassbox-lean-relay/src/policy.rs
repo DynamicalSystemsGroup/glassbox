@@ -1,0 +1,308 @@
+//! The container policy: ONE function builds the only command form; the host asserts the exact argv before the start.
+
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Limits {
+    pub timeout_seconds: u64,
+    pub memory_mib: u64,
+    pub pids: u64,
+}
+
+/// What a launch needs. No field is a docker flag; the policy writes every flag itself.
+#[derive(Clone, Debug)]
+pub struct LaunchSpec {
+    /// Container name, `glassbox-` and a closed alphabet.
+    pub name: String,
+    /// Image reference (by digest in real use).
+    pub image: String,
+    /// The claim file on the host: a regular file, no symlink on its path, mounted read-only at `CLAIM_TARGET`.
+    pub claim_file: PathBuf,
+    /// The one writable directory on the host, mounted at `OUT_TARGET`.
+    pub out_dir: PathBuf,
+    /// The Mathlib cache: a named volume, mounted read-only at `CACHE_TARGET`.
+    pub cache_volume: String,
+    /// The working directory inside the image where `lake exe` finds the library's project.
+    pub library_dir: String,
+    /// The declaration the status is asked of; cannot start with `-`.
+    pub declaration: String,
+    pub limits: Limits,
+    /// CPUs the container may use (a decimal such as `1` or `1.5`); set by the relay's configuration, not the request.
+    pub cpus: String,
+}
+
+pub const CLAIM_TARGET: &str = "/claim/claim.lean";
+pub const CACHE_TARGET: &str = "/cache";
+pub const OUT_TARGET: &str = "/out";
+pub const USER: &str = "65532:65532";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PolicyRefusal(pub String);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ArgvMismatch {
+    pub index: Option<usize>,
+    pub detail: String,
+}
+
+fn refuse<T>(why: impl Into<String>) -> Result<T, PolicyRefusal> {
+    Err(PolicyRefusal(why.into()))
+}
+
+fn in_alphabet(s: &str, extra: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || extra.contains(c))
+}
+
+fn check_name(name: &str) -> Result<(), PolicyRefusal> {
+    match name.strip_prefix("glassbox-") {
+        Some(rest) if in_alphabet(rest, "_.-") => Ok(()),
+        _ => refuse(format!(
+            "container name {name:?} must be glassbox- and a closed alphabet"
+        )),
+    }
+}
+
+/// A host path that may reach a `--mount`: absolute, UTF-8, free of what would add a mount option, and its own real path
+/// (no symlink, `.` or `..` anywhere on it). Returns the path as text.
+fn check_host_path(p: &Path, what: &str) -> Result<String, PolicyRefusal> {
+    let Some(text) = p.to_str() else {
+        return refuse(format!("{what}: the path is not UTF-8"));
+    };
+    if !p.is_absolute() {
+        return refuse(format!("{what}: {text:?} is not an absolute path"));
+    }
+    if text.chars().any(|c| ",\"'\n\r\0=".contains(c)) {
+        return refuse(format!(
+            "{what}: {text:?} holds a character that would add --mount options"
+        ));
+    }
+    match std::fs::canonicalize(p) {
+        Ok(real) if real == p => Ok(text.to_string()),
+        Ok(real) => refuse(format!(
+            "{what}: {text:?} is not its own real path (resolves to {}): a symlink is on the path",
+            real.display()
+        )),
+        Err(e) => refuse(format!("{what}: {text:?} cannot be read: {e}")),
+    }
+}
+
+fn check_limits(l: &Limits) -> Result<(), PolicyRefusal> {
+    if !(1..=86_400).contains(&l.timeout_seconds)
+        || !(1..=1_048_576).contains(&l.memory_mib)
+        || !(1..=1_000_000).contains(&l.pids)
+    {
+        return refuse(format!(
+            "limits {l:?} are outside 1..=86400 s, 1..=1048576 MiB, 1..=1000000 pids"
+        ));
+    }
+    Ok(())
+}
+
+fn check_cpus(c: &str) -> Result<(), PolicyRefusal> {
+    let ok = match c.split_once('.') {
+        None => !c.is_empty() && c.chars().all(|x| x.is_ascii_digit()),
+        Some((a, b)) => {
+            !a.is_empty() && !b.is_empty() && a.chars().chain(b.chars()).all(|x| x.is_ascii_digit())
+        }
+    };
+    match c.parse::<f64>() {
+        Ok(v) if ok && v > 0.0 && v <= 64.0 => Ok(()),
+        _ => refuse(format!("cpus {c:?} is not a decimal in (0, 64]")),
+    }
+}
+
+fn check_declaration(d: &str) -> Result<(), PolicyRefusal> {
+    if d.is_empty() || d.starts_with('-') || d.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return refuse(format!("declaration {d:?} is empty, starts with '-', or holds whitespace or a control character"));
+    }
+    Ok(())
+}
+
+/// The ONLY command form: the argument list after `docker`. Every flag is written here and nowhere else; a caller supplies
+/// values, never flags, and each value is checked against a closed form first.
+pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
+    use std::os::unix::fs::MetadataExt;
+    check_name(&spec.name)?;
+    if spec.image.is_empty()
+        || !spec.image.starts_with(|c: char| c.is_ascii_alphanumeric())
+        || !in_alphabet(&spec.image, "_.:/@-")
+    {
+        return refuse(format!(
+            "image {:?} is outside the closed alphabet",
+            spec.image
+        ));
+    }
+    match spec.cache_volume.strip_prefix("glassbox-") {
+        Some(rest) if in_alphabet(rest, "_.-") => {}
+        _ => {
+            return refuse(format!(
+                "cache volume {:?} must be a glassbox- named volume",
+                spec.cache_volume
+            ))
+        }
+    }
+    if !spec.library_dir.starts_with('/')
+        || !in_alphabet(&spec.library_dir[1..], "_./-")
+        || spec.library_dir.split('/').any(|s| s == "..")
+    {
+        return refuse(format!(
+            "library dir {:?} must be an absolute path in a closed alphabet",
+            spec.library_dir
+        ));
+    }
+    check_declaration(&spec.declaration)?;
+    check_limits(&spec.limits)?;
+    check_cpus(&spec.cpus)?;
+
+    let claim = check_host_path(&spec.claim_file, "claim file")?;
+    let out = check_host_path(&spec.out_dir, "output directory")?;
+    let cm = std::fs::symlink_metadata(&spec.claim_file)
+        .map_err(|e| PolicyRefusal(format!("claim file: {e}")))?;
+    if !cm.file_type().is_file() {
+        return refuse(format!(
+            "claim file {claim:?} is not a regular file (a directory, socket, device or pipe)"
+        ));
+    }
+    if cm.nlink() != 1 {
+        return refuse(format!("claim file {claim:?} has another hard link"));
+    }
+    let om = std::fs::symlink_metadata(&spec.out_dir)
+        .map_err(|e| PolicyRefusal(format!("output directory: {e}")))?;
+    if !om.file_type().is_dir() {
+        return refuse(format!("output {out:?} is not a directory"));
+    }
+    if spec.claim_file.starts_with(&spec.out_dir) {
+        return refuse("the claim file lies inside the one writable output directory");
+    }
+
+    let mut a: Vec<String> = Vec::new();
+    let mut put = |items: &[&str]| a.extend(items.iter().map(|s| s.to_string()));
+    put(&["run", "--rm", "--pull", "never", "--name", &spec.name]);
+    put(&[
+        "--network",
+        "none",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--user",
+        USER,
+    ]);
+    put(&["--pids-limit", &spec.limits.pids.to_string()]);
+    let mem = format!("{}m", spec.limits.memory_mib);
+    put(&[
+        "--memory",
+        &mem,
+        "--memory-swap",
+        &mem,
+        "--cpus",
+        &spec.cpus,
+    ]);
+    put(&["--tmpfs", "/tmp:rw,nosuid,nodev,size=64m"]);
+    put(&[
+        "--mount",
+        &format!("type=bind,src={claim},dst={CLAIM_TARGET},readonly"),
+    ]);
+    put(&[
+        "--mount",
+        &format!(
+            "type=volume,src={},dst={CACHE_TARGET},readonly",
+            spec.cache_volume
+        ),
+    ]);
+    put(&["--mount", &format!("type=bind,src={out},dst={OUT_TARGET}")]);
+    put(&["--workdir", &spec.library_dir, &spec.image]);
+    put(&[
+        "lake",
+        "exe",
+        "glassbox-status",
+        CLAIM_TARGET,
+        &spec.declaration,
+    ]);
+    Ok(a)
+}
+
+/// The expected list, written out flat and separately from `build_argv`; the host compares the two before any start.
+/// It assumes a spec `build_argv` accepted, and reads paths as given.
+pub fn expected_argv(spec: &LaunchSpec) -> Vec<String> {
+    let l = &spec.limits;
+    [
+        "run".to_string(),
+        "--rm".into(),
+        "--pull".into(),
+        "never".into(),
+        "--name".into(),
+        spec.name.clone(),
+        "--network".into(),
+        "none".into(),
+        "--read-only".into(),
+        "--cap-drop".into(),
+        "ALL".into(),
+        "--security-opt".into(),
+        "no-new-privileges".into(),
+        "--user".into(),
+        "65532:65532".into(),
+        "--pids-limit".into(),
+        format!("{}", l.pids),
+        "--memory".into(),
+        format!("{}m", l.memory_mib),
+        "--memory-swap".into(),
+        format!("{}m", l.memory_mib),
+        "--cpus".into(),
+        spec.cpus.clone(),
+        "--tmpfs".into(),
+        "/tmp:rw,nosuid,nodev,size=64m".into(),
+        "--mount".into(),
+        format!(
+            "type=bind,src={},dst=/claim/claim.lean,readonly",
+            spec.claim_file.display()
+        ),
+        "--mount".into(),
+        format!("type=volume,src={},dst=/cache,readonly", spec.cache_volume),
+        "--mount".into(),
+        format!("type=bind,src={},dst=/out", spec.out_dir.display()),
+        "--workdir".into(),
+        spec.library_dir.clone(),
+        spec.image.clone(),
+        "lake".into(),
+        "exe".into(),
+        "glassbox-status".into(),
+        "/claim/claim.lean".into(),
+        spec.declaration.clone(),
+    ]
+    .to_vec()
+}
+
+/// Exact comparison of the argv about to be started with the expected list.
+pub fn assert_exact(actual: &[String], expected: &[String]) -> Result<(), ArgvMismatch> {
+    if let Some(i) = (0..actual.len().min(expected.len())).find(|&i| actual[i] != expected[i]) {
+        return Err(ArgvMismatch {
+            index: Some(i),
+            detail: format!(
+                "argv element {i} is {:?}, expected {:?}",
+                actual[i], expected[i]
+            ),
+        });
+    }
+    if actual.len() != expected.len() {
+        return Err(ArgvMismatch {
+            index: Some(actual.len().min(expected.len())),
+            detail: format!(
+                "argv has {} elements, expected {}",
+                actual.len(),
+                expected.len()
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// The argument list that removes a container by name (the process-group kill stops only the client).
+pub fn kill_argv(name: &str) -> Result<Vec<String>, PolicyRefusal> {
+    check_name(name)?;
+    Ok(vec!["kill".to_string(), name.to_string()])
+}
