@@ -238,6 +238,98 @@ def test_the_page_shows_the_route_a_limit_beside_the_corrected_claims_check(path
     assert "route (a)" in block and "this one generated text only" in block
 
 
+def _note_text(paths):
+    page = _page(paths)
+    start = page.index('data-note="corrected-binding"')
+    import html
+    import re
+
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", page[start : page.index("</p>", start)])).split()).removeprefix('data-note="corrected-binding">')
+
+
+def test_the_page_says_the_binding_record_states_it_not_that_lean_accepted(paths):
+    """Review fix 1: a forged binding with every hash recomputed reads established, so the page reports what the record STATES."""
+    text = _note_text(paths)
+    assert "The binding record states that Lean (route (a)," in text
+    assert "accepted this claim's record, compiled to" in text
+    assert "was accepted by Lean" not in text
+    assert "this one generated text only" in text
+
+
+def test_the_page_says_route_b_covers_the_constant_not_the_records_compiled_text(paths):
+    text = _note_text(paths)
+    assert "Route (b) covers the constant" in text and "not what this record says" in text
+
+
+def test_a_binding_forged_to_match_a_tampered_record_reads_established_the_known_limit(paths):
+    """The limit, pinned so it cannot be forgotten: the host cannot rerun Lean. Tamper the record, recompute every hash, forge the result."""
+    import hashlib
+
+    reseal_record(paths, lambda r: r.update(hypotheses=[]))
+    claim = choices.choose(paths, "cancellation")["claim"]
+    import sys as _s
+
+    _s.path.insert(0, str(SPIKE / "reconstruct"))
+    import corrected_lean as cl
+
+    text, statement = cl.generate(json.loads(paths.cancellation_record.read_text()))
+    live = json.loads(paths.cancellation_record.read_text())
+
+    def forge(b):
+        b["input"].update(
+            record_sha256=live["record_sha256"],
+            record_file_sha256=hashlib.sha256(paths.cancellation_record.read_bytes()).hexdigest(),
+            claim_version=claim["claim_version"],
+        )
+        b.update(generated_file_sha256=cl.sha256_text(text), generated_statement=statement)
+
+    edit_binding(paths, forge)
+    row = formal(paths)
+    assert row["state"] == labels.ESTABLISHED and row["binding"]["bound"] is True  # integrity, not authenticity
+
+
+def test_a_binding_with_only_its_outer_declaration_changed_is_not_established(paths):
+    edit_binding(paths, lambda b: b.update(declaration="magnitude"))
+    not_established(formal(paths), "declaration 'magnitude'")
+
+
+def test_a_binding_with_only_the_claims_source_path_changed_is_not_established(paths):
+    edit_binding(paths, lambda b: b["claims_source"].update(path="lean/SignLoss/Refutation.lean"))
+    not_established(formal(paths), "claim file")
+
+
+def test_a_binding_with_only_the_generated_statement_changed_is_not_established(paths):
+    """Not equivalent to the file-hash check in effect only by construction: both are regenerations, each fails alone."""
+    edit_binding(paths, lambda b: b.update(generated_statement="def reconstructed (x : ℝ) : Prop := Real.sqrt (x ^ 2) = x"))
+    not_established(formal(paths), "generated statement")
+
+
+def test_the_live_records_own_seal_is_checked_apart_from_the_loader(paths):
+    """m15: `corrected_formal` is handed a claim, so a live record whose seal is broken is refused by the binding check itself."""
+    claim = choices.choose(paths, "cancellation")["claim"]
+    data = json.loads(paths.cancellation_record.read_text())
+    data["hypotheses"] = []  # not resealed
+    paths.cancellation_record.write_text(json.dumps(data))
+    row = status.corrected_formal(paths, claim)
+    assert row["state"] == labels.NOT_ESTABLISHED and "not the hash of the record" in row["cause"]
+
+
+def test_the_binding_note_gate_needs_established_and_bound_and_the_caveat_label():
+    """m19-m21: each of the three conditions alone withholds the note."""
+    from views import build
+
+    good = {
+        "name": "cancellation", "state": labels.ESTABLISHED,
+        "binding": {"bound": True, "source": "reconstruct/out/corrected.json", "statement": "def r (x : ℝ) : Prop := x = x", "exit_code": 0, "lean_version": "v"},
+        "labels": [{"source": "reconstruct/out/corrected.json", "field": "caveat", "text": "limit words"}],
+    }  # fmt: skip
+    assert "limit words" in build._binding_note(good)
+    assert build._binding_note({**good, "state": labels.NOT_ESTABLISHED}) == ""
+    assert build._binding_note({**good, "binding": {**good["binding"], "bound": False}}) == ""
+    assert build._binding_note({**good, "labels": []}) == ""
+    assert build._binding_note({**good, "labels": [{"source": "other.json", "field": "caveat", "text": "x"}]}) == ""
+
+
 def test_the_page_claims_nothing_about_the_check_when_the_record_is_not_bound(paths):
     reseal_record(paths, lambda r: r.update(hypotheses=[]))  # the F2 record
     page = _page(paths)

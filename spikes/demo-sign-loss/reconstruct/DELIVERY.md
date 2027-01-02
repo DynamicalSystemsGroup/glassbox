@@ -146,6 +146,9 @@ salvage stage runs) passes too, with `stage: salvage` present.
   or a symlinked output directory at the name, leaving the victim untouched); `corrected.json` is written last. Exit 7 on a refusal.
 - **Exit codes:** 0 accepted; 1 rejected; 3 refused (record not loadable, not `cancellation`, not one variable `x`); 4 unsupported node;
   5 no result; 7 unsafe output name.
+- **Forgery limit.** A binding forged to match a tampered record, with all hashes recomputed, reads "established" in `intent/status.py`
+  (it cannot rerun Lean); only rerunning `run.sh corrected` (or U7's replay) detects it. `corrected.json` is integrity, not authenticity.
+- **Captured run.** `out/corrected-plants.log` is the 11-row output of `test_corrected.sh` (real Lean; host paths removed).
 - Waits (in the driver, not in Lean) while another `glassbox-wp23-` container runs or the 1-minute load is above 25 (`CORRECTED_LOAD_LIMIT`).
 - Tests: `tests/test_corrected.py` (canned container, overwrite plants for every trusted output), `test_corrected.sh` (real Lean plants:
   the F2 record and the flipped relation are rejected), and `tests/test_corrected_binding.py` at the spike level (status plants).

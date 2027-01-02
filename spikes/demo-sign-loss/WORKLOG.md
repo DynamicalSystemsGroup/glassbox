@@ -1008,6 +1008,21 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 - PM slip: the PM committed d96b002 with a `;`-chained command while a hygiene test and the hygiene run both failed.
   The cause was the PM's own worklog line naming a temporary host path. Reworded and fixed in a new commit on top;
   no rewrite. Debrief learning: chain commits with `&&` after the checks, never `;`.
+  - The fix commit 6baca1a also went in on a failing hygiene run, because `| tail` hid the exit code. The remaining
+    failure is working-tree only: U10's harness stage folder in `reconstruct/.build`, while its run is in progress.
+    Committed content passes the host-path scan. Hygiene is rerun after U10 finishes. Debrief learning: check the
+    command's own exit code (`set -o pipefail`), not `tail`'s.
+  - ACE asked about the history.
+    - The only real path text ever committed is the generic macOS temporary root, in d96b002 only, removed in
+      6baca1a.
+    - The branch is not on origin (`ls-remote` is empty), so nothing was rewritten or force-pushed.
+    - All other `/Users/` and `/private/` hits in the range are checks and patterns.
+    - Reported to the ACE. A squash merge to main keeps d96b002 out of main's history; that is the ACE's and the
+      chief engineer's call.
+  - ACE rule, now PM practice and in every builder brief: `cmd; echo rc=$?`, read it, then commit as a separate
+    step. Never `| tail &&`, never `;` before a commit.
+  - ACE closed it: the generic temporary root names no person, machine or session, so it is not private. No
+    squash is needed on its account. Hygiene is rerun by the new rule after U10.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

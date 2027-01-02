@@ -166,7 +166,11 @@ Otherwise the row reads "not established" with a cause that names the failed con
 check is for one generated text, the generated and claim files are code checked by the process that runs them, the axiom inventory is
 a second process that imports a module the first could have forged, and only U7's replay closes that; the binding is not route (b). The
 status re-hashes and regenerates on the host; it cannot re-run Lean, so "fresh" means "the inputs are the ones Lean was run on", not
-that Lean would say the same today. The image digest is recorded and required to be present; the status cannot recompute it (as for the
+that Lean would say the same today. **Forgery limit (found by the trust review):** a binding forged to match a tampered record, with all
+hashes recomputed (`claim_version` included), reads "established"; only rerunning `run.sh corrected` (or U7's replay) detects it;
+`corrected.json` is integrity, not authenticity, as `results.json` is. The test `test_a_binding_forged_to_match_a_tampered_record_reads_established_the_known_limit`
+pins it. So the page says what the binding record STATES ("The binding record states that Lean (route (a), …) accepted this claim's
+record"), not that Lean accepted, and says that route (b) covers the constant, not what the record says. The image digest is recorded and required to be present; the status cannot recompute it (as for the
 audit's). Not claimed: that the compiler, SymPy or the plots are correct in general.
 
 Evidence lists of `test_intent.py` and `test_views.py` gained one line, `reconstruct/out/corrected.json` (the corrected claim now
