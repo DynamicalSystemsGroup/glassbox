@@ -513,6 +513,74 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 
   PM checks: pytest 63, the report passes, nothing over 1 MB committable, no host paths, no containers left. U7
   committed; realized 5 points (estimate 3) over 2 trust rounds, a fix pass and the mutant evidence.
+- Trust-spine report sent. The ACE received it, and it stands as reported. The go-ahead for the interaction layer
+  came in scope order: U4, U5, U6, U8, U9.
+  - The labels stay exactly as the reviewers wrote them. "refuted (negation checked)" is never shortened, and the
+    U3 limit appears wherever the round trip is shown.
+  - Route (c) stays evidence only and never raises a label.
+  - The overrun (22 against 16) goes into the delivery record, caused by the trust rounds.
+  - Mutation evidence: once PR 7 (`org/tools/mutate.py`) merges, trust reviewers are briefed to use it. Until then,
+    one-line hand mutants.
+- U4 briefed to a python-developer, with R9 and R10.
+  - It runs with no container, from the guarded record via `reflect/loader.py`.
+  - It uses exact Rationals and an independent integer recomputation, with five provenance fields and a
+    planted-pin validation.
+  - The figures are stdlib SVG, because there is no new dependency without the chief engineer's yes.
+  - It owns `explore/` plus `tests/test_explore.py` and `tests/test_provenance.py` (the R9 and R10 paths; U8 gathers
+    them).
+  - The brief carries the isolation rule, the guard notice and file tools only.
+- U4 is built.
+  - 63 pytest pass; `run.sh explore` exits 0 and is byte-deterministic.
+  - Counts: 33, 16 and 17. The -3 row has both sides 3 and gap 6.
+  - Five provenance fields are on every row, sidecar and SVG. A planted pin fails validation.
+  - Writes use `safeio`, which refuses symlinks and hard links.
+  - Red: 24 plant tests failed against a stub validator. Green: 63.
+  - Deviation: a second read of the record for id, version and hash (the relation comes only from the guarded load).
+  - A stray `python3` was refused by the hook.
+
+  Sent to a fresh reviewer, with one planted overwrite per output.
+- U5 briefed to a python-developer (R15, R16, R17), in parallel with U4's review (disjoint files).
+  - Five statuses come from their own files only. The comparator never raises a status.
+  - Labels are verbatim from the records, in one module for U6.
+  - The cancellation path uses U2's `cancellation.json`.
+  - The designated user is configured by role ("chief-engineer"), not by name. The identity check is labelled as not
+    authentication.
+  - The delivered store holds no confirmation, and no agent ever writes one.
+  - The example transcript is labelled.
+  - The trust-reviewer follows.
+- U4 fresh review: PASS with 3 push-backs (U4 push-back 1).
+  - The reviewer reran everything: 63 passed, byte-deterministic.
+  - 15 planted overwrites (symlink, hard link and directory at each of 5 outputs) were all refused, with the
+    victims intact. Tampered files are caught by validation.
+  - Push-backs:
+    1. the AST scan misses `sympy.N`, `Float`, `math`, `/=`, `getattr`, `cmath` and `complex`;
+    2. the DOCTYPE/ENTITY refusal is bypassed by UTF-16;
+    3. provenance links stop at names and hashes.
+  - PM ruling: fix all three in one pass (R9 and R10 promise what they cover), each with red then green. Then a
+    narrow reconfirmation.
+- U4 fix pass: 109 pytest. Narrow recheck: items 1 and 2 PASS.
+  - The reviewer produced the missing red run for item 2 against a reverted copy (8 failed), closing the
+    test-first gap.
+  - New push-back (U4 push-back 2, a different class): the `links` paths are unconfined. The validator opened
+    `/etc/hosts` and a `../` path taken from untrusted output JSON.
+  - Sent back: skip reads on mismatch; refuse absolute paths and `..`; resolve inside the spike; regular files only.
+    Four plants, with the open call spied.
+- U4 push-back 2 is fixed.
+  - No reads on a mismatch. `read_spike_file` is the only opener: it refuses absolute paths, `..`, anything
+    outside the spike, symlinks, non-regular files and oversize files.
+  - 116 pytest pass.
+  - The red for the four escape plants was confounded by the test setup, the second such slip in this unit.
+  - The reviewer will produce clean reds with one-line mutants. Debrief learning: a red is only evidence if the
+    setup can't trip the assertion by itself.
+- U4 recheck 2: PASS.
+  - Mutant reds: A (the absolute/`..` refusal off) is caught by the unit test. A2 (the resolve check also off) is
+    caught by the symlink and unit tests. B (the mismatch guard off) is caught by the mismatch test. With all three
+    off, the four escape tests fail.
+  - No other open in `explore/` takes a value from the outputs.
+  - Tests: 116 pass. The hashes are unchanged.
+
+  PM wrote `explore/DELIVERY.md` with the evidence. Checks: no host paths, nothing large, 116 pass. Committed U4's
+  files only (not U5's tests). Realized 3 points (estimate 2) over a review and two rechecks.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
