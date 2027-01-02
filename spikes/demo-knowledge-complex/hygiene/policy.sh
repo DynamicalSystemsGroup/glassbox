@@ -21,11 +21,24 @@ policy_scratch_new() {
   POLICY_SCRATCH_ID=$_ps_id; POLICY_SCRATCH=$_ps_path
 }
 
+# policy_run_new: the policy makes a run id; sets POLICY_RUN_ID. Every container the policy starts is labelled with this package
+# and a run id (F6); a launch that sets no POLICY_RUN_ID still gets one the policy makes for it. Returns 1 on any failure.
+policy_run_new() {
+  POLICY_RUN_ID=""
+  _pr_proj=${SPIKE_DIR:-$(cd "$HYGIENE_DIR/.." && pwd)}
+  _pr_id=$(UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project "$_pr_proj" python -I "$HYGIENE_DIR/mountpolicy.py" run-new) || {
+    echo "MOUNT-REFUSED no-verdict: the policy made no run id" >&2; return 1; }
+  case "$_pr_id" in run.????????) ;; *) echo "MOUNT-REFUSED no-verdict: the policy's run id is not an id" >&2; return 1 ;; esac
+  POLICY_RUN_ID=$_pr_id
+}
+
 policy_docker_run() {
   _pd_proj=${SPIKE_DIR:-$(cd "$HYGIENE_DIR/.." && pwd)}
+  _pd_runid=()
+  [ -n "${POLICY_RUN_ID:-}" ] && _pd_runid=(--run-id "$POLICY_RUN_ID")
   _pd_out=$(mktemp "${TMPDIR:-/tmp}/glassbox-policy.XXXXXX") || { echo "MOUNT-REFUSED no-verdict: no temporary file for the policy's answer" >&2; return 126; }
   _pd_err=$(mktemp "${TMPDIR:-/tmp}/glassbox-policy.XXXXXX") || { rm -f "$_pd_out"; echo "MOUNT-REFUSED no-verdict: no temporary file" >&2; return 126; }
-  UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project "$_pd_proj" python -I "$HYGIENE_DIR/mountpolicy.py" "$@" >"$_pd_out" 2>"$_pd_err"
+  UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project "$_pd_proj" python -I "$HYGIENE_DIR/mountpolicy.py" ${_pd_runid[@]+"${_pd_runid[@]}"} "$@" >"$_pd_out" 2>"$_pd_err"
   _pd_rc=$?
   _pd_args=()
   while IFS= read -r -d '' _pd_a; do _pd_args[${#_pd_args[@]}]=$_pd_a; done < "$_pd_out"

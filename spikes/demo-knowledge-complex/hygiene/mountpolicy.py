@@ -6,7 +6,8 @@ variables, a working directory and a command. `build_argv(request)` returns the 
 policy knows how to write, or the reasons it refused:
 
     run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp
-        --name N  --mount type=bind,src=<real path>,dst=T[,readonly]  (or type=volume for the Mathlib volume, readonly)
+        --name N  --label glassbox.package=demo-knowledge-complex  --label glassbox.run=<run id>
+        --mount type=bind,src=<real path>,dst=T[,readonly]  (or type=volume for the Mathlib volume, readonly)
         -e K=V ...  -w DIR  IMAGE  COMMAND...
 
 Refused: a raw docker flag from a caller (there is no way to pass one); a source outside the allowed roots (the package
@@ -101,6 +102,19 @@ def _check_mount(src, dst, mode, scratch_real, roots_real):
     return opts, []
 
 
+PACKAGE_LABEL = "demo-knowledge-complex"
+RUN_ID_RE = re.compile(r"run\.[A-Za-z0-9_]{8}")
+
+
+def run_new():
+    """A fresh run id, made by the policy (`mountpolicy.py run-new` prints it). A launch names its run only by an id of this
+    form; a launch that names none gets its own, so every container the policy starts is labelled."""
+    import secrets
+
+    alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+    return "run." + "".join(secrets.choice(alphabet) for _ in range(8))
+
+
 PLACE_NAMES = ("lean", "bridge")  # the only places a scratch can be made: gitignored `.scratch.*` parents in the package
 SCRATCH_PREFIX = ".scratch.policy."
 MARKER = ".policy-scratch-id"
@@ -170,6 +184,11 @@ def build_argv(request, roots=None, places=None):
         problems.append(_p("name", f"container name {name!r} must be glassbox- and a closed alphabet"))
     if not isinstance(image, str) or not IMAGE_RE.fullmatch(image):
         problems.append(_p("image", f"image {image!r} is outside the closed alphabet"))
+    run_id = request.get("run_id")
+    if run_id is None:
+        run_id = run_new()
+    elif not isinstance(run_id, str) or not RUN_ID_RE.fullmatch(run_id):
+        problems.append(_p("bad-run-id", f"run id {run_id!r} is not of the form run.XXXXXXXX"))
     scratch_real = None
     if request.get("scratch_id") is not None:
         scratch_real, bad_scratch = _resolve_scratch(request["scratch_id"], places if places is not None else default_places())
@@ -207,12 +226,13 @@ def build_argv(request, roots=None, places=None):
         problems.append(_p("command", "the command holds a non-string or a NUL"))
     if problems:
         return None, problems
-    return FIXED + ["--name", name] + mount_args + env_args + wd_args + [image] + list(command), []
+    labels = ["--label", f"glassbox.package={PACKAGE_LABEL}", "--label", f"glassbox.run={run_id}"]
+    return FIXED + ["--name", name] + labels + mount_args + env_args + wd_args + [image] + list(command), []
 
 
 def _parse_cli(argv):
     """The request from the CLI arguments, with any option it does not know (`--scratch PATH` included) recorded as a raw flag."""
-    req = {"name": "", "image": "", "mounts": [], "env": {}, "workdir": None, "command": [], "raw": [], "scratch_id": None}
+    req = {"name": "", "image": "", "mounts": [], "env": {}, "workdir": None, "command": [], "raw": [], "scratch_id": None, "run_id": None}
     i = 0
     n = len(argv)
     while i < n:
@@ -222,6 +242,9 @@ def _parse_cli(argv):
             break
         if a == "--scratch-id" and i + 1 < n:
             req["scratch_id"] = argv[i + 1]
+            i += 2
+        elif a == "--run-id" and i + 1 < n:
+            req["run_id"] = argv[i + 1]
             i += 2
         elif a == "--name" and i + 1 < n:
             req["name"] = argv[i + 1]
@@ -253,6 +276,12 @@ def main(argv):
             print(e, file=sys.stderr)
             return 1
         sys.stdout.write(f"{sid}\n{path}\n")
+        return 0
+    if argv[:1] == ["run-new"]:
+        if len(argv) != 1:
+            print(_p("run-new", "run-new takes no argument"), file=sys.stderr)
+            return 1
+        sys.stdout.write(run_new() + "\n")
         return 0
     args, problems = build_argv(_parse_cli(list(argv)))
     if problems:
