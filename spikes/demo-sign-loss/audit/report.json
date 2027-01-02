@@ -1,0 +1,527 @@
+{
+  "schema": "s0-wp23-audit-1",
+  "route": "b",
+  "result": "pass",
+  "scope": "this artefact only: the declarations listed, with their dependencies, exported by leanexport",
+  "caveat": "Route (b): independent kernel replay of an export. It shows that the exported declarations named here, with their dependencies, were replayed by three separate checkers (leanchecker --from-export, leanchecker-paranoid --from-export, lean4lean --import) in containers that ran no claim code, that each named declaration is a member of the export, which axioms its dependency closure reaches (read from the export), and that its exported type is structurally equal to the type the source gives. It closes the forged-.olean, skipKernelTC and #axioms_json holes (the P2 holes) that route (a) leaves open for U1's claims and U3's theorems: those belong to the build, and the replay re-checks the exported terms with kernels that did not build them. The exporter (leanexport) and the replay kernels remain trusted. The replay is all-or-nothing: each tool checks the whole export, so one bad declaration fails every row. The structural check against the recipe statements (U1's claims) and against Mathlib's own theorem (Real.sqrt_sq_eq_abs) reads reference exports produced in containers that ran no artefact code and mounted only their own inputs read-only. The U3 comparison reads an export recompiled from the artefact's own Roundtrip.lean: it shows the export matches the source, not that the source is right. It does NOT certify the whole library, the reflector, the compiler, SymPy, the plots, the user's intent, or any modified artefact (which must be re-exported). nanoda, con-leche and con-ron are not part of route (b).",
+  "replay_semantics": "The replay is all-or-nothing: each tool checks the WHOLE export, so one bad declaration makes a tool reject the file and every declaration row then fails together. A row's 'not accepted' does not say which declaration is the bad one; the reasons and the inventory do.",
+  "reference_exports": [
+    {
+      "label": "trusted",
+      "container": "statements",
+      "ran_artefact_code": false,
+      "mounts": [
+        "Statements.lean alone (read-only)",
+        "audit/inside scripts (read-only)",
+        "Mathlib volume (read-only)",
+        "its own empty output directory"
+      ],
+      "shows": "the recipe statements U1's claims must have (the type of each axiom stmt_<name>)",
+      "sha256": "6ee29e0483b1ec4c8880fe6af6a13a4aa5ca28cec6ba5bfba3afeacb3803dd4c"
+    },
+    {
+      "label": "mathlib",
+      "container": "mathlibref",
+      "ran_artefact_code": false,
+      "mounts": [
+        "audit/inside scripts (read-only)",
+        "Mathlib volume (read-only)",
+        "its own empty output directory"
+      ],
+      "shows": "Mathlib's own type of Real.sqrt_sq_eq_abs, from the pinned volume",
+      "sha256": "3ac02b744549706aeaf6c4863054999ec9445e78dde139969fd3228be85520ef"
+    },
+    {
+      "label": "source",
+      "container": "source",
+      "ran_artefact_code": true,
+      "mounts": [
+        "Roundtrip.lean alone (read-only)",
+        "audit/inside scripts (read-only)",
+        "Mathlib volume (read-only)",
+        "its own empty output directory"
+      ],
+      "shows": "the types and definition values the artefact's Roundtrip.lean gives; the export matches the source, not that the source is right",
+      "sha256": "da38c126bcc928086bdf0e1e6e07e2c4428e097775e0de7d6880f58f796d0e4d"
+    }
+  ],
+  "allowed_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "freshness": {
+    "fresh": true,
+    "sources": {
+      "Claims.lean": {
+        "current": "73c70594a6fbd87c450ab08fd4ce609c041eecc80a3d94a59418080f42dfc9c6",
+        "recorded": "73c70594a6fbd87c450ab08fd4ce609c041eecc80a3d94a59418080f42dfc9c6"
+      },
+      "Refutation.lean": {
+        "current": "8e40a5f7a9b7a528ba856f29d475b5c97c7f913c6d9b55828a773b55ad5f97d8",
+        "recorded": "8e40a5f7a9b7a528ba856f29d475b5c97c7f913c6d9b55828a773b55ad5f97d8"
+      },
+      "Roundtrip.lean": {
+        "current": "362a34a5433323e785bdafb7c4e6ef1782a89dcce8eedfa387afdebab6b64e11",
+        "recorded": "362a34a5433323e785bdafb7c4e6ef1782a89dcce8eedfa387afdebab6b64e11"
+      }
+    },
+    "inputs": {
+      "statements.sh": {
+        "current": "73c119be3461564c3d7660a858f137b4a081e05b474143c232b0375a9c2acbef",
+        "recorded": "73c119be3461564c3d7660a858f137b4a081e05b474143c232b0375a9c2acbef"
+      },
+      "Audit.lean": {
+        "current": "709292c8581e1359faa4b6b189bbbc49e1ff8ff89d51442615425bf479d86f1c",
+        "recorded": "709292c8581e1359faa4b6b189bbbc49e1ff8ff89d51442615425bf479d86f1c"
+      },
+      "Statements.lean": {
+        "current": "c74f0721949f3158a83443458b8847fdc42756614fdf014454f93595c516c7ba",
+        "recorded": "c74f0721949f3158a83443458b8847fdc42756614fdf014454f93595c516c7ba"
+      },
+      "image": {
+        "current": "sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6",
+        "recorded": "sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6"
+      }
+    },
+    "names": {
+      "current": [
+        "magnitude",
+        "negative_counterexample",
+        "cancellation",
+        "unrestricted_false",
+        "reconstructed",
+        "roundtrip",
+        "abs_semantics",
+        "broken_mapping_refuted",
+        "broken_mapping_not_general",
+        "imported_resolves",
+        "Real.sqrt_sq_eq_abs"
+      ],
+      "recorded": [
+        "magnitude",
+        "negative_counterexample",
+        "cancellation",
+        "unrestricted_false",
+        "reconstructed",
+        "roundtrip",
+        "abs_semantics",
+        "broken_mapping_refuted",
+        "broken_mapping_not_general",
+        "imported_resolves",
+        "Real.sqrt_sq_eq_abs"
+      ]
+    },
+    "unhashed": []
+  },
+  "exports": {
+    "audit": {
+      "file": "audit/audit.ndjson",
+      "exit_code": 0,
+      "seconds": 7,
+      "bytes": 47795777,
+      "command": "cd /cache/project && LEAN_PATH=/work/build lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Audit -- magnitude negative_counterexample cancellation unrestricted_false reconstructed roundtrip abs_semantics broken_mapping_refuted broken_mapping_not_general imported_resolves Real.sqrt_sq_eq_abs",
+      "names": "magnitude negative_counterexample cancellation unrestricted_false reconstructed roundtrip abs_semantics broken_mapping_refuted broken_mapping_not_general imported_resolves Real.sqrt_sq_eq_abs",
+      "sha256_host": "af3140fb5a9ae9dcea6da3966915ebbad243acb3be3e40bfb25a8d12cb0d4061",
+      "exporter": "lean4export 3.1.0",
+      "unparsed_lines": 0,
+      "sha256": "af3140fb5a9ae9dcea6da3966915ebbad243acb3be3e40bfb25a8d12cb0d4061",
+      "hash_verified": true
+    },
+    "trusted": {
+      "file": "trusted/trusted.ndjson",
+      "exit_code": 0,
+      "seconds": 7,
+      "bytes": 47128878,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-ref lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Statements --  stmt_magnitude stmt_negative_counterexample stmt_cancellation stmt_unrestricted_false",
+      "names": " stmt_magnitude stmt_negative_counterexample stmt_cancellation stmt_unrestricted_false",
+      "sha256_host": "6ee29e0483b1ec4c8880fe6af6a13a4aa5ca28cec6ba5bfba3afeacb3803dd4c",
+      "sha256": "6ee29e0483b1ec4c8880fe6af6a13a4aa5ca28cec6ba5bfba3afeacb3803dd4c",
+      "hash_verified": true
+    },
+    "source": {
+      "file": "source/source.ndjson",
+      "exit_code": 0,
+      "seconds": 5,
+      "bytes": 47793348,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-ref lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Roundtrip -- roundtrip abs_semantics broken_mapping_refuted broken_mapping_not_general imported_resolves reconstructed imported",
+      "names": "roundtrip abs_semantics broken_mapping_refuted broken_mapping_not_general imported_resolves reconstructed imported",
+      "sha256_host": "da38c126bcc928086bdf0e1e6e07e2c4428e097775e0de7d6880f58f796d0e4d",
+      "sha256": "da38c126bcc928086bdf0e1e6e07e2c4428e097775e0de7d6880f58f796d0e4d",
+      "hash_verified": true
+    },
+    "mathlib": {
+      "file": "mathlib/mathlib.ndjson",
+      "exit_code": 0,
+      "seconds": 5,
+      "bytes": 47658298,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-ref lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Mathlib.Analysis.Real.Sqrt -- Real.sqrt_sq_eq_abs",
+      "names": "Real.sqrt_sq_eq_abs",
+      "sha256_host": "3ac02b744549706aeaf6c4863054999ec9445e78dde139969fd3228be85520ef",
+      "sha256": "3ac02b744549706aeaf6c4863054999ec9445e78dde139969fd3228be85520ef",
+      "hash_verified": true
+    }
+  },
+  "export_declarations": 10928,
+  "tools": [
+    {
+      "tool": "leanchecker",
+      "version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release); the tool has no safe --version flag, identified by its binary SHA-256",
+      "binary_sha256": "9b16589118248301962af443e432b8993c65d5d7ba400bc4fc6e88505c34c607",
+      "command": "leanchecker --from-export /work/in/audit.ndjson",
+      "ran": true,
+      "hash_verified": true,
+      "exit_code": 0,
+      "seconds": 4,
+      "report_file": "reports/leanchecker.txt",
+      "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
+      "report_bytes": 41,
+      "reported_declarations": null,
+      "route": "b",
+      "result": "accepted",
+      "cause": "",
+      "acceptance_basis": "exit 0, a non-empty report, the export hash re-checked before this replay, and membership of the declaration in the export; the tool reports no declaration count"
+    },
+    {
+      "tool": "leanchecker-paranoid",
+      "version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release); the tool has no safe --version flag, identified by its binary SHA-256",
+      "binary_sha256": "c1242de9810b445202e23a12bdd2ca6ebe8cec7776c0a87f8aaed1afddcf57ee",
+      "command": "leanchecker-paranoid --from-export /work/in/audit.ndjson",
+      "ran": true,
+      "hash_verified": true,
+      "exit_code": 0,
+      "seconds": 5,
+      "report_file": "reports/leanchecker-paranoid.txt",
+      "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
+      "report_bytes": 41,
+      "reported_declarations": null,
+      "route": "b",
+      "result": "accepted",
+      "cause": "",
+      "acceptance_basis": "exit 0, a non-empty report, the export hash re-checked before this replay, and membership of the declaration in the export; the tool reports no declaration count"
+    },
+    {
+      "tool": "lean4lean",
+      "version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release); the tool has no safe --version flag, identified by its binary SHA-256",
+      "binary_sha256": "4ab53d0ecba43b6b30ac4e7b481addd3eba6b3d4363e2565a7c33d411d3c8285",
+      "command": "lean4lean --import /work/in/audit.ndjson",
+      "ran": true,
+      "hash_verified": true,
+      "exit_code": 0,
+      "seconds": 7,
+      "report_file": "reports/lean4lean.txt",
+      "report_sha256": "a50e0899cc271a85ee441aafd7f6449c0f56b466dd66480cd23aab20a77d860d",
+      "report_bytes": 27,
+      "reported_declarations": 10928,
+      "route": "b",
+      "result": "accepted",
+      "cause": "",
+      "acceptance_basis": "exit 0, a non-empty report, the export hash re-checked before this replay, membership of the declaration, and its own declaration count equal to the export's"
+    }
+  ],
+  "declarations": [
+    {
+      "name": "magnitude",
+      "route": "b",
+      "scope": "U1 claim",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10903,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "recipe statement (export 'trusted' of stmt_magnitude, from a container that ran no artefact code)"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "negative_counterexample",
+      "route": "b",
+      "scope": "U1 claim",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10919,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "recipe statement (export 'trusted' of stmt_negative_counterexample, from a container that ran no artefact code)"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "cancellation",
+      "route": "b",
+      "scope": "U1 claim",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10898,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "recipe statement (export 'trusted' of stmt_cancellation, from a container that ran no artefact code)"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "unrestricted_false",
+      "route": "b",
+      "scope": "U1 claim",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10919,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "recipe statement (export 'trusted' of stmt_unrestricted_false, from a container that ran no artefact code)"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "reconstructed",
+      "route": "b",
+      "scope": "U3 theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right.",
+      "member": true,
+      "kind": "def",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10844,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "source recompiled in a separate container (export 'source'): shows the export matches the source, not that the source is right"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "roundtrip",
+      "route": "b",
+      "scope": "U3 theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10901,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "source recompiled in a separate container (export 'source'): shows the export matches the source, not that the source is right"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "abs_semantics",
+      "route": "b",
+      "scope": "U3 theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 6721,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "source recompiled in a separate container (export 'source'): shows the export matches the source, not that the source is right"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "broken_mapping_refuted",
+      "route": "b",
+      "scope": "U3 theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10919,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "source recompiled in a separate container (export 'source'): shows the export matches the source, not that the source is right"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "broken_mapping_not_general",
+      "route": "b",
+      "scope": "U3 theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 7189,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "source recompiled in a separate container (export 'source'): shows the export matches the source, not that the source is right"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "imported_resolves",
+      "route": "b",
+      "scope": "U3 theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10844,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "source recompiled in a separate container (export 'source'): shows the export matches the source, not that the source is right"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    },
+    {
+      "name": "Real.sqrt_sq_eq_abs",
+      "route": "b",
+      "scope": "imported Mathlib theorem",
+      "p2_note": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its type is compared with Mathlib's own theorem, exported from the pinned volume by a container that mounted no artefact code.",
+      "member": true,
+      "kind": "thm",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10902,
+      "structural_type": {
+        "result": "equal",
+        "reason": "",
+        "against": "Mathlib's own theorem (export 'mathlib', from the pinned volume by a container that ran no artefact code)"
+      },
+      "accepted_by": [
+        "leanchecker",
+        "leanchecker-paranoid",
+        "lean4lean"
+      ],
+      "reasons": [],
+      "result": "accepted"
+    }
+  ],
+  "formal_status": {
+    "route_b_replay": "accepted",
+    "comparator_consulted": false,
+    "statement": "This status comes from the route (b) records above only. Route (c) and the direct trial are evidence only and are never read here."
+  },
+  "exports_dir_note": "audit/.exports/ is git-ignored; exports are cited by SHA-256"
+}

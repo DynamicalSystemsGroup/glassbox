@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560">
+<title>Histogram of the gap from expected cancellation</title>
+<metadata>{"expression":"Eq(sqrt(x**2), Abs(x))","reflection":{"id":"reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931","record_sha256":"376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82","version":"glassbox-reflect/0.1"},"sample_population":"33 exact points k/2, k = -16..16","source_pin":"b19a33db3379b26e9dd8e640ee93c4f0548fca0a","theorem":"Real.sqrt_sq_eq_abs"}</metadata>
+<rect width="760" height="560" fill="#ffffff"/>
+<text x="70.00" y="28.00" font-family="sans-serif" font-size="15" text-anchor="start" font-weight="bold">Gap from expected cancellation (left side minus x), counted exactly</text>
+<text x="70.00" y="48.00" font-family="sans-serif" font-size="12" text-anchor="start" font-weight="normal">claim: Eq(sqrt(x**2), Abs(x))   (Real.sqrt_sq_eq_abs)</text>
+<line x1="70" y1="450.00" x2="730" y2="450.00" stroke="#e3e3e3"/>
+<text x="62.00" y="454.00" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">0</text>
+<line x1="70" y1="405.29" x2="730" y2="405.29" stroke="#e3e3e3"/>
+<text x="62.00" y="409.29" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">2</text>
+<line x1="70" y1="360.59" x2="730" y2="360.59" stroke="#e3e3e3"/>
+<text x="62.00" y="364.59" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">4</text>
+<line x1="70" y1="315.88" x2="730" y2="315.88" stroke="#e3e3e3"/>
+<text x="62.00" y="319.88" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">6</text>
+<line x1="70" y1="271.18" x2="730" y2="271.18" stroke="#e3e3e3"/>
+<text x="62.00" y="275.18" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">8</text>
+<line x1="70" y1="226.47" x2="730" y2="226.47" stroke="#e3e3e3"/>
+<text x="62.00" y="230.47" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">10</text>
+<line x1="70" y1="181.76" x2="730" y2="181.76" stroke="#e3e3e3"/>
+<text x="62.00" y="185.76" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">12</text>
+<line x1="70" y1="137.06" x2="730" y2="137.06" stroke="#e3e3e3"/>
+<text x="62.00" y="141.06" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">14</text>
+<line x1="70" y1="92.35" x2="730" y2="92.35" stroke="#e3e3e3"/>
+<text x="62.00" y="96.35" font-family="sans-serif" font-size="11" text-anchor="end" font-weight="normal">16</text>
+<rect class="bar" x="71.00" y="70.00" width="36.82" height="380.00" fill="#1f5fa8"><title>gap in [0, 1): 17 points</title></rect>
+<text x="89.41" y="66.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">17</text>
+<text x="89.41" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">0</text>
+<rect class="bar" x="109.82" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [1, 2): 1 points</title></rect>
+<text x="128.24" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="128.24" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<rect class="bar" x="148.65" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [2, 3): 1 points</title></rect>
+<text x="167.06" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="167.06" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">2</text>
+<rect class="bar" x="187.47" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [3, 4): 1 points</title></rect>
+<text x="205.88" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="205.88" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">3</text>
+<rect class="bar" x="226.29" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [4, 5): 1 points</title></rect>
+<text x="244.71" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="244.71" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">4</text>
+<rect class="bar" x="265.12" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [5, 6): 1 points</title></rect>
+<text x="283.53" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="283.53" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">5</text>
+<rect class="bar" x="303.94" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [6, 7): 1 points</title></rect>
+<text x="322.35" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="322.35" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">6</text>
+<rect class="bar" x="342.76" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [7, 8): 1 points</title></rect>
+<text x="361.18" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="361.18" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">7</text>
+<rect class="bar" x="381.59" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [8, 9): 1 points</title></rect>
+<text x="400.00" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="400.00" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">8</text>
+<rect class="bar" x="420.41" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [9, 10): 1 points</title></rect>
+<text x="438.82" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="438.82" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">9</text>
+<rect class="bar" x="459.24" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [10, 11): 1 points</title></rect>
+<text x="477.65" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="477.65" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">10</text>
+<rect class="bar" x="498.06" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [11, 12): 1 points</title></rect>
+<text x="516.47" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="516.47" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">11</text>
+<rect class="bar" x="536.88" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [12, 13): 1 points</title></rect>
+<text x="555.29" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="555.29" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">12</text>
+<rect class="bar" x="575.71" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [13, 14): 1 points</title></rect>
+<text x="594.12" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="594.12" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">13</text>
+<rect class="bar" x="614.53" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [14, 15): 1 points</title></rect>
+<text x="632.94" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="632.94" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">14</text>
+<rect class="bar" x="653.35" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [15, 16): 1 points</title></rect>
+<text x="671.76" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="671.76" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">15</text>
+<rect class="bar" x="692.18" y="427.65" width="36.82" height="22.35" fill="#1f5fa8"><title>gap in [16, 17): 1 points</title></rect>
+<text x="710.59" y="423.65" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">1</text>
+<text x="710.59" y="466.00" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="normal">16</text>
+<rect x="70" y="70" width="660.00" height="380.00" fill="none" stroke="#444444"/>
+<text x="400.00" y="484.00" font-family="sans-serif" font-size="12" text-anchor="middle" font-weight="normal">gap, in bins [lo, lo + 1) (lower edge shown)</text>
+<text x="16.00" y="260.00" font-family="sans-serif" font-size="12" text-anchor="middle" font-weight="normal" transform="rotate(-90 16 260.00)">points</text>
+<text x="400.00" y="516.00" font-family="sans-serif" font-size="13" text-anchor="middle" font-weight="bold" class="caption">this grid of 33 points, not a probability law over the real numbers</text>
+<text x="70.00" y="554.00" font-family="sans-serif" font-size="10" text-anchor="start" font-weight="normal">Evidence about a grid of points, never a proof. Floats are used for drawing only.</text>
+</svg>

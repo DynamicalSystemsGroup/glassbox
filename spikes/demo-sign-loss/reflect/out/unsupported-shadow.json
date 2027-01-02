@@ -1,0 +1,24 @@
+{"unsupported": "shadowed binder",
+ "type_text":
+ "∀ (x : Real),\n  @LT.lt.{0} Real Real.instLT (@OfNat.ofNat.{0} Real (nat_lit 0) (@Zero.toOfNat0.{0} Real Real.instZero)) x →\n    ∀ (x : Real),\n      @LE.le.{0} Real Real.instLE (@OfNat.ofNat.{0} Real (nat_lit 0) (@Zero.toOfNat0.{0} Real Real.instZero)) x →\n        @Eq.{1} Real\n          (@HPow.hPow.{0, 0, 0} Real Nat Real\n              (@instHPow.{0, 0} Real Nat (@NPow.toPow.{0} Real (@Monoid.toNPow.{0} Real Real.instMonoid))) x\n              (@OfNat.ofNat.{0} Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))).sqrt\n          x",
+ "type_sha256":
+ "0f3c798333a353b288ee387243789f5254060a3912f92b668ee92ab3c4f9de54",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "source_pin":
+ {"module": "Fixtures",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Fixtures.shadow:0f3c798333a353b2",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "4eae69cc9bac87560e7d7ac8c1714ef744f3ba28d2109bee9ba260b4a721971f",
+ "reason":
+ "two binders are named x: the inner one shadows the outer, and reading them as one variable would change the claim; nothing is guessed",
+ "origin": "reflector fixture (code)",
+ "loaded_modules_sha256":
+ "e21be893eea8bda4a25d07dc58408c4db9dae89c325a57ad0288f1b2ad95e2f3",
+ "loaded_modules_outside_core_mathlib": ["Fixtures", "Reflect"],
+ "loaded_modules_count": 4080,
+ "declaration": "Fixtures.shadow"}

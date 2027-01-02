@@ -1,0 +1,13 @@
+version = 1
+revision = 3
+requires-python = ">=3.12"
+
+[[package]]
+name = "planted-worker"
+version = "0.0.0"
+source = { virtual = "." }
+
+[[package]]
+name = "modelclientlib2"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }

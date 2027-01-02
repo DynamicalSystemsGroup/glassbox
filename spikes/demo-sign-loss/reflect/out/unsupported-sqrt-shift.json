@@ -1,0 +1,24 @@
+{"unsupported": "Real.sqrt",
+ "type_text":
+ "∀ (x : Real),\n  @LE.le.{0} Real Real.instLE\n    (@HSub.hSub.{0, 0, 0} Real Real Real (@instHSub.{0} Real Real.instSub) x\n        (@OfNat.ofNat.{0} Real (nat_lit 1) (@One.toOfNat1.{0} Real Real.instOne))).sqrt\n    (@HSub.hSub.{0, 0, 0} Real Real Real (@instHSub.{0} Real Real.instSub) x\n        (@OfNat.ofNat.{0} Real (nat_lit 1) (@One.toOfNat1.{0} Real Real.instOne))).sqrt",
+ "type_sha256":
+ "ef2f94eb8d595128cb15a01cebc6d72f79ea900341c71df90785a7e22d15471c",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "source_pin":
+ {"module": "Fixtures",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Fixtures.sqrt_shift:ef2f94eb8d595128",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "916eecaab0b8bd86ed481b2b165d2f3a574b9c5fd05b9d65af3299454f1ed1d2",
+ "reason":
+ "the radicand is not syntactically a square or otherwise provably nonnegative; Mathlib's Real.sqrt is 0 on negative arguments, so mapping it to a library sqrt would be a guess, and none is made",
+ "origin": "reflector fixture (code)",
+ "loaded_modules_sha256":
+ "e21be893eea8bda4a25d07dc58408c4db9dae89c325a57ad0288f1b2ad95e2f3",
+ "loaded_modules_outside_core_mathlib": ["Fixtures", "Reflect"],
+ "loaded_modules_count": 4080,
+ "declaration": "Fixtures.sqrt_shift"}

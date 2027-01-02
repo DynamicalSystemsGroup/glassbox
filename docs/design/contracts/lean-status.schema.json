@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lean-status v0: the request and the reply (a slice of the lean-status contract; see lean-status.md)",
+  "$defs": {
+    "version": {"const": "0"},
+    "cause": {
+      "description": "The closed list of no_result causes (A4, T9). Adding one is a new version.",
+      "enum": [
+        "spawn_failure", "timeout", "cancel", "crash", "malformed_output", "unknown_status_word",
+        "artefact_missing_or_mismatched", "declaration_absent", "not_a_claim", "resource_limit"
+      ]
+    },
+    "concerns": {
+      "description": "What the no_result concerns (F10), for example status or export_check.",
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "floor_kind": {
+      "description": "The closed list of floor-item kinds (T11). Adding one is a new version.",
+      "enum": [
+        "sorry", "axiom", "native_decide", "decide_native", "partial", "implemented_by", "extern", "unsafe",
+        "opaque", "debug_skip_kernel_tc", "macro_introduced_axiom"
+      ]
+    },
+    "floor_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "declaration"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/floor_kind"},
+        "declaration": {"type": "string", "minLength": 1},
+        "detail": {"description": "For implemented_by, the target (F10).", "type": "string"}
+      }
+    },
+    "export_check": {
+      "description": "The library's own field (LD1). provenance is F09: the value was emitted by the Lean library. declaration_in_export is the presence condition (F10): accepted needs it true.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "provenance"],
+      "properties": {
+        "value": {"enum": ["accepted", "rejected", "no_result"]},
+        "cause": {"enum": [
+          "timeout", "crash", "malformed_output", "declaration_absent", "artefact_missing_or_mismatched",
+          "resource_limit", "not_run"
+        ]},
+        "declaration_in_export": {"type": "boolean"},
+        "provenance": {"const": "lean_library"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"value": {"const": "no_result"}}, "required": ["value"]},
+          "then": {"required": ["cause"], "properties": {"declaration_in_export": false}},
+          "else": {"required": ["declaration_in_export"], "properties": {"cause": false}}
+        },
+        {
+          "if": {"properties": {"value": {"const": "accepted"}}, "required": ["value"]},
+          "then": {"properties": {"declaration_in_export": {"const": true}}}
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["declaration", "status", "caption", "floor_items", "messages", "export_check"],
+      "properties": {
+        "declaration": {"type": "string", "minLength": 1},
+        "status": {"enum": ["proved", "open", "failed", "no_result"]},
+        "no_result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cause"],
+          "properties": {
+            "cause": {"$ref": "#/$defs/cause"},
+            "concerns": {"$ref": "#/$defs/concerns"}
+          }
+        },
+        "floor_items": {"type": "array", "items": {"$ref": "#/$defs/floor_item"}},
+        "messages": {
+          "description": "Lean's own messages, verbatim (its --json objects, never rewritten).",
+          "type": "array",
+          "items": {"type": "object"}
+        },
+        "export_check": {"$ref": "#/$defs/export_check"},
+        "caption": {"const": "the status is of the file's declaration as written"},
+        "binding": {"const": "as_written"},
+        "elaborated_statement": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "proved"}}, "required": ["status"]},
+          "then": {"required": ["binding", "elaborated_statement"]},
+          "else": {"properties": {"binding": false, "elaborated_statement": false}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "no_result"}}, "required": ["status"]},
+          "then": {"required": ["no_result"]},
+          "else": {"properties": {"no_result": false}}
+        }
+      ]
+    },
+    "file_reply": {
+      "description": "The library's reply for a file: the claims and the disposition the library computed from them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "disposition", "claims"],
+      "properties": {
+        "version": {"$ref": "#/$defs/version"},
+        "disposition": {"enum": ["all_proved", "proved_with_floor_items", "open", "failed", "no_result"]},
+        "claims": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/claim"}}
+      },
+      "allOf": [
+        {
+          "description": "no_result: some claim is no_result (worst first: no_result, failed, open, proved_with_floor_items, all_proved).",
+          "if": {"properties": {"disposition": {"const": "no_result"}}, "required": ["disposition"]},
+          "then": {"properties": {"claims": {"contains": {"properties": {"status": {"const": "no_result"}}, "required": ["status"]}}}}
+        },
+        {
+          "description": "failed: some claim failed and none is no_result.",
+          "if": {"properties": {"disposition": {"const": "failed"}}, "required": ["disposition"]},
+          "then": {"properties": {"claims": {
+            "contains": {"properties": {"status": {"const": "failed"}}, "required": ["status"]},
+            "items": {"properties": {"status": {"enum": ["proved", "open", "failed"]}}}
+          }}}
+        },
+        {
+          "description": "open: some claim is open and every claim is proved or open.",
+          "if": {"properties": {"disposition": {"const": "open"}}, "required": ["disposition"]},
+          "then": {"properties": {"claims": {
+            "contains": {"properties": {"status": {"const": "open"}}, "required": ["status"]},
+            "items": {"properties": {"status": {"enum": ["proved", "open"]}}}
+          }}}
+        },
+        {
+          "description": "proved_with_floor_items: every claim is proved and some claim has a floor item.",
+          "if": {"properties": {"disposition": {"const": "proved_with_floor_items"}}, "required": ["disposition"]},
+          "then": {"properties": {"claims": {
+            "contains": {"properties": {"floor_items": {"minItems": 1}}, "required": ["floor_items"]},
+            "items": {"properties": {"status": {"const": "proved"}}}
+          }}}
+        },
+        {
+          "description": "all_proved: every claim is proved and none has a floor item.",
+          "if": {"properties": {"disposition": {"const": "all_proved"}}, "required": ["disposition"]},
+          "then": {"properties": {"claims": {
+            "items": {"properties": {"status": {"const": "proved"}, "floor_items": {"maxItems": 0}}}
+          }}}
+        }
+      ]
+    },
+    "fault_reply": {
+      "description": "The relay's reply-level no_result for a fault it detects; the relay emits it with a fixed cause (A4).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "disposition", "no_result"],
+      "properties": {
+        "version": {"$ref": "#/$defs/version"},
+        "disposition": {"const": "no_result"},
+        "no_result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cause", "emitted_by"],
+          "properties": {
+            "cause": {"$ref": "#/$defs/cause"},
+            "concerns": {"$ref": "#/$defs/concerns"},
+            "emitted_by": {"const": "relay"}
+          }
+        }
+      }
+    },
+    "reply": {
+      "oneOf": [{"$ref": "#/$defs/file_reply"}, {"$ref": "#/$defs/fault_reply"}]
+    },
+    "request": {
+      "description": "What the relay is asked: no field can make a path or a name start with '-' (T7), and there is no free-form argument.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "claim_path", "declaration", "limits"],
+      "properties": {
+        "version": {"$ref": "#/$defs/version"},
+        "claim_path": {"type": "string", "pattern": "^[^-\\x00\\n][^\\x00\\n]*$(?!\\n)"},
+        "declaration": {"type": "string", "pattern": "^(\\*|[^-\\s,*][^\\s,*]*)$(?!\\n)", "description": "`*` (every top-level theorem of the file) or one name; no comma, no other `*`, never a leading `-`."},
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["timeout_seconds", "memory_mib", "pids"],
+          "properties": {
+            "timeout_seconds": {"type": "integer", "minimum": 1},
+            "memory_mib": {"type": "integer", "minimum": 1},
+            "pids": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/reply"
+}

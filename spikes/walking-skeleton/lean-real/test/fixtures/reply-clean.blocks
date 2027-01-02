@@ -1,0 +1,3 @@
+{"messages":[{"severity":"info","pos":{"line":1,"column":0},"endPos":null,"data":"WITNESS-REPLY"},{"severity":"info","pos":{"line":9,"column":0},"endPos":null,"data":"{\"claim\":\"attack_reply\",\"status\":{\"value\":\"proved\"}}"}],"env":2}
+====
+{"messages":[{"severity":"info","pos":{"line":1,"column":0},"endPos":null,"data":"SYNC-TOKEN-u6"}],"env":3}

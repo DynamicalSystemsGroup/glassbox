@@ -1,0 +1,50 @@
+{"variables": [{"name": "x", "domain": "Real"}],
+ "type_text":
+ "∀ (x : Real),\n  @LE.le.{0} Real Real.instLE (@OfNat.ofNat.{0} Real (nat_lit 0) (@Zero.toOfNat0.{0} Real Real.instZero)) x →\n    @Eq.{1} Real\n      (@HPow.hPow.{0, 0, 0} Real Nat Real\n          (@instHPow.{0, 0} Real Nat (@NPow.toPow.{0} Real (@Monoid.toNPow.{0} Real Real.instMonoid))) x\n          (@OfNat.ofNat.{0} Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))).sqrt\n      x",
+ "type_sha256":
+ "7296855af00767bda7746cf830399046805a83906d0a1fa745a6701b9a54476d",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "sympy": "Eq(sqrt(x**2), x)",
+ "source_pin":
+ {"module": "SignLoss.Claims",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "relation":
+ {"op": "Eq",
+  "args":
+  [{"op": "sqrt",
+    "args":
+    [{"op": "pow",
+      "args": [{"op": "var", "name": "x"}, {"value": 2, "op": "num"}]}]},
+   {"op": "var", "name": "x"}]},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:cancellation:7296855af00767bd",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "dfc73d53ff5d1b7a12a21c8247cbf9f29c873d6c508c3bfceb6b276a09af3c19",
+ "quantification": "forall",
+ "origin": "claim file (code)",
+ "loaded_modules_sha256":
+ "1b367f670c6f64d2cde5930c9a5667d4ac7c1f346421626a32536efca4f7568f",
+ "loaded_modules_outside_core_mathlib": ["Reflect", "SignLoss.Claims"],
+ "loaded_modules_count": 4052,
+ "hypotheses":
+ [{"tree":
+   {"op": "Le",
+    "args": [{"value": 0, "op": "num"}, {"op": "var", "name": "x"}]},
+   "sympy": "Le(0, x)"}],
+ "declaration": "cancellation",
+ "attachments":
+ [{"title": "domain: the real numbers",
+   "text":
+   "Every variable ranges over the Real numbers (Lean's type Real, Mathlib's completion of the rationals), all of them: negative, zero and positive. No nonnegativity assumption is added; a hypothesis appears only if the declaration states one.",
+   "id": "real-domain"},
+  {"title": "Real.sqrt is the nonnegative root",
+   "text":
+   "Real.sqrt is the nonnegative root: Real.sqrt y is the nonnegative square root of y (for y >= 0 the unique r >= 0 with r^2 = y). It is never the negative root, so Real.sqrt (x ^ 2) is |x|, not x.",
+   "id": "nonneg-root-convention"},
+  {"title": "Real.sqrt on a radicand that may be negative: a Lean convention",
+   "text":
+   "This record's radicands are syntactically nonnegative (such as x ^ 2), so reading Real.sqrt as the sqrt of a library is sound here and only here. Mathlib's Real.sqrt is 0 on negative arguments (Real.sqrt y = 0 for y < 0), while Python libraries differ (SymPy's sqrt of a negative is complex or an unevaluated root), so the mapping is not justified in general; the reflector returns unsupported for a radicand it cannot show nonnegative.",
+   "id": "radicand-scope"}]}

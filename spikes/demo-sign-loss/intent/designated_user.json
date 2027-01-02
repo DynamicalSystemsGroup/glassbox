@@ -1,0 +1,4 @@
+{
+ "role": "chief-engineer",
+ "note": "The designated user is configured by role, never by name. A confirmation is accepted only if the asserted identity equals this role. This checks the asserted identity against the configured role; it does not authenticate a person."
+}
