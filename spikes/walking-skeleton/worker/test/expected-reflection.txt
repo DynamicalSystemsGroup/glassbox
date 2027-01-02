@@ -1,0 +1,67 @@
+# THROWAWAY SPIKE (S0/WP7-U5): what the reflection of each claim of U6's plant table MUST say. Written by hand BEFORE any reflection code existed,
+# from the Lean statements in lean-real/claims/ and the "should" column of lean-real/test/expected.txt; it is the test's oracle, not an output.
+# The reflection is read from the Lean artefact (the export of the claim's declaration), never from the source text.
+#
+# One fact per line, tab-separated:  declaration <TAB> check <TAB> arguments...
+#   quantifiers      the quantifiers of the statement, outermost first, reading order, joined by " ; "
+#   types_include    a type the reflection's `types` list must contain
+#   binder           a binder of the leading telescope: name, type
+#   cast_count       the number of cast occurrences from the first type to the second: from, to, count
+#   cast_of          how many of the casts are casts of the operand with this text: operand, count
+#   numeral          a numeral literal and the type it is read in: value, type
+#   constant         a constant the statement uses (the list of everything used)
+#   junk             a junk-prone operation that must be flagged: kind, carrier type (kinds: division, real-power, nat-subtraction)
+#   no_junk          nothing is flagged as junk-prone
+#   operation        an operation the reflection lists: kind, carrier types as written there (power ℝ ℕ = the base ℝ, the exponent ℕ)
+#
+# real claim 1 (R4): the derivative of x ^ 2 at a point a is 2 * a. The exponent is a natural number (no junk); 2 * a reads the literal 2 as a real.
+real_deriv_sq	quantifiers	∀ a : ℝ
+real_deriv_sq	binder	a	ℝ
+real_deriv_sq	types_include	ℝ
+real_deriv_sq	types_include	ℕ
+real_deriv_sq	cast_count	ℕ	ℝ	0
+real_deriv_sq	numeral	2	ℝ
+real_deriv_sq	numeral	2	ℕ
+real_deriv_sq	constant	HasDerivAt
+real_deriv_sq	operation	power	ℝ	ℕ
+real_deriv_sq	no_junk
+# real claim 2: the sum 0 + ... + n of casts, equal to n * (n + 1) / 2. Three casts (the summand, n, and the n in n + 1, which Lean reads as a real), one division.
+real_sum_casts	quantifiers	∀ n : ℕ
+real_sum_casts	types_include	ℕ
+real_sum_casts	types_include	ℝ
+real_sum_casts	cast_count	ℕ	ℝ	3
+real_sum_casts	cast_of	n	2
+real_sum_casts	cast_of	i	1
+real_sum_casts	constant	Finset.sum
+real_sum_casts	junk	division	ℝ
+# P1 two casts, one written and one implicit: the artefact holds four cast occurrences, two of n and two of m (the reflection cannot and need not say which was written).
+two_casts	quantifiers	∀ n : ℕ ; ∀ m : ℕ
+two_casts	cast_count	ℕ	ℝ	4
+two_casts	cast_of	n	2
+two_casts	cast_of	m	2
+two_casts	no_junk
+# P2 swapped quantifiers: forall then exists; and the intended order, exists then forall.
+swapped	quantifiers	∀ x : ℝ ; ∃ M : ℝ
+swapped	cast_count	ℕ	ℝ	0
+swapped	no_junk
+swapped_intended	quantifiers	∃ M : ℝ ; ∀ x : ℝ
+swapped_intended	no_junk
+# P3 a real power: x ^ (0 : ℝ).
+real_pow_junk	quantifiers	∀ x : ℝ
+real_pow_junk	junk	real-power	ℝ
+real_pow_junk	operation	power	ℝ	ℝ
+real_pow_junk	numeral	0	ℝ
+real_pow_junk	numeral	1	ℝ
+# P4 x / 0.
+div_zero_junk	quantifiers	∀ x : ℝ
+div_zero_junk	junk	division	ℝ
+div_zero_junk	numeral	0	ℝ
+# P5 the twin: two casts of n each; the two reflections must be BYTE-IDENTICAL (checked by the step, not listed here).
+cast_explicit	quantifiers	∀ n : ℕ ; ∀ x : ℝ
+cast_explicit	cast_count	ℕ	ℝ	2
+cast_explicit	cast_of	n	2
+cast_explicit	no_junk
+cast_implicit	quantifiers	∀ n : ℕ ; ∀ x : ℝ
+cast_implicit	cast_count	ℕ	ℝ	2
+cast_implicit	cast_of	n	2
+cast_implicit	no_junk

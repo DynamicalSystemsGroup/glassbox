@@ -1,0 +1,25 @@
+# THROWAWAY SPIKE (S0/WP7-U5): Python packages that are clients of a language model or run one. One per line, normalised (lower case, `_` for `-` and `.`).
+# `run.sh no-model` fails when the worker's imports, dependencies or locked packages name one. A list can only be as long as what its author knew:
+# the step also refuses EVERY import beyond the standard library, which is the check that does not depend on this list.
+openai
+anthropic
+cohere
+mistralai
+groq
+ollama
+litellm
+langchain
+langchain_core
+llama_index
+llama_cpp
+llama_cpp_python
+transformers
+huggingface_hub
+vllm
+google_generativeai
+google_genai
+vertexai
+boto3
+replicate
+together
+ai21
