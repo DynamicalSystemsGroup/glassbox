@@ -1101,3 +1101,20 @@ items:
   - ops/logs/register.jsonl@2027-01-01T18:05:17Z
   pile: queue
   state: open
+- id: IN-ACE-68
+  ts: '2027-01-02T00:23:52Z'
+  source: watchdog
+  kind: audit-exception
+  text: 'register auditor exception of 2027-01-01T23:14:38Z copied by the watchdog: Register-audit run 4 of 2027-01-01, register
+    line 174: claimed a call moving the WP22 lock-wait measure file to glassbox-merge-waits.jsonl in the common directory,
+    with no WP2b change and the filter reverted. Found what landed on dev is a different placement (the per-user directory),
+    because the entry''s premise, that the lock''s glob is the only thing the WP2b tests check, was false: common_listing
+    lists the whole directory. Line 175 supersedes it 51 seconds later, but names lines 164 and 165, not 174, and the cited
+    evidence 8753b40 is the commit being reverted, not support for the call. Rule broken: PROTOCOL section 8 and the evidence
+    rule (a decision stands only if its evidence shows what it says); a superseded call should be named by the line that supersedes
+    it. Low severity, no product effect, scope and holder fine. Remedy: the ACE notes that line 175 also supersedes line 174.
+    1 entry audited, exception.'
+  refs:
+  - ops/logs/register.jsonl@2027-01-01T23:14:38Z
+  pile: queue
+  state: open
