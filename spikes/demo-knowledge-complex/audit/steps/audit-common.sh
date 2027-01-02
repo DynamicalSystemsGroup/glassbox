@@ -6,9 +6,10 @@ AUDIT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 . "$AUDIT_DIR/../lean/steps/lib.sh"        # LEAN_DIR, IMAGE, CACHE_VOLUME, policy.sh, wait_for_load, cleanup, HARD
 . "$STEPS_DIR/statements.sh"               # CLAIM_TABLE (the harness's Exprs), ALLOWED_AXIOMS, the pins
 AUDIT_INSIDE=$AUDIT_DIR/inside
-# the persisted export (8 MB: more than the package's own size test allows inside the tree), its manifest and stages: in this
-# checkout's git directory, which git never tracks. Nothing mounts it: the replays mount a host copy made inside the scratch.
-X=${KC_AUDIT_X:-$(git -C "$AUDIT_DIR" rev-parse --absolute-git-dir)/glassbox-kc-audit}
+# the persisted export (8 MB: more than the package's own size test allows inside the spike folder), its manifest and stages: in a
+# scratch at the checkout root, outside the spike folder. The root .gitignore has no `.scratch.*` rule, so the step writes a
+# `.gitignore` holding `*` inside it. Nothing mounts it: the replays mount a host copy made inside the policy scratch.
+X=${KC_AUDIT_X:-$(git -C "$AUDIT_DIR" rev-parse --show-toplevel)/.scratch.kc-audit-export}
 REPORT=${KC_AUDIT_REPORT:-$AUDIT_DIR/report.json}
 REPORTS_DIR=$(dirname "$REPORT")/reports
 PYAUDIT() { UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --project "$SPIKE_DIR" python -I "$AUDIT_DIR/kcaudit.py" "$@"; }
@@ -17,8 +18,10 @@ PYAUDIT() { UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline --projec
 claim_line() { claim_names | tr '\n' ' ' | sed 's/ $//'; }
 stmt_line() { for n in $(claim_names); do printf 'stmt_%s ' "${n##*.}"; done | sed 's/ $//'; }
 
-# The trusted reference source: one axiom per claim, whose TYPE is the Expr the harness built (the same mkConst/mkApp code as the
-# route (a) gate). It imports no claim file. `addDecl` makes the kernel check each statement is a well-formed type.
+# The trusted reference source: one DEFINITION per claim, `def stmt_<n> : Prop := <statement>`, whose value is the Expr the harness
+# built (the same mkConst/mkApp code as the route (a) gate). No axiom enters the environment. It imports no claim file. The one
+# `run_cmd` below only calls Lean's own `addDecl` on Exprs the harness built: it parses nothing and elaborates no claim text. The
+# kernel checks each statement is a well-formed Prop. KCStmts is compiled only by the `stmts` container, never by the claims build.
 gen_stmts_lean() {
   printf 'import Lean\nimport KC.Basic\nimport KC.Data.Clean\nimport KC.Data.OpenTriangle\nimport KC.Data.Degenerate\nopen Lean Elab Command\n\n'
   printf 'run_cmd do\n  let stmts : List (Name × Expr) := [\n'
@@ -27,7 +30,7 @@ gen_stmts_lean() {
     if [ $first -eq 1 ]; then first=0; else printf ',\n'; fi
     printf '    (`stmt_%s, %s)' "${n##*.}" "$e"
   done <<< "$CLAIM_TABLE"
-  printf '\n  ]\n  for (n, ty) in stmts do\n    liftCoreM <| addDecl (Declaration.axiomDecl { name := n, levelParams := [], type := ty, isUnsafe := false })\n'
+  printf '\n  ]\n  for (n, ty) in stmts do\n    liftCoreM <| addDecl (Declaration.defnDecl { name := n, levelParams := [], type := mkSort levelZero, value := ty, hints := ReducibilityHints.abbrev, safety := DefinitionSafety.safe })\n'
 }
 
 # the host-side hash pins of the hand-written definitions (as lean/steps/lean.sh): a changed or linked file gives a non-empty list

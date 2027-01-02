@@ -69,6 +69,19 @@ if [ "$(claim_of clean_counts route),$(claim_of clean_counts result)" = "b,rejec
 # ---- plant: a claim file that declares its own Eq-like forged constants under the library's names (shared declarations differ)
 # (covered by the unit tests over exports; a claim file that does so is also refused by route (a)'s header and provenance checks)
 
+# ---- plant: a claim module that imports KCStmts (the trusted reference module). The claim modules' environment must never include
+# it: KCStmts is compiled only in the stmts container, so the claims build cannot find it (audit: no export, not established), and
+# route (a)'s exact-imports rule refuses the same file (every claim rejected or no result).
+d=$(newcopy imports-stmts)
+edit "$d/lean/KC/Claims.lean" '/^import KC.Data.Degenerate/ { print; print "import KCStmts"; next } { print }'
+mkdir -p "$d/lean/inside"; cp -R "$LEANH/inside/." "$d/lean/inside/"
+run_audit "$d"
+expect_not_established "claim imports KCStmts"
+if [ "$(rget "d['membership']")" = "{}" ] && [ "$(rget "[c['route'] for c in d['claims']]")" = "['a', 'a', 'a', 'a', 'a', 'a', 'a']" ]; then pass "claim imports KCStmts: no export was made, every claim reads route (a) only"; else fail "claim imports KCStmts: no export, route a only"; fi
+KC_LEAN_DIR=$d/lean bash "$LEANH/steps/lean.sh" > "$d/lean.out" 2>&1; LRC=$?
+n_ok=$(pyjson "$d/lean/captures/results.json" "import json, sys; print(sum(1 for c in json.load(open(sys.argv[1]))['claims'] if c['result'] == 'accepted'))" 2>/dev/null)
+if [ "$LRC" -ne 0 ] && [ "$n_ok" = 0 ]; then pass "claim imports KCStmts: route (a) accepts no claim (rc=$LRC)"; else fail "claim imports KCStmts: route (a) accepted $n_ok claims (rc=$LRC)"; fi
+
 # ---- plant: the forged .olean, the P2 case route (a) cannot catch. The claim file runs elaborator code that adds
 # KC.Claims.clean_euler to the environment with the kernel check skipped (debug.skipKernelTC), with the proof term True.intro, so
 # the compiled .olean holds a declaration whose value does not have its type. Route (a) reads the .olean as data and accepts it.

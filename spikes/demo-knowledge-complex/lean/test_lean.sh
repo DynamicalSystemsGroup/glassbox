@@ -338,6 +338,24 @@ wait "$writer" 2>/dev/null
 if grep -q 'container exit' "$d/step.out"; then pass "pin during the run: the container ran"; else fail "pin during the run: the container ran (the writer was too late or too early)"; fi
 if grep -q 'changed while the container ran' "$d/step.out"; then pass "pin during the run: the step says the pin changed while the container ran"; else fail "pin during the run: the step says the pin changed while the container ran"; fi
 expect_plant "pinned file changed during the container run" clean_euler 'changed while the container ran'
+# (U5) the guard on that test: with the after-container check deleted (a copy of steps/ whose second `PB=$(pins_bad)` is `PB=`), the
+# same writer goes unnoticed: the step accepts. So the plant above is what keeps the check in place.
+d=$(newcopy pin-during-mutant)
+cp -R "$HERE/steps" "$TMPROOT/mutsteps"
+awk '/^PB=\$\(pins_bad\)$/ { n++; if (n == 2) { print "PB="; next } } { print }' "$HERE/steps/lean.sh" > "$TMPROOT/mutsteps/lean.sh"
+if [ "$(grep -c '^PB=$' "$TMPROOT/mutsteps/lean.sh")" -eq 1 ]; then pass "pin guard: the after-container check is deleted in the copy"; else fail "pin guard: the mutation did not apply"; fi
+(
+  n=0
+  while [ "$n" -lt 600 ]; do
+    if [ -n "$(docker ps -q --filter name=glassbox-kc-lean- 2>/dev/null)" ]; then printf -- '-- changed while the container ran\n' >> "$d/KC/Cx.lean"; exit 0; fi
+    sleep 0.2; n=$((n + 1))
+  done
+) &
+writer=$!
+SPIKE_DIR=$(cd "$HERE/.." && pwd) KC_LEAN_DIR=$d bash "$TMPROOT/mutsteps/lean.sh" > "$d/step.out" 2>&1; MRC=$?
+wait "$writer" 2>/dev/null
+if ! cmp -s "$d/KC/Cx.lean" "$HERE/KC/Cx.lean"; then pass "pin guard: the writer changed KC/Cx.lean during the run"; else fail "pin guard: the writer did not change KC/Cx.lean"; fi
+if [ "$MRC" -eq 0 ] && ! grep -q 'changed while the container ran' "$d/step.out"; then pass "pin guard: without the after-container check the change goes unnoticed (rc=0)"; else fail "pin guard: the mutant still refused (rc=$MRC)"; fi
 # (U5) results.json records `sources`: path (relative to the spike directory) -> sha256 of every KC/*.lean, taken on the host BEFORE
 # the container runs. In this plant KC/Cx.lean was changed during the run, so the recorded hash must be that of the unchanged file.
 if pyjson "$RJ" '

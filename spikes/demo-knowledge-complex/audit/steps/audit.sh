@@ -20,6 +20,7 @@ set -u
 reexport=0
 [ "${1:-}" = "--reexport" ] && reexport=1
 mkdir -p "$X" "$REPORTS_DIR" "$LEAN_DIR"
+[ -f "$X/.gitignore" ] || printf '*\n' > "$X/.gitignore"
 NAMES=$(claim_line)
 EXTRA="--extra $AUDIT_INSIDE/build.sh --extra $AUDIT_INSIDE/export.sh --extra $AUDIT_INSIDE/stmts.sh --extra $AUDIT_INSIDE/replay.sh --extra $AUDIT_DIR/steps/audit-common.sh --extra $STEPS_DIR/statements.sh"
 COULD=""; PINS_OK=1

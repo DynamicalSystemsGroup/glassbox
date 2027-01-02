@@ -1,8 +1,8 @@
 #!/bin/sh
 # THROWAWAY SPIKE (S0/WP25-U5): the TRUSTED REFERENCE export, POSIX sh. Runs no claim code and never sees KC/Claims.lean: it compiles
 # the definitions and data modules from /work/lean (read-only) and the harness-written /in/KCStmts.lean (read-only), which adds one
-# axiom stmt_<n> per claim whose TYPE is the Expr the harness built (mkConst/mkApp, lean/steps/statements.sh), then exports those
-# axioms. Build output goes to /tmp (tmpfs); the one writable mount is /out. Environment: NAMES.
+# definition `stmt_<n> : Prop := <statement>` per claim, the value being the Expr the harness built (mkConst/mkApp,
+# lean/steps/statements.sh), then exports those definitions (no axiom is added). Build output goes to /tmp (tmpfs); the one writable mount is /out. Environment: NAMES.
 set -u
 LIMIT=${KC_EXPORT_TIMEOUT:-900}
 BIN=$(cd /cache/project && lake env printenv LEAN_SYSROOT)/bin

@@ -152,7 +152,7 @@
     {
       "command": "lake env lean --root=/work/lean -o build/KC/Cx.olean KC/Cx.lean",
       "exit_code": 0,
-      "seconds": 2,
+      "seconds": 1,
       "stage": "build KC/Cx"
     },
     {
@@ -164,7 +164,7 @@
     {
       "command": "lake env lean --root=/work/lean -o build/KC/Data/Clean.olean KC/Data/Clean.lean",
       "exit_code": 0,
-      "seconds": 0,
+      "seconds": 1,
       "stage": "build KC/Data/Clean"
     },
     {
@@ -195,12 +195,12 @@
       "stage": "export"
     },
     {
-      "bytes": 8578039,
+      "bytes": 8578311,
       "command": "cd /cache/project && LEAN_PATH=/tmp/build-stmts lake env leanexport KCStmts -- stmt_clean_boundaryClosed stmt_clean_wellFormed stmt_clean_counts stmt_clean_euler stmt_open_triangle_not_wellFormed stmt_degenerate_not_wellFormed stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
       "exit_code": 0,
-      "host_sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
-      "seconds": 1,
-      "sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
+      "host_sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
+      "seconds": 2,
+      "sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
       "stage": "trusted_export"
     }
   ],
@@ -254,7 +254,7 @@
       "command": "leanchecker-paranoid --from-export /export/export.ndjson",
       "export_hash_rechecked": true,
       "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
-      "seconds": 1,
+      "seconds": 0,
       "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
     }
   },
@@ -341,12 +341,12 @@
     }
   },
   "trusted_export": {
-    "bytes": 8578039,
+    "bytes": 8578311,
     "command": "cd /cache/project && LEAN_PATH=/tmp/build-stmts lake env leanexport KCStmts -- stmt_clean_boundaryClosed stmt_clean_wellFormed stmt_clean_counts stmt_clean_euler stmt_open_triangle_not_wellFormed stmt_degenerate_not_wellFormed stmt_degenerate_shape_ok_but_boundary_sq_ne_zero",
     "exit_code": 0,
-    "host_sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
-    "seconds": 1,
-    "sha256": "1945d78390f53b53197f386bfb49735b5ef82b689930085ccae55eaecc585ea7",
+    "host_sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
+    "seconds": 2,
+    "sha256": "c032c40dcb3174309ac0e34dea53296a1492c1a57bd9be400e6ec1fead9a71d1",
     "stage": "trusted_export"
   },
   "unit": "S0/WP25-U5"

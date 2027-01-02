@@ -32,8 +32,9 @@ def trusted_builder(stmt_type="P"):
     b.definition("Q", b.const("Prop"), b.const("True"))
     P = b.const("P")
     Q = b.const("Q")
-    b.axiom("stmt_c1", P)
-    b.axiom("stmt_c2", P if stmt_type == "P" else Q)
+    # the harness's statements are DEFINITIONS `def stmt_<n> : Prop := <statement>`: no axiom enters the trusted environment
+    b.definition("stmt_c1", b.const("Prop"), P)
+    b.definition("stmt_c2", b.const("Prop"), P if stmt_type == "P" else Q)
     return b
 
 
@@ -134,7 +135,7 @@ def test_structural_compares_constants_not_print_text(tmp_path):
     t = Builder()
     t.axiom("A.P", t.const("Prop"))
     t.axiom("B.P", t.const("Prop"))
-    t.axiom("stmt_c1", t.const("B.P"))
+    t.definition("stmt_c1", t.const("Prop"), t.const("B.P"))
     assert kcaudit.structural(load(b, tmp_path, "c.ndjson"), "KC.Claims.c1", load(t, tmp_path, "t.ndjson"), "stmt_c1")[0] == "different"
 
 
@@ -377,6 +378,38 @@ def test_u4_fields_when_things_go_wrong(tmp_path):
     assert u4_problems(rep) == []
     assert all(x["result"] == "could not run" and x["cause"] for x in rep["replays"])
     assert all(x["in_export"] is False and x["type_matches"] is False and x["axioms"] == [] for x in rep["claims"])
+
+
+def test_a_statement_that_is_an_axiom_is_not_accepted_as_a_definition(tmp_path):
+    c, t = fresh_good(tmp_path)
+    ax = trusted_builder()
+    ax.axiom("stmt_c3", ax.const("P"))                 # an axiom under a statement name: the trusted environment holds no axiom
+    rep = kcaudit.build_report(good_facts(), c, load(ax, tmp_path, "t2.ndjson"), NAMES)
+    assert rep["status"] == "not established" and any("not a definition" in r for r in rep["reasons"])
+    assert kcaudit.build_report(good_facts(), c, t, NAMES)["status"] == "established"
+
+
+def test_a_claims_export_that_holds_a_statement_declaration_is_not_established(tmp_path):
+    # the claim modules' environment must never include KCStmts: a stmt_ declaration in the claims export means it did
+    b = Builder()
+    P = b.const("P")
+    b.definition("P", b.const("Prop"), b.const("True"))
+    b.axiom("propext", P)
+    b.thm("KC.Claims.c1", P, b.const("propext"))
+    b.thm("KC.Claims.c2", P, b.const("propext"))
+    b.definition("stmt_c1", b.const("Prop"), P)
+    rep = kcaudit.build_report(good_facts(), load(b, tmp_path, "c.ndjson"), load(trusted_builder(), tmp_path, "t.ndjson"), NAMES)
+    assert rep["status"] == "not established" and any("KCStmts" in r for r in rep["reasons"])
+
+
+def test_the_axiom_check_reads_the_claims_export_only(tmp_path):
+    c, t = fresh_good(tmp_path)
+    tb = trusted_builder()
+    tb.axiom("kc_bogus", tb.const("P"))
+    tb.definition("stmt_c4", tb.const("Prop"), tb.const("kc_bogus"))      # the trusted export reaches an axiom outside the list
+    rep = kcaudit.build_report(good_facts(), c, load(tb, tmp_path, "t3.ndjson"), NAMES)
+    assert rep["axioms"]["outside"] == {} and rep["axioms"]["ok"] is True
+    assert "kc_bogus" not in json.dumps(rep["axioms"]["per_claim"])
 
 
 def test_a_repeated_claim_name_is_not_established(tmp_path):

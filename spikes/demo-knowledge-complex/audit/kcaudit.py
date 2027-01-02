@@ -241,6 +241,15 @@ class Export:
         return self.expr(u[2]["type"])
 
 
+def _statement(exp, name):
+    """The statement a trusted declaration holds: for `def stmt_<n> : Prop := <statement>` its VALUE; an axiom's TYPE is read too (and
+    build_report refuses it as 'not a definition'). None if the name is not such a declaration."""
+    u = exp.units.get(tuple(name.split(".")))
+    if u is None or u[0] not in ("def", "axiom"):
+        return None
+    return exp.expr(u[2]["value"]) if u[0] == "def" else exp.expr(u[2]["type"])
+
+
 def membership(exp, names):
     return {n: tuple(n.split(".")) in exp.units for n in names}
 
@@ -302,13 +311,13 @@ def axioms_outside(axioms):
 def structural(exp_a, name_a, exp_b, name_b):
     """('equal' | 'different' | 'no result', reason). A missing side, or a declaration that has no type, is 'no result', never 'equal'."""
     try:
-        ta, tb = exp_a.decl_type(name_a), exp_b.decl_type(name_b)
+        ta, tb = exp_a.decl_type(name_a), _statement(exp_b, name_b)
     except (KeyError, ValueError, RecursionError) as e:
         return "no result", "comparison failed: %s" % e
     if ta is None:
         return "no result", "%s is not a declaration with a type in the claims export" % name_a
     if tb is None:
-        return "no result", "%s is not a declaration with a type in the trusted export" % name_b
+        return "no result", "%s is not a statement declaration in the trusted export" % name_b
     return ("equal", "") if ta == tb else ("different", "the exported types differ (canonical forms)")
 
 
@@ -440,6 +449,11 @@ def build_report(facts, claims_exp, trusted_exp, names, tools=None):
                     per_claim_reject[n] = "exported statement has a different type from the harness's"
                 elif r != "equal":
                     reasons.append("structural: %s: %s" % (n, why))
+            for p, u in sorted(trusted_exp.units.items()):
+                if isinstance(p[-1], str) and p[-1].startswith("stmt_") and u[0] != "def":
+                    reasons.append("statements: %s is a %s, not a definition: no axiom may enter the trusted environment" % (".".join(map(str, p)), u[0]))
+            if any(isinstance(p[-1], str) and p[-1].startswith("stmt_") for p in claims_exp.units):
+                reasons.append("isolation: the claims export holds a stmt_ declaration: the claim modules' environment included KCStmts")
             conflicts = shared_conflicts(claims_exp, trusted_exp)
             if conflicts:
                 reasons.append("provenance: declarations held by both exports differ: %s" % ", ".join(conflicts[:5]))
