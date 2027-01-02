@@ -253,8 +253,47 @@ def wait_for_load():
         waited += 30
 
 
+REMOVE_BOUND = 120  # seconds cleanup waits for a timed-out container to be really gone (a loaded host is slow to remove)
+REMOVE_INTERVAL = 1.0
+REMOVE_SETTLE = 3  # consecutive clear `ps -a` polls that count as gone (a container still being created may appear late)
+
+
+class ContainerNotRemoved(RuntimeError):
+    """Cleanup after a timeout could not show the container gone: the print is not established, never a quiet pass."""
+
+
+def remove_container(name, bound=None, interval=None, settle=None):
+    """`docker rm -f` the named container, then poll `docker ps -a` (every state: Created and Exited as well as running)
+    until it has been unlisted for `settle` polls in a row, up to `bound` seconds.
+
+    None when it is gone; otherwise the loud cause "container not removed: <name>" (with docker's own words when docker
+    failed). A docker error is never read as "removed": only successful `ps -a` polls that list nothing are. `rm -f` is
+    repeated on every poll, because the host time bound can fire while `docker run` is still creating the container: it then
+    appears (Created, never started) after the first removal, and a single clear poll would miss it. A `rm` that only says
+    the container does not exist is not an error once `ps -a` confirms nothing is listed."""
+    bound = REMOVE_BOUND if bound is None else bound
+    interval = REMOVE_INTERVAL if interval is None else interval
+    settle = REMOVE_SETTLE if settle is None else settle
+    deadline = time.monotonic() + bound
+    clear = 0
+    while True:
+        rm = subprocess.run(["docker", "rm", "-f", name], capture_output=True, text=True)
+        if rm.returncode != 0 and "no such container" not in rm.stderr.lower():
+            return f"container not removed: {name} (docker rm failed: {rm.stderr.strip()})"
+        ps = subprocess.run(["docker", "ps", "-a", "-q", "--filter", f"name=^{name}$"], capture_output=True, text=True)
+        if ps.returncode != 0:
+            return f"container not removed: {name} (docker ps failed: {ps.stderr.strip()})"
+        clear = 0 if ps.stdout.strip() else clear + 1
+        if clear >= settle:
+            return None
+        if time.monotonic() >= deadline:
+            return f"container not removed: {name}"
+        time.sleep(interval)
+
+
 def default_runner(ctx):
-    """Run the container under a time bound; exit code, or None on timeout. Removes exactly the container it named."""
+    """Run the container under a time bound; exit code, or None on timeout. Removes exactly the container it named, and on a
+    timeout waits until it is really gone (ContainerNotRemoved if it is not)."""
     p = subprocess.Popen(ctx.argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def _term(signum, frame):
@@ -265,9 +304,11 @@ def default_runner(ctx):
         try:
             return p.wait(timeout=ctx.hard)
         except subprocess.TimeoutExpired:
-            subprocess.run(["docker", "rm", "-f", ctx.container], capture_output=True)
+            cause = remove_container(ctx.container)
             p.kill()
             p.wait()
+            if cause is not None:
+                raise ContainerNotRemoved(cause)
             return None
     finally:
         subprocess.run(["docker", "rm", "-f", ctx.container], capture_output=True)
@@ -358,7 +399,10 @@ def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None, 
         if argv is None:
             return PrintResult("refused", "; ".join(refused), None, hashes)
         ctx = RunCtx(["docker", *argv], container, in_dir, out_dir, sorted(os.listdir(in_dir)), hard)
-        rc = (runner or default_runner)(ctx)
+        try:
+            rc = (runner or default_runner)(ctx)
+        except ContainerNotRemoved as e:
+            return PrintResult("not_removed", str(e), None, hashes)
         if rc is None:
             return PrintResult("timeout", f"the container hit the host time bound ({hard} s) and was removed", None, hashes)
         if rc != 0:
