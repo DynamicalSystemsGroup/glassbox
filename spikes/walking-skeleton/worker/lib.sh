@@ -121,7 +121,7 @@ export_claims() {
   container_run "$dest/claims.tar" "glassbox-worker-export-$$" bash /work/spikes/walking-skeleton/worker/inside/export-claims.sh "$@" && rc=0 || rc=$?
   if [ "$rc" != 0 ]; then echo "export: the container step exited $rc" >&2; return 1; fi
   # never `tar -x`: the stream is data from a container, and a symlink or special file in it must be refused, not followed
-  if ! wuv python -m checks.safe_untar "$dest/claims.tar" "$dest/out"; then echo "export: the copy-out was refused" >&2; rm -f "$dest/claims.tar"; return 1; fi
+  if ! wuv python -m checks.safe_untar "$dest/claims.tar" "$dest/out"; then echo "export: the copy-out was turned away" >&2; rm -f "$dest/claims.tar"; return 1; fi
   rm -f "$dest/claims.tar"
   for f in "$dest"/out/*; do mv "$f" "$dest/"; done
   rmdir "$dest/out"
