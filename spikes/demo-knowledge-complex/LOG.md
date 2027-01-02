@@ -475,3 +475,5 @@ From U2b on, each unit writes its own log under `log/`; this file only gains one
 
 - U2b, the gate checks where each constant comes from, the claim and data modules' exact imports, and pins `KC/Cx.lean` and
   `KC/Basic.lean` (lean-engineer): [log/U2b.md](log/U2b.md)
+- U9 (planned as U3c; its first two commits carry that name), `run.sh hygiene` and one mount policy that builds every container
+  launch and makes its scratch (test-engineer): [log/U9.md](log/U9.md)

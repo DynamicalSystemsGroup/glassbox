@@ -9,7 +9,7 @@ host-written inputs read-only, one writable mount (this container's own scratch,
 the scratch only after the container has exited, and only after every entry in it has been checked to be a regular file or a
 directory (a symlink, a fifo, a socket or a device rejects the whole output, before anything is read).
 
-A result is one of: ok | missing | crashed | timeout | unsafe_output | malformed. Only "ok" carries lists.
+A result is one of: ok | missing | crashed | timeout | unsafe_output | malformed | refused. Only "ok" carries lists.
 """
 
 import hashlib
@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BRIDGE_DIR = Path(__file__).resolve().parent
+MOUNT_POLICY = BRIDGE_DIR.parent / "hygiene" / "mountpolicy.py"  # R10: the one mount policy, run as a program (no import)
 IMAGE = "glassbox-skeleton"
 CACHE_VOLUME = "glassbox-skeleton-mathlib"
 MODULE_RE = re.compile(r"[A-Z][A-Za-z0-9]*")  # used with fullmatch: `$` would accept a trailing newline
@@ -109,16 +110,32 @@ def limit_seconds():
     return int(os.environ.get("KC_BRIDGE_LIMIT", "300"))
 
 
-def docker_argv(container, in_dir, out_dir, lean_dir, limit, module="Clean"):
-    return [
-        "docker", "run", "--rm", "--name", container, "--pull", "never", "--network", "none",
-        "-e", f"KC_LEAN_TIMEOUT={limit}", "-e", f"KC_MODULE={module}",
-        "-v", f"{CACHE_VOLUME}:/cache:ro",
-        "-v", f"{lean_dir}:/work/lean:ro",
-        "-v", f"{in_dir}:/in:ro",
-        "-v", f"{out_dir}:/out",
-        "-w", "/work", IMAGE, "sh", "/in/print.sh",
-    ]  # fmt: skip
+def launch_request(container, in_dir, out_dir, lean_dir, limit, module="Clean", scratch_id=None):
+    """The structured launch request (R10): what this step wants in the container. It holds no docker flags and no scratch path:
+    the scratch is named by the id the policy gave (`policy_scratch_new`); the launch policy (hygiene/mountpolicy.py) writes the
+    only argument list it knows from this, or refuses."""
+    return {
+        "scratch_id": scratch_id,
+        "name": container,
+        "image": IMAGE,
+        "mounts": [
+            (CACHE_VOLUME, "/cache", "ro"),
+            (str(lean_dir), "/work/lean", "ro"),
+            (str(in_dir), "/in", "ro"),
+            (str(out_dir), "/out", "scratch-rw"),
+        ],
+        "env": {"KC_LEAN_TIMEOUT": str(limit), "KC_MODULE": module},
+        "workdir": "/work",
+        "command": ["sh", "/in/print.sh"],
+    }
+
+
+def docker_argv(container, in_dir, out_dir, lean_dir, limit, module="Clean", scratch_id=None):
+    """The full `docker run ...` the policy writes for this launch; RuntimeError if it refuses."""
+    argv, problems = policy_argv(launch_request(container, in_dir, out_dir, lean_dir, limit, module, scratch_id))
+    if argv is None:
+        raise RuntimeError("; ".join(problems))
+    return ["docker", *argv]
 
 
 # ---- reading the container's output
@@ -260,6 +277,44 @@ def default_runner(ctx):
         signal.signal(signal.SIGTERM, old)
 
 
+def policy_scratch_new(place):
+    """(id, path) of a fresh scratch directory made by the launch policy (`scratch-new PLACE`); no caller names a scratch path.
+    RuntimeError (a `MOUNT-REFUSED ...` message) if the policy did not make one: an empty, missing or silent program refuses."""
+    p = subprocess.run([sys.executable, "-I", str(MOUNT_POLICY), "scratch-new", place], capture_output=True, text=True)
+    lines = p.stdout.split("\n")
+    if p.returncode == 0 and len(lines) == 3 and lines[2] == "" and lines[0].startswith(place + ".") and os.path.isdir(lines[1]):
+        return lines[0], lines[1]
+    why = [ln for ln in p.stderr.splitlines() if ln.startswith("MOUNT-REFUSED")]
+    raise RuntimeError("; ".join(why) or f"MOUNT-REFUSED no-verdict: the policy (exit {p.returncode}) made no scratch")
+
+
+def policy_argv(request):
+    """(argv, problems): the docker arguments (after `docker`) the launch policy writes for this request, or None and why not.
+
+    The policy (hygiene/mountpolicy.py, the same program the shell steps run) is run as a program, not imported. Fails closed:
+    the answer is used only if the program exited 0 and wrote a NUL-terminated, non-empty list starting `run`; an empty,
+    missing, crashing or silent policy program is a refusal (`MOUNT-REFUSED no-verdict`)."""
+    cmd = [sys.executable, "-I", str(MOUNT_POLICY), "--name", request["name"], "--image", request["image"]]
+    if request.get("scratch_id") is not None:
+        cmd += ["--scratch-id", request["scratch_id"]]
+    for src, dst, mode in request["mounts"]:
+        cmd += ["--mount", str(src), str(dst), str(mode)]
+    for k, v in request["env"].items():
+        cmd += ["--env", f"{k}={v}"]
+    if request.get("workdir"):
+        cmd += ["--workdir", request["workdir"]]
+    cmd += list(request.get("raw", [])) + ["--"] + list(request["command"])
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    if p.returncode == 0 and p.stdout.endswith("\0"):
+        args = p.stdout.split("\0")[:-1]
+        if args and args[0] == "run":
+            return args, []
+    lines = [ln for ln in p.stderr.splitlines() if ln.startswith("MOUNT-REFUSED")]
+    if not lines:
+        lines = [f"MOUNT-REFUSED no-verdict: the policy (exit {p.returncode}) did not give a launch to run"]
+    return None, lines
+
+
 _COUNTER = [0]
 
 
@@ -282,7 +337,11 @@ def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None, 
     hard = hard_seconds if hard_seconds is not None else limit * 3 + 60
     if wait_load:
         wait_for_load()
-    scratch = Path(tempfile.mkdtemp(prefix=".scratch.print.", dir=scratch_root or BRIDGE_DIR))
+    try:
+        scratch_id, scratch_path = policy_scratch_new("bridge")  # made by the policy, in its own place (scratch_root is unused)
+    except RuntimeError as e:
+        return PrintResult("refused", str(e), None, hashes)
+    scratch = Path(scratch_path)
     try:
         in_dir, out_dir, lean_stage = scratch / "in", scratch / "out", scratch / "lean"
         (lean_stage / "KC" / "Data").mkdir(parents=True)
@@ -295,10 +354,10 @@ def print_cx(name, lean_dir, *, runner=None, wait_load=True, hard_seconds=None, 
         (in_dir / "print.sh").write_bytes(got["harness/print_inside.sh"])
         _COUNTER[0] += 1
         container = f"glassbox-kc-print-{os.getpid()}-{_COUNTER[0]}"
-        ctx = RunCtx(
-            docker_argv(container, in_dir, out_dir, lean_stage, limit, name),
-            container, in_dir, out_dir, sorted(os.listdir(in_dir)), hard,
-        )  # fmt: skip
+        argv, refused = policy_argv(launch_request(container, in_dir, out_dir, lean_stage, limit, name, scratch_id))
+        if argv is None:
+            return PrintResult("refused", "; ".join(refused), None, hashes)
+        ctx = RunCtx(["docker", *argv], container, in_dir, out_dir, sorted(os.listdir(in_dir)), hard)
         rc = (runner or default_runner)(ctx)
         if rc is None:
             return PrintResult("timeout", f"the container hit the host time bound ({hard} s) and was removed", None, hashes)

@@ -18,7 +18,8 @@ MODS="KC/Cx KC/Basic KC/Data/Clean KC/Data/OpenTriangle KC/Data/Degenerate KC/Cl
 # The scratch must be under the checkout: the container runtime shares only the home tree with containers, not /tmp.
 # It is gitignored (.scratch.*) and removed on exit.
 mkdir -p "$LEAN_DIR"
-SCR=$(mktemp -d "$LEAN_DIR/.scratch.XXXXXX")
+policy_scratch_new lean || exit 1   # the policy makes the scratch (hygiene/mountpolicy.py scratch-new); a step never names one
+SCR=$POLICY_SCRATCH; SCR_ID=$POLICY_SCRATCH_ID
 NAMES_FILE=$SCR/container-names
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -60,7 +61,7 @@ if [ -n "$PB" ]; then echo "lean: hash pin mismatch before the container: $PB" >
 
 gen_gate > "$SCR/in/Gate.lean"; gen_decls > "$SCR/in/Decls.lean"; gen_axioms > "$SCR/in/Axioms.lean"
 wait_for_load || exit 1
-run_container lean check.sh -v "$SCR/in:/in:ro" -v "$SCR/out:/out" -e MODS="$MODS"
+run_container lean check.sh --mount "$SCR/in" /in ro --mount "$SCR/out" /out scratch-rw --env MODS="$MODS"
 crc=$?
 echo "lean: container exit $crc"
 if [ -n "$(docker ps -a -q --filter "name=^glassbox-kc-lean-$$\$")" ]; then echo "lean: the container is still present" >&2; exit 1; fi
