@@ -415,6 +415,16 @@ class Records:
         self.register = read_jsonl(logs / "register.jsonl")
         self.channel = read_jsonl(logs / "channel.jsonl")
         self.worklog = read_jsonl(logs / "worklog.jsonl")
+        # the lines the readers skip, counted once per run per file, here and not in each reader (S0/WP24-U11)
+        self.unreadable = {
+            name: sum(1 for line in lines if _when(line) is None)
+            for name, lines in (
+                ("alarms", self.alarms),
+                ("channel", self.channel),
+                ("worklog", self.worklog),
+                ("register", self.register),
+            )
+        }
         self._moving = None
         self._ci = None
 
@@ -707,6 +717,22 @@ def check_ci_unreadable(r):
     )
 
 
+def _unreadable_check(name):
+    """The check that says how many lines of one log the readers skipped: a fixed phrase, no line content (S0/WP24-U11).
+    Queued like every other finding, as an escalation for the chief engineer's inbox."""
+
+    def check(r):
+        n = r.unreadable[name]
+        if not n:
+            return None
+        return Finding(
+            f"unreadable-{name}", f"{name}: {n} unreadable line(s) skipped", 0.0, n
+        )
+
+    check.__name__ = f"check_unreadable_{name}"
+    return check
+
+
 CHECKS = [
     check_inbox_stale,
     check_alarm_stale,
@@ -716,6 +742,7 @@ CHECKS = [
     check_chief_engineer_waiting,
     check_ci_red,
     check_ci_unreadable,
+    *(_unreadable_check(n) for n in ("alarms", "channel", "worklog", "register")),
 ]
 
 
