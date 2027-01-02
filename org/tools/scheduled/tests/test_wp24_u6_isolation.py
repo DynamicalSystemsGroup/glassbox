@@ -186,3 +186,38 @@ def test_a_malformed_register_line_does_not_cost_the_exception_copy_or_the_notic
         i["kind"] for i in fx.drained()[1]["items"] if i["source"] == "watchdog"
     ] == ["audit-exception"]
     assert len(fx.notified()) >= 1
+
+
+# ---- the wrap around the copies: what it does when the guard does not help
+
+PHRASE = "watchdog: could not read the records for the missing-from-ACE copies"
+SECRET = "SECRET-REGISTER-TEXT"
+
+# lines the alarms and channel loops of `missing_from_ace` cannot read (they are not guarded, by design of this unit)
+UNREADABLE = {
+    "alarms-bare-string": ("alarms", SECRET),
+    "channel-bare-string": ("channel", SECRET),
+    "open-alarm-without-ts": (
+        "alarms",
+        {"id": "A-S1-9", "state": "open", "trigger": "dev-red", "text": SECRET},
+    ),
+    "blocker-post-without-ts": (
+        "channel",
+        {"from": "S1", "to": ["ACE"], "topic": "blocker", "text": SECRET},
+    ),
+}
+
+
+@pytest.mark.parametrize("case", UNREADABLE)
+def test_the_wrap_alone_keeps_the_run_alive_and_says_only_the_fixed_phrase(
+    fx, capsys, case
+):
+    """A pass certifies: when a line the guard does not cover makes `missing_from_ace` raise, the run still exits 0 and stamps the heartbeat, and stderr carries the fixed phrase and nothing of the bad line or of the exception."""
+    log, line = UNREADABLE[case]
+    fx.jsonl(log, line)
+    assert fx.run() == 0
+    err = capsys.readouterr().err
+    assert PHRASE in err
+    assert SECRET not in err
+    assert "Error" not in err  # no exception class name
+    assert fx.state.read_text().strip() == iso(NOW)
