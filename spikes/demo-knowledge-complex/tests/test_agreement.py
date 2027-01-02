@@ -578,9 +578,16 @@ def test_docker_a_data_module_that_does_not_elaborate_is_not_established(home_sc
 @needs_lean
 def test_docker_a_real_timeout_is_not_established_and_leaves_no_container(home_scratch):
     d = _emit_into(home_scratch, CLEAN)
-    r = agreement.run_agreement("Clean", CLEAN, CLEAN_SHA, d, hard_seconds=0.2)  # a bound that cannot be met
+    names = []
+
+    def runner(ctx):  # the real runner; it only records the fixed per-run name it passes to `docker run`
+        names.append(ctx.container)
+        return leanprint.default_runner(ctx)
+
+    def printer(name, lean_dir, **kw):
+        return leanprint.print_cx(name, lean_dir, runner=runner, **kw)
+
+    r = agreement.run_agreement("Clean", CLEAN, CLEAN_SHA, d, printer=printer, hard_seconds=0.2)  # a bound that cannot be met
     assert r["result"] == "not established" and r["lean_print"] == "timeout", r
-    left = subprocess.run(
-        ["docker", "ps", "-a", "-q", "--filter", "name=glassbox-kc-print"], capture_output=True, text=True
-    ).stdout.strip()
-    assert left == ""
+    # only this run's container: another session's `glassbox-kc-` container may be running at the same time
+    assert len(names) == 1 and leanprint.containers_named(names[0]) == []
