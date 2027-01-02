@@ -171,3 +171,25 @@ audit's). Not claimed: that the compiler, SymPy or the plots are correct in gene
 
 Evidence lists of `test_intent.py` and `test_views.py` gained one line, `reconstruct/out/corrected.json` (the corrected claim now
 reads it).
+
+## U12: a confirmation's linked evidence is rechecked (finding F12)
+
+Before: a confirmation recorded each linked file's SHA-256, but only the claim binding was rechecked. A changed Lean results record
+left intent "confirmed" (`matches_current [True]`) with no cause.
+
+Now intent reads "confirmed" only if the claim binding matches AND every linked file's current SHA-256 equals the one recorded
+(`store.check_evidence`, used by `store.confirmation_state(confirmations, claim, root)`). Otherwise it reads "not confirmed" with the cause
+"the evidence this confirmation linked has changed since". The old record stays in history; each record now carries `evidence_check` (per
+link: recorded and current SHA-256, `changed`, `reason`) and `evidence_changed`. `matches_current` is still the claim binding alone.
+
+The read is safe, in the pattern of `explore/safeio.py`: the root is opened as a directory and each component below it with O_NOFOLLOW;
+the last component is `lstat`ed (symlink or not regular: changed), opened O_NOFOLLOW|O_NONBLOCK and `fstat`ed. A missing, unreadable,
+symlinked (the file or a directory on its path) or non-regular file, and an absolute or `..` path, all count as changed. A later
+confirmation of the new evidence stands as before.
+
+Integrity: a recorded hash edited in the store without resealing fails `record_sha256` in `load_history` (intent reads "not established",
+"the store cannot be trusted"); edited and resealed (the seal is integrity, not a signature) it loads and the evidence check fires.
+
+Limits: the check is against the recorded hash at the link's path under the root the status is run with; it does not say which change
+is harmless. A hard link to another file is not detected on a linked file (its bytes are read and hashed as they are). The delivered
+store holds no confirmation, so the delivered status stays "pending".

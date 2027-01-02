@@ -906,7 +906,7 @@ def intent_status(paths: Paths, claim: dict | None = None) -> dict:
             "intent", labels.NOT_ESTABLISHED, labels.NOT_ESTABLISHED, cause="the store cannot be trusted: " + "; ".join(problems),
             files=files, label_list=_INTENT_LABELS,
         )
-    state = store.confirmation_state(confirmations, claim)
+    state = store.confirmation_state(confirmations, claim, paths.root)
     return _status(
         "intent",
         state["state"],

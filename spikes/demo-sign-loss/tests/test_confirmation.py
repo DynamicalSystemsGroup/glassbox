@@ -153,6 +153,14 @@ def test_a_confirmation_keeps_words_ids_versions_assumptions_time_and_links(scra
     assert problems == [] and [c["words"] for c in confirmations] == [WORDS]
 
 
+def test_a_confirmed_history_record_carries_the_evidence_check(scratch):
+    """U12 (F12): each history record says, per link, whether the linked file is still the one recorded."""
+    confirm_current(scratch)
+    old = status.intent_status(scratch)["history"][0]
+    assert old["evidence_changed"] is False
+    assert [(c["path"], c["changed"]) for c in old["evidence_check"]] == [(e["path"], False) for e in old["evidence"]]
+
+
 def test_the_timestamp_defaults_to_now_in_utc(scratch):
     record = confirm_current(scratch, now=None)
     assert record["timestamp"].endswith("+00:00")

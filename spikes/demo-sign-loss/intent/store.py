@@ -16,6 +16,7 @@ delivered store (`intent/store/`) holds no confirmation.
 from __future__ import annotations
 
 import datetime
+import errno
 import hashlib
 import json
 import os
@@ -80,6 +81,72 @@ def evidence_links(root, rels) -> list[dict]:
         if path.is_symlink() or not path.is_file():
             raise ConfirmationRefused(f"evidence file {rel} is missing or not a regular file")
         out.append({"path": p.as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    return out
+
+
+def _read_linked(root, rel: str) -> tuple[bytes | None, str]:
+    """(bytes, "") of a linked file, or (None, reason). Safe read, in the pattern of `explore/safeio.py`: the path must be relative
+    with no `..`; the root is opened as a directory and each component below it with O_NOFOLLOW, so a symlink anywhere on the path,
+    or a last component that is not a regular file, is refused; the file is opened non-blocking (a FIFO cannot hang the read) and
+    checked with `fstat` on the open descriptor."""
+    if not isinstance(rel, str) or not rel:
+        return None, "the link names no path"
+    p = pathlib.PurePosixPath(rel)
+    if p.is_absolute() or ".." in p.parts or "." in p.parts or "\\" in rel or "\x00" in rel:
+        return None, "the path is absolute or contains `..` (outside the root)"
+    fd = -1
+    try:
+        fd = os.open(os.fspath(root), os.O_RDONLY | os.O_DIRECTORY)
+        for part in p.parts[:-1]:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(fd)
+            fd = nxt
+        name = p.parts[-1]
+        st = os.lstat(name, dir_fd=fd)
+        if stat.S_ISLNK(st.st_mode):
+            return None, "the file is now a symlink"
+        if not stat.S_ISREG(st.st_mode):
+            return None, "the file is not a regular file"
+        leaf = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        try:
+            if not stat.S_ISREG(os.fstat(leaf).st_mode):
+                return None, "the file is not a regular file"
+            with os.fdopen(os.dup(leaf), "rb") as handle:
+                return handle.read(), ""
+        finally:
+            os.close(leaf)
+    except FileNotFoundError:
+        return None, "the file is missing"
+    except NotADirectoryError:
+        return None, "a directory on the path is a symlink or not a directory"
+    except OSError as err:
+        if err.errno == errno.ELOOP:
+            return None, "a directory on the path or the file is a symlink"
+        return None, f"the file cannot be read safely: {err.strerror or type(err).__name__}"
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
+def check_evidence(root, evidence: list[dict]) -> list[dict]:
+    """For each recorded link, whether the file is still the one linked: `changed` is True unless the file, read safely, has the
+    recorded SHA-256. A missing, unreadable, non-regular or symlinked file, or a path outside the root, is changed."""
+    out = []
+    for link in evidence:
+        recorded = link.get("sha256")
+        data, reason = _read_linked(root, link.get("path"))
+        current = hashlib.sha256(data).hexdigest() if data is not None else None
+        if data is not None and current != recorded:
+            reason = "the file's SHA-256 differs from the one recorded"
+        out.append(
+            {
+                "path": link.get("path"),
+                "recorded_sha256": recorded,
+                "current_sha256": current,
+                "changed": current is None or current != recorded,
+                "reason": reason,
+            }
+        )
     return out
 
 
@@ -201,8 +268,15 @@ def load_history(store_dir, role=None) -> tuple[list[dict], list[dict], list[str
     return confirmations, revisions, problems
 
 
-def confirmation_state(confirmations: list[dict], claim: dict) -> dict:
-    """pending | confirmed | not confirmed for `claim`, with every earlier record kept as history with its links."""
+EVIDENCE_CHANGED = "the evidence this confirmation linked has changed since"
+
+
+def confirmation_state(confirmations: list[dict], claim: dict, root) -> dict:
+    """pending | confirmed | not confirmed for `claim`, with every earlier record kept as history with its links.
+
+    A record stands only if its claim binding matches AND every file it linked still has the SHA-256 recorded (`check_evidence`,
+    read from `root`). `matches_current` is the claim binding alone; `evidence_changed` and `evidence_check` (which link
+    changed) are per record."""
     digest = binding_digest(claim)
     history = [
         {
@@ -221,11 +295,25 @@ def confirmation_state(confirmations: list[dict], claim: dict) -> dict:
         }
         for c in confirmations
     ]
+    for h in history:
+        h["evidence_check"] = check_evidence(root, h["evidence"])
+        h["evidence_changed"] = any(e["changed"] for e in h["evidence_check"])
     if not history:
         return {"state": labels.PENDING, "text": labels.INTENT_PENDING, "history": [], "confirmed": None}
     matching = [h for h in history if h["matches_current"]]
-    if matching:
-        latest = matching[-1]
+    standing = [h for h in matching if not h["evidence_changed"]]
+    if matching and not standing:
+        return {
+            "state": labels.NOT_CONFIRMED,
+            "text": (
+                f"not confirmed: {EVIDENCE_CHANGED}. The claim is the one confirmed, but a linked file is not the one the "
+                "confirmation was shown; a new confirmation is required. The earlier record stays as history, with each link's check."
+            ),
+            "history": history,
+            "confirmed": None,
+        }
+    if standing:
+        latest = standing[-1]
         return {
             "state": labels.CONFIRMED,
             "text": f"confirmed by {latest['file']}: the designated user's words are tied to this claim and reflection version",
