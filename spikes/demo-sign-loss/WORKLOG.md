@@ -812,6 +812,26 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
      corrected-claim guard. The `_kind` change and the DELIVERY text are PM-checked. Commits go on top.
   3. Points accepted with their causes.
   Then U8 and U9.
+- Polish passes are in. Both DELIVERY notes now carry a "PM-run mutants (not reviewer evidence)" section.
+  - U5 polish: the export, tool and route (a) exit codes must be the integer 0; `Statements.lean` and `image`
+    freshness entries are required; `_kind` is folded and pinned.
+  - U6 polish: the corrected-claim block needs a green audit; the DELIVERY note states the guard's limits.
+  - Checks: 610 pass, no MUTANT marker, dependencies unchanged, the store holds only README.
+  - Committed as d8696b9 (U5) and 024dbc7 (U6).
+  - A fresh, narrow trust review of the polish delta was started, per the ACE.
+  - PM-run mutant: dropping `Statements.lean` from `REQUIRED_EXTRA_INPUTS` is killed (2 failed, 408 passed). It
+    goes into the U5 DELIVERY note after the review.
+- U8 started in parallel (test-engineer). It writes only `failures/`, new files in `tests/`, and the top-level
+  `DELIVERY.md`, so it doesn't overlap the review.
+  - Targets: `run.sh failures` (nine rows, a tenth not-triggered case, a runner that ignores a defect exits non-zero),
+    `run.sh hygiene`, `run.sh all`.
+  - The brief carries the isolation rule, file tools only, load gate 25, one Lean-heavy process at a time, and
+    labels verbatim.
+- Fresh polish review (1e7ff66..024dbc7): PASS, with nothing blocking or fix-required.
+  - Every exit-code variant and every freshness-entry removal reads "not established". The corrected-claim block
+    follows the audit. `_kind` is equivalent (36 cases).
+  - Reviewer-run in-process mutants were all killed.
+  - Recorded in `intent/DELIVERY.md`. U5 and U6 are done.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

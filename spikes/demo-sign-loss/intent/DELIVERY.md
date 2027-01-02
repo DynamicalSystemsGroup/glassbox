@@ -126,3 +126,20 @@ with the Edit tool to a copy of d00d9ed outside the repository, then removed the
 | export `if not _is_int(e.get("exit_code"), 0):` to `if e.get("exit_code") != 0:` | invariant (ii); full `tests/` | survived: 1 passed; 326 passed (`0.0` slips through) |
 
 The survivor is pinned by the polish above: `exit_code` plants `0.0` and `False`, and float and bool values in invariant (ii).
+
+On the polish commit d8696b9, also PM-run: `REQUIRED_EXTRA_INPUTS = ("Audit.lean", "Statements.lean", "image")` changed to
+`("Audit.lean", "image")`, full `tests/`: killed, 2 failed, 408 passed.
+
+## Polish review (fresh trust reviewer, delta 1e7ff66..024dbc7): PASS
+
+No blocking or fix-required items.
+- Exit codes `0.0`, `False`, `"0"`, `-0.0`, `1.0`, `None`, `1` and `True` on the export, each tool and route (a) all read
+  "not established".
+- Removing each required freshness entry reads "not established".
+- The corrected-claim block follows the audit badge.
+- The `_kind` fold changes no state or cause text (36 cases).
+
+Reviewer-run mutants, swapped in-process with no file edited, were each killed by their own test:
+- the export, tool and route (a) exit-code checks loosened;
+- `REQUIRED_EXTRA_INPUTS` without `image`, without `Statements.lean`, or with `Audit.lean` only;
+- `_corrected` made to see the audit as established (the last is U6's).
