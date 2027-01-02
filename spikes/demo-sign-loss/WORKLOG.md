@@ -637,6 +637,147 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   PM checks: 298 in `tests/`; `run.sh intent` shows four established and intent pending; the store holds only
   README.md; no host paths, nothing large, dependencies unchanged. U5 committed. Realized 6 points (estimate 3)
   over 2 trust rounds, a fix pass, the confirm CLI and the short pass.
+- U6 briefed to a python-developer (R5, R18), in the approved layout.
+  - Layout: three panels, a shared `sample_id` selection, a top toggle highlighting U5's excluded population,
+    badges, reports and the choice.
+  - Labels are imported from `intent/labels.py` and never retyped. Statuses come from U5's `status.py`. U4's
+    outputs are validated before rendering, and a broken record renders "not established".
+  - Confirm is shown as the designated user's own command, with CONFIRM_ACTION. The page writes nothing.
+  - No network; inline assets; stdlib or host node for the DOM selection check (no headless browser in the image;
+    no downloads). The PM will do a real-browser check in the app's browser.
+  - Isolation: host-only, writing through `safeio`.
+- U6 is built.
+  - Tests: 354 in the spike (56 in U6's files). `run.sh views` produces a byte-deterministic page of 112,614 bytes.
+  - Red: collection errors, then mutants A–G and a duplicate id.
+  - The node-driven selection check passes.
+  - Deviations: the area picture is in the conceptual panel; badges are in the formal panel, with the full evidence
+    below.
+  - Flagged for the reviewer: U5's formal status ignores a top-level audit fail.
+
+  Sent to a trust-reviewer with a planted overwrite per output.
+
+  PM real-browser check (app browser, local file):
+  - no console messages and no resource loads;
+  - a real click on k=-6 selected it in all three worlds;
+  - the toggle marked 16 samples in each world and showed the corrected claim, and turning it off restored the page.
+
+  Passed to the reviewer: an unqualified "theorem violations" sentence, and a missing separator in the
+  corrected-claim routes.
+- An automated security finding (unescaped record values in `build.py`) was passed to the U6 reviewer.
+- U6 trust review: RETURN (U6 return 1).
+  - Held: layout, labels, R5, the intent display, and 10 planted overwrites.
+  - Blocking:
+    1. formal stays green when the audit fails (U5 `status.py` reads only the rows), contradicting ROUTE_B;
+    2. raw record values in `el()`: a sealed store payload in the claim id or reflection version lands raw, and the
+       CSP allows unsafe-inline;
+    3. chrome claims a Lean result regardless of status.
+  - Fix-required: the vocabulary `record` exemption and word list; no CSP test.
+  - U5 reopened for item 1 (requires a passing audit and all tools accepted) plus the "theorem violations" wording.
+    U6 got the single fix pass.
+  - Reported to the ACE early, because a label is in question.
+- ACE ruling on the label question.
+  - U5: route (b) is established only if the audit's top level passes, all tools are accepted and all rows pass.
+    Three plants, red against 2791b5c. A new commit on top. A narrow trust review of the delta. DELIVERY.md records
+    the reopening, with the cause "the status read the rows, not the verdict".
+  - U6: the guard is independent of U5, reading the ROUTE_B preconditions from the report. Payloads (markup, a fake
+    badge, an inline handler) go in the store and in the records, shown as text with no script run. The CSP carries
+    the hash and no unsafe-inline. Lean-claim sentences are gated on formal established.
+  - Escalation: U5's reopening and U6's return are one class, status honesty. A second return in either goes to
+    the ACE.
+  - The extra points go into the delivery record with their causes.
+  - Both builders were told.
+- U5 reopen fix is done.
+  - The new `replay_problems` (top level and tools, shared with `audit_status`) and `all_rows_problems` mean one bad
+    row fails every formal row. A tool with no result reads "no result".
+  - Red: 10 failed against a scratch copy identical to 2791b5c. Green: 191.
+  - The wording is fixed. Each formal row carries its own `p2_note`. DELIVERY.md records the reopening and its cause.
+  - U6's `test_views.py` has 3 failures until its pass lands.
+  - Sent to the U5 trust-reviewer for a narrow review of the delta. The U6 builder was told to regenerate.
+- U5 reopen-delta trust review: RETURN, blocking. This is the second return in the status-honesty class.
+  - The ACE's three plants are closed.
+  - But 12 planted `report.json` cases keep formal established:
+    - 3 where the audit is also wrong: a duplicate, unknown or tripled tool. `replay_problems` checks only that
+      there are at least 3 tools.
+    - 8 where formal contradicts the audit: member, axioms, route, export count, hash verified, exports missing,
+      `route_b_replay`, a non-dict declaration.
+    - 1 structural "different".
+  - Minor: the `ran`/`hash_verified` guard survives a mutant.
+  - Root cause: two partial copies of the ROUTE_B verdict drifting apart.
+  - Escalated to the ACE with options:
+    - A: one shared `route_b_verdict`, with formal requiring the audit to be established, plants for all 12, and a
+      deterministic invariant test over single-field mutations (recommended);
+    - B: drop route (b) from formal;
+    - C: relabel.
+  - U5 is held, uncommitted. U6's pass continues.
+- ACE ruling: option A with two changes. B and C refused.
+  - One `route_b_verdict` is the only implementation of the preconditions. Both statuses call it, formal requires
+    the audit to be established, and the failing precondition is the cause. The piecemeal checks are deleted.
+  - Plants for the 12 cases plus `ran` and `hash_verified`, red against the delta and against 2791b5c.
+  - Two deterministic invariants: formal is never established unless the audit is; the verdict is established only
+    on the unmutated report.
+  - U6's guard stays small and independent: formal is green only if the audit is green, and the audit is green only
+    with exactly the three named tools, once each, all accepted.
+  - The review uses the mutation tool where its sandbox runs, otherwise named hand mutants.
+  - A third return stops U5 and goes to the ACE with the reviewer's report. The cause goes in the delivery record:
+    "two copies of one verdict drifted".
+  - Both builders were told.
+- `org/tools/mutate.py` is now on origin/main and origin/dev. Trust reviewers will be briefed to use it, per the
+  ACE.
+- An automated security scan caught the U6 builder leaving mutants (M1, M2, M4, M5, M6) live in the tracked
+  `views/build.py`, against the brief. It was told to restore them, use a scratch copy, and paste an empty
+  `grep MUTANT`. PM check before commit. Debrief learning: mutants in tracked files slip past review; use the
+  mutation tool's sandbox.
+- ACE directed a merge of origin/main before the next trust review. Done as f2763e4 (no-ff, no rebase); it touches
+  no spike file and brings `org/tools/mutate.py`.
+  - `records.py check`: 0 findings.
+  - Spike tests: 582 passed (`tests`, `reflect`, `reconstruct`, `audit`), with the builders' in-flight work in the
+    tree.
+  - The mutation tool covers pure-Python status and page tests only. Container and Lean tests stay as named
+    one-line hand mutants in a scratch copy.
+- ACE: the mutation tool's allow rule is live, so brief trust reviewers to use it.
+  - PM reading of `mutate.py`: its profiles are only "org" (the root project, no sympy) and "scheduled". The spike's
+    own project is unreachable, so the baseline would be red and it would exit 2. It also clones committed HEAD
+    only.
+  - Reported to the ACE. Option 1, hand mutants in a scratch copy for the rest of WP23, is recommended. Option 2, an
+    org-side spike profile, is the ACE's call and not the PM's.
+- ACE ruling: option 1 now; the ACE is building option 2 (a "project" profile) in a governance PR.
+  - Reviewers make the scratch copy and apply each mutant with Write or Edit, never a script that copies or edits
+    code.
+  - A refusal stops that step, and its exact text goes to the ACE.
+  - Each delta is committed on the branch before its review.
+  - When the profile reaches main: merge again and switch the pure-Python reviews to it.
+- U6 fix pass is done.
+  - Tests: 383 pass across `tests/`, 69 in `test_views.py`. Red: 15 failed against the old code.
+  - Guard (ACE version): formal is green only with a green audit; the audit is green only with the three named
+    tools, once each, all accepted. It is read from the report, not from U5.
+  - Escaping by default (the `Raw` wrapper). Payloads (markup, a fake badge, a handler) in record and store fields
+    are shown as text.
+  - CSP: hashes for script and style, no unsafe-inline, `form-action` and `base-uri` set to none.
+  - The Lean sentence is gated on formal established. The vocabulary check is extended. There are separators.
+  - Builder slip (mutants in the tracked `build.py`, restored) is disclosed in `views/DELIVERY.md`.
+    `grep MUTANT` is empty.
+
+  PM real-browser check under the new CSP:
+  - the script runs, with no console messages;
+  - clicking k=-6 selects it in all three worlds;
+  - the toggle marks 16 in each world and shows the corrected claim.
+
+  U6's commit and recheck wait for U5's verdict, because U6's tests run against U5's in-flight `status.py`, and the
+  ACE requires each delta committed before its review.
+- U5 verdict pass is done.
+  - `route_b_verdict(paths, report)` is the only implementation. `audit_status` calls it. Formal rows read the audit
+    status.
+  - The piecemeal checks are deleted (grep is clean).
+  - 18 plants: red against 2791b5c (18 failed) and against the delta (16 failed; the two `ran`/`hash_verified`
+    plants were already guarded, and their mutant is killed).
+  - Both invariants hold over 400+ deterministic single-field mutations. The invariant found one new gap (a
+    missing `Audit.lean` freshness entry), now closed.
+  - Limit: removing the whole Statements.lean or image freshness entry is not caught.
+  - Tests: 210 in U5's files, 402 in `tests/`.
+
+  PM checks: no MUTANT marker, no host paths, nothing large, dependencies unchanged, the store holds only
+  README.md, 402 pass, and the runs reproduce the outputs. Committed the U5 delta, then U6, as separate commits on
+  the branch, before their reviews (ACE).
 
 ## Learnings for the WP23 debrief (PM-kept)
 

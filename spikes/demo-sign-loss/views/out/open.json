@@ -1,0 +1,36 @@
+{
+ "assumptions_added": [],
+ "authoritative": {
+  "declaration": "Real.sqrt_sq_eq_abs",
+  "expression": "Eq(sqrt(x**2), Abs(x))",
+  "record_sha256": "376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82",
+  "reflection_id": "reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931",
+  "reflection_version": "glassbox-reflect/0.1",
+  "source": "reflection",
+  "source_pin": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+ },
+ "control": {
+  "expected_by_cancellation": "-3",
+  "input": "-3",
+  "nonnegative_square_root": "3",
+  "sample_id": "k=-6",
+  "square": "9"
+ },
+ "control_kind": "exact rationals",
+ "domain": "all real numbers",
+ "expectation": "I have a signed real measurement. Squaring it and taking the square root should give the measurement back.",
+ "expectation_source": "user",
+ "hypotheses": [],
+ "narration": {
+  "note": "supplementary: written by the assistant, never the source of a value; the reflection above is the authoritative content",
+  "source": "assistant",
+  "supplementary": true,
+  "supplies_values": false,
+  "text": "Squaring forgets which side of zero the input was on, and the square root then returns the side at or above zero."
+ },
+ "quantifier": "forall",
+ "schema": "s0-wp23-open-1",
+ "value_sources": [
+  "reflection"
+ ]
+}
