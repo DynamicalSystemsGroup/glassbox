@@ -832,6 +832,33 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
     follows the audit. `_kind` is equivalent (36 cases).
   - Reviewer-run in-process mutants were all killed.
   - Recorded in `intent/DELIVERY.md`. U5 and U6 are done.
+- ACE: PR 9 (the mutation tool's `project` profile, and Write on `.mutants/plan.json` for trust-reviewer and
+  code-reviewer) is on main.
+  - Merged origin/main as 70a57ae (no-ff). It touches no spike file. `records.py check` shows 0 findings.
+  - PM smoke test of the profile on the spike: one known mutant (`Statements.lean` dropped from
+    `REQUIRED_EXTRA_INPUTS`) against `tests/test_status.py` was killed, rc 0, at 70a57ae. The plan and result files
+    were removed.
+  - Once the role change reaches new reviewer sessions (the ACE will say), reviewers use the tool for pure-Python
+    tests, and PM-run mutants stop.
+- ACE: the chief engineer's checkout is at aed6bc0, so new reviewer sessions have Write. From U8's trust review on,
+  reviewer mutants go through `mutate.py` with the project profile, and PM-run mutants stop. A refusal goes to the
+  ACE with its exact text.
+- U8 is built, not committed.
+  - `run.sh failures`: 9 of 9 caught, the tenth "not triggered", `--ignore N` exits 1.
+  - `run.sh hygiene`: 9 of 9 (first-parent walk, merges by their combined diff). `run.sh all`: exit 0.
+  - Tests: 520 passed, 2 xfailed.
+  - Two findings, pinned as strict xfails and PM-verified:
+    - F2, status honesty: the corrected claim's formal status is keyed by declaration name. A record without its
+      hypothesis still reads "established / checked by Lean".
+    - F1: the literal defect in row 2 (a nonnegative symbol at ingestion) is not caught. Row 2 injects the
+      hypothesis form only.
+  - Escalated to the ACE, per its rule for the status-honesty class:
+    - A: a Lean binding of the corrected claim, about 2 points (recommended);
+    - B: a host binding to the pinned form, about 1 point;
+    - C: disclose only.
+    - F1 fix proposed: the loader refuses symbol assumptions, about 0.5 point.
+  - U8 is held. `run.sh all` regenerated four tracked evidence files (timings and pids) that `failures/out`
+    records; one rerun and commit after the fixes.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
