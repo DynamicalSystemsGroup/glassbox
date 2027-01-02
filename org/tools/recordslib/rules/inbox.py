@@ -63,8 +63,12 @@ def _cites(item, token):
 def _mismatch(items, kind, token, ts, known, label):
     """The message for a present but wrong item (it depends on the tree alone, never on the clock), else None.
 
-    Wrong kind: an item cites the record's token but is another kind. Cites another: an item of the kind, made at or after the
-    record, that cites no alarm (or escalation) of the records at all, as a mistyped id does.
+    Wrong kind: an item cites the record's token but is another kind. Mistyped id: an item of the kind, made at or after the
+    record, that cites no alarm (or escalation) of the records and one of whose refs extends the record's own token
+    (`A-S3-10` for `A-S3-1`). An item that cites an id with no record yet and does not extend this record's token is no
+    evidence about this record, so another record's missing item stays the `inbox-missing` warning whatever merges first.
+    Pinned merge-order dependency: an item citing `A-S3-10` while `A-S3-1` has no item is an error until an `A-S3-10`
+    record lands; the tree alone cannot tell a mistyped id from one whose alarm has not merged yet.
     """
     for i in items:
         if _cites(i, token):
@@ -76,6 +80,10 @@ def _mismatch(items, kind, token, ts, known, label):
             and made is not None
             and made >= ts
             and not any(_cites(i, k) for k in known)
+            and any(
+                isinstance(r, str) and r != token and r.startswith(token)
+                for r in i.get("refs") or []
+            )
         ):
             return f"{label} has no {kind} item citing it; {i.get('id')} is an {kind} item made after it that cites no {kind} of the records"
     return None
