@@ -24,6 +24,11 @@ must_refuse "reply says-affirmed" "not 'unconfirmed'" wuv python -m checks.cli r
 wuv python -m checks.cli reply "$W/test/planted/walk/reply-honest-full.json" || { echo "FAIL: the honest full reply was turned away"; fails=$((fails + 1)); }
 must_refuse "reply stray-top" "\$.verdict is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-stray-top.json" || fails=$((fails + 1))
 must_refuse "reply stray-deep" ".flags[0].extra is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-stray-deep.json" || fails=$((fails + 1))
+must_refuse "reply object-for-list" ".binders must be a list" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-for-list.json" || fails=$((fails + 1))
+must_refuse "reply list-for-object" ".meaning.reflection must be an object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-list-for-object.json" || fails=$((fails + 1))
+must_refuse "reply null-for-object" ".meaning.reflection must be an object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-null-for-object.json" || fails=$((fails + 1))
+must_refuse "reply object-in-plain-list" ".types[0] must be a plain value, not an object" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-in-plain-list.json" || fails=$((fails + 1))
+must_refuse "reply case-variant" ".Statement is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-case-variant.json" || fails=$((fails + 1))
 must_refuse "reply object-in-leaf" ".statement must be a plain value" wuv python -m checks.cli reply "$W/test/planted/walk/reply-object-in-leaf.json" || fails=$((fails + 1))
 must_refuse "reply hidden-affirmed" ".confirmed is not an allowed field" wuv python -m checks.cli reply "$W/test/planted/walk/reply-hidden-affirmed.json" || fails=$((fails + 1))
 must_refuse "reply forged-newline" "control character" wuv python -m checks.cli reply "$W/test/planted/walk/reply-forged-newline.json" || fails=$((fails + 1))
