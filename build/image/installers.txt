@@ -1,0 +1,7 @@
+# The installers the product image fetches at build time, by version and sha256 (one line per architecture).
+# Fields: name version arch sha256 url. `install-pinned.sh` refuses a file whose sha256 differs from its line here.
+# elan v4.5.0: GitHub's release API reports a sha256 digest per asset (elan publishes no checksum file); the two digests
+# below were read from it on 2027-01-01 and are the ones the walking skeleton's image verified. Bumping elan is a
+# deliberate change of this file and the version in build/pins.md together.
+elan 4.5.0 aarch64 bcbd317af7c5b6a14c55cbaa601045f4bd2513ec36ae38cc0764bd894e270695 https://github.com/leanprover/elan/releases/download/v4.5.0/elan-aarch64-unknown-linux-gnu.tar.gz
+elan 4.5.0 x86_64 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4 https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz

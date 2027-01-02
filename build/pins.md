@@ -25,6 +25,10 @@ mission's D-2 (`org/missions/1/mission.yaml`) is the authority for this split.
 | Rust lock | `Cargo.lock` | the Rust dependencies | `cargo update`, reviewed | M1, with the first crates |
 | Lean packages | `lake-manifest.json` | the Lean package revisions, Mathlib included | `lake update`, with `lean-toolchain` moving in step | M1, with the first Lean package |
 | Image digests | the image definition's recorded digest per architecture (S0/WP10) | the container image on linux/arm64 and linux/amd64 | rebuilt reproducibly and re-recorded | M1, S0/WP10 |
+| Image base | `build/image/Dockerfile`, `FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c` | the base of the product image: the digest of the multi-arch index (both architectures; its linux/arm64 manifest is `sha256:898b9f95fe67a02cfcc6bf94ad4876c4294e434edc9052e858cb430c2af40ec5`), read on 2027-01-01 | re-read with `docker buildx imagetools inspect`, edit the digest and this row together | S0/WP26 |
+| Image installers | `build/image/installers.txt` | elan 4.5.0 on aarch64 and x86_64, each by sha256 (`install-pinned.sh` fails closed on a mismatch) | edit the file and the version here together | S0/WP26 |
+| Image toolchain | `lean-toolchain` through the image's `LEAN_TOOLCHAIN` build argument | the Lean inside the image is the repository's, installed by elan; the archive itself is not hash-pinned (see the exceptions) | the one toolchain bump above | S0/WP26 |
+| Image checks | `build/ci/pin_check.py` rule R7 | the image definition's base by digest, a non-root last user, no Python, uv, bubblewrap or (in the shipped stage) git, every installer hashed | a change to the rule is a change to the script and its tests | S0/WP26 |
 
 ## What cannot be pinned by digest
 
@@ -40,6 +44,13 @@ is pinned by digest yet; once one is, it is pinned by digest and listed above.
 is not listed here.
 
 ## Exceptions: pinned by version, not by hash
+
+Three inputs of the product image are not pinned by a hash yet, and so the image is not built in CI (`build/README.md`):
+the Lean toolchain archive that elan downloads (about 1.02 GB on linux/arm64; its sha256 is not recorded, and elan does
+not check it against one of ours), the Debian packages (`ca-certificates`, `curl` in a build stage that is not shipped,
+and `git` in the `fill` stage that is not shipped; apt resolves them on the day), and Mathlib's prebuilt cache files
+(identified by the content hashes Mathlib's cache tool embeds in their names, and selected by the revision in
+`lake-manifest.json`).
 
 In phase 0 four inputs are fixed by a version or a label, not by a hash: the lychee binary (`lycheeVersion: v0.24.2`,
 downloaded by its action as a version-tagged tarball, with no checksum), the uv binary that the uv setup action fetches

@@ -1,0 +1,189 @@
+"""Tests of build/image/check.sh (S0/WP26-U6): the run-time properties of the product image.
+
+Each property is shown red first: a fixture image that breaks exactly that property, or a run that relaxes exactly
+one run flag, must make the check print `FAIL <name>` and exit 1; the good fixture must print `PASS <name>` for
+every property and exit 0. The fixtures are built with no network from a local image (the skeleton's) and are
+STAND-INS, not the product image: the product image needs a fetch that the chief engineer has not approved.
+
+These tests need Docker, the local stand-in base image `glassbox-skeleton` and its cache volume
+`glassbox-skeleton-mathlib`; without them every test is skipped, and CI (which has neither) skips them.
+Every object they create is named `glassbox-u6-*` and is removed at the end.
+"""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+CHECK = Path(__file__).resolve().parents[1] / "check.sh"
+BASE = "glassbox-skeleton"
+CACHE = "glassbox-skeleton-mathlib"
+COPY = "glassbox-u6-cache"
+EMPTY = "glassbox-u6-empty-cache"
+PROPERTIES = [
+    "non-root",
+    "no-network",
+    "read-only-root",
+    "cache-read-only",
+    "toolchain-version",
+    "no-python",
+    "no-bwrap",
+    "no-git",
+    "mathlib-probe",
+]
+
+GOOD = """\
+FROM glassbox-skeleton
+RUN set -e; t=$(ls -d /opt/elan/toolchains/*); ln -s "$t" /opt/lean; \\
+    rm -rf /opt/cargo /opt/rustup /opt/repl /usr/local/bin/uv /usr/local/bin/uvx /usr/bin/git /usr/lib/git-core /usr/local/bin/rustup-init; \\
+    useradd --uid 10001 --create-home glassbox
+ENV PATH=/opt/lean/bin:/usr/local/bin:/usr/bin:/bin
+USER glassbox
+WORKDIR /work
+"""
+
+# variant name -> (lines added to GOOD, the one property that must fail)
+BAD = {
+    "root": ("USER root\n", "non-root"),
+    "python": (
+        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/local/bin/python3 && chmod +x /usr/local/bin/python3\nUSER glassbox\n",
+        "no-python",
+    ),
+    "uv": (
+        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/local/bin/uv && chmod +x /usr/local/bin/uv\nUSER glassbox\n",
+        "no-python",
+    ),
+    "bwrap": (
+        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/bin/bwrap && chmod +x /usr/bin/bwrap\nUSER glassbox\n",
+        "no-bwrap",
+    ),
+    "git": (
+        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/bin/git && chmod +x /usr/bin/git\nUSER glassbox\n",
+        "no-git",
+    ),
+    "no-lean": ("USER root\nRUN rm /opt/lean\nUSER glassbox\n", "toolchain-version"),
+}
+
+pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="no docker")
+
+
+def docker(*args, input=None, check=True):
+    return subprocess.run(
+        ["docker", *args],
+        input=input,
+        text=True,
+        capture_output=True,
+        check=check,
+        timeout=600,
+    )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def prerequisites():
+    if docker("image", "inspect", BASE, check=False).returncode != 0:
+        pytest.skip(f"no local image {BASE}")
+    if docker("volume", "inspect", CACHE, check=False).returncode != 0:
+        pytest.skip(f"no local volume {CACHE}")
+
+
+@pytest.fixture(scope="session")
+def images(prerequisites, cache_volume):
+    built = []
+
+    def build(name, extra):
+        tag = f"glassbox-u6-{name}"
+        docker("build", "-q", "-t", tag, "-", input=GOOD + extra)
+        built.append(tag)
+        return tag
+
+    yield build
+    for tag in built:
+        docker("rmi", tag, check=False)
+
+
+@pytest.fixture(scope="session")
+def empty_volume(prerequisites):
+    docker("volume", "create", EMPTY)
+    yield EMPTY
+    docker("volume", "rm", EMPTY, check=False)
+
+
+@pytest.fixture(scope="session")
+def cache_volume(prerequisites):
+    """A local copy of the skeleton's cache with the fill procedure's last step applied (chmod a+rX): the cache
+    files are unpacked mode 0600, which a non-root user cannot read."""
+    docker("volume", "create", COPY)
+    docker(
+        "run", "--rm", "--name", "glassbox-u6-copy", "--network", "none",
+        "-v", f"{CACHE}:/src:ro", "-v", f"{COPY}:/dst", BASE,
+        "sh", "-c", "cp -a /src/. /dst/ && chmod -R a+rX /dst",
+    )  # fmt: skip
+    yield COPY
+    docker("volume", "rm", COPY, check=False)
+
+
+def run_check(image, volume=COPY, env=None):
+    import os
+
+    return subprocess.run(
+        ["bash", str(CHECK), image, volume],
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=900,
+        env={**os.environ, **(env or {})},
+    )
+
+
+def verdicts(out):
+    result = {}
+    for line in out.splitlines():
+        head, _, rest = line.partition(" ")
+        if head in ("PASS", "FAIL"):
+            result[rest.split(":")[0].strip()] = head
+    return result
+
+
+def test_good_image_passes_every_property(images):
+    tag = images("good", "")
+    done = run_check(tag)
+    print(done.stdout, done.stderr)
+    assert done.returncode == 0
+    assert verdicts(done.stdout) == {p: "PASS" for p in PROPERTIES}
+
+
+@pytest.mark.parametrize("variant", sorted(BAD))
+def test_a_wrong_image_fails_its_property(images, variant):
+    extra, prop = BAD[variant]
+    tag = images(variant, extra)
+    done = run_check(tag)
+    print(done.stdout, done.stderr)
+    assert done.returncode == 1
+    seen = verdicts(done.stdout)
+    assert seen[prop] == "FAIL"
+    assert {p for p, v in seen.items() if v == "FAIL"} <= {prop, "mathlib-probe"}
+
+
+@pytest.mark.parametrize(
+    "sabotage,prop",
+    [
+        ("network", "no-network"),
+        ("rw-root", "read-only-root"),
+        ("rw-cache", "cache-read-only"),
+    ],
+)
+def test_a_relaxed_run_flag_fails_its_property(images, sabotage, prop):
+    tag = images("good", "")
+    done = run_check(tag, env={"GLASSBOX_CHECK_SABOTAGE": sabotage})
+    print(done.stdout, done.stderr)
+    assert done.returncode == 1
+    assert verdicts(done.stdout)[prop] == "FAIL"
+
+
+def test_an_empty_cache_fails_the_probe(images, empty_volume):
+    tag = images("good", "")
+    done = run_check(tag, volume=empty_volume)
+    print(done.stdout, done.stderr)
+    assert done.returncode == 1
+    assert verdicts(done.stdout)["mathlib-probe"] == "FAIL"
