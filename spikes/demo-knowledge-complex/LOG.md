@@ -484,3 +484,239 @@ From U2b on, each unit writes its own log under `log/`; this file only gains one
 - U6, the three-worlds page: one self-contained views/index.html from the records, with cross-selection, escaped record text and qualified words (python-developer): [log/U6.md](log/U6.md)
 - U7, the failure runner (9 rows, row 7 partly caught), run.sh all, the container label (F6) and the completed DELIVERY.md (test-engineer): [log/U7.md](log/U7.md)
 - U11, cleanup after a host timeout: kill the client, remove the container by its name, and fail loudly if it stays (python-developer): [log/U11.md](log/U11.md)
+- U8, the answer to the question (R14): what each world establishes, where they differ, and what S6 and the trust model must do (researcher): [the U8 section of this log](#u8-the-answer-r14-researcher-2027-01-02)
+
+## U8: the answer (R14), researcher, 2027-01-02
+
+**Label.** Desk and builder evidence. It is not counted toward R-30 or the user tests. Every result below was read from a
+record in this folder or from a run named here; what was not seen is said so.
+
+### The question and the short answer
+
+When a knowledge complex is held as relational content (RDF, OWL, SHACL, SPARQL) and its structure is claimed in Lean, what does
+each world establish, where do they differ, and what must the interpretive runtime show so that "conforms" is never read as
+"proved"?
+
+- **The semantic-web world establishes** that the graph, as given, satisfies each SHACL constraint at each node the shapes
+  target, under a named shapes file and a named inference setting. SPARQL tables say what the graph says. OWL RL adds triples and
+  refuses nothing. It does not establish structure beyond what the constraints approximate, nor anything at a node the shapes do
+  not target.
+- **The formal world establishes** that Lean's kernel accepted a claim about the data module generated from the RDF (route (a),
+  with the P2 hole), and that two independent kernels replayed an export of the claims (route (b)). It does not establish that the
+  emitter, the library, or the user's meaning is right.
+- **They differ** on the degenerate face (SHACL conforms, Lean refutes), on the vacuous graphs (SHACL conforms, nothing targeted,
+  so there is no complex for Lean to speak of), and on F13 (SHACL conforms in the reviewer's reading, and Lean's `Cx` type cannot
+  express the case at all).
+- **The runtime must show** the route and the caveat beside every status, the count of nodes a shape targeted beside every
+  "conforms", the hash each status speaks about, and never the words valid, verified, confirmed or proved for a shape result.
+
+### 1. What was run
+
+All from the repository root, through `spikes/demo-knowledge-complex/run.sh`, on branch S0-WP25-U8 at 946f258 (dev), 2027-01-02. The unit's own commits (946f258 to 9ccd560) change only `LOG.md`
+(`git diff --name-only 946f258 9ccd560 -- spikes/demo-knowledge-complex`). The later merge of dev (7e35192) brought in U7's and
+U11's files: `DELIVERY.md`, `log/U7.md`, `log/U11.md`, `bridge/leanprint.py`, `failures/runner.py`, `failures/steps/all.sh`,
+`failures/steps/failures.sh`, `hygiene/mountpolicy.py`, `hygiene/policy.sh`, `hygiene/scan.py` and eight files under `tests/`. So the
+runs below hold for 946f258 and for this unit's own changes; they were **not repeated** on 7e35192, and `bridge/leanprint.py` and
+`hygiene/` (which `run.sh bridge` uses) differ between the two. The same code, differing only in LOG.md, was run in full on dev
+plus U11 (15ec7bb) in the PM's pre-gate check: spike suite 719 passed, `run.sh failures` 8 of 9 rows caught with row 7 partly
+caught (rc 1, as designed), `run.sh views` and `run.sh hygiene` rc 0, no leftover containers. That run is not kept as a record
+and was not rerun by this unit.
+
+Python only through uv (`uv.lock` sha256 `d5f4779208a0144570f5864cfc41f58519863a8c911f72bbc30b11277f473d14`). The image is
+`glassbox-skeleton`, id `sha256:8fc5b4987fc606086f2856c4b803e3698ae45fdd648a46eedbdac8748e4482a6`, read by `run.sh env`.
+
+| Command | rc | Result | Record (sha256) |
+|---|---|---|---|
+| `run.sh status` | 0 | formal claim checked: accepted (route a) with the P2 text; export replay: accepted (route b); shape conformance: conforms; same complex: agrees ("a comparison of lists, not a proof") | `status/out/verdict.json` `8277f8f2803b7cffc1834d0ab22f1d14175086a8c8b7985b8e7ce950132a0eb2` (unchanged) |
+| `run.sh views` | 0 | wrote `views/index.html`, 179801 bytes | `d54f0a49d6db1b342d456c419445be60e9ce13eeefa3a10b294fd5cc03edf3a4` (unchanged) |
+| `run.sh env` | 0 | "env: all checks passed"; image id equals the pin; `leanexport` present in the toolchain bin | `env/env.json` (not hashed here) |
+| `run.sh semweb` | 0 | four records regenerated, byte for byte as committed | `semweb/out/shacl_record.json` `5b7a734a2ee358a996477480357b386c5bddfb71a09ca836deecde4e51d5e01f`; `sparql_tables.json` `505db36bfd20114b1dc5d4dbd0dc11447995c7f18466946e5dd71ce9fb31670c`; `owl_rl.json` `c142f588d0162c4bdf2c8244ac5257b9b30a4f067fe95c9fb884c67c2c42821d`; `api_vs_raw.json` `f3b261f250cbc9191cd1f75357ceb8943a1f8dfffcbb480917d9ec0def9081a3` |
+| `run.sh bridge` | 0 | "bridge: all checks passed"; the two vacuous graphs: "unsupported ... same complex: not established" | `bridge/out/bridge.json` `fb5259401d242b43f9d783931ae0f1e3dc298968cc5c2921e133b35c1acd32c2` (unchanged) |
+| `run.sh audit` | 0 | route (b): all seven claims "route b, accepted"; the report's status "established", both replays accepted with exit 0 | rerun report `c49107b28342257348c5e241f4891c713f9561705cc5adc2bdb66dca4581901a` (from the rerun, not kept: the committed report was restored); it differs from the committed one only in its seconds, so it was restored to `audit/report.json` `357d84ebf1bb8d7fae13f2a0e216984eb205b72374f8c4ac77d5cba0ba68d336` |
+
+Each rc was read from the command's own exit, not from its text. `git status` after the runs showed `audit/report.json` as the
+only change, and it was restored; no other capture changed.
+
+**Cited, not rerun.**
+
+- `run.sh lean` (route (a), seven claims accepted): record `lean/captures/results.json` `107915d5536e167541392030ca765b5597ad4b6c168c4d63722a30594b0de236`,
+  written by [U2](#u2-the-lean-definitions-data-and-claims-r5-lean-engineer) and read by `run.sh status` above. Not rerun, to keep one heavy container at a time.
+- `run.sh build`: `complex/out/clean.ttl` `91cfaf947ff9bbda3c4f92125fa508c45fc0e81954fda4953ee0f757b0e28af5` (U1 ran it twice and under a second hash seed with the same hash).
+- `run.sh failures`, `run.sh all`, `run.sh hygiene`: they are U7's. Their results are cited below from
+  U7's own log ([log/U7.md](log/U7.md)) and [DELIVERY.md](DELIVERY.md), and were not rerun here.
+- The test suites: U1's 84 passed, U3's 80 passed, U5's `audit/tests` 53 passed and `audit/test_audit.sh` 37 PASS, U2's `lean/test_lean.sh` 32 checks; each as its unit logged it.
+- Mutation runs: U3's 12 of 12 killed, U10's 19 of 21 killed (the two survivors are findings F3 and F5), U5's 18 mutants; each as logged.
+
+**Order and waits.** `run.sh env`, `semweb`, `bridge`, `audit` were run one at a time. `bridge` was first held back because
+another session's `glassbox-` container was running; I waited until `docker ps` showed none, then ran it.
+
+### 2. What was seen, in each world
+
+#### The clean complex: four statuses
+
+4 vertices, 5 edges, 2 faces (`complex/out/clean.ttl`, hash above). Read by `run.sh status` from
+`status/out/verdict.json` (U4: [log/U4.md](log/U4.md)):
+
+| Status | Reads | What stands behind it, and what it is exposed to |
+|---|---|---|
+| formal claim | accepted, route (a) | Lean compiled the modules and the gate matched each claim's statement structurally (`lean/captures/results.json`). Exposed to P2: a claim file is code, and can forge its own process's output |
+| export replay | accepted, route (b) | two checkers that did not build the export replayed it, each with exit 0; membership, axioms and statements checked (`audit/report.json`, [log/U5.md](log/U5.md)). It closes P2 for the seven named claims. It does not cover the library, the emitter, SHACL or the user's meaning |
+| shape conformance | conforms | pyshacl, packaged shapes, RDFS inference; 1 complex node targeted (`semweb/out/shacl_record.json`) |
+| same complex | agrees | the counts, endpoints and face edges printed from the elaborated Lean constant equal the SPARQL lists, and the Turtle hash is the recorded one (`bridge/out/bridge.json`). A comparison, not a proof |
+
+Only the clean complex is bound to the four statuses (U4). Lean's claims include the Euler characteristic V - E + F = 1 and
+`WellFormed`, the mod 2 boundary operator (Lean's `WellFormed`) applied twice being zero over the integers mod 2. "Conforms" and "accepted" are different
+words on purpose: the first says a query-based approximation held, the second says a kernel accepted a statement.
+
+#### The degenerate case: SHACL conforms, Lean refutes
+
+Three distinct edges e1, e6, e7, each joining v1 and v2, bounded by a face f3 (`complex/out/defects.json`, degenerate
+`878de95e446d...`). SHACL: conforms, 1 complex targeted (`semweb/out/shacl_record.json`), through the library's API and through
+raw pyshacl alike ([U1's table](#the-semantic-web-records-r3-all-on-the-packaged-shapes)). Lean: `degenerate_not_wellFormed`
+accepted on route (a) and route (b), with the axioms `propext`, `Classical.choice`, `Quot.sound`.
+
+Why the two differ. The closed-triangle shape is a SPARQL approximation: it asks for three distinct edges and three boundary
+vertices and the degenerate face satisfies what it asks. The mod 2 boundary operator (Lean's `WellFormed`) applied twice on f3 gives 3(v1 + v2) = v1 + v2
+mod 2, not zero, so Lean refutes `WellFormed`. The shapes cannot see it because they do not compute the mod 2 boundary operator (Lean's `WellFormed`). The
+library's own write-time check accepted the face too (U1's API table). Cited upstream as knowledgecomplex issue 16 (filed by the
+ACE), fixed in PR 17 on upstream main and not released; the spike stays on 0.2.0. Lean backs this one.
+
+#### The vacuous case: "no result" and "not established"
+
+A graph with no `kc:Complex` node, and the empty graph, both conform with 0 complexes targeted (`semweb/out/shacl_record.json`,
+`vacuous_no_complex` `9009d63477bf...`, `vacuous_empty` `01ba4719c80b...`). The closure constraint is never fired. The shape
+status reads "no result" for them (U4: a "conforms" with no positive count of targeted complexes), never "conforms". The emitter
+says `unsupported` and writes no file; the bridge reads "same complex: not established" (rerun: `run.sh bridge`, rc 0).
+"Conforms" here means only that nothing was checked. There is no Lean claim, because there is no complex to claim about.
+
+#### The mistyped and dangling cases
+
+- **Mistyped edge** (e5 typed as a vertex class, keeping its two vertices): SHACL does not conform (FaceShape, class
+  constraint). The emitter says `unsupported`, naming e5. OWL RL adds 272 triples, reports no message, and leaves e5 typed as
+  `demo:concept`, `kc:Vertex`: inference added, nothing refused (`semweb/out/owl_rl.json`). No Lean claim exists for it.
+- **Dangling boundary** (f1 bounded by e9, which has no triples): SHACL does not conform (FaceShape and ComplexShape); the
+  emitter refuses, naming e9; same complex: not established. No Lean claim.
+- **Open triangle**: SHACL does not conform; Lean refutes `WellFormed` (`open_triangle_not_wellFormed`, both routes). The two
+  worlds agree.
+
+Each case was read from the records above and from U7's failure table (rows 1 to 6, all "caught"; a runner not rerun here, see
+section 3).
+
+#### Row 7, partly caught
+
+R12 row 7 (provenance mismatch) expects two observations: SHACL validation fails, and the status goes stale. The runner tries three
+citations in a scratch copy. For another complex hash and another shapes hash both happen. For another library version
+(pyshacl or rdflib) SHACL validation fails (`semweb/shacl_record.py` `check_provenance`) but `status/verdict.py` compares only
+the complex and shapes hashes, so the shape status still reads "conforms". Result: `partly caught: validation fails, staleness
+not detected (library version)`; the runner exits non-zero. Source: U7's [failures/runner.py](failures/runner.py), and finding F12 in U7's
+[log/U7.md](log/U7.md#f12-the-shape-status-does-not-go-stale-on-a-library-version) and [DELIVERY.md](DELIVERY.md).
+
+#### F13: a vertex with a boundary
+
+The reviewer's tenth defect: `v1 kc:boundedBy v2`. Read from U7's [DELIVERY.md](DELIVERY.md) (F13): SHACL conforms (the reviewer's reading, not
+a run I made), the emitter refuses it with `Unsupported vertex_with_boundary`, and Lean's `Cx` excludes it by construction:
+`lean/KC/Cx.lean` (lines 14 to 19) has `V : Nat`, `ends : Fin E → Fin 2 → Fin V` and `faces : Fin F → Fin 3 → Fin E`, so a vertex
+has no boundary to write. **No Lean proof is claimed and no Lean result was captured for it.** The evidence is the type and the
+emitter's refusal. What it shows: shape coverage is not complex well-formedness. It is not a Lean-backed result; the ACE decides
+at acceptance whether to file it upstream.
+
+### 3. Each failed or could-not-run outcome
+
+| Outcome | What the records say | Where |
+|---|---|---|
+| Container contention, exit 125 twice, an empty manifest | Source: the PM's pre-gate run of merged U6 (2b2bdaa), not kept as a record. The spike suite gave `3 failed, 631 passed`, with the host load average at 40 to 50 and other sessions' containers running. (1) `tests/test_bridge_emit.py::test_run_sh_bridge_twice_writes_each_data_file_with_the_same_sha256`: `same complex, OpenTriangle: not established (lean print crashed: the container exited 125)`, and the same for Degenerate. (2) `tests/test_env.py::test_docker_env_script_and_its_plants`: `ENV-FAIL mathlib-rev-mismatch: the volume's lake-manifest.json has '', expected b19a33db3379b26e9dd8e640ee93c4f0548fca0a` (an empty manifest read). (3) `tests/test_agreement.py::test_docker_a_real_timeout_is_not_established_and_leaves_no_container`: two containers left behind. On a rerun with no `glassbox-` container up, the first two passed and the timeout test failed again, leaving one container in the Created state; that became U11. Not seen by this unit and not rerun. Also seen here: another session's container was running, so I waited before `run.sh bridge` (above), and `docker ps -a` showed a leftover in state Created, `glassbox-kc-print-85363-1`, created at 11:11 before this unit started (the name, state and time are what I read in `docker ps -a`). It carried this package's label (`glassbox.run=run.2c6wp8mw`), so a run of U7's branch code made it; that code still has the pre-U11 cleanup, so it is the U11 defect seen once more under load. The label, the cause and the removal were observed by the PM, not kept as a record | the PM's report (no repository record); this unit's own `docker ps -a` |
+| Timeout leftover (U11) | On a loaded host (load 40 to 50, later about 100) the bridge's timeout test left `glassbox-kc-` containers: `docker rm -f` ran once, its result was ignored, and the runner said "removed". U11 fixes this in `bridge/leanprint.py` (kill the client, wait, remove, poll `docker ps -a` until clear for three polls, and report `container not removed: <name>` otherwise). Its limit: a container appearing more than about 3 s after the settle is not seen, and the real-docker test was not rerun by U11. The leftover I saw is of this kind. Now on dev | [log/U11.md](log/U11.md) |
+| Row 7 | as above; `run.sh failures` exits 1, so `run.sh all` stops there, and `run.sh hygiene` is then run on its own | [log/U7.md](log/U7.md), [DELIVERY.md](DELIVERY.md) |
+| Row 8's kill case | a stub that exits 137, not a real Lean kill; Lean's own time-limit path is not shown | [DELIVERY.md](DELIVERY.md#limits-of-the-evidence) |
+| Rows 1 and 4 | read the last `run.sh lean` capture (hash-bound), not a fresh Lean run | same |
+| The wait before a Lean container failed open in U7's first version | fixed: it fails closed and the rows read `could not run` | same |
+| Process slip, U10 | it ran `run.sh bridge` while U5's replay container ran. It passed; `run.sh hygiene` would fail with `container-running` in that window | [log/U10.md](log/U10.md) |
+| U0's two gaps (Mathlib rev, export tool) | not read in U0's single container run; closed by `run.sh env` in U1 (rerun here, rc 0) | U0 and U1 above |
+| Root `uv run pytest` | fails at import (no rdflib in the repository's own environment); the spike's tests run in its locked project | U3 above |
+| Mutation baseline in the sandbox | the whole `tests/` directory was red under the mutation tool (no write, no uv); `test_complex.py` and `test_semweb.py` were excluded, not fixed | [log/U10.md](log/U10.md) |
+| Route (b) "could not run" | a defined outcome if docker, the image or `leanexport` is missing; only unit tests cover it, no plant removes a tool | [log/U5.md](log/U5.md) |
+
+### 4. Library defects and surprises found, each handed to its owner
+
+None is fixed here. Lean backs only L1; none other is filed by this package (Revision 2 of SCOPE.md).
+
+| # | Finding | Owner | Lean-backed | Source |
+|---|---|---|---|---|
+| L1 | the degenerate face conforms under the packaged shapes and the write-time check | `knowledgecomplex`, issue 16 (ACE filed), fixed in PR 17, unreleased | yes: `degenerate_not_wellFormed`, both routes | U0, U1, U2 above |
+| L2 | `add_edge(type=<a vertex type>)` is accepted; the write-time check catches it only later at the face | `knowledgecomplex` | no | U1 surprise 1 |
+| L3 | `audit()` returns `element_id` None and `constraint` "" for all three defects, and lists 1 of the 2 dangling violations | `knowledgecomplex` | no | U1 surprise 2 |
+| L4 | `remove_element("_complex")` removes the complex node and its links unchecked | `knowledgecomplex` | no | U1 surprise 3 |
+| L5 | `KnowledgeComplex.load` always re-creates the complex node, so a no-complex graph cannot round-trip | `knowledgecomplex` | no | U1 surprise 4 |
+| L6 | a property-shape violation names an anonymous shape whose blank-node label differs per run | `knowledgecomplex` (its shapes and result reading) | no | U1 surprise 5 |
+| L7 | no `kc:Complex` node, or an empty graph: SHACL conforms with nothing targeted | shapes design (`knowledgecomplex`) | no | U0 (b), U1 |
+| L8 | a vertex with a boundary: SHACL conforms (reviewer's reading); only the emitter refuses | `knowledgecomplex` | no proof claimed; the type excludes it | F13, [DELIVERY.md](DELIVERY.md) |
+
+The spike's own findings, for the product and not the library, are F1 to F12 in U7's [DELIVERY.md](DELIVERY.md): F1 to F5 in
+[log/U10.md](log/U10.md), F6 fixed in U7, F7 and F8 in [log/U5.md](log/U5.md), F9, F10 and F12 in U7's [log/U7.md](log/U7.md), F11 done in
+[log/U2b.md](log/U2b.md). None is Lean-backed.
+
+### 5. What S6 and the trust model must do as a result
+
+Each item cites what earns it.
+
+1. **Labels that never read "conforms" as "proved".** A shape result is only "conforms", "does not conform" or "no result", and
+   carries the count of nodes the shapes targeted, the shapes hash and the inference setting. "Conforms" with no positive count
+   is "no result" (U4). Valid, verified, confirmed and proved appear in no status or page text the spike writes (tested in U4
+   and U6). Earned by: the degenerate case (conforms, refuted) and the vacuous case (conforms, nothing targeted).
+2. **Every Lean word carries its route.** "Checked" is route (a) with the P2 caveat shown every time; "replayed" is route (b).
+   Where a claim is named and matters, route (b) is the one to rely on. Earned by: U5's forged-`.olean` plant, which route (a)
+   accepts and both replays reject ([log/U5.md](log/U5.md)).
+3. **Staleness keyed on every provenance input,** the library version included: complex hash, shapes hash, pyshacl and rdflib
+   versions, every Lean source, and every hash a record cites (the bridge's harness hashes too, F10). A repeated label in a
+   record is "not established", not first-wins (F9). Earned by: row 7 (F12), F9, F10.
+4. **Shape coverage is not well-formedness.** The runtime shows what the shapes target and what they cannot see: the degenerate
+   face, a graph with no complex node, a vertex with a boundary (F13). "Conforms" is a statement about a named shapes file at
+   named nodes. Earned by: the degenerate, vacuous and F13 cases.
+5. **Data modules hash-pinned to the emitter's output.** The data modules are code that runs in the build and in the trusted
+   reference, so a compromised one can forge both exports consistently (F7). The pin is a product requirement; the spike pins
+   only `KC/Cx.lean` and `KC/Basic.lean`. Earned by: [log/U5.md](log/U5.md), trust review item 5.
+6. **Container labelling and cleanup that survive load.** Label every container with its package and run (F6, fixed in U7);
+   treat a leftover as a failed run; remove a container only when `docker ps -a` shows it gone, after the client is dead (U11).
+   Hygiene that counts by label does not see an unlabelled leftover. Earned by: the U11 timeout leftover and the Created
+   leftover seen here.
+7. **Route (b) for named claims.** A claim a user is shown as established should be one route (b) replayed, with the trusted
+   statement built by the harness and not read from the claim file (U2b, U5). Earned by: U5's plants.
+8. **The bridge.** "Same complex" is a comparison of lists read from the elaborated Lean constant, never a proof; a graph the
+   emitter cannot read is "not established" whatever Lean prints (U3). The emitter and the Lean-print reader stay separate
+   modules (U10, B6), with process separation as the product's guarantee, not a scan. Earned by: U3's bridge cases in
+   `bridge/out/bridge.json` (the two vacuous graphs and the mistyped and dangling cases are "unsupported", same complex "not
+   established"), U7's drift row 6 (RDF drift and Lean drift each "not established", naming e5; [DELIVERY.md](DELIVERY.md)),
+   and the F13 emitter refusal (`Unsupported vertex_with_boundary`, same file).
+9. **Text scans are hints.** The B13 word scan, the bridge-import scan and the launch scan are hints, each with a listed set of
+   misses ([log/U9.md](log/U9.md), [log/U10.md](log/U10.md)); the guarantees are the gate, the lock's hashes and the network
+   being off. Earned by: the misses those units found. U9's launch scan misses `$DOCKER`, `docker --host x run`, a launch in
+   `bash -c` or `eval`, and untracked files, and accepts a Python file by the mere presence of `build_argv(`. U10's B13 scan
+   misses a `"--"` inside a string that hides code, an unterminated `/-`, and the words `axiom`, `run_cmd`, `#eval` and `sorry`;
+   its claim-import test misses `public import` and an import inside a block comment.
+10. **Not in the model:** orientation (claims are mod 2), and whether the complex means what its domain meant, which is the
+    user's to confirm (B4). Earned by: nothing in these runs beyond the fact that the claims are over the integers mod 2
+    (`lean/KC/Basic.lean`). The rest is a design judgment from SCOPE.md's Trust section, not evidence from this spike.
+
+Which items are which. Product requirements, each earned by a case above: 1, 2, 3, 4, 5, 6 and 7. Spike habits, which
+the product may keep or replace: 8 (its guarantee is process separation, not the scan) and 9 (hints, never guarantees). Item 10
+is a design judgment.
+
+### 6. Dependencies: candidate for the custom-code ledger and trade-study rule (R13's last clause)
+
+Recorded from `run.sh env` (rerun, rc 0) and `uv.lock` `d5f4779208a0144570f5864cfc41f58519863a8c911f72bbc30b11277f473d14`.
+No earlier record of the list as a ledger candidate was found in this folder (U0 and U1 list the versions in this file).
+CPython 3.13.11 (uv-managed), uv 0.9.18.
+
+- Runtime, the semantic-web world: `knowledgecomplex` 0.2.0 (the library under test), `rdflib` 7.6.0, `pyshacl` 0.40.2, `owlrl` 7.6.2,
+  with `html5rdf` 1.2.1, `packaging` 26.4, `prettytable` 3.19.0, `pyparsing` 3.3.4, `pandas` 3.1.2, `pyyaml` 6.0.5,
+  `numpy` 2.6.0 (and 2.4.6 for an older Python marker), `python-dateutil` 4.0.0, `tzdata` 2026.6, `wcwidth` 0.9.7.
+- Locked for a marker and not installed on this CPython: `importlib-metadata` 10.2.0, `lazy-importer` 0.1.0, `zipp` 4.1.2, `colorama` 0.4.6.
+- Development group: `pytest` 9.2.0, `pluggy` 1.7.0, `iniconfig` 2.3.1, `pygments` 2.21.1.
+- 23 lock entries in all. The Python packages are code that runs at import and at validation, trusted by the lock's hashes and the
+  network being off (R-20). Each entry's sdist and arm64-or-pure wheel hashes are printed by `run.sh env`.
+- Not Python: the image `glassbox-skeleton` (Lean 4.37.0, Lake 5.0.0, `leanexport`, `leanchecker`) and the Mathlib volume at
+  b19a33db3379b26e9dd8e640ee93c4f0548fca0a, read-only. Lean, Lake and the checkers are the Lean FRO's own tools, wrapped and not built here.
+- One metaprogramming use is proposed for the ledger by U5: a single `run_cmd` in the generated `KCStmts.lean`, which adds the
+  harness's statements to an environment with Lean's own `addDecl` ([log/U5.md](log/U5.md)).
+- The spike adopts none of this for the product. If S6 adopts `knowledgecomplex` and the three semantic-web packages, they go
+  through the trade-study rule, and 0.2.0 carries L1.
