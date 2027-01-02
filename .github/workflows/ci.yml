@@ -118,4 +118,4 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Tests, MCP conformance and the no-status-parse scan
-        run: cargo test --locked -p glassbox-mcp
+        run: cargo test --locked --workspace
