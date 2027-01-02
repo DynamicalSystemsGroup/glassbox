@@ -525,6 +525,8 @@ def missing_from_ace(r):
         if r.age(al["ts"]) > lat and not any(mentions(i, al["id"]) for i in r.ace):
             out.append(("alarm", al["id"], "alarm {}".format(al["id"]), al))
     for e in r.register:
+        if not isinstance(e, dict) or _when(e) is None:  # a malformed line is skipped
+            continue
         if (
             e.get("decision") == "audit-exception"
             and r.age(e["ts"]) > lat
@@ -571,11 +573,55 @@ def check_inbox_incomplete(r):
     )
 
 
+def _when(entry):
+    """The entry's `ts` as a time, or None when it has none or cannot be read."""
+    try:
+        return parse_ts(entry.get("ts"))
+    except ValueError:
+        return None
+
+
 def check_audit_missed(r):
     if not r.moving():
         return None
     interval = interval_hours(r.c["register_audit"], r.c)
-    runs = [parse_ts(e["ts"]) for e in r.register if e.get("by") == "auditor"]
+    # a PM approval older than the cadence that no audit entry cites in `corrects` (the register's own citation, S0/WP24-R5)
+    entries = [
+        e for e in r.register if isinstance(e, dict)
+    ]  # a malformed line is skipped, not read
+    cited = {
+        e["corrects"]
+        for e in entries
+        if isinstance(e.get("corrects"), str)
+        and (
+            e.get("by") == "auditor"
+            or e.get("decision") in ("audit-exception", "audit-held")
+        )
+    }
+    unaudited = []  # (ts as a time, the entry's ts)
+    for e in entries:
+        when = _when(e)
+        if (
+            e.get("by") == "PM"
+            and e.get("decision") == "approved"
+            and when is not None
+            and e["ts"] not in cited
+            and hours(r.now - when) > interval
+        ):
+            unaudited.append((when, e["ts"]))
+    if unaudited:
+        oldest = min(unaudited)
+        return Finding(
+            "audit-missed",
+            f"work is moving and {len(unaudited)} PM approval(s) older than {interval} h have no audit entry citing them; oldest {oldest[1]}",
+            hours(r.now - oldest[0]),
+            len(unaudited),
+        )
+    runs = [
+        when
+        for when in (_when(e) for e in entries if e.get("by") == "auditor")
+        if when is not None
+    ]
     if runs:
         a = hours(r.now - max(runs))
         if a <= interval:
@@ -671,6 +717,25 @@ CHECKS = [
     check_ci_red,
     check_ci_unreadable,
 ]
+
+
+def run_checks(rec):
+    """Every check on its own: one that raises becomes a single finding naming it (never the exception or the records'
+    content), and the others and the heartbeat still run (S0/WP24-U6)."""
+    out = []
+    for c in CHECKS:
+        try:
+            f = c(rec)
+        except Exception:  # noqa: BLE001 - any failure of one check is contained, whatever it is
+            name = c.__name__.removeprefix("check_").replace("_", "-")
+            f = Finding(
+                name,
+                f"the {name} check could not run on the records as they stand; read the records it reads",
+                0.0,
+            )
+        if f:
+            out.append(f)
+    return out
 
 
 # ---------------------------------------------------------------- entries -------------------------------------------
@@ -1122,7 +1187,7 @@ def run(args, root, now, notices):
     limits = load_limits(args.limits or root / "ops" / "limits.yaml")
     steps = list(limits["gates"]["watchdog_notify_hours"])
     rec = Records(root, limits, now)
-    findings = [f for f in (c(rec) for c in CHECKS) if f]
+    findings = run_checks(rec)
     # the checks are done: the heartbeat first, then the requests, then (in main) the notification, nothing in between
     # that can wait on another party
     stamp(state, now)
@@ -1142,7 +1207,14 @@ def run(args, root, now, notices):
         if n:
             notes.append((f.check, n))
     queued = queued_refs(sdir)
-    copied = [m for m in missing_from_ace(rec) if missing_ref(m) not in queued]
+    try:
+        copied = [m for m in missing_from_ace(rec) if missing_ref(m) not in queued]
+    except Exception:  # noqa: BLE001 - the copies are lost for this run, the rest of the run goes on
+        print(
+            "watchdog: could not read the records for the missing-from-ACE copies",
+            file=sys.stderr,
+        )
+        copied = []
     if copied:
         queue_exceptions(sdir, now, copied, root)
     notices.extend(notes)

@@ -43,9 +43,9 @@ cases:
     ops/work-packages/S3/plan.yaml: *plan_t3
 - id: pm-approval-unaudited
   rule: register-pm-unaudited
-  exit: 1
+  exit: 0  # a clock rule: a warning (S0/WP24-R5)
   limits: {cadence.register_audit: every 6 hours}  # pinned: the case's times are fixed against it
-  message: "register-pm-unaudited ops/logs/register.jsonl:1: a `by: PM` approval with no audit entry after 6 hours (decision audit-exception or audit-held, or by: auditor, `corrects` 2027-01-05T05:00:00Z)"
+  message: "warning register-pm-unaudited ops/logs/register.jsonl:1: a `by: PM` approval with no audit entry after 6 hours (decision audit-exception or audit-held, or by: auditor, `corrects` 2027-01-05T05:00:00Z)"
   tree:
     ops/logs/register.jsonl:
     - {<<: *approved, by: PM, ts: "2027-01-05T05:00:00Z"}
@@ -107,18 +107,32 @@ cases:
     - *closed
 - id: alarm-with-no-inbox-item
   rule: inbox-missing
-  exit: 1
-  message: "inbox-missing ops/logs/alarms.jsonl:1: A-S3-1 has no alarm item citing it in ops/inbox/ACE.yaml within 1:00:00 of the record"
+  exit: 0  # a clock rule: a warning (S0/WP24-R5)
+  message: "warning inbox-missing ops/logs/alarms.jsonl:1: A-S3-1 has no alarm item citing it in ops/inbox/ACE.yaml within 1:00:00 of the record"
   tree:
     ops/logs/alarms.jsonl:
     - {<<: *raised, ts: "2027-01-05T09:00:00Z"}
 - id: inbox-item-after-the-target
   rule: inbox-late
-  exit: 1
-  message: "inbox-late ops/logs/alarms.jsonl:1: the item for A-S3-1 was created 2:00:00 after the record; the target is 1:00:00"
+  exit: 0  # a clock rule: a warning (S0/WP24-R5)
+  message: "warning inbox-late ops/logs/alarms.jsonl:1: the item for A-S3-1 was created 2:00:00 after the record; the target is 1:00:00"
   tree:
     ops/logs/alarms.jsonl: [*raised]
     ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, ts: "2027-01-04T12:00:00Z"}]}
+- id: inbox-item-of-the-wrong-kind
+  rule: inbox-mismatch
+  exit: 1  # an item a merge can fix, so an error at any --now (S0/WP24-R5)
+  message: "inbox-mismatch ops/logs/alarms.jsonl:1: IN-ACE-1 cites A-S3-1 but is a `other` item, not an alarm item"
+  tree:
+    ops/logs/alarms.jsonl: [*raised]
+    ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, kind: other}]}
+- id: inbox-item-citing-another-alarm
+  rule: inbox-mismatch
+  exit: 1  # an item a merge can fix, so an error at any --now (S0/WP24-R5)
+  message: "inbox-mismatch ops/logs/alarms.jsonl:1: A-S3-1 has no alarm item citing it; IN-ACE-1 is an alarm item made after it that cites no alarm of the records"
+  tree:
+    ops/logs/alarms.jsonl: [*raised]
+    ops/inbox/ACE.yaml: {owner: ACE, items: [{<<: *item, refs: [A-S3-10]}]}
 - id: trust-breach-filed-in-the-office-pile
   rule: inbox-pile
   exit: 1

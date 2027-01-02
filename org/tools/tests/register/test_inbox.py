@@ -1,5 +1,6 @@
 """Inbox completeness: every open alarm and PM escalation has an item in the ACE's inbox in time (S0/WP2a R9)."""
 
+import pytest
 from rhelpers import NOW, alarm, check, inbox, jl, make_tree, put, rule
 
 
@@ -43,7 +44,7 @@ def test_alarm_with_its_item_in_time_passes(tmp_path):
 def test_alarm_without_an_item_after_the_target_is_missing(tmp_path):
     t = tree_with(tmp_path, [alarm(ts="2027-01-05T09:00:00Z")])
     code, lines = check(t)  # NOW is 3 hours later; the target is 1 hour
-    assert code == 1
+    assert code == 0  # a clock rule: a warning (S0/WP24-R5)
     assert rule(lines, "inbox-missing")
 
 
@@ -89,8 +90,12 @@ def test_item_of_the_wrong_kind_does_not_count(tmp_path):
         [alarm(ts="2027-01-05T09:00:00Z")],
         items=[item(kind="other", ts="2027-01-05T09:10:00Z")],
     )
-    _, lines = check(t)
-    assert rule(lines, "inbox-missing")
+    code, lines = check(t)
+    assert (
+        code == 1
+    )  # a present but wrong item is an error, not a clock warning (S0/WP24-R5)
+    assert rule(lines, "inbox-mismatch")
+    assert not rule(lines, "inbox-missing")
 
 
 def test_ref_must_match_the_whole_id(tmp_path):
@@ -99,8 +104,99 @@ def test_ref_must_match_the_whole_id(tmp_path):
         [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
         items=[item(refs=["A-S3-10"], ts="2027-01-05T09:10:00Z")],
     )
-    _, lines = check(t)
+    code, lines = check(t)
+    assert code == 1
+    assert rule(lines, "inbox-mismatch")
+    assert not rule(lines, "inbox-missing")
+
+
+def test_a_mismatched_item_is_an_error_before_the_target_too(tmp_path):
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T11:50:00Z")],  # not yet due at NOW
+        items=[item(refs=["A-S3-10"], ts="2027-01-05T11:55:00Z")],
+    )
+    assert check(t)[0] == 1
+
+
+def test_an_item_for_another_alarm_of_the_records_is_not_a_mismatch(tmp_path):
+    a2 = alarm(id="A-S3-2", ts="2027-01-05T09:00:00Z")
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z"), a2],
+        items=[item(refs=["A-S3-1"], ts="2027-01-05T09:10:00Z")],
+    )
+    code, lines = check(t)
+    assert code == 0 and not rule(lines, "inbox-mismatch")
+    assert rule(lines, "inbox-missing")  # A-S3-2 is truly missing: the warning
+
+
+def test_an_item_citing_an_id_with_no_record_yet_does_not_turn_an_item_less_alarm_into_an_error(
+    tmp_path,
+):
+    """A merge that lands the item before its alarm must not make another alarm's missing item an error."""
+    t = tree_with(
+        tmp_path,
+        [
+            alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z"),
+            alarm(id="A-S3-3", ts="2027-01-05T09:00:00Z"),
+        ],
+        items=[
+            item(id="IN-ACE-1", refs=["A-S3-1"], ts="2027-01-05T09:10:00Z"),
+            item(id="IN-ACE-2", refs=["A-S3-9"], ts="2027-01-05T09:20:00Z"),
+        ],
+    )
+    code, lines = check(t)
+    assert code == 0
+    assert not rule(lines, "inbox-mismatch")
+    assert rule(lines, "inbox-missing")  # A-S3-3 is truly missing so far: the warning
+
+
+def test_pinned_merge_order_dependency_an_item_extending_an_item_less_alarms_id(
+    tmp_path,
+):
+    """Pinned, not fixed: an item citing `A-S3-10` while `A-S3-1` has no item is read as a mistyped id (an error) until an
+    alarm A-S3-10 lands. The tree alone cannot tell the two apart."""
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
+        items=[item(refs=["A-S3-10"], ts="2027-01-05T09:10:00Z")],
+    )
+    assert check(t)[0] == 1
+    t2 = tree_with(
+        tmp_path / "landed",
+        [
+            alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z"),
+            alarm(id="A-S3-10", ts="2027-01-05T09:05:00Z"),
+        ],
+        items=[item(refs=["A-S3-10"], ts="2027-01-05T09:10:00Z")],
+    )
+    code, lines = check(t2)
+    assert code == 0 and not rule(lines, "inbox-mismatch")
+
+
+@pytest.mark.parametrize("ref", ["A-S3", "ZA-S3-10", "XA-S3-1"])
+def test_only_a_ref_that_begins_with_the_records_id_and_is_longer_extends_it(
+    tmp_path, ref
+):
+    """A shorter ref, or one that merely contains the id, is no mistyped id of this alarm: the warning stays."""
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
+        items=[item(refs=[ref], ts="2027-01-05T09:10:00Z")],
+    )
+    code, lines = check(t)
+    assert code == 0 and not rule(lines, "inbox-mismatch")
     assert rule(lines, "inbox-missing")
+
+
+def test_a_ref_that_is_not_a_string_does_not_stop_the_rule(tmp_path):
+    t = tree_with(
+        tmp_path,
+        [alarm(id="A-S3-1", ts="2027-01-05T09:00:00Z")],
+        items=[item(refs=[5], ts="2027-01-05T09:10:00Z")],
+    )
+    assert check(t)[0] != 2  # the rule reads it; the schema may call it a finding
 
 
 def test_closed_alarm_needs_no_item(tmp_path):
