@@ -197,7 +197,7 @@ reload() {
 			return 0
 		fi
 		n=$((n + 1))
-		sleep "$WAIT"
+		[ "$n" -lt "$ATTEMPTS" ] && sleep "$WAIT"
 	done
 	printf '%s reload_watchdog: launchctl bootstrap failed %s times for %s; the agent is not loaded\n' \
 		"$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ATTEMPTS" "$1" >>"$FAILURES"
