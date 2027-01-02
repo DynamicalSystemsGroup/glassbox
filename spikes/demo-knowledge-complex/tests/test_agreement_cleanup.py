@@ -186,6 +186,14 @@ def test_the_client_is_killed_before_removal_so_a_container_it_was_still_creatin
     assert left == "", "a container was left behind"
 
 
+def test_a_last_check_just_before_returning_removes_a_container_that_shows_after_the_settle_run(stub, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUB_SHOW", str(1 + leanprint.REMOVE_SETTLE))  # the poll after the settle run lists it
+    monkeypatch.setattr(leanprint, "REMOVE_INTERVAL", 0.01)
+    ctx = leanprint.RunCtx(_client(tmp_path, stub), NAME, Path("."), Path("."), [], 0.5)
+    assert leanprint.default_runner(ctx) is None
+    assert _polls(stub) == 2 + leanprint.REMOVE_SETTLE  # settle run, the last check's listing, then its clear poll
+
+
 def test_the_rm_f_argument_is_the_name_given_to_docker_run(stub, tmp_path, monkeypatch):
     fake = {}
 
