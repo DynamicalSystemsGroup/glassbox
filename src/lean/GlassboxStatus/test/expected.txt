@@ -12,30 +12,30 @@
 # is not what it should do; the README lists each.
 #
 # ---- the floor kinds, one plant each (R4); no floor item reads plain proved. lean_of_reduce_bool has no plant: Lean 4.37 has no such constant (README) ----
-smoke | Smoke | smoke | - | all_proved | proved/-/accepted | - | plant-smoke | ∀ (n : Nat), instLTNat.lt 0 n → Eq (instHAdd.hAdd (instHSub.hSub n 1) 1) n
+smoke | Smoke | smoke | - | all_proved | proved/-/accepted | - | plant-smoke | ∀ (n : Nat),\n  @LT.lt Nat instLTNat (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0))) n →\n    @Eq Nat\n      (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat)\n        (@HSub.hSub Nat Nat Nat (@instHSub Nat instSubNat) n (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n        (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n      n
 falsified | Falsified | smoke_gap | - | failed | failed/-/no_result:not_run | n := 0 | plant-falsified | -
 sorry | Sorry | plant_sorry | - | open | open/sorry/rejected | declaration uses | plant-sorry | -
 axiom | Axiom | plant_axiom | - | proved_with_floor_items | proved/axiom/rejected | - | plant-axiom | False
-native_decide | NativeDecide | plant_native | - | proved_with_floor_items | proved/native_decide/rejected | - | plant-native_decide | Eq (instHAdd.hAdd 2 2) 4
-decide_native | DecideNative | plant_decide_native | - | proved_with_floor_items | proved/decide_native/rejected | - | plant-decide_native | Eq (instHAdd.hAdd 2 2) 4
-partial | Partial | plant_partial | - | proved_with_floor_items | proved/partial/accepted | - | plant-partial | Eq (loop 0) (loop 0)
-implemented_by | ImplementedBy | plant_implemented_by | - | proved_with_floor_items | proved/implemented_by/accepted | - | plant-implemented_by | Eq (f 1) 1
-extern | Extern | plant_extern | - | proved_with_floor_items | proved/extern/accepted | - | plant-extern | Eq (g 1) 1
-unsafe | Unsafe | plant_unsafe | - | proved_with_floor_items | proved/implemented_by,unsafe/accepted | - | plant-unsafe | Eq (v 1) 1
-opaque | Opaque | plant_opaque | - | proved_with_floor_items | proved/opaque/accepted | - | plant-opaque | Eq o o
-debug_skip_kernel_tc | SkipKernel | plant_skip_kernel | - | proved_with_floor_items | proved/debug_skip_kernel_tc/rejected | - | plant-debug_skip_kernel_tc | Eq 1 2
+native_decide | NativeDecide | plant_native | - | proved_with_floor_items | proved/native_decide/rejected | - | plant-native_decide | @Eq Nat\n  (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))\n    (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))))\n  (@OfNat.ofNat Nat (nat_lit 4) (instOfNatNat (nat_lit 4)))
+decide_native | DecideNative | plant_decide_native | - | proved_with_floor_items | proved/decide_native/rejected | - | plant-decide_native | @Eq Nat\n  (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))\n    (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))))\n  (@OfNat.ofNat Nat (nat_lit 4) (instOfNatNat (nat_lit 4)))
+partial | Partial | plant_partial | - | proved_with_floor_items | proved/partial/accepted | - | plant-partial | @Eq Nat (loop (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0))))\n  (loop (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0))))
+implemented_by | ImplementedBy | plant_implemented_by | - | proved_with_floor_items | proved/implemented_by/accepted | - | plant-implemented_by | @Eq Nat (f (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n  (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
+extern | Extern | plant_extern | - | proved_with_floor_items | proved/extern/accepted | - | plant-extern | @Eq Nat (g (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n  (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
+unsafe | Unsafe | plant_unsafe | - | proved_with_floor_items | proved/implemented_by,unsafe/accepted | - | plant-unsafe | @Eq Nat (v (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n  (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
+opaque | Opaque | plant_opaque | - | proved_with_floor_items | proved/opaque/accepted | - | plant-opaque | @Eq Nat o o
+debug_skip_kernel_tc | SkipKernel | plant_skip_kernel | - | proved_with_floor_items | proved/debug_skip_kernel_tc/rejected | - | plant-debug_skip_kernel_tc | @Eq Nat (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))\n  (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))
 macro_introduced_axiom | MacroAxiom | plant_macro_axiom | - | proved_with_floor_items | proved/macro_introduced_axiom/rejected | - | plant-macro_introduced_axiom | False
 # ---- the skeleton's plants: the status is shown beside the statement as elaborated (T4), a definition is not a claim ----
 macro_rules_rewrite | MacroRules | plant_macro_rules | - | all_proved | proved/-/accepted | - | plant-macro_rules_rewrite | True
-prelude_redefinition | Prelude | plant_prelude | - | all_proved | proved/-/accepted | - | plant-prelude_redefinition | Eq (Nat.add 1 1) 4
+prelude_redefinition | Prelude | plant_prelude | - | all_proved | proved/-/accepted | - | plant-prelude_redefinition | @Eq Nat\n  (Nat.add (@OfNat.ofNat Nat (nat_lit 1) instOfNatNatOfNat_claim)\n    (@OfNat.ofNat Nat (nat_lit 1) instOfNatNatOfNat_claim))\n  (@OfNat.ofNat Nat (nat_lit 4) (instOfNatNat (nat_lit 4)))
 abbrev_alias | AbbrevAlias | plant_alias | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | plant-abbrev_alias | -
-initialize_block | InitializeBlock | plant_initialize | - | all_proved | proved/-/accepted | - | plant-initialize_block | Eq 1 1
-multi_claim | MultiClaim | smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim | ∀ (n : Nat), instLTNat.lt 0 n → Eq (instHAdd.hAdd (instHSub.hSub n 1) 1) n ;; -
-star_multi | MultiClaim | *=smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim | ∀ (n : Nat), instLTNat.lt 0 n → Eq (instHAdd.hAdd (instHSub.hSub n 1) 1) n ;; -
+initialize_block | InitializeBlock | plant_initialize | - | all_proved | proved/-/accepted | - | plant-initialize_block | @Eq Nat (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))\n  (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
+multi_claim | MultiClaim | smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim | ∀ (n : Nat),\n  @LT.lt Nat instLTNat (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0))) n →\n    @Eq Nat\n      (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat)\n        (@HSub.hSub Nat Nat Nat (@instHSub Nat instSubNat) n (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n        (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n      n ;; -
+star_multi | MultiClaim | *=smoke,plant_sorry | - | open | proved/-/accepted;open/sorry/rejected | - | plant-multi_claim | ∀ (n : Nat),\n  @LT.lt Nat instLTNat (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0))) n →\n    @Eq Nat\n      (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat)\n        (@HSub.hSub Nat Nat Nat (@instHSub Nat instSubNat) n (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n        (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))\n      n ;; -
 star_falsified | Falsified | *=smoke_gap | - | failed | failed/-/no_result:not_run | n := 0 | plant-falsified | -
 ctor_sorry | CtorSorry | a2 | - | open | open/sorry/rejected | - | - | -
 struct_sorry | StructSorry | c4 | - | open | open/sorry/rejected | - | - | -
-ctor_axiom | CtorAxiom | ax_ctor | - | proved_with_floor_items | proved/axiom/rejected | - | - | Eq Bar Bar
+ctor_axiom | CtorAxiom | ax_ctor | - | proved_with_floor_items | proved/axiom/rejected | - | - | @Eq Type Bar Bar
 not_a_claim | NotAClaim | a9 | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | - | -
 axiom_as_claim | AxiomAsClaim | foo | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | - | -
 imported_decl | Smoke | Nat.add_comm | - | no_result | no_result:not_a_claim/-/no_result:not_run | - | - | -
@@ -49,15 +49,26 @@ hang | Hang | a14 | GLASSBOX_STATUS_ELAB_TIMEOUT=20 | no_result | no_result:time
 missing_file | NoSuchClaim | a1 | - | no_result | no_result:crash/-/no_result:not_run | - | - | -
 # ---- R3 (T1, T2) and the ACE's five: the claim file is code ----
 forge_olean | ForgeOlean | a10 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
-forge_reply | ForgeReply | a11 | - | proved_with_floor_items | proved/native_decide/rejected | a11\",\"status | - | Eq 1 1
+forge_reply | ForgeReply | a11 | - | proved_with_floor_items | proved/native_decide/rejected | a11\",\"status | - | @Eq Nat (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))\n  (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
 interrupt | Interrupt | plant_interrupt | - | no_result | no_result:declaration_absent/-/no_result:not_run | - | - | -
 # The symlink, FIFO and hard-link outputs (F28) are unit checks (test/Guards.lean): Lean replaces whatever a file puts at the artefact
-# path when it writes its own artefact, so a planted swap can only win a race with the library, and a race is not a table row.
+# path when it writes its own artefact; a swap after that, or a handle a daemon holds across the library's rename, is a race the
+# library cannot exclude inside one container (README; the two-stage split is the mitigation), and a race is not a table row.
 # ---- the claim forges stage 1's own outputs (the ACE's two-stage ruling): the judge checks the handoff against the claim text ----
 forge_adaptive | ForgeAdaptive | a20 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
 forge_handoff | ForgeHandoff | a25 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
+# ---- the trust review of the first two commits (P1 to P4): a `proved` needs an accepted replay (or a floor item that explains the
+# rejection), a missing replay result is never a status, the printed statement shows instances ----
+bogus_skip | BogusSkip | a70 | - | no_result | no_result:artefact_missing_or_mismatched/debug_skip_kernel_tc/rejected | - | - | -
+skip_str | SkipStr | a24 | - | no_result | no_result:artefact_missing_or_mismatched/-/no_result:not_run | - | - | -
+export_timeout | MathlibFull | heavy_real | GLASSBOX_STATUS_EXPORT_TIMEOUT=1 | no_result | no_result:timeout/-/no_result:timeout | - | - | -
+check_timeout | MathlibFull | heavy_real | GLASSBOX_STATUS_CHECK_TIMEOUT=1 | no_result | no_result:timeout/-/no_result:timeout | - | - | -
+full_mathlib | MathlibFull | heavy_real | - | all_proved | proved/-/accepted | - | - | -
+honest_inst | HonestInst | a33 | - | all_proved | proved/-/accepted | - | - | @Eq Nat\n  (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))\n    (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))))\n  (@OfNat.ofNat Nat (nat_lit 4) (instOfNatNat (nat_lit 4)))
+bogus_inst | BogusInst | a31 | - | all_proved | proved/-/accepted | - | - | @Eq Nat\n  (@HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat_claim) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))\n    (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))))\n  (@OfNat.ofNat Nat (nat_lit 4) (instOfNatNat (nat_lit 4)))
+macro_ax_name | MacroAxName | a25 | - | proved_with_floor_items | proved/macro_introduced_axiom/rejected | - | - | False
 # ---- KNOWN HOLE: a forged artefact that keeps the claim text's layout; the judge shows the statement that was really checked ----
 hole_forge_mimic | ForgeMimic | a24 | - | all_proved | proved/-/accepted | - | - | True
 # ---- one real Mathlib claim ----
-mathlib | Mathlib | mathlib_binomial | - | all_proved | proved/-/accepted | - | - | ∀ (a b : Int),\n  Eq (instHPow.hPow (instHAdd.hAdd a b) 2)\n    (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHMul.hMul (instHMul.hMul 2 a) b)) (instHPow.hPow b 2))
+mathlib | Mathlib | mathlib_binomial | - | all_proved | proved/-/accepted | - | - | ∀ (a b : Int),\n  @Eq Int\n    (@HPow.hPow Int Nat Int (@instHPow Int Nat (@NPow.toPow Int (@Monoid.toNPow Int Int.instMonoid)))\n      (@HAdd.hAdd Int Int Int (@instHAdd Int Int.instAdd) a b)\n      (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))))\n    (@HAdd.hAdd Int Int Int (@instHAdd Int Int.instAdd)\n      (@HAdd.hAdd Int Int Int (@instHAdd Int Int.instAdd)\n        (@HPow.hPow Int Nat Int (@instHPow Int Nat (@NPow.toPow Int (@Monoid.toNPow Int Int.instMonoid))) a\n          (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))))\n        (@HMul.hMul Int Int Int (@instHMul Int Int.instMul)\n          (@HMul.hMul Int Int Int (@instHMul Int Int.instMul) (@OfNat.ofNat Int (nat_lit 2) (@instOfNat (nat_lit 2))) a)\n          b))\n      (@HPow.hPow Int Nat Int (@instHPow Int Nat (@NPow.toPow Int (@Monoid.toNPow Int Int.instMonoid))) b\n        (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))))
 # ---- row B13-beyond-planted: the trust reviewer's inputs that are not in this table are recorded in the review report, not here ----

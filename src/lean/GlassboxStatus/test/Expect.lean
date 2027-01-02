@@ -66,6 +66,11 @@ def impliedDisposition (claims : Array Json) : String :=
   else if claims.any (fun c => ((c.getObjValD "floor_items").getArr?.toOption.getD #[]).size > 0) then "proved_with_floor_items"
   else "all_proved"
 
+/-- The caption the contract carries on every claim (ACE ruling on P5: the wording says what the judge did, not that the status is
+    of the text as written). The contract's fixtures of U0 still carry `oldCaption` until U0 changes them. -/
+def wantCaption : String := "statement as elaborated by the judge from the submitted artefact"
+def oldCaption : String := "the status is of the file's declaration as written"
+
 def invariants (reply : Json) (text : String) : Array String := Id.run do
   let mut bad : Array String := #[]
   if reply.compress ++ "\n" != text then bad := bad.push "the reply is not in the canonical form (compact, keys sorted, one trailing LF)"
@@ -74,10 +79,17 @@ def invariants (reply : Json) (text : String) : Array String := Id.run do
   if claims.isEmpty then bad := bad.push "no claims"
   for c in claims do
     let d := (str? c "declaration").getD "?"
-    if str? c "caption" != some "the status is of the file's declaration as written" then bad := bad.push s!"{d}: the caption is missing or changed"
+    if str? c "caption" != some wantCaption then bad := bad.push s!"{d}: the caption is missing or changed"
     let st := (str? c "status").getD "?"
     if !["proved", "open", "failed", "no_result"].contains st then bad := bad.push s!"{d}: unknown status word {st}"
     if st == "proved" then
+      -- the verdict rests on the replay (T1): a `proved` beside anything but an accepted replay needs a floor item that says why
+      -- the replay rejects (an axiom beyond the standard three, native code, a macro-made axiom, the skipped kernel check)
+      let ex := exportTag c
+      let kinds := ((c.getObjValD "floor_items").getArr?.toOption.getD #[]).toList.map fun i => (str? i "kind").getD "?"
+      let explains := ["axiom", "native_decide", "decide_native", "lean_of_reduce_bool", "macro_introduced_axiom", "debug_skip_kernel_tc"]
+      if ex != "accepted" && !(ex == "rejected" && kinds.any explains.contains) then
+        bad := bad.push s!"{d}: proved beside an export_check that is {ex} with no floor item that explains it"
       if str? c "binding" != some "as_written" then bad := bad.push s!"{d}: proved without binding as_written"
       if ((str? c "elaborated_statement").getD "") == "" then bad := bad.push s!"{d}: proved without the elaborated statement"
     else if hasKey c "binding" || hasKey c "elaborated_statement" then bad := bad.push s!"{d}: binding or statement on a status that is not proved"
@@ -141,8 +153,9 @@ def main (args : List String) : IO UInt32 := do
   | ["--selftest", fixtures] =>
     -- the oracle must be able to fail: a reply of another plant, and a reply with one byte changed, must both be refused
     let fx : System.FilePath := fixtures
-    let smoke ← IO.FS.readFile (fx / "plant-smoke.json")
-    let sorryT ← IO.FS.readFile (fx / "plant-sorry.json")
+    -- the contract's fixtures carry the old caption until U0 re-copies test/proposed: read them with the new one
+    let smoke := (← IO.FS.readFile (fx / "plant-smoke.json")).replace oldCaption wantCaption
+    let sorryT := (← IO.FS.readFile (fx / "plant-sorry.json")).replace oldCaption wantCaption
     let mut bad := 0
     let row : Row := { id := "t", file := "-", decls := ["smoke"], env := "-", disposition := "all_proved", claims := ["proved/-/accepted"], contains := "-", fixture := "plant-smoke" }
     let tmp : System.FilePath := (← IO.currentDir) / "oracle-selftest"
@@ -150,7 +163,8 @@ def main (args : List String) : IO UInt32 := do
     try
       let run (label expectBad : String) (text : String) : IO Nat := do
         IO.FS.writeFile (tmp / "t.json") text
-        let (b, _) ← checkRow row tmp fx fx
+        IO.FS.writeFile (tmp / "plant-smoke.json") smoke
+        let (b, _) ← checkRow row tmp fx tmp
         let failed := !b.isEmpty
         if failed == (expectBad == "bad") then
           IO.println s!"oracle self-test ok: {label}"
@@ -164,6 +178,18 @@ def main (args : List String) : IO UInt32 := do
       bad := bad + (← run "a reply without the trailing LF is refused" "bad" (smoke.dropEnd 1).toString)
       bad := bad + (← run "a proved claim with the binding removed is refused" "bad" (smoke.replace "\"binding\":\"as_written\"," ""))
       bad := bad + (← run "an empty reply is refused" "bad" "")
+      -- the invariant of the trust review (P1, P2): no `proved` beside a replay that did not accept it, unless a floor item explains
+      let replayProblems (txt : String) : Array String :=
+        match Json.parse txt with
+        | .ok j => (invariants j txt).filter fun m => (m.splitOn "no floor item that explains it").length > 1
+        | .error _ => #[]
+      let check (label : String) (txt : String) (wantBad : Bool) : IO Nat := do
+        if (!(replayProblems txt).isEmpty) == wantBad then IO.println s!"oracle self-test ok: {label}"; return 0
+        else IO.println s!"oracle self-test FAILED: {label}"; return 1
+      bad := bad + (← check "a proved claim beside a rejected replay and no floor item is refused" (smoke.replace "\"value\":\"accepted\"" "\"value\":\"rejected\"") true)
+      bad := bad + (← check "a proved claim beside a missing replay result is refused"
+        (smoke.replace "\"declaration_in_export\":true,\"provenance\":\"lean_library\",\"value\":\"accepted\"" "\"cause\":\"timeout\",\"provenance\":\"lean_library\",\"value\":\"no_result\"") true)
+      bad := bad + (← check "a proved claim beside an accepted replay is not refused for it" smoke false)
       -- the disposition of EVERY fixture of the fake is the worst of its claims; two weak computations must each be caught
       let index ← IO.FS.readFile (fx / "index.json")
       let fixtures := ((Json.parse index).toOption.getD Json.null |>.getObjValD "fixtures").getArr?.toOption.getD #[]
@@ -190,6 +216,7 @@ def main (args : List String) : IO UInt32 := do
       else IO.println "oracle self-test ok: a disposition that ignores floor items is caught"
     finally
       IO.FS.removeFile (tmp / "t.json")
+      IO.FS.removeFile (tmp / "plant-smoke.json")
       IO.FS.removeDir tmp
     pure (if bad == 0 then 0 else 1)
   | [table, results, fixtures, proposed] =>
@@ -207,6 +234,17 @@ def main (args : List String) : IO UInt32 := do
           IO.println s!"MISMATCH {r.id}{tag}"
           for b in bad do IO.println s!"           - {b}"
           fails := fails + 1
+    -- P4 (trust review): the same statement text over a bogus instance and over Lean's own must not print the same statement
+    let stmtOf (id : String) : IO (Option String) := do
+      let p : System.FilePath := (results : System.FilePath) / s!"{id}.json"
+      if !(← p.pathExists) then return none
+      let j := (Json.parse (← IO.FS.readFile p)).toOption.getD Json.null
+      return (((j.getObjValD "claims").getArr?.toOption.getD #[])[0]?).bind fun c => str? c "elaborated_statement"
+    if let (some a, some b) := (← stmtOf "honest_inst", ← stmtOf "bogus_inst") then
+      if a == b then
+        IO.println "MISMATCH instance pair: the honest and the bogus-instance claim print the same statement"
+        fails := fails + 1
+      else IO.println "MATCH    instance pair: the bogus-instance claim prints another statement than the honest one"
     IO.println s!"gbs-expect: {lines.length} rows, {fails} mismatching"
     pure (if fails == 0 then 0 else 1)
   | _ =>

@@ -15,7 +15,7 @@ def main (args : List String) : IO UInt32 := do
     let msgs := (out.stdout.splitOn "\n").filter (· != "") |>.filterMap fun l => (Json.parse l).toOption
     let ok := out.exitCode == 0
     let claim := Json.mkObj ([
-      ("declaration", Json.str decl), ("caption", Json.str "the status is of the file's declaration as written"),
+      ("declaration", Json.str decl), ("caption", Json.str "statement as elaborated by the judge from the submitted artefact"),
       ("floor_items", Json.arr #[]), ("messages", Json.arr msgs.toArray),
       ("export_check", Json.mkObj [("value", Json.str "accepted"), ("provenance", Json.str "lean_library"), ("declaration_in_export", Json.bool true)]),
       ("status", Json.str (if ok then "proved" else "failed"))] ++

@@ -8,11 +8,14 @@ name = "GlassboxStatus"
 [[lean_exe]]
 name = "glassbox-status"
 root = "Main"
+# the pretty printer (Lean's own, with pp.explicit) needs Init's native symbols, which the linker otherwise drops
+supportInterpreter = true
 
 [[lean_exe]]
 name = "gbs-guards"
 root = "Guards"
 srcDir = "test"
+supportInterpreter = true
 
 [[lean_exe]]
 name = "gbs-expect"

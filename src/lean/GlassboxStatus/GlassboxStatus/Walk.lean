@@ -83,7 +83,10 @@ def macroIntroduced (env : Environment) (src : Array String) (n : Name) : Bool :
   | some r =>
     let line := src[r.range.pos.line - 1]?.getD ""
     let rest := String.ofList (line.toList.drop r.range.pos.column)
-    !(["axiom", "@[", "/--", "private", "protected", "unsafe", "noncomputable"].any (fun p => rest.startsWith p))
+    -- the call site must READ as an axiom command: its first word is a keyword of the axiom command (a macro whose keyword only
+    -- starts with those letters, like `axiomatic`, is a macro)
+    let word := String.ofList (rest.toList.takeWhile fun c => !(c == ' ' || c == '\t'))
+    !(["axiom", "private", "protected", "unsafe", "noncomputable"].contains word || rest.startsWith "@[" || rest.startsWith "/--")
 
 def addFloor (out : Array Floor) (f : Floor) : Array Floor :=
   if out.any (fun g => g.kind == f.kind && g.decl == f.decl) then out else out.push f

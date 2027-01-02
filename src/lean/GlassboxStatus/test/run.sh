@@ -44,6 +44,8 @@ while IFS= read -r line; do
   envs=$(echo "$line" | awk -F' [|] ' '{print $4}')
   decl=${decl%%=*}
   if [ "$ONLY" != "  " ] && [[ "$ONLY" != *" $id "* ]]; then continue; fi
+  # a row that imports all of Mathlib takes several GiB: it runs alone
+  if [ "$file" = MathlibFull ]; then wait; fi
   (
     mkdir -p "$SCRATCH/$id"
     args=(); [ "$envs" != "-" ] && IFS=',' read -ra args <<< "$envs"
@@ -55,6 +57,7 @@ while IFS= read -r line; do
     fi
     echo "rc=$? secs=$(( $(date +%s) - start ))" > "$OUT/$id.rc"
   ) &
+  if [ "$file" = MathlibFull ]; then wait; fi
   while [ "$(jobs -r | wc -l)" -ge 4 ]; do sleep 1; done
 done <<< "$table"
 wait
@@ -63,6 +66,10 @@ wait
 # (row forge_handoff is the claim itself writing into that directory, which is what it plants; not the library's doing)
 leaks=$(find "$SCRATCH" -mindepth 2 -not -path "$SCRATCH/forge_handoff/*" 2>/dev/null | head -n 5)
 if [ -n "$leaks" ]; then echo "LEAK: the library left files in its scratch directory:"; echo "$leaks"; fi
+
+# GBS_KEEP=stdout: print every reply after a marker line (for regenerating test/proposed from a real run; a host directory is not
+# always mounted, so the replies travel on the standard output)
+if [ "${GBS_KEEP:-}" = stdout ]; then for f in "$OUT"/*.json; do echo "@@@REPLY $(basename "$f" .json)"; cat "$f"; done; fi
 
 # the oracle reads only the rows that ran
 if [ "$ONLY" != "  " ]; then

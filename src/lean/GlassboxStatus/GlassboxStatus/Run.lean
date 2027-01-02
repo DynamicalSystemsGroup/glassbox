@@ -24,7 +24,9 @@ open Lean
 
 namespace GlassboxStatus
 
-def caption : String := "the status is of the file's declaration as written"
+/-- The caption on every claim (ACE ruling on P5): it says what the judge did. The contract's text, schema constant and fixtures
+    carry the same words; U0 changes them in step. -/
+def caption : String := "statement as elaborated by the judge from the submitted artefact"
 
 /-! ## Files: refuse links and special files, and remove only what is ours -/
 
@@ -108,13 +110,29 @@ def regionOf (src : Array String) (starts : Array Nat) (short : String) : Option
   return none
 
 /-- The names the text declares with `theorem` or `lemma` (used only when there is no artefact to list them from). -/
+def modifierWords : List String := ["private", "protected", "nonrec", "noncomputable", "unsafe", "partial"]
+
+/-- The name after `theorem` or `lemma` on a command's first line, past modifiers and a one-line attribute `@[...]`. -/
+def theoremNameAux : List String → Int → Option String
+  | [], _ => none
+  | t :: rest, depth =>
+    if depth > 0 || t.startsWith "@[" then
+      let opens : Int := ((t.toList.filter (· == '[')).length : Nat)
+      let closes : Int := ((t.toList.filter (· == ']')).length : Nat)
+      theoremNameAux rest (depth + opens - closes)
+    else if modifierWords.contains t then theoremNameAux rest 0
+    else if t == "theorem" || t == "lemma" then
+      rest.head?.map fun n => String.ofList (n.toList.takeWhile fun c => !(c == ':' || c == '(' || c == '{' || c == '[' || c == '\t'))
+    else none
+
+/-- The names the text declares with `theorem` or `lemma`, in the order of the text. A reading by the first tokens of a command
+    cannot be complete (a theorem made by a macro, an attribute on its own line, a name after a `;`): the artefact's own list is
+    compared with it, and a disagreement either way is a `no_result`, never a silent omission. -/
 def textTheorems (src : Array String) : List String :=
   (commandStarts src).toList.filterMap fun s =>
-    match ((src[s - 1]!).splitOn " ").filter (· != "") with
-    | "theorem" :: n :: _ => some n
-    | "lemma" :: n :: _ => some n
-    | "private" :: "theorem" :: n :: _ => some n
-    | _ => none
+    match theoremNameAux ((src[s - 1]!).splitOn " " |>.filter (· != "")) 0 with
+    | some n => if n == "" then none else some n
+    | none => none
 
 def shortName (d : String) : String := match d.toName with | .str _ s => s | _ => d
 
@@ -177,8 +195,10 @@ def reply (claims : Array Json) : Json :=
 
 def ppType (env : Environment) (ci : ConstantInfo) : IO String := do
   try
+    -- Lean's own pp option `pp.explicit`: implicit arguments and instances are printed, so that two statements that differ only in
+    -- an instance (a bogus `Add Nat`) do not print the same text (trust review P4)
     let act : CoreM String := do pure (toString (← Meta.MetaM.run' (Meta.ppExpr ci.type)))
-    let (s, _) ← act.toIO { fileName := "<status>", fileMap := default } { env }
+    let (s, _) ← act.toIO { fileName := "<status>", fileMap := default, options := ({} : Options).setBool `pp.explicit true } { env }
     pure s
   catch e => pure s!"(raw term, pretty printing failed: {e}) {ci.type}"
 
@@ -186,6 +206,16 @@ structure Limits where
   elabSecs : Nat := 600
   expSecs : Nat := 900
   chkSecs : Nat := 900
+
+/-- Where a claim of a `*` reply comes from: found in the artefact, declared by the text but absent from the artefact, or in the
+    artefact but not declared by the text. -/
+inductive Slot where
+  | check | absent | extra
+
+/-- The floor kinds that say why the library's own replay rejects a declaration Lean's kernel never refused (or refuses for a reason
+    the reader is shown): an axiom beyond the standard three, native code, a macro-made axiom, the skipped kernel check. -/
+def explainsRejection (kind : String) : Bool :=
+  ["axiom", "native_decide", "decide_native", "lean_of_reduce_bool", "macro_introduced_axiom", "debug_skip_kernel_tc"].contains kind
 
 def envNat (name : String) (d : Nat) : IO Nat := do
   pure ((← IO.getEnv name).bind String.toNat? |>.getD d)
@@ -326,16 +356,14 @@ def judge (claimPath declArg : String) (handoff scratchRoot : System.FilePath) (
     | .error cause => return allWith cause "the handoff of stage 1 is missing, oversize or malformed" askedOr
   let exitCode := (ej.getObjValD "exit_code").getNat?.toOption.getD 1
   let lines := ((ej.getObjValD "lines").getArr?.toOption.getD #[]).filterMap fun l => l.getStr?.toOption
-  let decls0 : List String :=
-    if declArg == "*" then
-      (((ej.getObjValD "decls").getArr?.toOption.getD #[]).filterMap fun l => l.getStr?.toOption).toList
-    else asked
+  -- with `*` the list is read from the claim TEXT (data); stage 1's own list is hostile and is not read
+  let decls0 : List String := if declArg == "*" then [] else asked
   if (ej.getObjValD "fault").getStr?.toOption != some "" then
     return allWith "crash" "stage 1 could not read the claim file" askedOr
   let msgs := classify lines
   let hasError := msgs.any fun m => m.2 && isError m.1
   -- before any artefact is read: the exit code and the messages decide
-  let pre := if declArg == "*" && decls0.isEmpty then textTheorems src else decls0
+  let pre := if declArg == "*" then textTheorems src else decls0
   let preDecls := if pre.isEmpty then ["*"] else pre
   let at0 : Attr := { src, decls := preDecls, msgs }
   let all (cause : String) : Json := reply (preDecls.toArray.map fun d => noResultClaim d cause (at0.msgsFor d))
@@ -367,19 +395,35 @@ def judge (claimPath declArg : String) (handoff scratchRoot : System.FilePath) (
       | .error e =>
         return reply (preDecls.toArray.map fun d => noResultClaim d "artefact_missing_or_mismatched"
           (at0.msgsFor d ++ #[libMessage s!"the built artefact could not be read: {e}"]))
-    let decls := if declArg == "*" then (ownTheorems env).toList else asked
+    -- the claims to judge. With `*` they are the theorems the TEXT declares, each found in the artefact (or read as absent), and then
+    -- the artefact's own theorems that the text does not declare (read as no_result): the artefact cannot shorten the list
+    let inArtefact := (ownTheorems env).toList
+    let plan : List (String × Slot) :=
+      if declArg == "*" then
+        let resolved := (textTheorems src).map fun t =>
+          match inArtefact.find? fun a => a == t || a.endsWith ("." ++ t) with
+          | some a => (a, Slot.check)
+          | none => (t, Slot.absent)
+        let used := resolved.filterMap fun (n, s) => match s with | .check => some n | _ => none
+        resolved ++ (inArtefact.filter fun a => !used.contains a).map fun a => (a, Slot.extra)
+      else asked.map fun a => (a, Slot.check)
+    let decls := plan.map (·.1)
     if decls.isEmpty then
       return reply #[noResultClaim "*" "declaration_absent" (at0.msgsFor "*")]
     let attr : Attr := { src, decls, msgs }
     let exports := (ej.getObjValD "exports").getArr?.toOption.getD #[]
     let mut claims : Array Json := #[]
     let mut i := 0
-    for d in decls do
+    for (d, slot) in plan do
       i := i + 1
       let m := attr.msgsFor d
       let name := d.toName
-      match env.find? name with
-      | none => claims := claims.push (noResultClaim d "declaration_absent" m)
+      match (match slot with | .check => env.find? name | _ => none) with
+      | none =>
+        match slot with
+        | .extra => claims := claims.push (noResultClaim d "artefact_missing_or_mismatched"
+            (m ++ #[libMessage "the artefact has this theorem, and the claim text does not declare it"]))
+        | _ => claims := claims.push (noResultClaim d "declaration_absent" m)
       | some ci =>
         if !ownDecl env name then claims := claims.push (noResultClaim d "not_a_claim" m)
         else match ci with
@@ -407,9 +451,28 @@ def judge (claimPath declArg : String) (handoff scratchRoot : System.FilePath) (
               if (exportJ.getObjValD "cause").getStr?.toOption == some "artefact_missing_or_mismatched" then
                 claims := claims.push (noResultClaim d "artefact_missing_or_mismatched"
                   (m ++ #[libMessage "the export stage 1 handed over is missing or differs from the export of the artefact"]))
+              else if hasSorry then
+                claims := claims.push (claimJson d "open" none floors m exportJ none)
               else
-                claims := claims.push (claimJson d (if hasSorry then "open" else "proved") none floors m exportJ
-                  (if hasSorry then none else some (if statement == "" then "?" else statement)))
+                -- `proved` rests on the replay (T1, F10): an accepted one, or a rejected one that a floor item explains. A replay
+                -- that gave no result is a fault; a rejection nothing explains is a kernel check that did not run (an option set
+                -- at run time): the claim is no_result and the floor item says so
+                let value := (exportJ.getObjValD "value").getStr?.toOption.getD "no_result"
+                let shown := some (if statement == "" then "?" else statement)
+                if value == "accepted" then
+                  claims := claims.push (claimJson d "proved" none floors m exportJ shown)
+                else if value == "rejected" && floors.any (explainsRejection ·.kind) then
+                  claims := claims.push (claimJson d "proved" none floors m exportJ shown)
+                else if value == "rejected" then
+                  let why := "inferred: the replay rejects this declaration and no axiom, sorry or native code explains it"
+                  let fl := addFloor floors { kind := "debug_skip_kernel_tc", decl := name, detail := some why }
+                  claims := claims.push (claimJson d "no_result" (some ("artefact_missing_or_mismatched", Json.arr #[Json.str "export_check"]))
+                    fl (m ++ #[libMessage "the library's replay rejects the declaration and nothing in its floor explains why, so it is not read as proved"]) exportJ none)
+                else
+                  let c := (exportJ.getObjValD "cause").getStr?.toOption.getD "crash"
+                  let cause := if ["timeout", "crash", "malformed_output", "resource_limit"].contains c then c else "crash"
+                  claims := claims.push (claimJson d "no_result" (some (cause, Json.arr #[Json.str "export_check"])) floors
+                    (m ++ #[libMessage "the library's replay gave no result, so the claim is not read as proved"]) exportJ none)
           | _ => claims := claims.push (noResultClaim d "not_a_claim" m)
     return reply claims
   finally

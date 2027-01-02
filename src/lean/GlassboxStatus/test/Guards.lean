@@ -62,6 +62,30 @@ def main (args : List String) : IO UInt32 := do
     bad := bad + (← check "open beats proved_with_floor_items" (d #[mk "proved" 1, mk "open" 0] == "open"))
     bad := bad + (← check "a floor item on any claim gives proved_with_floor_items" (d #[mk "proved" 0, mk "proved" 1] == "proved_with_floor_items"))
     bad := bad + (← check "no floor item gives all_proved" (d #[mk "proved" 0, mk "proved" 0] == "all_proved"))
+    -- P3 (trust review): with `*` the theorem list comes from the claim TEXT, and the artefact must agree with it. The handoff
+    -- is made from one text (the artefact holds t1 only) and judged against another (t1, and a `sorry` theorem t2, t3 that the
+    -- artefact lacks); then the other way round (the artefact has t2 that the text does not declare).
+    let summary (r : Json) : List String :=
+      ((r.getObjValD "claims").getArr?.toOption.getD #[]).toList.map fun c =>
+        let s := (c.getObjValD "status").getStr?.toOption.getD "?"
+        let cause := ((c.getObjValD "no_result").getObjValD "cause").getStr?.toOption.getD ""
+        s!"{(c.getObjValD "declaration").getStr?.toOption.getD "?"}:{s}:{cause}"
+    let small := tmp / "small.lean"
+    let big := tmp / "big.lean"
+    IO.FS.writeFile small "theorem t1 : (1 : Nat) = 1 := rfl\n"
+    IO.FS.writeFile big ("theorem t1 : (1 : Nat) = 1 := rfl\n" ++ "theorem t2 : (1 : Nat) = 2 := sorry\n" ++
+      "namespace N\n@[deprecated \"t\" (since := \"2025-01-01\")] protected theorem t3 : (1 : Nat) = 3 := sorry\nend N\n")
+    let lim : Limits := {}
+    stage1 small.toString "*" (tmp / "s1") lim
+    let r1 ← judge big.toString "*" (tmp / "s1" / "handoff") (tmp / "j1") lim
+    bad := bad + (← check s!"`*`: theorems the text declares and the artefact lacks read no_result declaration_absent (saw {summary r1})"
+      (summary r1 == ["t1:proved:", "t2:no_result:declaration_absent", "t3:no_result:declaration_absent"] &&
+       (r1.getObjValD "disposition").getStr?.toOption == some "no_result"))
+    stage1 big.toString "*" (tmp / "s2") lim
+    let r2 ← judge small.toString "*" (tmp / "s2" / "handoff") (tmp / "j2") lim
+    bad := bad + (← check s!"`*`: theorems the artefact has and the text does not declare read no_result (saw {summary r2})"
+      (summary r2 == ["t1:proved:", "t2:no_result:artefact_missing_or_mismatched", "N.t3:no_result:artefact_missing_or_mismatched"] &&
+       (r2.getObjValD "disposition").getStr?.toOption == some "no_result"))
   finally
     removeTree tmp
   pure (if bad == 0 then 0 else 1)
