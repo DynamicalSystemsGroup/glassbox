@@ -219,3 +219,125 @@ A reviewer's mutation run found two gaps in the tests; no production code change
   Turtle against the fixed defect definitions written in the test (open_triangle, degenerate, mistyped_edge,
   dangling_boundary): one on the committed `complex/out`, one on a fresh in-process `make_defects.make()` into a temporary
   directory. The second is the one that sees a wrong-element edit in `make_defects.py`.
+
+## U2: the Lean definitions, data and claims (R5), lean-engineer
+
+### What was built (all under `lean/`)
+
+- Hand-written once, the same for every complex: `KC/Cx.lean` (structure `KC.Cx`: counts `V E F`, `ends : Fin E → Fin 2 → Fin V`,
+  `faces : Fin F → Fin 3 → Fin E`; not called `Complex`, which Mathlib owns), `KC/Basic.lean` (`d1`, `d2`, `d12`, `BoundaryClosed`,
+  `Distinct`, `BoundarySqZero`, `WellFormed := Distinct c ∧ BoundarySqZero c`, `Counts`, `euler`, with `Decidable` instances).
+  Import set: `Mathlib.Data.Fin.VecNotation`, `Mathlib.Data.ZMod.Basic`, `Mathlib.Algebra.BigOperators.Fin` and nothing else.
+- Data, one module per complex, each only `def cx : KC.Cx := ...` in literals: `KC/Data/{Clean,OpenTriangle,Degenerate}.lean`, each
+  headed PLACEHOLDER until the emitter (U3) writes it.
+- `KC/Claims.lean` imports only the definitions and these three data modules. Claims: `clean_boundaryClosed`, `clean_wellFormed`,
+  `clean_counts`, `clean_euler` (V - E + F = 1 over ℤ), `open_triangle_not_wellFormed`, `degenerate_not_wellFormed`, and
+  `degenerate_shape_ok_but_boundary_sq_ne_zero`. All by `decide` (boundary closure by `Fin.isLt`). No `sorry`. The defects are
+  refuted by proving the negation; a failed proof attempt is never the refutation.
+- Why the degenerate face fails: its three edges e1, e6, e7 are distinct and each has boundary v1 + v2, so together they sum to
+  3 (v1 + v2) = v1 + v2 mod 2, which is not zero: (∂₁ ∘ ∂₂) f3 v1 = 1. Distinctness holds, so the face conforms to the library's
+  shapes' shape; only the boundary operator applied twice catches it. The open triangle fails the same way: f2 = {e1, e3, e4} sums
+  to v2 + v4.
+
+### The degenerate face, and the route
+
+The degenerate face conforms to the library's shapes (knowledgecomplex issue 16, U0's observation (a); 0.2.0 behaviour; fixed
+upstream in PR 17 (issue 16), not yet released; the spike stays pinned to 0.2.0) and is refuted here, by `decide`, in the claim
+`degenerate_not_wellFormed`. That refutation is by route (a): `lake env lean` in the container, the claim's own process, to which
+the P2 hole applies (a claim file is code). Route (b), independent replay of an export, comes later, in U5.
+
+### The step: `lean/steps/lean.sh` (run directly until the dispatcher lands)
+
+- One container `glassbox-kc-lean-<pid>`: `--rm --pull never --network none`, the Mathlib volume read-only, `lean/` read-only,
+  the harness-written gate/capture sources read-only (`/in`), and one writable mount: its own scratch (`/out`), under
+  `lean/.scratch.*` (gitignored, removed on exit; the container runtime shares only the home tree, `/tmp` is not shared). Nothing
+  trusted is mounted writably. The host copies from the scratch after the container has exited and hashes.
+- The gate file is written by the host from `steps/statements.sh`: one `example : <statement> := <claim name>` per claim, so each
+  name is bound by type to a statement the harness owns; a theorem under the right name with another statement is rejected.
+- Axioms: Lean's `collectAxioms`, read from `lean --json` messages (a line `AXIOMS <name> ...`), against a closed list
+  {propext, Classical.choice, Quot.sound}; `sorryAx` or any other axiom is rejected. `#print axioms` is captured too, for a reader.
+- Verdicts read exit codes and `--json` severity and position, never prose.
+- A watchdog removes the container after its hard limit; a trap removes exactly the containers this run named. One Lean process
+  at a time; a load-average wait as WP23's.
+- Defect found and fixed in my own first draft: the watchdog's `sleep` outlived the script and held its output pipe, hanging a
+  caller that captured output with `$(...)`. `run_container` now stops the watchdog's child.
+
+### What each claim's pass certifies (the sentence, also in results.json)
+
+"Route (a): in one container (no network, the Mathlib volume read-only) Lean compiled the modules in order, KC/Claims.lean last,
+each with exit 0 and no error message; a gate file written by the harness, `example : <statement> := <name>`, then elaborated, so
+the declaration has the statement the harness owns; Lean's own axiom collection for it lists only axioms from {propext,
+Classical.choice, Quot.sound}. Not certified: the emitter, the library, SHACL, or that the complex means what its domain meant."
+The P2 caveat is in results.json too.
+
+### Runs
+
+| Command | Exit | Note |
+|---|---|---|
+| `bash spikes/demo-knowledge-complex/lean/steps/lean.sh` | 0 | all six modules accepted, all seven claims accepted, route a |
+| `bash spikes/demo-knowledge-complex/lean/test_lean.sh` | 0 | 32 checks pass, 0 fail: the clean run and six plants (repeated edge, `WellFormed := True`, `sorry`, extra axiom, true-but-different statement, a well-formed complex in the degenerate module), each in a scratch copy |
+
+Lean 4.37.0 (commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d), Mathlib b19a33db3379b26e9dd8e640ee93c4f0548fca0a read from the
+volume's checkout (this closes U0's open item 1 for Mathlib; the export tool was not probed here).
+
+### Capture hashes (sha256)
+
+| File | sha256 |
+|---|---|
+| `captures/axioms.txt` | `6e0013296a5655edb27abb7fe1d5edad9d4e53f0a867270440cd79b98908c955` |
+| `captures/declarations.txt` | `7a2c2be18454bd5514b5718e4c7b6e0ae1f9a6072726e6a2638dcc8db39020ad` |
+| `captures/gate-output.jsonl` | `2fc7f5fcd0e3113d8efe348b3f75829fa6f609ee1e5a68d14ec4631b80442e46` |
+| `captures/build-output.jsonl` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` (empty: a clean build prints no message) |
+| `captures/results.json` | `0ea32363689e339ea338b6f204ffcfe56f9f70746a70e4f2b080f26fbbb64fa1` (changes each run: it holds seconds) |
+
+### Axiom inventory
+
+| Claim | Axioms |
+|---|---|
+| `clean_boundaryClosed`, `clean_counts`, `clean_euler` | propext |
+| `clean_wellFormed`, `open_triangle_not_wellFormed`, `degenerate_not_wellFormed`, `degenerate_shape_ok_but_boundary_sq_ne_zero` | propext, Classical.choice, Quot.sound |
+
+No `sorryAx`. Every axiom is inside the closed list.
+
+### Open items
+
+1. Data-module format for the emitter: see the U2 report to the PM (module path, namespace, constant, literal syntax, index order).
+2. `captures/*.txt` name `/in/Decls.lean` and `/in/Axioms.lean` (harness-written, generated by `steps/statements.sh`, not kept).
+3. No lakefile or manifest: the step uses `lake env lean` in the volume's project, not a build of this one; nothing here builds Mathlib.
+4. On a Linux host the scratch written by a root container may need removing with the same privilege; not met on this host.
+
+### U2 review push-back: fixes (appended; the text above is unchanged)
+
+`BoundaryClosed` is trivially true for every `KC.Cx`, because it is `Fin.isLt` and the index types carry it.
+
+1. **The host followed what the container left in `/out`.** Found: a claim file's `#eval` (root in the container, `/out` writable) could
+   replace `/out/mod-KC.Claims.jsonl` with a symlink to a host file; every module was accepted, rc=0, and the host file's text landed in
+   `captures/build-output.jsonl`. A dangling symlink at `/out/declarations.txt` also had a host file copied into the captures. Fix: after
+   the container exits and before any read, `steps/lib.sh` `out_bad_entries` runs `find "$OUT" ! -type f ! -type d`, the same on
+   `$OUT/build`, and lists any directory outside `build/`; any output (symlink, fifo, socket, device, stray directory, no `build/`) makes
+   the step write results.json with "no result" for every claim, read nothing else from `/out`, and exit 1. `find` does not follow links.
+   A module is also no longer accepted when its message file is missing, and a capture file must be a regular file.
+2. **A fifo was not refused.** Found: removing `/out/mod-KC.Claims.jsonl` and putting a fifo there gave "all claims accepted", the compile
+   messages silently dropped. On this host's bind mounts the container's `mkfifo` is refused (Operation not permitted), so what the plant
+   could do here was remove the file: that is now "no result (the module's message file is missing)"; where a fifo can be made, item 1's
+   check refuses it. Item 1's check is tested directly against host-made fifo, symlink, dangling symlink, stray directory and a symlinked
+   `build/`.
+3. **A claim file could change how the gate's statement elaborated.** Found: a global `macro_rules | `($a = $b) => `(True)` in Claims.lean,
+   with `theorem clean_euler : euler Data.Clean.cx = 1 := trivial`, persisted into the gate's `import KC.Claims`; the gate's statement
+   elaborated as `True` and clean_euler was accepted (declared type `True`, axioms []). A global `notation "KC.euler" => (fun _ => 1)` with
+   `theorem clean_euler : (1 : Int) = 1 := rfl` did the same through the token. Fix: the gate (`steps/statements.sh`, `gen_gate`) no
+   longer has `example : <statement> := <name>`. It is a file that imports only `Lean`, so no macro, notation, syntax or instance of a claim
+   file is in force when it is parsed; it builds each expected type as an `Expr` with `mkConst` and `mkApp` (the last field of each row of
+   `CLAIM_TABLE`), loads the compiled `KC.Claims` at run time with `importModules` (extension states and initializers are not loaded, so
+   none of the claim file's code runs), and compares `(env.find? name).type` with the `Expr` by structural equality; the file's verdict is
+   a printed `GATE <name> match|mismatch|missing` line read from `--json`. The axiom list is Lean's `collectAxioms` in that same process.
+   Structural equality is the safe default; nothing is compared up to unfolding. The numeral `1 : Int` is the elaborated
+   `@OfNat.ofNat Int 1 (@instOfNat 1)`, which the gate matched on the first run. The gate's own statement list in results.json is
+   unchanged (source text, for a reader); the certifying sentence now says "structurally, with an Expr the harness built".
+   `declarations.txt` and `axioms.txt` still come from files that import `KC.Claims`; they are captures for a reader, not verdicts, and
+   the caveat now says so. P2 is not closed: a claim file can still forge an `.olean` or this container's output.
+   Tests (`test_lean.sh`, each a planted scratch copy, each failing on 5b33dc2 and passing now): a symlink, a dangling symlink and a fifo
+   in `/out` are each refused with "no result" for all seven claims, non-zero exit, and no host text in the captures; the global
+   `macro_rules` and the global `notation` are each "rejected (statement mismatch)"; `out_bad_entries` is tested on host-made entries.
+   Capture hashes changed only for `captures/gate-output.jsonl` (new gate); `axioms.txt`, `declarations.txt` and the empty
+   `build-output.jsonl` are byte-identical to the earlier hashes.

@@ -1,0 +1,8 @@
+# command: cd /cache/project && LEAN_PATH=/out/build lake env lean /in/Axioms.lean
+'KC.Claims.clean_boundaryClosed' depends on axioms: [propext]
+'KC.Claims.clean_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KC.Claims.clean_counts' depends on axioms: [propext]
+'KC.Claims.clean_euler' depends on axioms: [propext]
+'KC.Claims.open_triangle_not_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KC.Claims.degenerate_not_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
