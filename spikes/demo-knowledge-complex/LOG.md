@@ -480,3 +480,4 @@ From U2b on, each unit writes its own log under `log/`; this file only gains one
 - U10, no back-flow between the emitter and the Lean-print reader, the B13 word scan and the bridge-import scan as hints, the
   `KC/Cx.lean` pin agreement, and U9's five carry-overs as findings (python-developer): [log/U10.md](log/U10.md)
 - U5, route (b): one export replayed by leanchecker default and paranoid, with membership, axioms, structural types and freshness, which closes the forged-output hole for the named claims; A1, C and the capture's sources (lean-engineer): [log/U5.md](log/U5.md)
+- U4, one verdict record, four statuses computed from it, stale detection, and the trust table as structured records read from the run's own files (python-developer): [log/U4.md](log/U4.md)
