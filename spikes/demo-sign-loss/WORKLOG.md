@@ -778,6 +778,40 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   PM checks: no MUTANT marker, no host paths, nothing large, dependencies unchanged, the store holds only
   README.md, 402 pass, and the runs reproduce the outputs. Committed the U5 delta, then U6, as separate commits on
   the branch, before their reviews (ACE).
+  - Commits: d00d9ed (U5 verdict) and 1e7ff66 (U6). Narrow trust reviews of each started in parallel, using
+    hand mutants (option 1).
+- ACE: the mutation tool's project profile is in PR 9, so option 1 stays until it is merged here.
+  - The ACE's trial on f2763e4 found a `_kind` survivor: dropping "rejected" from `("rejected", "not accepted")`
+    passes `test_status.py`, and may be equivalent.
+  - Added to the U5 reviewer's brief: check it against the full `tests/` folder, then pin it or name it equivalent,
+    and say whether the reader-visible cause changes.
+- U5 trust review #4 (d00d9ed): PASS. The status-honesty class is closed.
+  - Formal and audit agree in every plant.
+  - The freshness limit is outside ROUTE_B.
+  - `_kind` is equivalent (byte-identical output).
+  - Invariant (ii) is genuine; (i) is a wiring guard.
+- U6 recheck (1e7ff66): PASS. All blocking items are closed. Non-blocking: the corrected-claim block bypasses the
+  guard under a stub.
+- Neither trust reviewer could apply option-1 mutants, because the trust-reviewer role has no Write or Edit. There
+  was no workaround; this was reported to the ACE.
+- PM ran the mutants with Edit on scratch copies:
+  - U5 `route_b_replay` check off: killed.
+  - U5 export `exit_code` check `!= 0`: SURVIVED (`0.0`), being pinned.
+  - U6 count `< 1`: killed.
+  - U6 guard off: killed.
+  The scratch copies are removed.
+- Short non-blocking polish passes sent to both builders:
+  - U5: exit-code plant, freshness entries present, `_kind`;
+  - U6: corrected-claim guard and DELIVERY limit.
+- ACE rulings:
+  1. PR 9 gives trust-reviewer and code-reviewer the Write tool for `.mutants/plan.json`. Until it is merged
+     here, PM-run mutants on scratch copies are acceptable. Each DELIVERY note labels them "PM-run, not reviewer
+     evidence", with each diff and result.
+  2. The polish changes to trust-path logic get one narrow, fresh trust review of the polish delta, by a reviewer
+     that did not build it, with the reds shown: the export exit code, the freshness entries present, and the
+     corrected-claim guard. The `_kind` change and the DELIVERY text are PM-checked. Commits go on top.
+  3. Points accepted with their causes.
+  Then U8 and U9.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

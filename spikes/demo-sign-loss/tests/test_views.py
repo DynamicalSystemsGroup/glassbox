@@ -1066,6 +1066,27 @@ def test_a_green_audit_over_a_bad_tool_list_is_refused_even_when_u5_says_green(t
     assert states == {"not established"}
 
 
+def test_the_corrected_claims_row_is_not_green_while_the_audit_is_not(page):
+    def not_established_audit(paths):
+        return {
+            "key": "audit", "title": labels.STATUS_TITLES["audit"], "state": "not established", "text": "not established",
+            "cause": "planted: the audit is not established", "evidence_files": [], "labels": [], "details": {},
+        }  # fmt: skip
+
+    def rows(tree):
+        block = by_id(tree, "corrected-claim")
+        return [n for n in block.walk() if n.attrs.get("data-formal-row") == "cancellation"]
+
+    (control,) = rows(parse(page.html))
+    assert control.attrs and [n.attrs["data-row-state"] for n in control.walk() if n.attrs.get("data-row-state")] == ["established"]
+    tree = parse(build.build_page(checkers={"audit": not_established_audit}).html)
+    (row,) = rows(tree)
+    states = [n for n in row.walk() if n.attrs.get("data-row-state")]
+    assert [n.attrs["data-row-state"] for n in states] == ["not established"] and not any("green" in n.classes() for n in states)
+    assert "planted: the audit is not established" in " ".join(n.text() for n in row.find(data_cause="1"))
+    assert all(n.attrs.get("data-result") != "accepted" for n in row.walk() if n.attrs.get("data-route") == "b")
+
+
 def test_a_failing_audit_result_alone_is_never_a_green_formal_with_u5_unstubbed(tmp_path):
     root = copy_records(tmp_path)
     edit(root / "audit" / "report.json", audit_plants()["result"])

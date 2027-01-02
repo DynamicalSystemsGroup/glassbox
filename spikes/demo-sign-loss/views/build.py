@@ -783,6 +783,10 @@ def _corrected(d: dict) -> str:
     else:
         claim = ch["claim"]
         formal = guard_row(ch["formal"])
+        audit = d["by_key"]["audit"]
+        if audit["state"] != labels.ESTABLISHED:  # this row bypasses guard_cross, so it needs the same audit condition
+            formal = _down(dict(formal), f"the export audit is not established: {audit.get('cause') or audit['state']}")
+            formal["routes"] = {**(formal.get("routes") or {}), "b": labels.NOT_ESTABLISHED}
         body = el(
             "div",
             el("p", ns("record", ch["text"])),
