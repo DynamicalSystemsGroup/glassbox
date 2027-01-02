@@ -248,10 +248,10 @@ def test_a_refused_log_leaves_no_new_binding(root, monkeypatch):
 
 
 def test_a_symlink_in_the_scratch_directory_is_refused_by_the_reading_code(tmp_path):
-    secret = tmp_path / "secret"
-    secret.write_bytes(b"SECRET")
+    victim_file = tmp_path / "victim"
+    victim_file.write_bytes(b"VICTIM")
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    os.symlink(secret, scratch / "lean1.rc")
+    os.symlink(victim_file, scratch / "lean1.rc")
     with pytest.raises(rt.Unsafe):
         rt._safe_read(scratch, "lean1.rc")
