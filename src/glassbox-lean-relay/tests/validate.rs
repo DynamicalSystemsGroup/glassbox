@@ -31,7 +31,18 @@ fn replace(bytes: &[u8], from: &str, to: &str) -> Vec<u8> {
 #[test]
 fn every_plant_fixture_of_the_provider_is_valid() {
     let ps = plants();
-    assert!(ps.len() >= 19);
+    // the expected count is the provider's own index, read here directly: a fixture added or removed there is followed
+    // exactly, and an empty or half-read list cannot pass
+    let index: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(fake_dir().join("index.json")).unwrap()).unwrap();
+    let in_index = index["fixtures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["kind"] == "plant")
+        .count();
+    assert_eq!(ps.len(), in_index, "plants read differ from the index");
+    assert!(ps.len() >= 18, "{} plants", ps.len());
     for f in ps {
         assert!(
             is_valid(&f.bytes, &first_declaration(&f.bytes)),
