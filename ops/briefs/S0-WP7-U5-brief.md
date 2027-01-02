@@ -1,7 +1,7 @@
 # S0/WP7-U5 brief: the worker, the throwaway reflection from the artefact, and B9
 
 Package S0/WP7 (T1, a spike under the spike rules), unit U5, builder role python-developer, branch `S0-WP7-U5` (worktree
-`/Users/z/Documents/GitHub/glassbox-wt/S0-WP7-U5`). The branch is STACKED on `S0-WP7-U6` (head 6c6761e, plus whatever fix
+the unit's own worktree `S0-WP7-U5`). The branch is STACKED on `S0-WP7-U6` (head 6c6761e, plus whatever fix
 commits U6 gains: you will be told to merge them): U5 reads U6's claims and plant table by path. U6 gates before U5. Its
 requirement is R4 in `ops/work-packages/S0/WP7-scope-of-work.md` (the text of `S0/WP7-R4`: verified_by and validated_by), the
 row for U5 in the units table (blast zone `spikes/walking-skeleton/worker/**` with its own `pyproject.toml` and `uv.lock`;
@@ -55,7 +55,7 @@ before writing anything. This unit is PRODUCT content (spikes): built and review
 Kill only by a pid you started; never pkill, killall or a `-f` pattern; remove only containers you created, by name or id.
 Delete only files you created, by exact path; never a glob in a shared directory. Use the Edit and Write tools, not `sed -i`,
 `cat >>`, heredocs or shell splices (the shell-write guard refuses them). No bare python, python3 or pip. Scratch names are
-prefixed `u5-` and checked absent before writing, only under `/private/tmp/claude-501/s/803360708716/scratchpad/`. Never touch
+prefixed `u5-` and checked absent before writing, only under the session's scratchpad folder. Never touch
 the real lock, queue, spool, `ops/logs` or `~/.glassbox`; never run the real gate, watchdog, audit or scheduled tasks.
 `-n 2` for pytest. The repository is public: no secrets, no private paths, no personal names, no AI attribution; product
 documents name no model vendor. Commit messages start `S0/WP7-U5:`. Commit only when `records.py check; echo rc=$?` (no pipe)
