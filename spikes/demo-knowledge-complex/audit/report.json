@@ -204,7 +204,7 @@
       "stage": "trusted_export"
     }
   ],
-  "does_not_certify": "It does not certify the library (Mathlib, and the KC definitions, which are the same in both exports by construction), the emitter that wrote the data modules, SHACL, or that the complex means what its domain meant (the user's meaning). It certifies no modified artefact: that must be re-exported. The replay is all-or-nothing, so it says nothing per claim that it does not say for the whole export.",
+  "does_not_certify": "It does not certify the library (Mathlib, and the KC definitions, which are the same in both exports by construction), the emitter that wrote the data modules, SHACL, or that the complex means what its domain meant (the user's meaning). It certifies no modified artefact: that must be re-exported. The data modules (KC/Data/*.lean) are not hash-pinned: the trusted reference compiles them too, and they are code, so a compromised data module runs in both the build and the stmts container and could forge both exports consistently; hash-pinning them to the emitter's output would close this (a product requirement, not done in this spike). The replay is all-or-nothing, so it says nothing per claim that it does not say for the whole export.",
   "export": {
     "bytes": 8642541,
     "command": "cd /cache/project && LEAN_PATH=/build lake env leanexport KC.Claims -- KC.Claims.clean_boundaryClosed KC.Claims.clean_wellFormed KC.Claims.clean_counts KC.Claims.clean_euler KC.Claims.open_triangle_not_wellFormed KC.Claims.degenerate_not_wellFormed KC.Claims.degenerate_shape_ok_but_boundary_sq_ne_zero",
@@ -254,7 +254,7 @@
       "command": "leanchecker-paranoid --from-export /export/export.ndjson",
       "export_hash_rechecked": true,
       "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
-      "seconds": 0,
+      "seconds": 1,
       "toolchain": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)"
     }
   },
