@@ -309,9 +309,10 @@ def cli_args(w, mounts, extra=()):
 def test_the_command_line_writes_what_the_function_writes(world):
     w = world
     mounts = [(VOL, "/cache", "ro"), (str(SPIKE / "lean"), "/work/lean", "ro"), (str(w["scratch"] / "out"), "/out", "scratch-rw")]
-    p = cli(cli_args(w, mounts), w)
+    rid = mountpolicy.run_new()  # F6 (U7): every launch is labelled with a run id; both sides name the same one
+    p = cli(["--run-id", rid] + cli_args(w, mounts), w)
     assert p.returncode == 0 and p.stderr == ""
-    want, _ = mountpolicy.build_argv(dict(req(w, *mounts), scratch_id=w["sid"]), places=w["places"])
+    want, _ = mountpolicy.build_argv(dict(req(w, *mounts), scratch_id=w["sid"], run_id=rid), places=w["places"])
     assert p.stdout.split("\0")[:-1] == want
 
 
