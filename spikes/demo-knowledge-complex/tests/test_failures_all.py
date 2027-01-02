@@ -57,6 +57,7 @@ def test_run_sh_all_stops_at_the_first_non_zero_exit_and_says_which(tmp_path):
     assert ran(log) == ["env", "build", "semweb", "lean", "bridge"]
     assert "run.sh bridge: rc=7" in p.stdout and "run.sh audit" not in p.stdout
     assert "all: stopped at run.sh bridge" in p.stdout
+    assert "run.sh bridge exited non-zero (rc=7)" in p.stdout and "says why" in p.stdout
 
 
 def test_run_sh_all_skips_views_when_it_is_not_there_and_says_so(tmp_path):

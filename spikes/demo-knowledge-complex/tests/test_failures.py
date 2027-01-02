@@ -42,11 +42,37 @@ def by_n(results):
     return {r.n: r for r in results}
 
 
-def test_nine_rows_are_caught_and_a_tenth_not_injected_shows_not_triggered(table):
+def test_eight_rows_are_caught_row_7_is_partly_caught_and_a_tenth_not_injected_shows_not_triggered(table):
+    """The ACE's ruling on row 7: it expects two observations (validation fails, status stale) and the runner sees one for a
+    library version, so it is `partly caught`, never rounded up, and the run exits non-zero."""
     assert [r.n for r in table] == list(range(1, 11))
-    assert [r.status for r in table[:9]] == ["caught"] * 9
+    assert [r.status for r in table[:9]] == ["caught"] * 6 + ["partly caught"] + ["caught"] * 2
     assert table[9].status == "not triggered"
-    assert runner.exit_code(table) == 0
+    assert runner.exit_code(table) != 0
+
+
+def test_the_last_line_counts_the_partly_caught_row_and_names_it(table):
+    last = runner.render(table).splitlines()[-1]
+    assert last == "failures: 8 of 9 rows caught, 1 partly caught (row 7); row 10 not triggered"
+
+
+def test_row_7s_line_says_what_was_seen_and_what_was_not(table):
+    r = by_n(table)[7]
+    assert "validation fails" in r.observed and "library version" in r.observed and "not stale" in r.observed
+
+
+def test_a_row_with_one_of_two_observations_seen_is_partly_caught_never_caught(monkeypatch):
+    half = runner.Row(1, "a defect", "two observations", "a source", lambda ctx, on: ("one seen" if on else "clean", "partial" if on else True))
+    monkeypatch.setattr(runner, "ROWS", (half,))
+    res = runner.run(spike=SPIKE, printer=module_printer)
+    assert [r.status for r in res] == ["partly caught"]
+    assert runner.exit_code(res) != 0
+
+
+def test_partly_caught_is_not_a_pass_even_beside_caught_rows():
+    mk = lambda n, s: runner.Result(n, "d", "e", "o", "g", "s", s)  # noqa: E731
+    assert runner.exit_code([mk(1, "caught"), mk(2, "partly caught")]) != 0
+    assert runner.exit_code([mk(1, "caught"), mk(2, "caught")]) == 0
 
 
 def test_every_row_prints_its_defect_its_expectation_and_what_was_observed_in_both_worlds(table):

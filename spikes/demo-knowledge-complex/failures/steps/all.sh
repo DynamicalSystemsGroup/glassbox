@@ -19,6 +19,7 @@ for t in env build semweb lean bridge audit status views failures hygiene; do
   count=$((count + 1))
   if [ "$rc" -ne 0 ]; then
     echo "all: stopped at run.sh $t (rc=$rc) after $count command(s)"
+    echo "all: run.sh $t exited non-zero (rc=$rc); the output of run.sh $t above says why"
     exit "$rc"
   fi
 done

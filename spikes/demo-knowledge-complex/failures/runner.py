@@ -317,7 +317,7 @@ def row7(ctx, on):
         "another shapes hash": lambda r: r["shapes"].update(sha256="e" * 64),
         "another library version": lambda r: r.update(pyshacl_version="0.0.1"),
     }
-    parts, ok = [], True
+    parts, ok, fails, stales = [], True, [], []
     for label, fn in variants.items():
         tree = ctx.tree
         src = Path(ctx.spike) / "semweb/out/shacl_record.json"
@@ -330,12 +330,19 @@ def row7(ctx, on):
         stale = "stale" in word
         if on:
             parts.append(f"{label}: validation {'fails' if problems else 'passes'}; status {word}")
-            ok = ok and bool(problems) and (stale or label == "another library version")
+            fails.append(bool(problems))
+            stales.append(stale)
         else:
             parts.append(f"{label}: validation {'fails' if problems else 'passes'}; status {word}")
             ok = ok and not problems and word == "conforms"
-    if on and "status conforms" in parts[-1]:
-        parts[-1] += " (the status does not go stale on a library version: finding F7)"
+    if on:
+        # two observations are expected for every citation: validation fails AND the status is stale. All seen is caught; some
+        # seen is `partial` (never rounded up); none is a miss.
+        seen = sum(fails) + sum(stales)
+        ok = True if seen == 2 * len(variants) else ("partial" if seen else False)
+        if ok == "partial":
+            parts[-1] += " (the status is not stale on a library version: finding F12)"
+            parts.insert(0, "partly caught: validation fails, staleness not detected (library version)")
     return "; ".join(parts), ok
 
 
@@ -518,7 +525,9 @@ def run(spike=SPIKE, printer=None, rows=None, ignore=(), inject_tenth=False):
                 status = "triggered" if (on and red_ok) else ("not triggered" if red == green and green_ok else "green failed")
             elif not green_ok:
                 status = "green failed"
-            elif red_ok and red != green:
+            elif red_ok == "partial" and red != green:
+                status = "partly caught"
+            elif red_ok is True and red != green:
                 status = "caught"
             else:
                 status = "missed"
@@ -545,14 +554,25 @@ def render(results):
         ]
     nine = [r for r in results if r.n <= 9]
     rest = "; ".join(f"row {r.n} {r.status}" for r in results if r.n > 9)
-    lines.append(f"failures: {sum(r.status == 'caught' for r in nine)} of {len(nine)} rows caught" + (f"; {rest}" if rest else ""))
+    part = [r.n for r in nine if r.status == "partly caught"]
+    other = [f"row {r.n} {r.status}" for r in nine if r.status not in ("caught", "partly caught")]
+    msg = f"failures: {sum(r.status == 'caught' for r in nine)} of {len(nine)} rows caught"
+    if part:
+        msg += f", {len(part)} partly caught (row{'s' if len(part) > 1 else ''} {', '.join(map(str, part))})"
+    if other:
+        msg += "; " + "; ".join(other)
+    lines.append(msg + (f"; {rest}" if rest else ""))
     return "\n".join(lines)
 
 
 def main():
     results = run()
     print(render(results))
-    return exit_code(results)
+    rc = exit_code(results)
+    if rc:
+        bad = ", ".join(f"row {r.n} {r.status}" for r in results if r.status not in ("caught", "not triggered"))
+        print(f"failures: exit {rc} because a row is not fully caught: {bad}")
+    return rc
 
 
 if __name__ == "__main__":
