@@ -1,0 +1,113 @@
+{
+ "bins": [
+  {
+   "count": 17,
+   "hi": 1,
+   "lo": 0
+  },
+  {
+   "count": 1,
+   "hi": 2,
+   "lo": 1
+  },
+  {
+   "count": 1,
+   "hi": 3,
+   "lo": 2
+  },
+  {
+   "count": 1,
+   "hi": 4,
+   "lo": 3
+  },
+  {
+   "count": 1,
+   "hi": 5,
+   "lo": 4
+  },
+  {
+   "count": 1,
+   "hi": 6,
+   "lo": 5
+  },
+  {
+   "count": 1,
+   "hi": 7,
+   "lo": 6
+  },
+  {
+   "count": 1,
+   "hi": 8,
+   "lo": 7
+  },
+  {
+   "count": 1,
+   "hi": 9,
+   "lo": 8
+  },
+  {
+   "count": 1,
+   "hi": 10,
+   "lo": 9
+  },
+  {
+   "count": 1,
+   "hi": 11,
+   "lo": 10
+  },
+  {
+   "count": 1,
+   "hi": 12,
+   "lo": 11
+  },
+  {
+   "count": 1,
+   "hi": 13,
+   "lo": 12
+  },
+  {
+   "count": 1,
+   "hi": 14,
+   "lo": 13
+  },
+  {
+   "count": 1,
+   "hi": 15,
+   "lo": 14
+  },
+  {
+   "count": 1,
+   "hi": 16,
+   "lo": 15
+  },
+  {
+   "count": 1,
+   "hi": 17,
+   "lo": 16
+  }
+ ],
+ "caption": "this grid of 33 points, not a probability law over the real numbers",
+ "drawing": "floats are used for drawing only; every count and verdict is exact rational or boolean arithmetic",
+ "evidence_note": "Sample agreement is evidence about this grid of points, never a proof. It does not establish a claim and does not stand in for Lean's own results; it shows what the reflected expression does at these exact points.",
+ "figure": "gap-histogram.svg",
+ "links": {
+  "declaration_link": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/Real/Sqrt.lean#L193-L193",
+  "pin_file": "lean/captures/source-pin.txt",
+  "record_path": "reflect/out/reflection.json",
+  "source_link": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/Real/Sqrt.lean",
+  "source_path": "Mathlib/Analysis/Real/Sqrt.lean"
+ },
+ "provenance": {
+  "expression": "Eq(sqrt(x**2), Abs(x))",
+  "reflection": {
+   "id": "reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931",
+   "record_sha256": "376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82",
+   "version": "glassbox-reflect/0.1"
+  },
+  "sample_population": "33 exact points k/2, k = -16..16",
+  "source_pin": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+  "theorem": "Real.sqrt_sq_eq_abs"
+ },
+ "schema": "s0-wp23-explore-figure-1",
+ "svg_sha256": "037a01d200ad0a64bdd0d6bb2fcfb3e1f2ff3d5be8947ab94cf15105abca49ab"
+}

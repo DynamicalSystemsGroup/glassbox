@@ -1,0 +1,47 @@
+{"variables": [{"name": "x", "domain": "Real"}],
+ "type_text":
+ "∀ (x : Real),\n  @Eq.{1} Real\n    (@HPow.hPow.{0, 0, 0} Real Nat Real\n        (@instHPow.{0, 0} Real Nat (@NPow.toPow.{0} Real (@Monoid.toNPow.{0} Real Real.instMonoid))) x\n        (@OfNat.ofNat.{0} Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))).sqrt\n    (@abs.{0} Real Real.lattice Real.instAddGroup x)",
+ "type_sha256":
+ "5bf91daef57e6931dc9e4028002c7f175e230175ab3de01a08d687b9327755a5",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that loaded no claim file (only Lean core, the pinned Mathlib and its dependencies, and the reflector)",
+ "sympy": "Eq(sqrt(x**2), Abs(x))",
+ "source_pin":
+ {"repository": "https://github.com/leanprover-community/mathlib4",
+  "module": "Mathlib.Analysis.Real.Sqrt",
+  "mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+  "lean_version": "4.37.0"},
+ "relation":
+ {"op": "Eq",
+  "args":
+  [{"op": "sqrt",
+    "args":
+    [{"op": "pow",
+      "args": [{"op": "var", "name": "x"}, {"value": 2, "op": "num"}]}]},
+   {"op": "abs", "args": [{"op": "var", "name": "x"}]}]},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "376dd82a979294c617a1c1961c49005efa362d860794b820052843773668ed82",
+ "quantification": "forall",
+ "origin": "pinned Mathlib",
+ "loaded_modules_sha256":
+ "859d7425c933c86a9c6998e5846cdd38da1eb5b1da0f7f5cfe25005bd4682499",
+ "loaded_modules_outside_core_mathlib": ["Reflect"],
+ "loaded_modules_count": 4051,
+ "hypotheses": [],
+ "declaration": "Real.sqrt_sq_eq_abs",
+ "attachments":
+ [{"title": "domain: the real numbers",
+   "text":
+   "Every variable ranges over the Real numbers (Lean's type Real, Mathlib's completion of the rationals), all of them: negative, zero and positive. No nonnegativity assumption is added; a hypothesis appears only if the declaration states one.",
+   "id": "real-domain"},
+  {"title": "Real.sqrt is the nonnegative root",
+   "text":
+   "Real.sqrt is the nonnegative root: Real.sqrt y is the nonnegative square root of y (for y >= 0 the unique r >= 0 with r^2 = y). It is never the negative root, so Real.sqrt (x ^ 2) is |x|, not x.",
+   "id": "nonneg-root-convention"},
+  {"title": "Real.sqrt on a radicand that may be negative: a Lean convention",
+   "text":
+   "This record's radicands are syntactically nonnegative (such as x ^ 2), so reading Real.sqrt as the sqrt of a library is sound here and only here. Mathlib's Real.sqrt is 0 on negative arguments (Real.sqrt y = 0 for y < 0), while Python libraries differ (SymPy's sqrt of a negative is complex or an unevaluated root), so the mapping is not justified in general; the reflector returns unsupported for a radicand it cannot show nonnegative.",
+   "id": "radicand-scope"}]}

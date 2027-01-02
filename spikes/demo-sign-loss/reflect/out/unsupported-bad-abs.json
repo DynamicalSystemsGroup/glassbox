@@ -1,0 +1,24 @@
+{"unsupported": "non-standard instance abs",
+ "type_text":
+ "∀ (x : Real),\n  @Eq.{1} Real (@abs.{0} Real Fixtures.dualLattice Real.instAddGroup x)\n    (@abs.{0} Real Fixtures.dualLattice Real.instAddGroup x)",
+ "type_sha256":
+ "c3aebfe93a25019abc6bfbe43904f28a41804aa7e312ad498ec42a4454e20ab1",
+ "trust":
+ "computed view; reflector is in-process elaborator code (P2); instance arguments checked by defeq at instances transparency against fixed named Mathlib or Lean core instances (instHAdd Real Real.instAdd, Real.instLE, Real.lattice, ...), not whatever instance synthesis finds, and every constant of an instance term must come from Lean core or the pinned Mathlib; record_sha256 is an unkeyed self-hash (integrity, not authenticity); this record carries no proof status (reflecting does not mean proved); made in a process that shares the process with the claim file's code (P2)",
+ "source_pin":
+ {"module": "Fixtures",
+  "lean_version": "4.37.0",
+  "environment_mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"},
+ "reflection_version": "glassbox-reflect/0.1",
+ "reflection_id": "reflect:Fixtures.bad_abs:c3aebfe93a25019a",
+ "record_type": "glassbox.reflection",
+ "record_sha256":
+ "421f6e6c5fcab9d2c4337039e7648121fd3725edd95ff49e6d3eb23d95f74000",
+ "reason":
+ "the instance argument of abs is not defeq (at instances transparency) to the fixed named instance Real.lattice from the pinned Mathlib or Lean core, so it is not read as the standard real operation; nothing is guessed",
+ "origin": "reflector fixture (code)",
+ "loaded_modules_sha256":
+ "e21be893eea8bda4a25d07dc58408c4db9dae89c325a57ad0288f1b2ad95e2f3",
+ "loaded_modules_outside_core_mathlib": ["Fixtures", "Reflect"],
+ "loaded_modules_count": 4080,
+ "declaration": "Fixtures.bad_abs"}

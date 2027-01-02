@@ -1,0 +1,62 @@
+## control: kc:Complex present, vertex a removed from hasElement (closure should fire)
+## raw pyshacl (library-merged, control): conforms=False
+Validation Report
+Conforms: False
+Results (1):
+Constraint Violation in SPARQLConstraintComponent (http://www.w3.org/ns/shacl#SPARQLConstraintComponent):
+	Severity: sh:Violation
+	Source Shape: kcs:ComplexShape
+	Focus Node: ex:_complex
+	Value Node: ex:_complex
+	Source Constraint: [ rdf:type sh:SPARQLConstraint ; rdfs:comment Literal("Boundary-closure: for every element in the complex,
+            each of its boundedBy targets must also be a hasElement of the complex.") ; sh:message Literal("Complex is not closed under the boundary operator: an element's boundary element is missing from the complex.") ; sh:select Literal("
+            PREFIX kc: <https://w3id.org/kc#>
+            SELECT $this WHERE {
+                $this kc:hasElement ?elem .
+                ?elem kc:boundedBy ?boundary .
+                FILTER NOT EXISTS {
+                    $this kc:hasElement ?boundary .
+                }
+            }
+        ") ]
+	Message: Complex is not closed under the boundary operator: an element's boundary element is missing from the complex.
+
+## raw pyshacl (packaged core, control): conforms=False
+Validation Report
+Conforms: False
+Results (1):
+Constraint Violation in SPARQLConstraintComponent (http://www.w3.org/ns/shacl#SPARQLConstraintComponent):
+	Severity: sh:Violation
+	Source Shape: kcs:ComplexShape
+	Focus Node: <https://example.org/ex#_complex>
+	Value Node: <https://example.org/ex#_complex>
+	Source Constraint: [ rdf:type sh:SPARQLConstraint ; rdfs:comment Literal("Boundary-closure: for every element in the complex,
+            each of its boundedBy targets must also be a hasElement of the complex.") ; sh:message Literal("Complex is not closed under the boundary operator: an element's boundary element is missing from the complex.") ; sh:select Literal("
+            PREFIX kc: <https://w3id.org/kc#>
+            SELECT $this WHERE {
+                $this kc:hasElement ?elem .
+                ?elem kc:boundedBy ?boundary .
+                FILTER NOT EXISTS {
+                    $this kc:hasElement ?boundary .
+                }
+            }
+        ") ]
+	Message: Complex is not closed under the boundary operator: an element's boundary element is missing from the complex.
+
+## (b1) no-Complex graph: kc:Complex nodes=0, triples=57
+## raw pyshacl (library-merged, no Complex): conforms=True
+Validation Report
+Conforms: True
+
+## raw pyshacl (packaged core, no Complex): conforms=True
+Validation Report
+Conforms: True
+
+## raw pyshacl (library-merged, empty data graph): conforms=True
+Validation Report
+Conforms: True
+
+## raw pyshacl (packaged core, empty data graph): conforms=True
+Validation Report
+Conforms: True
+
