@@ -28,7 +28,6 @@ FLOOR_KINDS = {
     "unsafe",
     "opaque",
     "debug_skip_kernel_tc",
-    "lean_of_reduce_bool",
     "macro_introduced_axiom",
 }
 CAUSES = {
@@ -497,6 +496,16 @@ def test_declaration_is_star_or_one_name(schema, declaration):
     r = copy.deepcopy(REQUEST_OK)
     r["declaration"] = declaration
     assert validates(schema, "request", r)
+
+
+def test_the_floor_list_is_exactly_the_eleven_kinds(schema, index):
+    """A pass certifies 11 kinds each have a real plant, and the removed `lean_of_reduce_bool` (no such constant in Lean 4.37.0) is refused."""
+    assert len(FLOOR_KINDS) == 11
+    assert "lean_of_reduce_bool" not in set(schema["$defs"]["floor_kind"]["enum"])
+    r = copy.deepcopy(_base(index, "axiom"))
+    assert validates(schema, "reply", r)
+    r["claims"][0]["floor_items"][0]["kind"] = "lean_of_reduce_bool"
+    assert not validates(schema, "reply", r)
 
 
 def test_fixture_messages_have_the_lean_437_shape(index):

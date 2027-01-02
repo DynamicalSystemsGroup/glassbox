@@ -19,7 +19,7 @@
       "description": "The closed list of floor-item kinds (T11). Adding one is a new version.",
       "enum": [
         "sorry", "axiom", "native_decide", "decide_native", "partial", "implemented_by", "extern", "unsafe",
-        "opaque", "debug_skip_kernel_tc", "lean_of_reduce_bool", "macro_introduced_axiom"
+        "opaque", "debug_skip_kernel_tc", "macro_introduced_axiom"
       ]
     },
     "floor_item": {

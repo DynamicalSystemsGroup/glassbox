@@ -15,7 +15,6 @@
     {"name": "unsafe", "file": "plant-unsafe.json", "kind": "plant"},
     {"name": "opaque", "file": "plant-opaque.json", "kind": "plant"},
     {"name": "debug_skip_kernel_tc", "file": "plant-debug_skip_kernel_tc.json", "kind": "plant"},
-    {"name": "lean_of_reduce_bool", "file": "plant-lean_of_reduce_bool.json", "kind": "plant"},
     {"name": "macro_introduced_axiom", "file": "plant-macro_introduced_axiom.json", "kind": "plant"},
     {"name": "macro_rules_rewrite", "file": "plant-macro_rules_rewrite.json", "kind": "plant"},
     {"name": "prelude_redefinition", "file": "plant-prelude_redefinition.json", "kind": "plant"},

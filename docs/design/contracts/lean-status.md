@@ -36,7 +36,9 @@ One of two shapes (`$defs/reply`).
   F10). The reply-level `no_result` takes the same optional `concerns`.
 - `floor_items`: every floor item beneath the declaration, each `{kind, declaration}` with `kind` from the closed list
   (T11): `sorry`, `axiom`, `native_decide`, `decide_native` (`decide +native`), `partial`, `implemented_by`, `extern`,
-  `unsafe`, `opaque`, `debug_skip_kernel_tc`, `lean_of_reduce_bool`, `macro_introduced_axiom`. Kinds not on the list and
+  `unsafe`, `opaque`, `debug_skip_kernel_tc`, `macro_introduced_axiom` (eleven kinds; `lean_of_reduce_bool` is not one:
+  Lean 4.37.0 has no such constant, and a real `native_decide` or `decide +native` records only its generated
+  `<decl>._native.native_decide.ax_1_1` or `<decl>._native.decide.ax_1_1`). Kinds not on the list and
   declarations of `Init`, `Std` and `Lean` are a known hole (S0/WP26-R4), not a reason to read a claim clean. An
   optional `detail` string on a floor item carries what F10 needed (for `implemented_by`, the target).
 - `messages`: Lean's own `--json` messages, verbatim and never rewritten (a counterexample reaches the reader here).
@@ -79,9 +81,9 @@ the canonical form: compact JSON, keys sorted by code point, UTF-8, one trailing
   `docs/design/contracts/lean-status-fake/*.json` by the index and asserts the bytes out equal the bytes in. Rust never
   re-serialises a reply.
 
-**Where the fixtures come from.** Fifteen plant fixtures are the library's own output from a real run on Lean 4.37
-(U1's proposals, taken byte for byte): smoke, falsified, sorry, native_decide, decide_native, partial, implemented_by,
-extern, unsafe, opaque, debug_skip_kernel_tc, lean_of_reduce_bool, initialize_block, prelude_redefinition and
+**Where the fixtures come from.** Fourteen plant fixtures are the library's own output from a real run on Lean 4.37
+(U1's proposals at its commit 5b154c9, taken byte for byte): smoke, falsified, sorry, native_decide, decide_native,
+partial, implemented_by, extern, unsafe, opaque, debug_skip_kernel_tc, initialize_block, prelude_redefinition and
 multi_claim. They show the 4.37 message shape (`isSilent` and `kind` beside Lean's other keys) and the statement in raw
 form (`Eq (instHAdd.hAdd 2 2) 4`: no notation extension is loaded). The unsafe plant is `v` implemented_by an unsafe `u`,
 so it carries two floor items (`implemented_by` on `v` with detail `u`, and `unsafe` on `u`). `native_decide` reads one
