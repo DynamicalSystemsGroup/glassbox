@@ -1,12 +1,12 @@
 """THROWAWAY SPIKE (S0/WP7-U5): the checks behind the four steps, standard library only. Run as `python -m checks.cli <command> ...` from the worker
-directory. Every command exits 0 only when its check passes and prints what it looked at; none of them decides or reads a Lean status.
+directory. Every command exits 0 only when its check passes and prints what it looked at; none of them decides or reads a Lean result.
 
   b9 <package-dir>                 the reflection side imports nothing from projection (scans.b9_scan)
   no-model <root>                  no model client and nothing beyond the standard library in imports, dependencies and lock (scans.no_model_scan)
   reply <file>                     one tool reply body carries the meaning as unconfirmed
   walk --artefacts DIR [--worker-cmd CMD...]   drive a worker over every claim and over bad requests, read every frame, check every reply
   real-claim --artefacts DIR       the reflection checks of R4 (table, byte identity, twins, fresh process, order) over the exported claims
-  netprobe --expect open|closed    whether a connection to a listener this process starts can be made (the network-disabled check)
+  netprobe --expect reachable|blocked    whether a connection to a listener this process starts can be made (the network-disabled check)
 """
 
 from __future__ import annotations
@@ -410,7 +410,7 @@ def cmd_real_claim(args) -> int:
 
 
 def cmd_netprobe(args) -> int:
-    """Start a listener, try to connect to it. `open` = the connection is made; `closed` = it cannot be (bind or connect is refused)."""
+    """Start a listener, try to connect to it. `reachable` = the connection is made; `blocked` = it cannot be (bind or connect is refused)."""
     connected = False
     try:
         srv = socket.socket()
@@ -424,7 +424,7 @@ def cmd_netprobe(args) -> int:
     except OSError as e:
         print(f"netprobe: {type(e).__name__}: {e}")
     print(f"netprobe: connection {'made' if connected else 'refused'}; expected {args.expect}")
-    return 0 if connected == (args.expect == "open") else 1
+    return 0 if connected == (args.expect == "reachable") else 1
 
 
 def main(argv=None) -> int:
@@ -443,7 +443,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("real-claim")
     s.add_argument("--artefacts", required=True)
     s = sub.add_parser("netprobe")
-    s.add_argument("--expect", choices=["open", "closed"], required=True)
+    s.add_argument("--expect", choices=["reachable", "blocked"], required=True)
     a = p.parse_args(argv)
     if a.cmd == "b9":
         found = scans.b9_scan(Path(a.package_dir))

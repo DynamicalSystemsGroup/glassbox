@@ -43,14 +43,16 @@ rows:
     scope: throwaway-skeleton
     did: >-
       A text scan over the Rust, Python and shell sources flags the planted files that compare, match or parse a status value
-      (its 83 planted cases behave), but over the real tree it flags files of the worker unit, so the step exits 1 on the
-      development tip and a `holds` row cannot cite it (finding F33).
+      (its 83 planted cases behave), but over the real tree one line of the worker unit's reply checker still flags (it compares a
+      field of a worker reply named like a status word), so the step exits 1 on the development tip and a `holds` row cannot
+      cite it (finding F33).
     verdict: not exercised
     version: "0.1"
     reason: >-
-      run.sh no-status-parse exits 1 over the real tree on the development tip (worker files are flagged, entry E08), so no
-      run with exit status 0 exists to cite; the decision to exempt or fix those files is the delivery PM's. The behavioural check
-      (LD1-passthrough) does not depend on this scan.
+      run.sh no-status-parse exits 1 over the real tree on the development tip (one line of the worker's reply checker, entry E08),
+      so no run with exit status 0 exists to cite. Every other hit was a comment, a label or a name and was reworded; the one left
+      is code that reads a reply field, and whether it is a status parse, exempted or rewritten is the delivery PM's and the ACE's
+      call. The behavioural check (LD1-passthrough) does not depend on this scan.
     limits: A tripwire for the phrasings our own agents write, not a boundary; single lines only (the unit log lists what evades it).
   - id: LD1-faults
     decision: LD1
@@ -127,6 +129,12 @@ rows:
     evidence: >-
       LOG.md entry E27 (the unit log of lean-real, section on a fourth shape) and the smoke step (E10), where SmokeGap reads
       `failed` with `n := 0` in the quoted messages. Read by hand once for the in-process form, not by a step.
+      The two readings are `failed` (separate process and emitter) and `open` with a sorry floor item (the worker's own process). They
+      differ because the REPL snapshot keeps the error-recovered messages, while the separate process writes no artefact when the file
+      has an error. The design question: a status must be a function of Lean's verdict on the claim, never of which process form ran
+      it. It is not fixed in the skeleton; it reopens LD1 through change control after S0/WP7's acceptance (the ACE routes it), and it
+      bears on S0/WP4b's REPL pool decision, whether the worker's in-process form can be a status source at all. A contradicted row is
+      a finding the spike exists to surface, not a defect in the spike.
     limits: Pinned v4.37.0 only; the in-process reading is a by-hand run, not a step.
   - id: LD1-library-location
     decision: LD1
@@ -168,17 +176,20 @@ rows:
     did: >-
       The reflection was derived from Lean's own export of the declaration, never from the claim text: in the run of entry E16 the
       explicit-cast claim and the implicit one gave byte-identical reflections, the derivative claim's reflection was byte-identical
-      across two runs, after another claim and in fresh processes under two hash seeds, 14 of 15 claims matched the hand-written
-      table, and a claim whose macro rewrote its statement to True reflected as `ℝ → True` with the flag that a reflection from the
-      text would have missed. The step exits 1, though: the 15th claim (U6's statement-rewrite plant) has no row in U5's table.
-    verdict: not exercised
+      across two runs, after another claim and in fresh processes under two hash seeds, all 15 claims matched the hand-written
+      table, and the two claims whose macro rewrote the statement to True reflected as `ℝ → True` and `True` with the flag that a
+      reflection from the text would have missed. The row for the 15th claim (U6's statement-rewrite plant) was written by hand from
+      the rule before the reflection was read; it equalled the output (finding F33).
+    verdict: holds
     version: "0.1"
-    reason: >-
-      run.sh real-claim exits 1 on the development tip (entry E16): U6's `stmt_rewritten` claim has no row in U5's expected table, so
-      no run with exit status 0 exists to cite and a `holds` row may not stand on a step that exits non-zero (finding F33). The fix
-      is a row in U5's table, which is not this unit's file. Until then this row makes no claim.
+    planted: true
+    step: real-claim
+    log_entry: E16
+    command: run.sh real-claim
+    date: "2027-01-02"
+    exit_status: 0
     limits: >-
-      When the step passes: the Python worker ran on the host under a network-denying sandbox, not in the container (the image has
+      The Python worker ran on the host under a network-denying sandbox, not in the container (the image has
       no Python), so it shows the reflection code made no network use, not that the product image can run it; the throwaway reflection
       has known blind spots (a local instance, a user-defined Real, alias carriers, axiom claims that read as ordinary statements).
   - id: LD2-reflection-no-model

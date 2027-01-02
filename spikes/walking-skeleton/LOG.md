@@ -306,20 +306,26 @@ no network, read-only root). The pinned runtime's bind mount refuses `mkfifo` (`
 symlink. The pid-guessing plant (`PlantTempLink`) cannot show the old copy-out red reliably; a self-test that claimed it could was false and
 was deleted by the ACE's ruling. Recorded, not fixed: the `mktemp` check-then-write window; the results file has mode 0600.
 
-### E16 real-claim (reran; exit 1)
+### E16 real-claim (reran; exit 0 after the fix round, exit 1 before it)
 - command: `run.sh real-claim`
 - date: 2027-01-02
-- exit: 1
+- exit: 0
 - unit log: `worker/log.md` (R4).
 
-**Seen today: exit 1 in 61 s, and `real-claim: 2 failure(s)`, both on one row: `stmt_rewritten` (the claim U6 added to its plant table as
+**Fix round, U7, with the delivery PM's widened blast zone.** Before it, the step exited 1 in 61 s with `real-claim: 2 failure(s)` (the red
+run, kept below). The row for `stmt_rewritten` was then written BY HAND from the rule before the reflection was read: the claim file's global
+`macro_rules` rewrites the written `(1 : Nat) = 2` to `True`, so the artefact's type is `True`: statement `True`, no quantifier, the constant `True`
+present and `Eq` absent, the flag `trivial-conclusion`, nothing junk-prone (six facts in `worker/test/expected-reflection.txt`). The run after
+it printed `stmt_rewritten: 6 facts, 0 casts, 0 junk-prone: MATCH`, all 15 rows MATCH and `real-claim: 0 failure(s)`, exit 0: the hand-derived
+row equalled the deterministic output, so it is a row and not a finding. The exit 0 above is that run's.
+
+**The red run (before the fix round): exit 1 in 61 s, and `real-claim: 2 failure(s)`, both on one row: `stmt_rewritten` (the claim U6 added to its plant table as
 `PlantRewrite`, a statement a global macro rewrote) has no row in U5's hand-written `worker/test/expected-reflection.txt` (`FAIL
 stmt_rewritten: unknown check '__missing__' in the table`), and the reflection, correctly, carries the flag `trivial-conclusion` where the
 absent row would say none (`flags: expected [], got ['trivial-conclusion']`). The other 14 rows printed MATCH, the twin was byte-identical
 (1,490 bytes) and the derivative's reflection was byte-identical across two runs, after another claim and in fresh processes under hash seeds 0
 and 12345 (1,466 bytes each). It is an integration defect between two merged units (U6's table grew after U5's step was written), in
-files U7 may not edit: a row in U5's table for `stmt_rewritten` is the fix. It is the reason the row `LD2-reflection-derivation` cannot
-read `holds` (finding F33).**
+files U7 could not then edit; it is why the row `LD2-reflection-derivation` read `not exercised` in the first report (finding F33).**
 
 The claims of U6's plant table and U5's own are built and exported by Lean inside the container (network none, the repository read-only);
 what leaves the container passes `checks/safe_untar.py` (refusing a symlink, hardlink, fifo, device node, unsafe or colliding name, each

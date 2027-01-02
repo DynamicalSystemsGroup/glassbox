@@ -188,8 +188,16 @@ Lean writes no `.olean` when a file has an error, so for the smoke claim without
 separate process read `failed` with Lean's counterexample (`n := 0`) quoted in the messages only. In the worker's process the REPL keeps
 the claim's messages in its own snapshot, so the library cannot see the error and reads an error-recovered `sorry` as a written one:
 `open` with a `sorry` floor item and no messages. The glossary and LD1 say an `open` claim may carry the note that a counterexample was
-found; a note would have to be derived from Plausible's message text or a structured tag, which no form does. The row for this is
-`contradicted` (LD1 reopens at no change-control cost before M1).
+found; a note would have to be derived from Plausible's message text or a structured tag, which no form does.
+
+- **Both readings.** `failed` in the separate process and under the emitter; `open` with a `sorry` floor item in the worker's own process.
+- **Why they differ.** The REPL's snapshot keeps the messages of an error-recovered claim, and the library reads the recovered `sorry` as
+  a written one; the separate process writes no artefact when the file has an error, so there is nothing to read but the error.
+- **The design question.** A status must be a function of Lean's verdict on the claim, never of which process form ran it.
+- **Not fixed here.** The skeleton does not fix it. It reopens LD1 through change control after S0/WP7's acceptance (the ACE routes it),
+  and it bears on S0/WP4b's REPL pool decision: whether the worker's in-process form can be a status source at all.
+- **What the row is.** The row for this is `contradicted`. A contradicted row is a finding the spike exists to surface, not a defect in
+  the spike.
 
 ### F13 Where the status library runs (LD1, open point 19): the figures, the three attempts, and what is and is not shown
 - calls: LD1-library, LD1, S0/WPn+1a, S2

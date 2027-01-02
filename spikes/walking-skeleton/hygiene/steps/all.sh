@@ -10,7 +10,7 @@
 #      ALL_RECORDED_SECONDS (the total the log records: the script prints the deviation against R3's tolerance of 25 percent warm, 50 cold).
 # Bash 3.2 compatible (the host may be macOS): no `timeout`, no associative arrays.
 set -u
-DEFAULT_STEPS="env-check-planted install-pinned-planted env-check beam-name rows rows-planted no-status-parse faults passthrough server-test pool smoke planted-claims real-plants statement-binding containment-test library-process no-model b9-separation unconfirmed-walk real-claim hygiene findings-cite"
+DEFAULT_STEPS="env-check-planted install-pinned-planted env-check beam-name rows rows-planted all-staging no-status-parse faults passthrough server-test pool smoke planted-claims real-plants statement-binding containment-test library-process no-model b9-separation unconfirmed-walk real-claim hygiene findings-cite"
 STEPS=${ALL_STEPS:-$DEFAULT_STEPS}
 STEP_BOUND=${ALL_STEP_BOUND:-5400}
 TOTAL_BOUND=${ALL_TOTAL_BOUND:-3600}
@@ -45,12 +45,26 @@ stop_watcher() { # the watcher is a subshell with a `sleep` child: stop both
   watcher=""
 }
 
+staged=""
+export GLASSBOX_NO_LOG=1 # a step that would append to a tracked log (beam-name) writes nothing when run by `all`
 on_exit() {
   stop_watcher
   if [ -n "$current" ] && kill -0 "$current" 2>/dev/null; then stop_tree "$current"; fi
+  # the results file is removed only if THIS script made it
+  if [ -n "$staged" ]; then rm -f "$staged"; fi
 }
 trap on_exit EXIT
 trap 'echo "all: interrupted" >&2; exit 130' INT TERM
+
+# `env-check` reads results/cache-get.txt, the untracked output of `cache-get` (a fetch), so a clean checkout lacks it. The tracked copy of U1's
+# run is results/u1/cache-get.txt: stage it byte for byte, with no fetch, and say so. If neither exists nothing is staged and `env-check` fails.
+res=${RESULTS_DIR:-$SPIKE_DIR/results}
+if [ ! -e "$res/cache-get.txt" ] && [ -e "$res/u1/cache-get.txt" ]; then
+  cat "$res/u1/cache-get.txt" > "$res/cache-get.txt" && staged="$res/cache-get.txt"
+  echo "all: results/cache-get.txt absent; staged from the tracked copy results/u1/cache-get.txt (no fetch); it is removed when all ends"
+elif [ ! -e "$res/cache-get.txt" ]; then
+  echo "all: neither results/cache-get.txt nor the tracked copy results/u1/cache-get.txt exists; nothing staged, env-check will fail"
+fi
 
 total_start=$(date +%s)
 n=0
