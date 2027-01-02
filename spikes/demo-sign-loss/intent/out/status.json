@@ -1,0 +1,1460 @@
+{
+ "choices": {
+  "cancellation": {
+   "choice": "cancellation",
+   "claim": {
+    "assumptions": [
+     "0 ≤ x"
+    ],
+    "claim_id": "claim:cancellation",
+    "claim_version": "2e4463eea35e52d6",
+    "declaration": "cancellation",
+    "domain": "Real",
+    "expression": "Eq(sqrt(x**2), x)",
+    "hypotheses": [
+     "0 ≤ x"
+    ],
+    "quantifier": "forall",
+    "record": "reflect/out/cancellation.json",
+    "reflection": {
+     "id": "reflect:cancellation:7296855af00767bd",
+     "record_sha256": "dfc73d53ff5d1b7a12a21c8247cbf9f29c873d6c508c3bfceb6b276a09af3c19",
+     "version": "glassbox-reflect/0.1+dfc73d53ff5d1b7a"
+    },
+    "variables": [
+     "x"
+    ]
+   },
+   "excluded_population": {
+    "assumption": "0 ≤ x",
+    "count": 16,
+    "kept_as_counterexamples": [
+     "k=-16",
+     "k=-15",
+     "k=-14",
+     "k=-13",
+     "k=-12",
+     "k=-11",
+     "k=-10",
+     "k=-9",
+     "k=-8",
+     "k=-7",
+     "k=-6",
+     "k=-5",
+     "k=-4",
+     "k=-3",
+     "k=-2",
+     "k=-1"
+    ],
+    "note": "These 16 sample points fail the assumption 0 ≤ x. They stay as counterexamples to the original expectation, outside the corrected claim's domain; they are not theorem violations.",
+    "sample_ids": [
+     "k=-16",
+     "k=-15",
+     "k=-14",
+     "k=-13",
+     "k=-12",
+     "k=-11",
+     "k=-10",
+     "k=-9",
+     "k=-8",
+     "k=-7",
+     "k=-6",
+     "k=-5",
+     "k=-4",
+     "k=-3",
+     "k=-2",
+     "k=-1"
+    ],
+    "selection_key": "sample_id"
+   },
+   "formal": {
+    "cause": null,
+    "file": "SignLoss/Claims.lean",
+    "labels": [
+     {
+      "field": "route_b",
+      "source": null,
+      "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+     },
+     {
+      "field": "u1_claims",
+      "source": null,
+      "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+     }
+    ],
+    "name": "cancellation",
+    "route_names": {
+     "a": "route (a): lake env lean on our file",
+     "b": "route (b): independent kernel replay of an export"
+    },
+    "routes": {
+     "a": "accepted",
+     "b": "accepted"
+    },
+    "state": "established",
+    "text": "checked by Lean"
+   },
+   "original": {
+    "assumptions": [],
+    "claim_id": "claim:magnitude",
+    "claim_version": "ce9325ee3ab80b05",
+    "declaration": "magnitude",
+    "domain": "Real",
+    "expression": "Eq(sqrt(x**2), Abs(x))",
+    "hypotheses": [],
+    "quantifier": "forall",
+    "record": "reflect/out/magnitude.json",
+    "reflection": {
+     "id": "reflect:magnitude:5bf91daef57e6931",
+     "record_sha256": "8fd4ccca4631f848054b19e2775ca11d86fcd418eef60d825e5a222e7c4defc3",
+     "version": "glassbox-reflect/0.1+8fd4ccca4631f848"
+    },
+    "variables": [
+     "x"
+    ]
+   },
+   "original_formal": {
+    "cause": null,
+    "file": "SignLoss/Claims.lean",
+    "labels": [
+     {
+      "field": "route_b",
+      "source": null,
+      "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+     },
+     {
+      "field": "u1_claims",
+      "source": null,
+      "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+     }
+    ],
+    "name": "magnitude",
+    "route_names": {
+     "a": "route (a): lake env lean on our file",
+     "b": "route (b): independent kernel replay of an export"
+    },
+    "routes": {
+     "a": "accepted",
+     "b": "accepted"
+    },
+    "state": "established",
+    "text": "checked by Lean"
+   },
+   "population": "33 exact points k/2, k = -16..16",
+   "rows": [
+    {
+     "expectation_agrees": false,
+     "gap": "16",
+     "in_domain": false,
+     "input": "-8",
+     "lhs": "8",
+     "rhs": "-8",
+     "sample_id": "k=-16",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "15",
+     "in_domain": false,
+     "input": "-15/2",
+     "lhs": "15/2",
+     "rhs": "-15/2",
+     "sample_id": "k=-15",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "14",
+     "in_domain": false,
+     "input": "-7",
+     "lhs": "7",
+     "rhs": "-7",
+     "sample_id": "k=-14",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "13",
+     "in_domain": false,
+     "input": "-13/2",
+     "lhs": "13/2",
+     "rhs": "-13/2",
+     "sample_id": "k=-13",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "12",
+     "in_domain": false,
+     "input": "-6",
+     "lhs": "6",
+     "rhs": "-6",
+     "sample_id": "k=-12",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "11",
+     "in_domain": false,
+     "input": "-11/2",
+     "lhs": "11/2",
+     "rhs": "-11/2",
+     "sample_id": "k=-11",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "10",
+     "in_domain": false,
+     "input": "-5",
+     "lhs": "5",
+     "rhs": "-5",
+     "sample_id": "k=-10",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "9",
+     "in_domain": false,
+     "input": "-9/2",
+     "lhs": "9/2",
+     "rhs": "-9/2",
+     "sample_id": "k=-9",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "8",
+     "in_domain": false,
+     "input": "-4",
+     "lhs": "4",
+     "rhs": "-4",
+     "sample_id": "k=-8",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "7",
+     "in_domain": false,
+     "input": "-7/2",
+     "lhs": "7/2",
+     "rhs": "-7/2",
+     "sample_id": "k=-7",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "6",
+     "in_domain": false,
+     "input": "-3",
+     "lhs": "3",
+     "rhs": "-3",
+     "sample_id": "k=-6",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "5",
+     "in_domain": false,
+     "input": "-5/2",
+     "lhs": "5/2",
+     "rhs": "-5/2",
+     "sample_id": "k=-5",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "4",
+     "in_domain": false,
+     "input": "-2",
+     "lhs": "2",
+     "rhs": "-2",
+     "sample_id": "k=-4",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "3",
+     "in_domain": false,
+     "input": "-3/2",
+     "lhs": "3/2",
+     "rhs": "-3/2",
+     "sample_id": "k=-3",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "2",
+     "in_domain": false,
+     "input": "-1",
+     "lhs": "1",
+     "rhs": "-1",
+     "sample_id": "k=-2",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": false,
+     "gap": "1",
+     "in_domain": false,
+     "input": "-1/2",
+     "lhs": "1/2",
+     "rhs": "-1/2",
+     "sample_id": "k=-1",
+     "status": "out of domain",
+     "theorem_agrees": false
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "0",
+     "lhs": "0",
+     "rhs": "0",
+     "sample_id": "k=0",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "1/2",
+     "lhs": "1/2",
+     "rhs": "1/2",
+     "sample_id": "k=1",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "1",
+     "lhs": "1",
+     "rhs": "1",
+     "sample_id": "k=2",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "3/2",
+     "lhs": "3/2",
+     "rhs": "3/2",
+     "sample_id": "k=3",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "2",
+     "lhs": "2",
+     "rhs": "2",
+     "sample_id": "k=4",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "5/2",
+     "lhs": "5/2",
+     "rhs": "5/2",
+     "sample_id": "k=5",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "3",
+     "lhs": "3",
+     "rhs": "3",
+     "sample_id": "k=6",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "7/2",
+     "lhs": "7/2",
+     "rhs": "7/2",
+     "sample_id": "k=7",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "4",
+     "lhs": "4",
+     "rhs": "4",
+     "sample_id": "k=8",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "9/2",
+     "lhs": "9/2",
+     "rhs": "9/2",
+     "sample_id": "k=9",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "5",
+     "lhs": "5",
+     "rhs": "5",
+     "sample_id": "k=10",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "11/2",
+     "lhs": "11/2",
+     "rhs": "11/2",
+     "sample_id": "k=11",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "6",
+     "lhs": "6",
+     "rhs": "6",
+     "sample_id": "k=12",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "13/2",
+     "lhs": "13/2",
+     "rhs": "13/2",
+     "sample_id": "k=13",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "7",
+     "lhs": "7",
+     "rhs": "7",
+     "sample_id": "k=14",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "15/2",
+     "lhs": "15/2",
+     "rhs": "15/2",
+     "sample_id": "k=15",
+     "status": "agrees",
+     "theorem_agrees": true
+    },
+    {
+     "expectation_agrees": true,
+     "gap": "0",
+     "in_domain": true,
+     "input": "8",
+     "lhs": "8",
+     "rhs": "8",
+     "sample_id": "k=16",
+     "status": "agrees",
+     "theorem_agrees": true
+    }
+   ],
+   "state": "corrected",
+   "text": "The claim is restricted to 0 ≤ x. This is a new claim (claim:cancellation, version 2e4463eea35e52d6) with its own reflection (reflect:cancellation:7296855af00767bd) and its own checks; the original claim (claim:magnitude) is unchanged and keeps its own evidence."
+  },
+  "magnitude": {
+   "choice": "magnitude",
+   "claim": {
+    "assumptions": [],
+    "claim_id": "claim:magnitude",
+    "claim_version": "ce9325ee3ab80b05",
+    "declaration": "magnitude",
+    "domain": "Real",
+    "expression": "Eq(sqrt(x**2), Abs(x))",
+    "hypotheses": [],
+    "quantifier": "forall",
+    "record": "reflect/out/magnitude.json",
+    "reflection": {
+     "id": "reflect:magnitude:5bf91daef57e6931",
+     "record_sha256": "8fd4ccca4631f848054b19e2775ca11d86fcd418eef60d825e5a222e7c4defc3",
+     "version": "glassbox-reflect/0.1+8fd4ccca4631f848"
+    },
+    "variables": [
+     "x"
+    ]
+   },
+   "formal": {
+    "cause": null,
+    "file": "SignLoss/Claims.lean",
+    "labels": [
+     {
+      "field": "route_b",
+      "source": null,
+      "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+     },
+     {
+      "field": "u1_claims",
+      "source": null,
+      "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+     }
+    ],
+    "name": "magnitude",
+    "route_names": {
+     "a": "route (a): lake env lean on our file",
+     "b": "route (b): independent kernel replay of an export"
+    },
+    "routes": {
+     "a": "accepted",
+     "b": "accepted"
+    },
+    "state": "established",
+    "text": "checked by Lean"
+   },
+   "original": {
+    "assumptions": [],
+    "claim_id": "claim:magnitude",
+    "claim_version": "ce9325ee3ab80b05",
+    "declaration": "magnitude",
+    "domain": "Real",
+    "expression": "Eq(sqrt(x**2), Abs(x))",
+    "hypotheses": [],
+    "quantifier": "forall",
+    "record": "reflect/out/magnitude.json",
+    "reflection": {
+     "id": "reflect:magnitude:5bf91daef57e6931",
+     "record_sha256": "8fd4ccca4631f848054b19e2775ca11d86fcd418eef60d825e5a222e7c4defc3",
+     "version": "glassbox-reflect/0.1+8fd4ccca4631f848"
+    },
+    "variables": [
+     "x"
+    ]
+   },
+   "original_formal": {
+    "cause": null,
+    "file": "SignLoss/Claims.lean",
+    "labels": [
+     {
+      "field": "route_b",
+      "source": null,
+      "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+     },
+     {
+      "field": "u1_claims",
+      "source": null,
+      "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+     }
+    ],
+    "name": "magnitude",
+    "route_names": {
+     "a": "route (a): lake env lean on our file",
+     "b": "route (b): independent kernel replay of an export"
+    },
+    "routes": {
+     "a": "accepted",
+     "b": "accepted"
+    },
+    "state": "established",
+    "text": "checked by Lean"
+   },
+   "state": "kept",
+   "text": "The theorem is kept for every real number, with no added assumption."
+  },
+  "neither": {
+   "choice": "neither",
+   "gap": {
+    "cause": null,
+    "expectation": "the initial expectation: the left side equals the input",
+    "failing_count": 16,
+    "of": 33,
+    "sample_ids": [
+     "k=-16",
+     "k=-15",
+     "k=-14",
+     "k=-13",
+     "k=-12",
+     "k=-11",
+     "k=-10",
+     "k=-9",
+     "k=-8",
+     "k=-7",
+     "k=-6",
+     "k=-5",
+     "k=-4",
+     "k=-3",
+     "k=-2",
+     "k=-1"
+    ],
+    "theorem": "Eq(sqrt(x**2), Abs(x))"
+   },
+   "original": {
+    "assumptions": [],
+    "claim_id": "claim:magnitude",
+    "claim_version": "ce9325ee3ab80b05",
+    "declaration": "magnitude",
+    "domain": "Real",
+    "expression": "Eq(sqrt(x**2), Abs(x))",
+    "hypotheses": [],
+    "quantifier": "forall",
+    "record": "reflect/out/magnitude.json",
+    "reflection": {
+     "id": "reflect:magnitude:5bf91daef57e6931",
+     "record_sha256": "8fd4ccca4631f848054b19e2775ca11d86fcd418eef60d825e5a222e7c4defc3",
+     "version": "glassbox-reflect/0.1+8fd4ccca4631f848"
+    },
+    "variables": [
+     "x"
+    ]
+   },
+   "state": "ask",
+   "text": "The reflection is refused as a reading of the expected claim: the theorem it states is Eq(sqrt(x**2), Abs(x)), and the expected cancellation fails at 16 of 33 sample points. Nothing is corrected and nothing is recorded as a claim; back to Ask."
+  }
+ },
+ "confirm_action": "A confirmation is a file typed by whoever ran `confirm.py` at a terminal. It is not authenticated: the identity is asserted, a script can be made to look like a terminal, and anyone who can write the store can add a record. Read the words, time and linked evidence before relying on it.",
+ "designated_role": "chief-engineer",
+ "designated_role_cause": null,
+ "identity_check": "this checks the asserted identity against the configured role; it does not authenticate a person",
+ "route_c": {
+  "cause": null,
+  "evidence_only": true,
+  "file": "audit/comparator.json",
+  "formal_checked": false,
+  "note": "Evidence only (`formal_checked: false`), never read by the audit. `lake comparator` could not run (no `bwrap`). The con-leche trial accepted; it is a separate trial, not route (c) and not a product claim.",
+  "results": [
+   {
+    "exit_code": 2,
+    "formal_checked": false,
+    "id": "lake",
+    "result": "could not run",
+    "route": "c"
+   },
+   {
+    "exit_code": 0,
+    "formal_checked": false,
+    "id": "con-leche",
+    "result": "accepted",
+    "route": "trial (evidence only)"
+   }
+  ]
+ },
+ "schema": "s0-wp23-status-1",
+ "selection_key": "sample_id",
+ "statuses": [
+  {
+   "cause": null,
+   "declarations": [
+    {
+     "cause": null,
+     "file": "SignLoss/Claims.lean",
+     "labels": [
+      {
+       "field": "route_b",
+       "source": null,
+       "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+      },
+      {
+       "field": "u1_claims",
+       "source": null,
+       "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+      }
+     ],
+     "name": "magnitude",
+     "route_names": {
+      "a": "route (a): lake env lean on our file",
+      "b": "route (b): independent kernel replay of an export"
+     },
+     "routes": {
+      "a": "accepted",
+      "b": "accepted"
+     },
+     "state": "established",
+     "text": "checked by Lean"
+    },
+    {
+     "cause": null,
+     "file": "SignLoss/Claims.lean",
+     "labels": [
+      {
+       "field": "route_b",
+       "source": null,
+       "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+      },
+      {
+       "field": "u1_claims",
+       "source": null,
+       "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+      }
+     ],
+     "name": "negative_counterexample",
+     "route_names": {
+      "a": "route (a): lake env lean on our file",
+      "b": "route (b): independent kernel replay of an export"
+     },
+     "routes": {
+      "a": "accepted",
+      "b": "accepted"
+     },
+     "state": "established",
+     "text": "checked by Lean"
+    },
+    {
+     "cause": null,
+     "file": "SignLoss/Claims.lean",
+     "labels": [
+      {
+       "field": "route_b",
+       "source": null,
+       "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+      },
+      {
+       "field": "u1_claims",
+       "source": null,
+       "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+      }
+     ],
+     "name": "cancellation",
+     "route_names": {
+      "a": "route (a): lake env lean on our file",
+      "b": "route (b): independent kernel replay of an export"
+     },
+     "routes": {
+      "a": "accepted",
+      "b": "accepted"
+     },
+     "state": "established",
+     "text": "checked by Lean"
+    },
+    {
+     "cause": null,
+     "claim_label": {
+      "field": "claims[0].status",
+      "source": "lean/captures/results.json",
+      "text": "refuted (negation checked)"
+     },
+     "file": "SignLoss/Refutation.lean",
+     "labels": [
+      {
+       "field": "route_b",
+       "source": null,
+       "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+      },
+      {
+       "field": "u1_claims",
+       "source": null,
+       "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+      }
+     ],
+     "name": "unrestricted_false",
+     "route_names": {
+      "a": "route (a): lake env lean on our file",
+      "b": "route (b): independent kernel replay of an export"
+     },
+     "routes": {
+      "a": "accepted",
+      "b": "accepted"
+     },
+     "state": "established",
+     "text": "refuted (negation checked)"
+    }
+   ],
+   "details": {},
+   "evidence_files": [
+    "lean/captures/results.json",
+    "audit/report.json",
+    "lean/SignLoss/Claims.lean",
+    "lean/SignLoss/Refutation.lean",
+    "reconstruct/out/Roundtrip.lean",
+    "lean/inside/statements.sh",
+    "lean/lean-toolchain",
+    "lean/lake-manifest.json",
+    "lean/captures/source-pin.txt"
+   ],
+   "key": "formal",
+   "labels": [
+    {
+     "field": "caveat",
+     "source": "lean/captures/results.json",
+     "text": "A claim module that runs elaborator code can still forge a result, for example by skipping the kernel check (debug.skipKernelTC) or writing a forged .olean (P2). The statement gate (example : stmt := name), the axiom allowlist and the records in .lake/gen are computed in the claim's own container and are still forgeable by claim code (P2). Only the structural comparison and the exports run outside it. Only the independent kernel replay of the exported declarations (U7, route b) closes this. Notation, macros, unexpanders and instances registered by the claim cannot change the structural statement check, and the exports the comparer reads are written in a separate process the claim's code never ran in."
+    },
+    {
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+    },
+    {
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its export is compared with the source recompiled from Roundtrip.lean in a separate container: that shows the export matches the source, not that the source is right."
+    },
+    {
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its type is compared with Mathlib's own theorem, exported from the pinned volume by a container that mounted no artefact code."
+    },
+    {
+     "field": "claims[0].status",
+     "source": "lean/captures/results.json",
+     "text": "refuted (negation checked)"
+    },
+    {
+     "field": "still_trusted",
+     "source": null,
+     "text": "Still trusted: the exporter, the replay kernels, the pinned volume, and statement meaning by constant name. Not covered: `initialize`-style code in a planted module (U3's P2 demo), the reflector, the compiler, SymPy, the plots and the user's intent."
+    }
+   ],
+   "state": "established",
+   "text": "each declaration is checked on route (a) and route (b), with the route named on its row; the unrestricted cancellation reads refuted (negation checked)",
+   "title": "formal statement and proof checked"
+  },
+  {
+   "cause": null,
+   "details": {
+    "allowed_axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "export_sha256": "af3140fb5a9ae9dcea6da3966915ebbad243acb3be3e40bfb25a8d12cb0d4061",
+    "exports": [
+     {
+      "bytes": 47795777,
+      "command": "cd /cache/project && LEAN_PATH=/work/build lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Audit -- magnitude negative_counterexample cancellation unrestricted_false reconstructed roundtrip abs_semantics broken_mapping_refuted broken_mapping_not_general imported_resolves Real.sqrt_sq_eq_abs",
+      "exit_code": 0,
+      "hash_verified": true,
+      "label": "audit",
+      "sha256": "af3140fb5a9ae9dcea6da3966915ebbad243acb3be3e40bfb25a8d12cb0d4061"
+     },
+     {
+      "bytes": 47128878,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-ref lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Statements --  stmt_magnitude stmt_negative_counterexample stmt_cancellation stmt_unrestricted_false",
+      "exit_code": 0,
+      "hash_verified": true,
+      "label": "trusted",
+      "sha256": "6ee29e0483b1ec4c8880fe6af6a13a4aa5ca28cec6ba5bfba3afeacb3803dd4c"
+     },
+     {
+      "bytes": 47793348,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-ref lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Roundtrip -- roundtrip abs_semantics broken_mapping_refuted broken_mapping_not_general imported_resolves reconstructed imported",
+      "exit_code": 0,
+      "hash_verified": true,
+      "label": "source",
+      "sha256": "da38c126bcc928086bdf0e1e6e07e2c4428e097775e0de7d6880f58f796d0e4d"
+     },
+     {
+      "bytes": 47658298,
+      "command": "cd /cache/project && LEAN_PATH=/tmp/build-ref lake env /opt/elan/toolchains/leanprover--lean4---v4.37.0/bin/leanexport Mathlib.Analysis.Real.Sqrt -- Real.sqrt_sq_eq_abs",
+      "exit_code": 0,
+      "hash_verified": true,
+      "label": "mathlib",
+      "sha256": "3ac02b744549706aeaf6c4863054999ec9445e78dde139969fd3228be85520ef"
+     }
+    ],
+    "membership": {
+     "Real.sqrt_sq_eq_abs": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10902,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "abs_semantics": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 6721,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "broken_mapping_not_general": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 7189,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "broken_mapping_refuted": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10919,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "cancellation": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10898,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "imported_resolves": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10844,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "magnitude": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10903,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "negative_counterexample": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10919,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "reconstructed": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10844,
+      "kind": "def",
+      "member": true,
+      "result": "accepted"
+     },
+     "roundtrip": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10901,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     },
+     "unrestricted_false": {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "axioms_within_allowlist": true,
+      "closure_size": 10919,
+      "kind": "thm",
+      "member": true,
+      "result": "accepted"
+     }
+    },
+    "rows": [
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u1_claims",
+        "source": null,
+        "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+       }
+      ],
+      "name": "magnitude",
+      "result": "accepted",
+      "scope": "U1 claim"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u1_claims",
+        "source": null,
+        "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+       }
+      ],
+      "name": "negative_counterexample",
+      "result": "accepted",
+      "scope": "U1 claim"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u1_claims",
+        "source": null,
+        "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+       }
+      ],
+      "name": "cancellation",
+      "result": "accepted",
+      "scope": "U1 claim"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u1_claims",
+        "source": null,
+        "text": "Type structurally equal to the recipe statement, exported in a container that mounts only `Statements.lean`. Closes the forged olean and `skipKernelTC` holes and the statement-gate and axiom-allowlist holes route (a) left open."
+       }
+      ],
+      "name": "unrestricted_false",
+      "result": "accepted",
+      "scope": "U1 claim"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u3_theorems",
+        "source": null,
+        "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+       }
+      ],
+      "name": "reconstructed",
+      "result": "accepted",
+      "scope": "U3 theorem"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u3_theorems",
+        "source": null,
+        "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+       }
+      ],
+      "name": "roundtrip",
+      "result": "accepted",
+      "scope": "U3 theorem"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u3_theorems",
+        "source": null,
+        "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+       }
+      ],
+      "name": "abs_semantics",
+      "result": "accepted",
+      "scope": "U3 theorem"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u3_theorems",
+        "source": null,
+        "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+       }
+      ],
+      "name": "broken_mapping_refuted",
+      "result": "accepted",
+      "scope": "U3 theorem"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u3_theorems",
+        "source": null,
+        "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+       }
+      ],
+      "name": "broken_mapping_not_general",
+      "result": "accepted",
+      "scope": "U3 theorem"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "u3_theorems",
+        "source": null,
+        "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+       }
+      ],
+      "name": "imported_resolves",
+      "result": "accepted",
+      "scope": "U3 theorem"
+     },
+     {
+      "labels": [
+       {
+        "field": "route_b",
+        "source": null,
+        "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+       },
+       {
+        "field": "mathlib_row",
+        "source": null,
+        "text": "Type equal to an independent export of the pinned Mathlib."
+       }
+      ],
+      "name": "Real.sqrt_sq_eq_abs",
+      "result": "accepted",
+      "scope": "imported Mathlib theorem"
+     }
+    ],
+    "scope": "this artefact only: the declarations listed, with their dependencies, exported by leanexport",
+    "tools": [
+     {
+      "binary_sha256": "9b16589118248301962af443e432b8993c65d5d7ba400bc4fc6e88505c34c607",
+      "cause": "",
+      "command": "leanchecker --from-export /work/in/audit.ndjson",
+      "exit_code": 0,
+      "report_file": "reports/leanchecker.txt",
+      "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
+      "result": "accepted",
+      "tool": "leanchecker",
+      "version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release); the tool has no safe --version flag, identified by its binary SHA-256"
+     },
+     {
+      "binary_sha256": "c1242de9810b445202e23a12bdd2ca6ebe8cec7776c0a87f8aaed1afddcf57ee",
+      "cause": "",
+      "command": "leanchecker-paranoid --from-export /work/in/audit.ndjson",
+      "exit_code": 0,
+      "report_file": "reports/leanchecker-paranoid.txt",
+      "report_sha256": "b4a5a2119e1d34b46527d63317f417c74261b65eeb93f14026389da2519c2ead",
+      "result": "accepted",
+      "tool": "leanchecker-paranoid",
+      "version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release); the tool has no safe --version flag, identified by its binary SHA-256"
+     },
+     {
+      "binary_sha256": "4ab53d0ecba43b6b30ac4e7b481addd3eba6b3d4363e2565a7c33d411d3c8285",
+      "cause": "",
+      "command": "lean4lean --import /work/in/audit.ndjson",
+      "exit_code": 0,
+      "report_file": "reports/lean4lean.txt",
+      "report_sha256": "a50e0899cc271a85ee441aafd7f6449c0f56b466dd66480cd23aab20a77d860d",
+      "result": "accepted",
+      "tool": "lean4lean",
+      "version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release); the tool has no safe --version flag, identified by its binary SHA-256"
+     }
+    ]
+   },
+   "evidence_files": [
+    "audit/report.json",
+    "lean/SignLoss/Claims.lean",
+    "lean/SignLoss/Refutation.lean",
+    "reconstruct/out/Roundtrip.lean",
+    "lean/inside/statements.sh"
+   ],
+   "key": "audit",
+   "labels": [
+    {
+     "field": "caveat",
+     "source": "audit/report.json",
+     "text": "Route (b): independent kernel replay of an export. It shows that the exported declarations named here, with their dependencies, were replayed by three separate checkers (leanchecker --from-export, leanchecker-paranoid --from-export, lean4lean --import) in containers that ran no claim code, that each named declaration is a member of the export, which axioms its dependency closure reaches (read from the export), and that its exported type is structurally equal to the type the source gives. It closes the forged-.olean, skipKernelTC and #axioms_json holes (the P2 holes) that route (a) leaves open for U1's claims and U3's theorems: those belong to the build, and the replay re-checks the exported terms with kernels that did not build them. The exporter (leanexport) and the replay kernels remain trusted. The replay is all-or-nothing: each tool checks the whole export, so one bad declaration fails every row. The structural check against the recipe statements (U1's claims) and against Mathlib's own theorem (Real.sqrt_sq_eq_abs) reads reference exports produced in containers that ran no artefact code and mounted only their own inputs read-only. The U3 comparison reads an export recompiled from the artefact's own Roundtrip.lean: it shows the export matches the source, not that the source is right. It does NOT certify the whole library, the reflector, the compiler, SymPy, the plots, the user's intent, or any modified artefact (which must be re-exported). nanoda, con-leche and con-ron are not part of route (b)."
+    },
+    {
+     "field": "replay_semantics",
+     "source": "audit/report.json",
+     "text": "The replay is all-or-nothing: each tool checks the WHOLE export, so one bad declaration makes a tool reject the file and every declaration row then fails together. A row's 'not accepted' does not say which declaration is the bad one; the reasons and the inventory do."
+    },
+    {
+     "field": "route_b",
+     "source": null,
+     "text": "Independently replayed by leanchecker, leanchecker-paranoid and lean4lean from one export whose hash the exporting container recorded and the host re-checked before each replay. Each named declaration is a member of the export, and its axioms, read from the export, are within {propext, Classical.choice, Quot.sound}. The replay is all-or-nothing: one bad declaration fails every row."
+    },
+    {
+     "field": "still_trusted",
+     "source": null,
+     "text": "Still trusted: the exporter, the replay kernels, the pinned volume, and statement meaning by constant name. Not covered: `initialize`-style code in a planted module (U3's P2 demo), the reflector, the compiler, SymPy, the plots and the user's intent."
+    }
+   ],
+   "state": "established",
+   "text": "passed: the whole export was replayed by three checkers and every named declaration is a member",
+   "title": "export audit"
+  },
+  {
+   "cause": null,
+   "details": {
+    "generated_file_sha256": "362a34a5433323e785bdafb7c4e6ef1782a89dcce8eedfa387afdebab6b64e11",
+    "generated_statement": "def reconstructed (x : ℝ) : Prop := Real.sqrt (x ^ 2) = (if 0 ≤ x then x else -x)",
+    "limit": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes.",
+    "reflection_id": "reflect:Real.sqrt_sq_eq_abs:5bf91daef57e6931",
+    "theorems": [
+     {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "exit_code": 0,
+      "name": "imported_resolves",
+      "result": "accepted",
+      "route": "a"
+     },
+     {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "exit_code": 0,
+      "name": "roundtrip",
+      "result": "accepted",
+      "route": "a"
+     },
+     {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "exit_code": 0,
+      "name": "abs_semantics",
+      "result": "accepted",
+      "route": "a"
+     },
+     {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "exit_code": 0,
+      "name": "broken_mapping_refuted",
+      "result": "accepted",
+      "route": "a"
+     },
+     {
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "exit_code": 0,
+      "name": "broken_mapping_not_general",
+      "result": "accepted",
+      "route": "a"
+     }
+    ]
+   },
+   "evidence_files": [
+    "reconstruct/out/roundtrip.json",
+    "reconstruct/out/Roundtrip.lean",
+    "reflect/out/reflection.json"
+   ],
+   "key": "roundtrip",
+   "labels": [
+    {
+     "field": "caveat",
+     "source": "reconstruct/out/roundtrip.json",
+     "text": "This shows that Lean's kernel, in route (a) (lake env lean on the generated file in a process that imports only Mathlib and that file, no claim file), accepted three things for this one generated instance: (i) the pointwise equivalence of the reconstructed statement with the type of the constant Real.sqrt_sq_eq_abs, taken by reference (type_of%) and not retyped; (ii) |x| = if 0 <= x then x else -x, with the right-hand side produced by the compiler's own translation of Abs; (iii) the refutation of the broken mapping Abs(x) -> x at -3. No record string enters the generated Lean file unvalidated; a resealed record with a valid self-hash cannot change the Lean source except through the compiled relation. It does not show that the compiler is correct in general, that SymPy or the plots are, or that the reflection is a proof: the reflector is elaborator code run in-process (P2) and the generated file is itself code checked by the same process that runs it (P2 hole 1). Limits of route (a), each a P2 hole: the round trip's own Lean process can write `/work/out` (P2); the axiom inventory runs in a separate process that imports the compiled module and elaborates no generated or record text, but the compiled module can still have been forged by elaborator code in the first process (P2), and only U7's replay closes that; the operator check is the compiler's Abs rule at Abs(x), so it checks that one instance and not the Abs rule on other arguments. Route (a) is evidence about an honest file only. Route (b), independent kernel replay of an export, is U7's and is not claimed here."
+    },
+    {
+     "field": "u3_theorems",
+     "source": null,
+     "text": "Replayed and axiom-checked. The statement is compared only with a recompile of the same file, so this shows no tampering after the source, not that the statement is right. Closes the compiled-module and `#axioms_json` holes."
+    }
+   ],
+   "state": "established",
+   "text": "checked by Lean (route a) for this one generated instance",
+   "title": "reflection round trip checked"
+  },
+  {
+   "cause": null,
+   "details": {
+    "counts": {
+     "expectation_agreements": 17,
+     "negative_inputs": 16,
+     "negative_inputs_failing_cancellation": 16,
+     "nonnegative_inputs": 17,
+     "nonnegative_inputs_satisfying_cancellation": 17,
+     "rows": 33,
+     "theorem_agreements": 33
+    },
+    "expectation_agreements": {
+     "agree": 17,
+     "of": 33
+    },
+    "negative_inputs_failing_expectation": {
+     "count": 16,
+     "of": 16
+    },
+    "population": "33 exact points k/2, k = -16..16",
+    "scope": "Sample agreement is evidence about this grid of points, never a proof. It does not establish a claim and does not stand in for Lean's own results; it shows what the reflected expression does at these exact points.",
+    "theorem_agreements": {
+     "agree": 33,
+     "of": 33
+    }
+   },
+   "evidence_files": [
+    "explore/out/rows.json"
+   ],
+   "key": "simulation",
+   "labels": [
+    {
+     "field": "evidence_note",
+     "source": "explore/out/rows.json",
+     "text": "Sample agreement is evidence about this grid of points, never a proof. It does not establish a claim and does not stand in for Lean's own results; it shows what the reflected expression does at these exact points."
+    }
+   ],
+   "state": "established",
+   "text": "agreement on this grid (33 exact points k/2, k = -16..16): 33 of 33 points agree with the theorem, 17 of 33 with the initial expectation (the two are separate comparisons)",
+   "title": "simulation agreement"
+  },
+  {
+   "cause": null,
+   "confirmed": null,
+   "details": {
+    "claim": {
+     "claim_id": "claim:magnitude",
+     "claim_version": "ce9325ee3ab80b05",
+     "reflection": {
+      "id": "reflect:magnitude:5bf91daef57e6931",
+      "record_sha256": "8fd4ccca4631f848054b19e2775ca11d86fcd418eef60d825e5a222e7c4defc3",
+      "version": "glassbox-reflect/0.1+8fd4ccca4631f848"
+     }
+    },
+    "revisions": 0
+   },
+   "evidence_files": [
+    "intent/store",
+    "intent/designated_user.json",
+    "reflect/out/magnitude.json"
+   ],
+   "history": [],
+   "key": "intent",
+   "labels": [
+    {
+     "field": "identity_check",
+     "source": null,
+     "text": "this checks the asserted identity against the configured role; it does not authenticate a person"
+    },
+    {
+     "field": "confirm_action",
+     "source": null,
+     "text": "A confirmation is a file typed by whoever ran `confirm.py` at a terminal. It is not authenticated: the identity is asserted, a script can be made to look like a terminal, and anyone who can write the store can add a record. Read the words, time and linked evidence before relying on it."
+    }
+   ],
+   "state": "pending",
+   "text": "pending: no confirmation exists in the store",
+   "title": "user intent confirmed"
+  }
+ ]
+}

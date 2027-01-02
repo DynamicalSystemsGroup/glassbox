@@ -581,6 +581,62 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
 
   PM wrote `explore/DELIVERY.md` with the evidence. Checks: no host paths, nothing large, 116 pass. Committed U4's
   files only (not U5's tests). Realized 3 points (estimate 2) over a review and two rechecks.
+- U5 is built.
+  - Tests: 102 green, 90 red against stubs that said "proved" and confirmed anyone.
+  - `run.sh intent`: four statuses established, intent pending. The delivered store holds only README.md.
+  - Cancellation: `claim:cancellation` with a new version and the hypothesis 0 ≤ x; 16 negatives out of domain.
+  - The transcript is labelled EXAMPLE. The comparator never raises a status.
+  - Deviations: `safeio` mirrored, not imported; no confirm CLI (API only).
+  - PM miss: the reviewers' exact label texts were never given to the builder, so two shown labels are
+    paraphrased. The texts went into the trust review as a check (fix-required if not verbatim).
+  - Sent to a trust-reviewer with attacks on separation, labels, intent, fabricated confirmation, the transcript,
+    and a planted overwrite per trusted output. It also rules on the confirm surface.
+- U5 trust review: RETURN (U5 return 1). Nothing in the delivered state is falsely green.
+  - Held: separation, crash and timeout handling, R16, all planted overwrites (status.json, confirmations/,
+    revisions/), and the pending default.
+  - Fix-required:
+    1. no reviewer label verbatim (PM miss);
+    2. freshness is only the audit's own flag;
+    3. the round trip is not bound to the current reflection;
+    4. the unrestricted label drops when `claims` is empty;
+    5. the store read path accepts a self-sealed forged confirmation (an assistant with empty words, a stale body
+       with the current binding, a deleted seq, a back-dated entry), and `confirm` accepts any claim;
+    6. mutants A–D survive.
+  - Non-blocking: unmarked status lines in the transcript; results.json pins unchecked.
+  - Confirm surface ruled: the API alone is not sufficient for the chief engineer. A CLI with strict MUST and
+    MUST NOT rules.
+
+  Single fix pass sent: items 1–8 plus the CLI, each with red then green, mutants in a scratch copy, and
+  `intent/DELIVERY.md`. A second return of the same class goes to the ACE.
+- U5 fix pass is done.
+  - Tests: 172 in U5's files, 344 in the spike.
+  - Red: 31 failed against the old code, plus an ImportError block.
+  - The labels are verbatim constants. Freshness is recomputed on the host (Statements.lean and the image digest
+    are limited to current == recorded).
+  - The round trip is bound, the refuted entry is required, and the store read enforces the write rules.
+  - Mutants A–D: they survived the old tests and are killed by the new ones.
+  - `confirm.py`: TTY only, an explicit store, the claim taken from the records. It refuses a non-TTY with exit 1.
+  - The delivered store holds only README.md.
+
+  Sent back to the same trust-reviewer for the second review.
+- U5 trust review 2: PASS, nothing blocking.
+  - 41 mutants, 37 killed. Every forgery and planted overwrite fails closed. The labels are equal character for
+    character.
+  - `confirm.py` ruling: a pty-driven agent can write (by design, a terminal check can't stop it). The protection
+    is procedural, plus an honesty text U6 must show beside the confirm action (CONFIRM_ACTION).
+  - Minor items (tests for surviving mutants: naive time, round-trip declaration, reflection self-hash) and
+    non-blocking ones (no label glued to a failed state text; drop the AUDIT_ALL_OR_NOTHING paraphrase).
+  - Sent to the builder as a short pre-commit pass, not a review round.
+- U5 short pass is done.
+  - Mutants (a) naive time, (b) round-trip declaration and (c) reflection self-hash each survived 172 tests and are
+    now killed.
+  - Labels are kept out of all state text. The AUDIT_ALL_OR_NOTHING paraphrase is deleted.
+  - CONFIRM_ACTION is verbatim. A confirmed status carries the words, time and evidence links.
+  - 10 red first.
+
+  PM checks: 298 in `tests/`; `run.sh intent` shows four established and intent pending; the store holds only
+  README.md; no host paths, nothing large, dependencies unchanged. U5 committed. Realized 6 points (estimate 3)
+  over 2 trust rounds, a fix pass, the confirm CLI and the short pass.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
