@@ -1,4 +1,4 @@
-# S0/WP26-U1 brief: the status library (src/lean), from the skeleton's emitter
+# S0/WP26-U1 brief: the status library (src/lean/GlassboxStatus), from the skeleton's emitter
 
 Package S0/WP26 (T4, the first runnable slice), unit U1, builder role lean-engineer, 5 points, its own worktree `S0-WP26-U1`
 from dev. Status: DRAFT, not dispatched until the ACE approves the package scope (ops/work-packages/S0/WP26-scope-of-work.md:
@@ -7,7 +7,7 @@ this unit builds it under their ownership, in the paths their module uses; owner
 
 ## What to build
 
-A Lake package under `src/lean/` (its own `lakefile.toml`, the toolchain pinned by the repository's `lean-toolchain`, no
+A Lake package under `src/lean/GlassboxStatus/` (S2's path; its own `lakefile.toml`, the toolchain pinned by the repository's `lean-toolchain`, no
 dependency beyond what Lean 4.37.0's own libraries and the pinned Mathlib cache the image provides) with one entry point:
 `lake exe glassbox-status <claim-file> <declaration>` that prints ONE JSON reply and exits 0 whenever it produced a reply
 (the exit code never carries the status). The reply is the typed status record of LD1 (`docs/design/logical-decisions.md`)
@@ -32,14 +32,14 @@ ledger); each file begins with the product header the repository uses (not the t
 - The export check runs as the skeleton's route and its failure or absence is `no_result`, never `proved`.
 - Rust holds no meaning and maps no status (F08): the JSON is the only interface; no field depends on the exit code.
 - The claim file is code (F17, register line 162): the library is meant to run only inside the container (no network,
-  read-only root, dropped capabilities, built by U2's mount policy); say so in the README; the library itself never writes
+  read-only root, dropped capabilities, built by the relay unit's container policy); say so in the README; the library itself never writes
   outside the scratch directory it is given and refuses to follow a link or special file when reading its outputs (F28).
 
 ## Test first
 
-Before any library code exists, write `src/lean/test/expected.txt` (the table of expected outcomes) and the test oracle in
+Before any library code exists, write the planted-claims table (the file test/expected.txt inside the package; the table of expected outcomes) and the test oracle in
 Lean (so no shell or Python code reads a status), then show every test failing, then write the code. Carry over, as tests
-with the skeleton's own claim files COPIED into `src/lean/test/claims/`: the smoke claim, the falsified smoke claim (`failed`
+with the skeleton's own claim files COPIED into the package's test/claims directory: the smoke claim, the falsified smoke claim (`failed`
 with the counterexample quoted), the planted sorry, axiom, constructor sorry, `native_decide`, `partial def`, `implemented_by`,
 `extern`, the three trust holes of register line 162 (HoleForge, HoleSkipKernel, HoleForgeReply) reading as the table says,
 a claim that is not a claim, an imported declaration, a crash, a hang (time-bounded) and a missing file. Add the ACE's five
