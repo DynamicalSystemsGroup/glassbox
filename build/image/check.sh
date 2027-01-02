@@ -15,6 +15,8 @@
 #   no-python          no python, pip, uv or pypy executable or link exists anywhere on the image's filesystem
 #   no-bwrap           no bwrap or bubblewrap executable exists anywhere on the image's filesystem
 #   no-git             no git executable exists anywhere on the image's filesystem
+#   no-tools-on-path   none of python, python3, pip, pip3, git, uv, uvx or bwrap resolves on the image's PATH
+#   no-packages        the image's package database lists no python, libpython, git, bubblewrap or bwrap package
 #   mathlib-probe      Lean elaborates `import Mathlib.Tactic` and a `norm_num` proof against the cache volume
 #
 # Each container is named glassbox-u6-chk-<pid>-<n>, runs in the background under a deadline, and is removed by an
@@ -113,6 +115,14 @@ absent() { # absent NAME FIND-EXPRESSION
 absent no-python "-name 'python*' -o -name 'pip*' -o -name uv -o -name uvx -o -name 'pypy*'"
 absent no-bwrap "-name bwrap -o -name bubblewrap"
 absent no-git "-name git"
+
+# no-tools-on-path: the names a script would reach for do not resolve on PATH
+run_in 'for c in python python3 pip pip3 git uv uvx bwrap; do command -v "$c" || true; done'
+if [ "$rc" = 0 ] && [ -z "$out" ]; then report no-tools-on-path yes ""; else report no-tools-on-path no "on PATH: $(oneline "$out") (rc $rc)"; fi
+
+# no-packages: the package database (not only the files) lists no python, git or bubblewrap package
+run_in '[ -s /var/lib/dpkg/status ] || { echo "no package database"; exit 1; }; dpkg-query -W -f "\${Package}\n" | grep -E "^(python|libpython|git($|-)|bubblewrap|bwrap)" || true'
+if [ "$rc" = 0 ] && [ -z "$out" ]; then report no-packages yes ""; else report no-packages no "$(oneline "$out") (rc $rc)"; fi
 
 # mathlib-probe: Lean against the cache volume (the project directory the cache procedure writes is /cache/project)
 # Lean is run directly with LEAN_PATH over the packages' built libraries: `lake env` runs `git` to verify each package

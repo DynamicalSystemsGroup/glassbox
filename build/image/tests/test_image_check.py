@@ -30,12 +30,15 @@ PROPERTIES = [
     "no-python",
     "no-bwrap",
     "no-git",
+    "no-tools-on-path",
+    "no-packages",
     "mathlib-probe",
 ]
 
 GOOD = """\
 FROM glassbox-skeleton
 RUN set -e; t=$(ls -d /opt/elan/toolchains/*); ln -s "$t" /opt/lean; \\
+    dpkg --purge --force-depends git git-man; \\
     rm -rf /opt/cargo /opt/rustup /opt/repl /usr/local/bin/uv /usr/local/bin/uvx /usr/bin/git /usr/lib/git-core /usr/local/bin/rustup-init; \\
     useradd --uid 10001 --create-home glassbox
 ENV PATH=/opt/lean/bin:/usr/local/bin:/usr/bin:/bin
@@ -43,26 +46,34 @@ USER glassbox
 WORKDIR /work
 """
 
-# variant name -> (lines added to GOOD, the one property that must fail)
+
+def stanza(package):
+    """A dpkg status entry with no files: the package database lists the package, the filesystem does not."""
+    return (
+        "USER root\n"
+        f"RUN printf 'Package: {package}\\nStatus: install ok installed\\nArchitecture: all\\nVersion: 1\\n"
+        "Maintainer: x\\nDescription: x\\n\\n' >> /var/lib/dpkg/status\n"
+        "USER glassbox\n"
+    )
+
+
+def fake(path):
+    return f"USER root\nRUN printf '#!/bin/sh\\n' > {path} && chmod +x {path}\nUSER glassbox\n"
+
+
+# variant name -> (lines added to GOOD, the properties that must fail and the only ones that may)
 BAD = {
-    "root": ("USER root\n", "non-root"),
-    "python": (
-        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/local/bin/python3 && chmod +x /usr/local/bin/python3\nUSER glassbox\n",
-        "no-python",
+    "root": ("USER root\n", {"non-root"}),
+    "python": (fake("/usr/local/bin/python3"), {"no-python", "no-tools-on-path"}),
+    "uv": (fake("/usr/local/bin/uv"), {"no-python", "no-tools-on-path"}),
+    "bwrap": (fake("/usr/bin/bwrap"), {"no-bwrap", "no-tools-on-path"}),
+    "git": (fake("/usr/bin/git"), {"no-git", "no-tools-on-path"}),
+    "python-package": (stanza("python3-minimal"), {"no-packages"}),
+    "git-package": (stanza("git-core"), {"no-packages"}),
+    "no-lean": (
+        "USER root\nRUN rm /opt/lean\nUSER glassbox\n",
+        {"toolchain-version"},
     ),
-    "uv": (
-        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/local/bin/uv && chmod +x /usr/local/bin/uv\nUSER glassbox\n",
-        "no-python",
-    ),
-    "bwrap": (
-        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/bin/bwrap && chmod +x /usr/bin/bwrap\nUSER glassbox\n",
-        "no-bwrap",
-    ),
-    "git": (
-        "USER root\nRUN printf '#!/bin/sh\\n' > /usr/bin/git && chmod +x /usr/bin/git\nUSER glassbox\n",
-        "no-git",
-    ),
-    "no-lean": ("USER root\nRUN rm /opt/lean\nUSER glassbox\n", "toolchain-version"),
 }
 
 pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="no docker")
@@ -155,14 +166,15 @@ def test_good_image_passes_every_property(images):
 
 @pytest.mark.parametrize("variant", sorted(BAD))
 def test_a_wrong_image_fails_its_property(images, variant):
-    extra, prop = BAD[variant]
+    extra, props = BAD[variant]
     tag = images(variant, extra)
     done = run_check(tag)
     print(done.stdout, done.stderr)
     assert done.returncode == 1
     seen = verdicts(done.stdout)
-    assert seen[prop] == "FAIL"
-    assert {p for p, v in seen.items() if v == "FAIL"} <= {prop, "mathlib-probe"}
+    failed = {p for p, v in seen.items() if v == "FAIL"}
+    assert failed & props, seen
+    assert failed <= props | {"mathlib-probe"}, seen
 
 
 @pytest.mark.parametrize(

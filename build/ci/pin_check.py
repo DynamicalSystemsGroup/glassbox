@@ -630,11 +630,13 @@ IMAGE_DOCKERFILE = "build/image/Dockerfile"
 IMAGE_INSTALLERS = "build/image/installers.txt"
 IMAGE_PIN_FILES = [IMAGE_DOCKERFILE, IMAGE_INSTALLERS]
 HEX64_RE = re.compile(r"[0-9a-f]{64}")
-# Python (with its package tools and uv) and bubblewrap are in no stage of the image; git is in no shipped stage.
+# Python (with its package tools and uv) and bubblewrap are in no stage of the image; git is in no stage the last stage
+# descends from. This is a text HINT, not the guarantee: it names the common spellings (python3*, python3-minimal,
+# python3-pip, git, git-core) and nothing cleverer. The guarantee is `build/image/check.sh` on the built image.
 FORBIDDEN_RE = re.compile(
-    r"(?<![\w-])(python[\d.]*|pip[\d.]*|pipx|pypy[\d.]*|uv|uvx|bwrap|bubblewrap)(?![\w-])"
+    r"(?<![\w-])(python3-minimal|python3-pip|python[\d.]*|pip[\d.]*|pipx|pypy[\d.]*|uv|uvx|bwrap|bubblewrap)(?![\w-])"
 )
-GIT_RE = re.compile(r"(?<![\w-])git(?![\w-])")
+GIT_RE = re.compile(r"(?<![\w-])git(?:-core)?(?![\w-])")
 
 
 def dockerfile_instructions(text: str) -> list[tuple[int, str, str]]:
@@ -661,7 +663,8 @@ def check_image(root: Path, found: Findings) -> None:
     text = read(root / IMAGE_DOCKERFILE)
     if text is not None:
         stages: list[list[tuple[int, str, str]]] = []
-        names: set[str] = set()
+        parents: list[str] = []  # the FROM reference of each stage
+        names: dict[str, int] = {}  # stage name -> index
         for line, keyword, args in dockerfile_instructions(text):
             if keyword == "FROM":
                 words = args.split()
@@ -674,8 +677,9 @@ def check_image(root: Path, found: Findings) -> None:
                         f"base {ref!r} is not by digest",
                     )
                 if len(words) >= 3 and words[1].upper() == "AS":
-                    names.add(words[2])
+                    names[words[2]] = len(stages)
                 stages.append([])
+                parents.append(ref)
             if stages:
                 stages[-1].append((line, keyword, args))
             if keyword != "FROM" and FORBIDDEN_RE.search(args):
@@ -688,7 +692,11 @@ def check_image(root: Path, found: Findings) -> None:
         if not stages:
             found.add(IMAGE_DOCKERFILE, None, "R7/image-digest", "no FROM instruction")
         else:
-            last = stages[-1]
+            # the last stage's FROM chain, base first: what the shipped image inherits
+            chain = [len(stages) - 1]
+            while parents[chain[0]] in names and names[parents[chain[0]]] < chain[0]:
+                chain.insert(0, names[parents[chain[0]]])
+            last = [item for index in chain for item in stages[index]]
             users = [(ln, a) for ln, k, a in last if k == "USER"]
             if not users:
                 found.add(
@@ -710,7 +718,7 @@ def check_image(root: Path, found: Findings) -> None:
                         IMAGE_DOCKERFILE,
                         ln,
                         "R7/forbidden",
-                        "the shipped stage carries no git",
+                        "the shipped stage and the stages it builds from carry no git",
                     )
     pins = read(root / IMAGE_INSTALLERS)
     if pins is not None:

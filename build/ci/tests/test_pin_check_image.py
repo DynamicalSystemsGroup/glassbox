@@ -154,6 +154,49 @@ CASES = [
         base.edit(INST, "# comment", "# comment\n\n# another"),
     ),
     (
+        "python3-minimal",
+        "R7/forbidden",
+        DF,
+        base.edit(DF, "install -y curl", "install -y curl python3-minimal"),
+        base.edit(DF, "install -y curl", "install -y curl pythonista"),
+    ),
+    (
+        "python3-pip",
+        "R7/forbidden",
+        DF,
+        base.edit(DF, "install -y curl", "install -y curl python3-pip"),
+        base.edit(DF, "install -y curl", "install -y curl pip-free"),
+    ),
+    (
+        "git-core",
+        "R7/forbidden",
+        DF,
+        base.edit(
+            DF, "RUN useradd --uid 10001 glassbox", "RUN apt-get install -y git-core"
+        ),
+        base.edit(
+            DF,
+            "RUN useradd --uid 10001 glassbox",
+            "RUN apt-get install -y git-coreutils",
+        ),
+    ),
+    (
+        "git-inherited-from-the-fill-stage",
+        "R7/forbidden",
+        DF,
+        base.edit(DF, "FROM base AS product", "FROM fill AS product"),
+        base.edit(DF, "FROM base AS product", "FROM toolchain AS product"),
+    ),
+    (
+        "git-inherited-through-two-stages",
+        "R7/forbidden",
+        DF,
+        base.edit(DF, "FROM base AS product", "FROM fill AS mid\nFROM mid AS product"),
+        base.edit(
+            DF, "FROM base AS product", "FROM toolchain AS mid\nFROM mid AS product"
+        ),
+    ),
+    (
         "pins-md-lacks-dockerfile",
         "R6/pins-md",
         "build/pins.md",

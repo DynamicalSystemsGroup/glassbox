@@ -10,18 +10,15 @@
 # run time at /cache (build/README.md). The stage `fill` is the one that fetches the cache; it is not shipped.
 FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS base
 
-# toolchain: elan (pinned installer, sha256 checked) installs the toolchain of the repository's lean-toolchain, which is
-# then copied to a fixed path so that the shipped image carries no elan.
+# toolchain: the Lean release archive of the repository's lean-toolchain, fetched by URL and checked against the sha256
+# pinned per architecture in installers.txt before it is extracted to /opt/lean. No elan: the version comes from the
+# build argument and must have a pin line, or the build stops.
 FROM base AS toolchain
 ARG LEAN_TOOLCHAIN
-ENV ELAN_HOME=/opt/elan
 RUN test -n "$LEAN_TOOLCHAIN" || { echo "pass --build-arg LEAN_TOOLCHAIN=\"\$(cat lean-toolchain)\"" >&2; exit 1; }
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl zstd && rm -rf /var/lib/apt/lists/*
 COPY installers.txt install-pinned.sh /opt/pins/
-RUN bash /opt/pins/install-pinned.sh elan
-RUN /opt/elan/bin/elan toolchain install "$LEAN_TOOLCHAIN" \
-    && cp -a "$(ls -d /opt/elan/toolchains/*)" /opt/lean \
-    && /opt/lean/bin/lean --version
+RUN bash /opt/pins/install-pinned.sh lean "${LEAN_TOOLCHAIN##*:v}" && /opt/lean/bin/lean --version
 
 # fill: what the cache procedure runs (build/README.md). Lake needs git to resolve the packages and curl to fetch.
 FROM toolchain AS fill
