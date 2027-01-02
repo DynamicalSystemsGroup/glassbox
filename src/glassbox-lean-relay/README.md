@@ -23,15 +23,22 @@ never reads, maps, defaults or compares a status (F08).
    compiled executable run directly (`RelayConfig.executable`, `RelayConfig.lean_path` as `LEAN_PATH`).
 3. **Stage 1, `elaborate`**: the claim copy and the cache read-only and ONE writable mount, `/out`. The claim's code runs
    here. The relay ignores its stdout and its exit code except to bound time and resources (a timeout, a cancel, exit 137).
+   Command: `<exe> elaborate /claim/claim.lean <decl|*>` with `GLASSBOX_STATUS_SCRATCH=/out`; the library writes
+   `/out/handoff/` (`Claim.olean`, `export-<n>.ndjson` per declaration, `elab.json`). After stage 1 ends the relay stops
+   its container by name (a failed stop is not a fault: `--rm` has normally removed it) BEFORE the tree is checked or
+   mounted, and the tests pin that stage 2 never starts while stage 1's container is recorded as running.
 4. **The handoff check**: the directory stage 1 wrote is walked; every entry must be an expected, single-link, bounded
-   regular file (`RelayConfig.handoff`); a symlink, special file, hard link, extra name, oversize file or missing required
+   regular file (`RelayConfig.handoff`; `copyout::library_handoff()` lists the library's three names, where `<n>` in
+   `export-<n>.ndjson` is one or more ASCII digits; its byte caps are the relay's own, the library README gives none, and
+   none is required); a symlink, special file, hard link, extra name, oversize file or missing required
    file reads `artefact_missing_or_mismatched`, and stage 2 never starts. Nothing is copied: the directory itself is mounted.
 5. **Stage 2, `judge`**: a fresh container with a different name that shares only that directory, mounted read-only at
-   `/in`, with no writable bind mount (tmpfs only). Its stdout is the library's reply: checked against the embedded v0
+   `/in` (the handoff is `/in/handoff`, `GLASSBOX_STATUS_HANDOFF`), with no writable bind mount; `--read-only` plus the
+   `/tmp` tmpfs is its scratch (`GLASSBOX_STATUS_SCRATCH=/tmp`). Command:
+   `<exe> judge <decl|*> /claim/claim.lean`, the mounted claim as the second argument. Its stdout is the library's reply: checked against the embedded v0
    schema and returned byte for byte, or replaced by the fixed-cause fault.
 6. On a timeout or a cancel the runner kills the process group it started, then runs the mandatory stop program
-   (`docker kill NAME`) and reports if that failed; a stage 2 timeout or cancel also asks for stage 1's container to be
-   stopped. Each stage gets the request's full wall clock.
+   (`docker kill NAME`) and reports if that failed. Each stage gets the request's full wall clock.
 
 ## Limits recorded here (conditions for U1 and U4)
 

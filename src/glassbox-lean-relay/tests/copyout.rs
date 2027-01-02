@@ -177,6 +177,61 @@ fn nothing_expected_and_nothing_found_is_fine_and_anything_found_is_refused() {
 }
 
 #[test]
+fn the_librarys_handoff_allows_exactly_its_three_names_and_one_export_per_declaration() {
+    let allowed = library_handoff();
+    let d = dirs();
+    let h = d.root.join("handoff");
+    for (n, c) in [
+        ("Claim.olean", "o"),
+        ("elab.json", "{}"),
+        ("export-0.ndjson", "x"),
+        ("export-1.ndjson", "x"),
+        ("export-12.ndjson", "x"),
+    ] {
+        std::fs::write(h.join(n), c).unwrap();
+    }
+    assert_eq!(check_tree(&d.root, &allowed), Ok(()));
+    // every other name is refused, each alone beside the good ones
+    for bad in [
+        "export-.ndjson",
+        "export-1a.ndjson",
+        "export-1.ndjson.bak",
+        "export-1.ndjson ",
+        "Export-9.ndjson",
+        "export-\u{661}.ndjson",
+        "export--1.ndjson",
+        "export-<n>.ndjson",
+        "Claim.olean2",
+        "elab.json.tmp",
+        "export.ndjson",
+        "other",
+    ] {
+        std::fs::write(h.join(bad), "x").unwrap();
+        assert_eq!(
+            check_tree(&d.root, &allowed),
+            Err(CopyRefusal::Unexpected(format!("handoff/{bad}"))),
+            "{bad:?}"
+        );
+        std::fs::remove_file(h.join(bad)).unwrap();
+    }
+    // the pattern's file is size-capped like any other
+    let cap = allowed
+        .iter()
+        .find(|s| s.name.contains("<n>"))
+        .unwrap()
+        .max_bytes;
+    std::fs::File::create(h.join("export-7.ndjson"))
+        .unwrap()
+        .set_len(cap + 1) // sparse: no bytes are written
+        .unwrap();
+    assert!(matches!(
+        check_tree(&d.root, &allowed),
+        Err(CopyRefusal::TooLarge(_))
+    ));
+    drop(d.t);
+}
+
+#[test]
 fn too_deep_a_tree_is_refused() {
     let d = dirs();
     let deep: Vec<ArtefactSpec> = vec![ArtefactSpec {

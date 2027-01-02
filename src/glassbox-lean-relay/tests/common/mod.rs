@@ -135,6 +135,10 @@ pub struct StubRunner {
     pub seen: RefCell<Vec<Vec<String>>>,
     pub names: RefCell<Vec<String>>,
     pub stopped: RefCell<Vec<String>>,
+    /// Containers a start left running: a stage-1 start leaves its container "running" until `stop` names it.
+    pub live: RefCell<Vec<String>>,
+    /// Set when a judge start found a container still running: the fault the relay must never cause.
+    pub overlap: RefCell<bool>,
 }
 
 impl StubRunner {
@@ -149,6 +153,8 @@ impl StubRunner {
             seen: RefCell::new(vec![]),
             names: RefCell::new(vec![]),
             stopped: RefCell::new(vec![]),
+            live: RefCell::new(vec![]),
+            overlap: RefCell::new(false),
         }
     }
     pub fn with_effect(mut self, f: impl Fn(&Path) + 'static) -> StubRunner {
@@ -175,6 +181,9 @@ impl ContainerRunner for StubRunner {
             if let Some(out) = mount_src(argv, "/out") {
                 (self.effect)(&out);
             }
+            self.live.borrow_mut().push(name.to_string());
+        } else if !self.live.borrow().is_empty() {
+            *self.overlap.borrow_mut() = true;
         }
         self.outcomes
             .borrow_mut()
@@ -184,6 +193,7 @@ impl ContainerRunner for StubRunner {
 
     fn stop(&self, name: &str) -> Result<(), String> {
         self.stopped.borrow_mut().push(name.to_string());
+        self.live.borrow_mut().retain(|n| n != name);
         Ok(())
     }
 }

@@ -253,6 +253,11 @@ impl<'a> Relay<'a> {
             }
         }
 
+        // Stage 1's container is stopped before its output is checked or mounted into stage 2: a process the claim left
+        // behind could still write into it. `run` returns only when nothing is alive and `--rm` removes the container, so
+        // a failed stop here normally means "no such container" and is not a fault; it is never read as one.
+        let _ = self.runner.stop(&name1);
+
         // ---- the handoff check, before stage 2 exists ----
         if let Err(refusal) = check_tree(&out_dir, &self.config.handoff) {
             return fault(
@@ -270,23 +275,17 @@ impl<'a> Relay<'a> {
         // ---- stage 2: a fresh container; its stdout is the library's reply ----
         match self.runner.run(&argv2, &name2, wall, cancel) {
             RunOutcome::SpawnFailed(e) => fault(Cause::SpawnFailure, format!("judge: {e}")),
-            RunOutcome::TimedOut { stop_error } => {
-                let also = self.stop_first(&name1);
-                fault(
-                    Cause::Timeout,
-                    with_stop(format!("judge: wall clock of {secs} s"), stop_error) + &also,
-                )
-            }
-            RunOutcome::Cancelled { stop_error } => {
-                let also = self.stop_first(&name1);
-                fault(
-                    Cause::Cancel,
-                    with_stop(
-                        "judge: the process group was killed on cancel".into(),
-                        stop_error,
-                    ) + &also,
-                )
-            }
+            RunOutcome::TimedOut { stop_error } => fault(
+                Cause::Timeout,
+                with_stop(format!("judge: wall clock of {secs} s"), stop_error),
+            ),
+            RunOutcome::Cancelled { stop_error } => fault(
+                Cause::Cancel,
+                with_stop(
+                    "judge: the process group was killed on cancel".into(),
+                    stop_error,
+                ),
+            ),
             RunOutcome::Exited {
                 code,
                 stdout,
@@ -322,15 +321,6 @@ impl<'a> Relay<'a> {
                     }),
                 }
             }
-        }
-    }
-
-    /// Belt and braces when stage 2 is killed: ask for stage 1's container to be stopped too. It has normally exited and
-    /// is gone, so a failure here is reported as information, not as a failed stop.
-    fn stop_first(&self, name1: &str) -> String {
-        match self.runner.stop(name1) {
-            Ok(()) => format!("; the elaborate container {name1} was stopped too"),
-            Err(e) => format!("; stopping the elaborate container {name1} too returned: {e}"),
         }
     }
 }

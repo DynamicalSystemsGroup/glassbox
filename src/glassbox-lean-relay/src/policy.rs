@@ -303,6 +303,15 @@ pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
         }
     }
     put(&["-e", &format!("LEAN_PATH={}", spec.lean_path)]);
+    match spec.stage {
+        Stage::Elaborate => put(&["-e", "GLASSBOX_STATUS_SCRATCH=/out"]),
+        Stage::Judge => put(&[
+            "-e",
+            "GLASSBOX_STATUS_HANDOFF=/in/handoff",
+            "-e",
+            "GLASSBOX_STATUS_SCRATCH=/tmp",
+        ]),
+    }
     put(&["--workdir", &spec.library_dir, &spec.image]);
     match spec.stage {
         Stage::Elaborate => put(&[
@@ -311,7 +320,7 @@ pub fn build_argv(spec: &LaunchSpec) -> Result<Vec<String>, PolicyRefusal> {
             CLAIM_TARGET,
             &spec.declaration,
         ]),
-        Stage::Judge => put(&[&spec.executable, "judge", &spec.declaration]),
+        Stage::Judge => put(&[&spec.executable, "judge", &spec.declaration, CLAIM_TARGET]),
     }
     Ok(a)
 }
@@ -335,6 +344,7 @@ pub fn expected_argv(spec: &LaunchSpec) -> Vec<String> {
             spec.executable.clone(),
             "judge".into(),
             spec.declaration.clone(),
+            "/claim/claim.lean".into(),
         ],
     };
     let mut v: Vec<String> = [
@@ -374,11 +384,23 @@ pub fn expected_argv(spec: &LaunchSpec) -> Vec<String> {
         handoff_mount,
         "-e".into(),
         format!("LEAN_PATH={}", spec.lean_path),
-        "--workdir".into(),
-        spec.library_dir.clone(),
-        spec.image.clone(),
     ]
     .to_vec();
+    let stage_env: &[&str] = match spec.stage {
+        Stage::Elaborate => &["-e", "GLASSBOX_STATUS_SCRATCH=/out"],
+        Stage::Judge => &[
+            "-e",
+            "GLASSBOX_STATUS_HANDOFF=/in/handoff",
+            "-e",
+            "GLASSBOX_STATUS_SCRATCH=/tmp",
+        ],
+    };
+    v.extend(stage_env.iter().map(|x| x.to_string()));
+    v.extend([
+        "--workdir".to_string(),
+        spec.library_dir.clone(),
+        spec.image.clone(),
+    ]);
     v.extend(command);
     v
 }

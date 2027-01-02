@@ -15,6 +15,34 @@ pub struct ArtefactSpec {
     pub required: bool,
 }
 
+/// The names the Lean status library's stage 1 writes under `handoff/` (its README): the artefact, one export per
+/// declaration (`<n>` stands for one or more ASCII digits), and `elab.json`. None is required: the judge reads a missing
+/// file as a fault of its own. The byte caps are the relay's own (the README gives none): they bound what stage 2 mounts.
+pub fn library_handoff() -> Vec<ArtefactSpec> {
+    let spec = |name: &str, max_bytes: u64| ArtefactSpec {
+        name: name.into(),
+        max_bytes,
+        required: false,
+    };
+    vec![
+        spec("handoff/Claim.olean", 512 << 20),
+        spec("handoff/export-<n>.ndjson", 256 << 20),
+        spec("handoff/elab.json", 4 << 20),
+    ]
+}
+
+/// A spec name matches a found name when they are equal, or when the spec holds `<n>` and the found name has one or more
+/// ASCII digits in its place and is otherwise equal.
+fn name_matches(spec: &str, found: &str) -> bool {
+    match spec.split_once("<n>") {
+        None => spec == found,
+        Some((head, tail)) => found
+            .strip_prefix(head)
+            .and_then(|r| r.strip_suffix(tail))
+            .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())),
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CopyRefusal {
     Symlink(String),
@@ -104,13 +132,13 @@ fn walk(
         if meta.nlink() != 1 {
             return Err(CopyRefusal::HardLink(relname));
         }
-        let Some(spec) = expected.iter().find(|s| s.name == relname) else {
+        let Some(spec) = expected.iter().find(|s| name_matches(&s.name, &relname)) else {
             return Err(CopyRefusal::Unexpected(relname));
         };
         if meta.len() > spec.max_bytes {
             return Err(CopyRefusal::TooLarge(relname));
         }
-        seen.push(relname);
+        seen.push(spec.name.clone());
     }
     Ok(())
 }

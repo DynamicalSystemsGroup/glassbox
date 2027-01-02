@@ -89,6 +89,7 @@ fn the_only_command_form_is_exactly_this_list() {
     let mut stage2 = want.clone();
     want.extend(s(&["--mount", &format!("type=bind,src={out},dst=/out")]));
     want.extend(s(&["-e", &format!("LEAN_PATH={LEAN_PATH}")]));
+    want.extend(s(&["-e", "GLASSBOX_STATUS_SCRATCH=/out"]));
     want.extend(s(&["--workdir", "/opt/glassbox/lean"]));
     want.push(e.spec.image.clone());
     want.extend(s(&[EXE, "elaborate", "/claim/claim.lean", "smoke"]));
@@ -109,9 +110,12 @@ fn the_only_command_form_is_exactly_this_list() {
         &format!("type=bind,src={out},dst=/in,readonly"),
     ]));
     stage2.extend(s(&["-e", &format!("LEAN_PATH={LEAN_PATH}")]));
+    stage2.extend(s(&["-e", "GLASSBOX_STATUS_HANDOFF=/in/handoff"]));
+    stage2.extend(s(&["-e", "GLASSBOX_STATUS_SCRATCH=/tmp"]));
     stage2.extend(s(&["--workdir", "/opt/glassbox/lean"]));
     stage2.push(e.spec.image.clone());
-    stage2.extend(s(&[EXE, "judge", "smoke"]));
+    // the claim path is the SECOND argument of judge: the mounted claim, read as data
+    stage2.extend(s(&[EXE, "judge", "smoke", "/claim/claim.lean"]));
     assert_eq!(build_argv(&j).unwrap(), stage2);
     assert_eq!(expected_argv(&j), stage2);
 }
@@ -221,8 +225,9 @@ fn exactly_one_writable_mount_and_nothing_dangerous() {
         .filter(|w| w[0] == "-e")
         .map(|w| &w[1])
         .collect();
-    assert_eq!(envs.len(), 1);
+    assert_eq!(envs.len(), 2);
     assert!(envs[0].starts_with("LEAN_PATH=/cache/"));
+    assert_eq!(envs[1], "GLASSBOX_STATUS_SCRATCH=/out");
     assert!(a.windows(2).any(|w| w == ["--network", "none"]));
     assert!(a.contains(&"--read-only".to_string()));
     assert!(a

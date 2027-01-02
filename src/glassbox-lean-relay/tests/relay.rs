@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use glassbox_lean_relay::cause::{fault_reply, Cause};
-use glassbox_lean_relay::copyout::ArtefactSpec;
+use glassbox_lean_relay::copyout::{library_handoff, ArtefactSpec};
 use glassbox_lean_relay::policy::{self, LaunchSpec, Limits, PolicyRefusal};
 use glassbox_lean_relay::relay::*;
 use glassbox_lean_relay::runner::*;
@@ -144,7 +144,8 @@ fn the_two_containers_are_exactly_as_listed() {
     assert!(b.ends_with(&[
         "/opt/glassbox/lean/.lake/build/bin/glassbox-status".to_string(),
         "judge".into(),
-        "smoke".into()
+        "smoke".into(),
+        "/claim/claim.lean".into()
     ]));
     assert!(b
         .windows(2)
@@ -670,6 +671,37 @@ fn a_real_process_that_prints_a_valid_reply_passes_through_byte_identical() {
     assert_eq!(o.cause, None, "{}", o.detail);
     assert_eq!(o.reply.as_deref(), Some(&smoke.bytes[..]));
     assert_eq!(d.seen.borrow().len(), 2);
+}
+
+// ---- stage 1 is stopped before its output is mounted into stage 2 ----
+
+#[test]
+fn stage_two_never_starts_while_stage_ones_container_is_running() {
+    let mut w = world();
+    w.config.handoff = library_handoff();
+    let stub = StubRunner::ok(&fixture("smoke").bytes);
+    let o = call(&w, &stub, "smoke");
+    assert_eq!(o.cause, None, "{}", o.detail);
+    assert!(
+        !*stub.overlap.borrow(),
+        "the judge started while the elaborate container was still running"
+    );
+    let names = stub.names.borrow();
+    assert_eq!(*stub.stopped.borrow(), vec![names[0].clone()]);
+}
+
+#[test]
+fn stage_one_is_stopped_before_its_tree_is_checked_so_a_refusal_has_stopped_it_too() {
+    let w = world();
+    let stub = StubRunner::ok(&fixture("smoke").bytes)
+        .with_effect(|out| std::fs::create_dir_all(out.join("handoff/evil")).unwrap());
+    let o = call(&w, &stub, "smoke");
+    assert_eq!(o.cause, Some(Cause::ArtefactMissingOrMismatched));
+    assert_eq!(stub.seen.borrow().len(), 1, "the judge must not start");
+    assert!(
+        stub.live.borrow().is_empty(),
+        "stage 1's container was left running"
+    );
 }
 
 // ---- the two image forms ----
