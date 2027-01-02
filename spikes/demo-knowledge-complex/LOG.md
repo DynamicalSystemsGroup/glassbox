@@ -416,3 +416,42 @@ no complex to look at; "conforms" is never turned into agreement.
    so for U1's tests already (`test_complex.py`, `test_semweb.py`), not introduced here. The spike's tests run in the spike's
    locked project. Ruff excludes `spikes`.
 3. The Lean-backed tests skip when the `glassbox-skeleton` image is not available to docker; they ran here.
+
+### U3 review fixes (appended; the text above is unchanged). U2's fix is merged first (`git merge --no-ff S0-WP25-U2`, tip 824b587)
+
+1. **Blocker: "agrees" could be forged through `lean/KC/Cx.lean`.** Found by the trust review: a `Cx.lean` ending in
+   `instance : ToString Nat := ⟨fun n => Nat.repr (if n == 9 then 4 else n)⟩`, with a grammar-valid data module (`V := 9`, nine
+   names), checked against the clean Turtle and its true hash, gave `agrees` (reproduced here on 8ab2a48 by the new test
+   `test_docker_the_reviewers_plant_forged_cx_...`: `assert 'agrees' == 'not established'`). Fix: every Lean input behind the print is
+   read once, hashed, and the very bytes hashed are staged into the run's scratch and mounted (a later edit of `lean/` cannot change
+   what runs). `KC/Cx.lean`, `harness/Print.lean.tmpl` and `harness/print_inside.sh` are compared with hashes pinned in
+   `bridge/leanprint.py` (`PINS`; Cx.lean at the file as it stands after U2's fix, which did not change it:
+   `a116c28f1b8331f45a525b180139cfe8c468351f8ed10c641fde24520824ebfa`; template `af242da29cbb72d82f34b9aa44031bc4a0b3aed0c83d24af7a68397dca32f4b8`;
+   script `29561a871d13250a25206528dd4976c4d6c20bacf177b72805d51739f953434b`). A mismatch is `input_mismatch` naming the file, and no
+   container is started. The hash of each of the four inputs (the three above and the data module) is recorded in the result
+   (`inputs`), and the data module's hash must equal the hash of the bytes the grammar check read. The harness now prints numerals with
+   `Nat.repr` applied explicitly and writes through `IO.FS.Stream.putStrLn` on `String.append`/`String.intercalate`: no `ToString` or string
+   interpolation is involved. What is still trusted as written (said in `CERTIFIES` too): the pinned `Cx.lean` and harness, the Lean
+   and Mathlib in the image, and the container's output channel (guarded by the regular-file rule only); a change to `Cx.lean` means
+   re-reviewing it and changing the pin.
+2. **`$` accepted a trailing newline** in the element-name and module-name patterns (`emit.py`, `leanprint.py`): an IRI `...#v2\u000A`
+   was only stopped later with element None, and `emit.emit(ttl, "Bad\n", dir)` wrote `Bad\n.lean`. All are now `fullmatch`; the
+   bad name is the named element (`code bad_name`); `check_module_text` also refuses a module name outside the alphabet.
+3. **Numerals and newlines.** The grammar used `\d` (Unicode digits, leading zeros) and the module was read with universal newlines.
+   Numerals are now `(?:0|[1-9][0-9]*)` with ASCII digits (also in the Lean print parser and the step-status reader); the module
+   is read as bytes and decoded strictly (non-UTF-8 is not agreement), so the text checked is the text Lean elaborates (CRLF is refused).
+4. **Flaky timeout test.** It used a 3 s bound that an idle host can meet; it uses 0.2 s now (cannot be met).
+5. **`rc != 0` in `print_cx`** survived by reading; a test now has a fake container that writes a complete good print and status and
+   exits 1: `crashed`. `natural_key` is a convention shared by the emitter and by `agreement.rdf_lists`, so the check cannot catch a
+   wrong order shared by both: only the direct order tests (e10 after e9) do. A single-vertex complex with no edges agrees (a test):
+   only `V == 0` (on either side) is treated as vacuous; zero edges or zero faces are legitimate.
+6. **Why every mutation plan said "the baseline is red".** `org/tools/mutate.py` runs the tests in a copy under `sandbox-exec` with no
+   write outside its own tmp directory and no docker. The trust tests wrote their scratch under the checkout
+   (`bridge/.scratch.test.*`, a `PermissionError` at the first `mkdir`), and the Lean tests ran `docker` (and `print_cx` made its
+   scratch in `bridge/`). It was our tests, not the tool. Now: the pure-Python tests use pytest's `tmp_path`; `print_cx` takes a
+   `scratch_root`; docker is started only by tests named `test_docker_*`, whose fixture (`home_scratch`, under the checkout) and image
+   check are evaluated only when they run (nothing starts docker at import). The tool is run with `-k "not docker and not run_sh"`.
+   Result of `org/tools/mutate.py` (profile `project`, 12 mutants, at f0028a4b7b7a): 12 of 12 killed: agreement defaults to agrees;
+   hash check dropped; unsafe_output check dropped; grammar gate bypassed; empty guard dropped; `rc != 0` dropped; Cx.lean hash check
+   dropped; harness hash check dropped; data-module binding dropped; natural order made plain; name alphabet matched with `match`;
+   numerals allowing a leading zero.
