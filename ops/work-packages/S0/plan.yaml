@@ -478,3 +478,18 @@ work_packages:
   - S0/WP20
   state: proposed
   est: 3
+- id: S0/WP24
+  type: T8
+  purpose: >-
+    the calibration after the CI incident of 2027-01-01: the records loader expands the placeholders of a directory
+    pattern; the gate and CI run the same steps in a scrubbed environment; CI's result on dev's head is read by the merge
+    gate (refusal on red, with `--ci-fix <alarm id>` as the mark) and by the watchdog; an alarm append writes its inbox
+    item and names its closers; the clock findings become warnings; a second record with an id already on another
+    branch is refused up front; the tests scan for fixed waits and unset the bytecode variable; and the merge gate runs
+    its checks outside the lock, re-running only the checks whose support meets both changes when dev has moved
+  phase: 1
+  depends_on:
+  - S0/WP20
+  - S0/WP22
+  state: proposed
+  est: 21

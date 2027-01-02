@@ -107,19 +107,34 @@ def _check(argv) -> int:
             )
             return 2
     try:
-        findings, notes, superseded = run_check(
-            args.root, now, args.base, args.strict_history, args.verbose, args.rules_dir
+        found, notes, superseded = run_check(
+            args.root,
+            now,
+            args.base,
+            args.strict_history,
+            args.verbose,
+            args.rules_dir,
+            include_warnings=True,
         )
     except (ToolError, RuleError) as e:
         print(f"records.py: cannot run: {e}", file=sys.stderr)
         return 2
-    for f in findings:
+    for f in found:
         print(f.format())
+    findings = [
+        f for f in found if not f.warning
+    ]  # a warning is printed and counted, and never decides the exit
     if args.verbose:
         for n in notes:
             print(f"note: {n}", file=sys.stderr)
+    warned = (
+        f" {len(found) - len(findings)} warning(s),"
+        if len(found) > len(findings)
+        else ""
+    )
     print(
-        f"checked: {len(findings)} finding(s), {superseded} superseded", file=sys.stderr
+        f"checked: {len(findings)} finding(s),{warned} {superseded} superseded",
+        file=sys.stderr,
     )
     return 1 if findings else 0
 

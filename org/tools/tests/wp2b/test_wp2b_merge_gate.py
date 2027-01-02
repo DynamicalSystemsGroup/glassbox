@@ -31,6 +31,18 @@ from wp2bhelpers import (
 MG = TOOLS / "merge_gate.py"
 MSG = "S0/WP2b-U7: merge the units"
 NAMES = ["ruff-check", "ruff-format", "pytest", "scheduled-pytest", "records-check"]
+REAL_NAMES = [  # CHECKS as S0/WP24-R1 has it: the steps of ci.yml the gate runs, in the gate's order
+    "uv-lock",
+    "ruff-check",
+    "ruff-format",
+    "pin-check",
+    "pin-tests",
+    "pytest",
+    "design-tests",
+    "scheduled-pytest",
+    "records-check",
+    "link-check",
+]
 
 
 # ------------------------------------------------------------------------------------------------------------ world
@@ -313,11 +325,14 @@ def load_module():
 def test_the_check_list_is_one_constant_with_the_five_commands():
     mod = load_module()
     checks = [(c["name"], c["argv"]) for c in mod.CHECKS]
-    assert [n for n, _ in checks] == NAMES
-    argvs = [a for _, a in checks]
-    assert argvs[0] == ["uv", "run", "ruff", "check", "org/tools"]
-    assert argvs[1] == ["uv", "run", "ruff", "format", "--check", "org/tools"]
-    assert argvs[2] == [
+    # S0/WP24-R1: CHECKS is the steps of ci.yml the gate runs, ruff over the repository; the five below are the ones this
+    # test pinned, by name, and the others (uv-lock, pin-check, pin-tests, design-tests, link-check) are pinned in wp24
+    assert [n for n, _ in checks] == REAL_NAMES
+    assert set(NAMES) <= set(REAL_NAMES)
+    by_name = dict(checks)
+    assert by_name["ruff-check"] == ["uv", "run", "ruff", "check"]
+    assert by_name["ruff-format"] == ["uv", "run", "ruff", "format", "--check"]
+    assert by_name["pytest"] == [
         "env",
         "UV_PYTHON_PREFERENCE=only-managed",
         "uv",
@@ -326,7 +341,7 @@ def test_the_check_list_is_one_constant_with_the_five_commands():
         "org/tools/tests",
         "-q",
     ]
-    assert argvs[3] == [
+    assert by_name["scheduled-pytest"] == [
         "env",
         "-u",
         "UV_PYTHON_PREFERENCE",
@@ -346,7 +361,7 @@ def test_the_check_list_is_one_constant_with_the_five_commands():
         "org/tools/scheduled/tests",
         "-q",
     ]
-    assert argvs[4] == ["uv", "run", "org/tools/records.py", "check"]
+    assert by_name["records-check"] == ["uv", "run", "org/tools/records.py", "check"]
 
 
 def test_the_command_names_live_only_in_the_constant():

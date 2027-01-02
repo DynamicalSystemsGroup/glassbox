@@ -1,0 +1,274 @@
+# The delivery record of S0/WP25, "what does the shape check, and what does the proof say?" (org/PROTOCOL.md section 8), a
+# T1 spike delivered as a demonstrator under spikes/demo-knowledge-complex/, drafted by the acceptance reviewer and written by
+# the ACE at Gate B. Evidence was read on dev at 3d97f70 (the merge of U8, the last delivery commit), in a clean worktree, from
+# SCOPE.md and its Revisions 1 and 2, DELIVERY.md (F1 to F13), LOG.md (U0 to U3 in full, the U8 answer L1 to L8), the unit logs
+# under log/, the merge history and the CI runs.
+#
+# What the acceptance reviewer reran (no container was started): `run.sh status` rc 0; `run.sh build`, `semweb` and `views` rc
+# 0, each regenerating the committed files byte for byte; the spike's pure suites (`pytest tests audit/tests -k "not docker"`,
+# through the spike's own lock) 697 passed, 22 deselected, 0 skipped; `run.sh hygiene` "clean" (the blast radius was checked per
+# merge); a SHA-256 recomputation of every hash LOG.md cites for committed files: all equal. The container targets (`env`,
+# `lean`, `bridge` with a real print, `audit`, `failures` row 6, the docker tests) were not rerun; they are cited from the unit
+# logs, U8's reruns at 946f258 and the CI runs.
+#
+# Accepted WITH EXCEPTIONS (the ACE, at the chief engineer's checkpoint before a pause):
+#   D12 and R14's delivery half: DELIVERY.md was not finished at the WP25c merges (U6 and U8 rows "to be filled at merge";
+#   `run.sh views` "skipped when absent"; no realised points for U6, U7, U8, U11; no "Open items" list with owners; a stale
+#   sentence on the tenth defect). Left as named: a documentation-only fix by the WP25 PM after the pause.
+#   R12: row 7 is "partly caught" (F12) by the ACE's ruling, so `run.sh failures` exits 1. The ACE waives the second half of
+#   row 7 (status staleness keyed on the library version); it is a product requirement (F12), not a spike fix.
+#   worklog-closed: no backfill of unit lines, as ruled for WP22 (register line 180); the realised figures are in this header.
+# Ratified here: U11 (the timeout-cleanup fix, 0.8 points) as a WP25c unit, and WP25c's cap raised from 10 to 10.5; the
+# remaining +0.3 is a recorded deviation (U11's second round).
+#
+# Points: 27 planned at approval (WP25a 12, WP25b 15); re-planned WP25a 12 (cap raised to 30, register line 207; about 30.5
+# realised, the half point accepted at line 208), WP25b 20 (cap 21), WP25c 10 (raised to 10.5 here). Realised: WP25a about 30.5
+# (U0 2, U1 6, U2 6.5, U3 8, U2b 3, U9 5); WP25b about 20.5 (U4 7.5, U5 8.5, U10 4.5); WP25c about 10.8 (U6 3.5, U7 5.0, U8 1.5,
+# U11 0.8). Total about 61.8 against 27 first planned. Realised figures are the units' own estimates. Causes: (1) trust fixes
+# found in review (U2's output-folder leak and gate macro, U3's forged KC/Cx.lean, U2b's prelude hole, U9's mount policy; trust
+# units ran 2 to 2.7 times plan); (2) U5's second trust round; (3) U7 carried the runner, the container label (F6) and a
+# fail-closed wait; (4) U11's second round (kill the client before removing the container, at load near 100).
+#
+# Findings. Library (handed to knowledgecomplex): L1 the degenerate face conforms (Lean-backed, both routes; issue 16 filed by
+# the ACE, fixed upstream in PR 17, unreleased, the spike stays on 0.2.0); L2 an edge typed as a vertex class is accepted at
+# write time; L3 audit() loses element and constraint; L4 remove_element("_complex") unchecked; L5 load re-creates the complex
+# node; L6 anonymous shape labels differ per run; L7 no complex node conforms with nothing targeted; L8 = F13. Spike's own: F1 to
+# F5 (U10), F6 fixed in U7, F7 (hash-pin the data modules: a product requirement), F8, F9, F10, F11 done, F12 (row 7: staleness
+# must key on every provenance input), F13 (a vertex with a boundary: SHACL conforms, the emitter refuses, KC/Cx.lean excludes it
+# by construction at lines 15, 18 and 19; no Lean result claimed). F13 is NOT filed upstream: Lean rules the case out by the
+# model's type, not by a proof, so there is no Lean-backed defect to report (the ACE's call).
+#
+# Product requirements this package feeds (from DELIVERY.md and LOG.md): staleness keys on every provenance input, the library
+# version included (F12); shape coverage is not well-formedness (F13); data modules hash-pinned to the emitter output (F7); a
+# linked KC root refused (F8); the launch policy pins the image (F1), refuses /, /proc, /sys and duplicate mount targets (F2) and
+# confines the policy root (F4); container labelling and cleanup survive load (F6, U11); route (b) closes P2 for named claims.
+#
+# Commits: the first-parent merge commits on dev that touch spikes/demo-knowledge-complex/, oldest first, 15 in all, read with
+# `git log --first-parent --format=%h -- spikes/demo-knowledge-complex`. None touches a path outside the zone. U2b's merge is
+# 52a1687; its CI run is on its records-only child 952c81a.
+#
+# Custom-code ledger. No ledger file exists in the repository and delivery.schema.yaml allows no extra key, so the entry is kept
+# here until a ledger file exists (then copied there).
+#   Item: one `run_cmd` in the generated KCStmts.lean (audit/steps/audit-common.sh, function gen_stmts_lean, lines 27 to 33).
+#   Owner: S2 (the export route), spike code under S0/WP25-U5; not adopted by the product.
+#   What it buys: the claim statements as Lean definitions in their own module, so the route (b) audit can compare the trusted
+#   export's statements structurally with the claims export without parsing claim text.
+#   What it does: for each claim it calls Lean's own `addDecl (Declaration.defnDecl ...)` with the harness's `Expr`.
+#   Definitions, not axioms: kcaudit refuses any `stmt_` declaration in the trusted export that is not a `def`.
+#   Isolation: KCStmts is compiled only in the `stmts` container, which never sees Claims.lean; the axiom check reads the claims
+#   export only.
+#   Wrapping, not building (B7): it parses nothing, elaborates no claim text and calls none of glassbox's functions.
+#   Why no ecosystem option suffices: Lean has no command that emits a named definition from an `Expr` built outside the file.
+#   Size: seven lines of generated Lean.
+#   What a Lean bump breaks: the names `addDecl`, `defnDecl`, `DefinitionSafety.safe`, `ReducibilityHints.abbrev`, `liftCoreM`
+#   and the `run_cmd` command; `run.sh audit` fails closed if they change.
+#   Limits: the same KC sources feed both exports; the data modules are imported by KCStmts and are not hash-pinned (F7).
+#   Stale text: the docstring at audit/kcaudit.py line 11 still says "axiom stmt_<n>".
+#   Review: U5's two trust rounds confirmed the three conditions (definitions not axioms, isolation, wrapping not building).
+#
+# This record is kept on its own records branch, never in a product run.
+package: S0/WP25
+reviewed_at: "2027-01-02T18:38:00Z"
+commits: [5ee9c16, 836c737, f9601ec, f38263f, 52a1687, 95bee2f, 22ba52b, 4b1eff5, 3e54317, dab6381, 3c061df, 946f258,
+  40f7f1a, 7a0b6c3, 3d97f70]
+files:
+  - spikes/demo-knowledge-complex/pyproject.toml
+  - spikes/demo-knowledge-complex/uv.lock
+  - spikes/demo-knowledge-complex/env/
+  - spikes/demo-knowledge-complex/complex/
+  - spikes/demo-knowledge-complex/semweb/
+  - spikes/demo-knowledge-complex/lean/
+  - spikes/demo-knowledge-complex/bridge/
+  - spikes/demo-knowledge-complex/status/
+  - spikes/demo-knowledge-complex/audit/
+  - spikes/demo-knowledge-complex/views/
+  - spikes/demo-knowledge-complex/hygiene/
+  - spikes/demo-knowledge-complex/failures/
+  - spikes/demo-knowledge-complex/tests/
+  - spikes/demo-knowledge-complex/log/
+  - spikes/demo-knowledge-complex/run.sh
+  - spikes/demo-knowledge-complex/SCOPE.md
+  - spikes/demo-knowledge-complex/LOG.md
+  - spikes/demo-knowledge-complex/DELIVERY.md
+ci_run: "success on both arches for each WP25c merge on dev: U6 946f258 run 53322442268, U7 40f7f1a run 53330230123, U11 7a0b6c3 run 53334253909, U8 3d97f70 run 53338249777. Earlier merges also green: 5ee9c16 53247520271, 836c737 53254243589, f9601ec 53258035511, f38263f 53260417838, 52a1687 (child 952c81a) 53263064039, 95bee2f 53270710222, 22ba52b 53274747856, 4b1eff5 53282118164, 3e54317 53285692072, U5 dab6381 53288613135, U4 3c061df 53310347688"
+verdict: accepted
+decided_by: ACE
+decided_at: "2027-01-02T18:45:00Z"
+reviewers: [reviewer, trust-reviewer, acceptance-reviewer]
+items:
+  - ref: S0/WP25-D1
+    status: met
+    evidence: >-
+      pyproject.toml with uv.lock beside it (sha256 recomputed and equal to LOG.md's); run only through
+      `UV_PYTHON_PREFERENCE=only-managed uv run --frozen --offline`. First delivered in 5ee9c16 (U0), relocked in 836c737 (U1).
+      Largest tracked file 179801 bytes.
+  - ref: S0/WP25-D2
+    status: met
+    evidence: >-
+      complex/: build_complex.py, make_defects.py, out/clean.ttl and six defect files (U1, 836c737). `run.sh build` rerun: rc 0,
+      git status clean, byte-identical.
+  - ref: S0/WP25-D3
+    status: met
+    evidence: >-
+      semweb/out records (shacl_record, sparql_tables, owl_rl, api_vs_raw; hashes equal to LOG.md's). `run.sh semweb` rerun: rc
+      0, byte-identical (U1, 836c737).
+  - ref: S0/WP25-D4
+    status: met
+    evidence: >-
+      lean/: Cx and Basic (hand-written, pinned), three generated data modules, Claims.lean (seven claims), the gate and the
+      captures (U2, f9601ec; U2b, 52a1687). results.json hash equal. Limit: route (a) not rerun at acceptance (container).
+  - ref: S0/WP25-D5
+    status: met
+    evidence: >-
+      bridge/: emit.py, leanprint.py, agreement.py, out/bridge.json (hash equal); emitter and print reader do not import each
+      other (U3 f38263f; U10 4b1eff5; tests/test_bridge_split.py).
+  - ref: S0/WP25-D6
+    status: met
+    evidence: >-
+      status/: verdict.py, trust.py, run_status.py, out/verdict.json (hash equal) (U4, 3c061df). `run.sh status` rerun: rc 0,
+      four statuses from the one record.
+  - ref: S0/WP25-D7
+    status: met
+    evidence: >-
+      audit/: route (b), one export, leanchecker default and paranoid, membership, axioms, types, freshness; report.json (hash
+      equal) (U5, dab6381). audit/tests pass in the 697; container plants (37 PASS) cited from log/U5.md.
+  - ref: S0/WP25-D8
+    status: met
+    evidence: >-
+      views/index.html (179801 bytes, hash equal) from build_views.py (U6, 946f258). `run.sh views` rerun: rc 0,
+      byte-identical; no http or https strings.
+  - ref: S0/WP25-D9
+    status: met
+    evidence: >-
+      tests/ (24 test files) with audit/tests. 697 passed, 22 deselected (docker), 0 skipped at acceptance; the DOM-script test
+      ran under node. Docker tests not run at acceptance; CI green on all WP25c merges.
+  - ref: S0/WP25-D10
+    status: met
+    evidence: >-
+      run.sh dispatcher: env, build, semweb, lean, bridge, audit, status, views, failures, hygiene, all. `all` stops at
+      `failures` (rc 1 for row 7, by the ACE's ruling).
+  - ref: S0/WP25-D11
+    status: met
+    evidence: >-
+      LOG.md: U0 to U3 in full, the unit index and the U8 answer (what each world establishes, where they differ, what S6 and the
+      trust model must do; L1 to L8; failed and could-not-run outcomes; dependency list). Every cited hash recomputed and equal.
+  - ref: S0/WP25-D12
+    status: unmet
+    missing: >-
+      DELIVERY.md is not finished: header and deliverables rows for U6 and U8 "to be filled at merge"; `run.sh views` "skipped
+      when absent (U6)" though delivered; no realised points for U6, U7, U8, U11 (3.5, 5.0, 1.5, 0.8); no "Open items" list with
+      owners; a stale line on the tenth defect contradicts F13. Accepted as a named exception; a documentation-only fix by the
+      WP25 PM after the pause.
+  - ref: S0/WP25-R1
+    status: met
+    evidence: >-
+      `run.sh env` rc 0 in U1 and in U8's rerun at 946f258: image digest pinned, Lean 4.37.0, Mathlib b19a33db from the volume,
+      /cache read-only, network off, 23 lock entries with hashes; env/test_env.sh plants each exit 1 with a named message. Lock
+      hash recomputed. Limit: the container part of `env` not rerun at acceptance.
+  - ref: S0/WP25-R2
+    status: met
+    evidence: >-
+      `run.sh build` rerun: rc 0, byte-identical; U1 ran it twice and under a second hash seed. Counts read by SPARQL
+      (tests/test_complex.py); each defect differs by exactly its recorded edit (defects.json).
+  - ref: S0/WP25-R3
+    status: met
+    evidence: >-
+      `run.sh semweb` rerun: four records byte-identical. Clean conforms with one complex targeted; degenerate conforms; open
+      triangle, mistyped edge and dangling boundary do not conform with the shape named; vacuous graphs conform with 0 targeted;
+      OWL RL adds triples with no message. Only the three status words.
+  - ref: S0/WP25-R4
+    status: met
+    evidence: >-
+      semweb/out/api_vs_raw.json: statuses agree in all seven pairs; differences recorded as findings; a planted disagreement
+      makes `agree` false (tests/test_api_vs_raw.py).
+  - ref: S0/WP25-R5
+    status: met
+    evidence: >-
+      lean/KC/Claims.lean: seven claims, negations proved, not inferred from a failed attempt. `run.sh status` reads formal
+      accepted (route a) from lean/captures/results.json (axioms inside propext, Classical.choice, Quot.sound; no sorryAx).
+      lean/test_lean.sh plants the known holes. Limit: route (a) not rerun at acceptance; P2 applies to it alone.
+  - ref: S0/WP25-R6
+    status: met
+    evidence: >-
+      bridge/emit.py reads through rdflib and SPARQL only and writes one closed grammar; unsupported cases name the element and
+      write no file. B6 split (tests/test_bridge_split.py); scans are hints with plants (U10). Mutation: U3 12 of 12, U10 15 of
+      15.
+  - ref: S0/WP25-R7
+    status: met
+    evidence: >-
+      bridge/agreement.py: lists from the elaborated Lean constant equal the SPARQL lists and the recorded hash, or "not
+      established" naming the element; stale, changed, comment-only, non-elaborating and timed-out cases each not established;
+      vacuous graphs never agree (tests/test_agreement.py). Real-Lean cases are docker tests (CI green).
+  - ref: S0/WP25-R8
+    status: met
+    evidence: >-
+      status/verdict.py: one record, four statuses; tests/test_status.py: a flipped record leaves the others equal, a removed
+      file gives "not established", a crash and a timeout give "no result" with the cause, an edited shapes or complex file
+      makes a status stale. Limit: only the clean complex is bound.
+  - ref: S0/WP25-R9
+    status: met
+    evidence: >-
+      status/trust.py: 12 rows as data, each witness read from the run's own record; `problems` names a row with no or wrong
+      witness and `run.sh status` exits 1 on any (tests/test_status_trust.py). U0 confirmed rows 1 and 2.
+  - ref: S0/WP25-R10
+    status: met
+    evidence: >-
+      audit/report.json: route "b", both replays exit 0, seven claims members, axioms inside the list, statements structurally
+      equal, freshness true. Plants (37 PASS per log/U5.md) include a forged .olean accepted by route (a) and rejected by both
+      replays. Isolation by the mount policy (U9, 95bee2f). Limits: hole closed for the seven named claims only; data modules
+      unpinned (F7).
+  - ref: S0/WP25-R11
+    status: met
+    evidence: >-
+      views/index.html: inline SVG, the degenerate face, three worlds, four statuses, trust table, both verdicts side by side;
+      regenerated byte-identical; no remote resource; tests/test_views.py (DOM test ran). Limits: statuses for the clean complex
+      only; no human drove the page for this review.
+  - ref: S0/WP25-R12
+    status: unmet
+    missing: >-
+      R12's check is `run.sh failures` exits 0 with nine rows caught. It exits 1: 8 of 9 rows caught, row 7 partly caught
+      (validation fails for another library version, but the status does not go stale: status/verdict.py keys only on the
+      complex and shapes hashes, F12). Waived by the ACE: the missing half is a product requirement (staleness keys on every
+      provenance input), not a spike fix. Rows 1 to 6, 8, 9 each red with the defect injected and green without; a runner built
+      to ignore a row is missed; F13 is the trust reviewer's tenth defect.
+  - ref: S0/WP25-R13
+    status: met
+    evidence: >-
+      No merge of the 15 touches a path outside the zone. `run.sh hygiene` clean. `git grep` finds no host path, vendor name or
+      attribution. Containers named glassbox-, --rm, labelled (F6), launched only through the mount policy (U9). Limit: hygiene
+      counts only containers with this package's label (F6).
+  - ref: S0/WP25-R14
+    status: unmet
+    missing: >-
+      The LOG.md half is met (the answer, L1 to L8 with owners, failed and could-not-run outcomes, hashes all equal). The
+      DELIVERY.md half is not: planned against realised points per unit has no row for U6, U7, U8 or U11, and the U6 and U8
+      deliverables rows are unfilled (see D12). Accepted as a named exception.
+  - ref: blast-radius
+    status: met
+    evidence: >-
+      Blast zone spikes/demo-knowledge-complex/**. No merge of the 15 touches a path outside it. No src/, ops/, org/ or docs/
+      change in the package's commits.
+  - ref: team
+    status: met
+    evidence: >-
+      Roles present: researcher, lean-engineer, python-developer, test-engineer, reviewers and trust-reviewers with review rounds
+      on named commits in the logs. U11 and the WP25c cap of 10.5 are ratified in this record. Limit: no review outcome for U6's
+      re-check or U8 is in the tree (reported by the PM).
+  - ref: worklog-closed
+    status: unmet
+    missing: >-
+      ops/logs/worklog.jsonl holds three S0/WP25 lines (proposed, scoped, approved) and no unit event. No backfill, as ruled for
+      WP22 (register line 180); the realised figures are in this record's header.
+  - ref: verification
+    status: met
+    evidence: >-
+      697 passed, 22 deselected, 0 skipped; `run.sh status`, `build`, `semweb`, `views` rc 0 and byte-identical; `hygiene`
+      clean; every cited hash recomputed and equal; CI success on both arches for every merge. Container targets cited from the
+      unit logs, U8's reruns and CI.
+  - ref: validation
+    status: met
+    evidence: >-
+      The trust point is shown by records: the degenerate face conforms in shacl_record.json and is refuted in results.json on
+      both routes, and trust.py reads both from the runs. The three-views page was sent to the chief engineer; his own run of
+      the demonstrator is not recorded.
+recommendation: accept

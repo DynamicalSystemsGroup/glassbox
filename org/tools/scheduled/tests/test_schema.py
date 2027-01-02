@@ -53,3 +53,16 @@ def test_signals_wording_names_the_state_file_and_the_stamp_and_still_validates(
         ):
             a, b = key.split(".")
             assert b in limits[a], key
+
+
+def test_every_check_the_watchdog_runs_is_named_in_signals():
+    from conftest import load_watchdog
+
+    wd = load_watchdog()
+    ran = {c.__name__.removeprefix("check_").replace("_", "-") for c in wd.CHECKS}
+    doc = yaml.safe_load((REPO / "org" / "signals.yaml").read_text())
+    named = {c["id"] for c in doc["watchdog"]["checks"]}
+    missing = sorted(ran - named)
+    assert missing == [], (
+        f"checks the watchdog runs that signals.yaml does not name: {missing}"
+    )

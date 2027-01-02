@@ -25,7 +25,19 @@ SPOOL_PY = TOOLS / "recordslib" / "spool.py"
 CE = "ops/inbox/chief-engineer.yaml"
 ACE = "ops/inbox/ACE.yaml"
 MSG = "S0/WP22-U2: merge the units"
-NAMES = ["ruff-check", "ruff-format", "pytest", "scheduled-pytest", "records-check"]
+# every check of the real map (ops/limits.yaml, copied into these worlds), in CHECKS' order (S0/WP24-R1)
+NAMES = [
+    "uv-lock",
+    "ruff-check",
+    "ruff-format",
+    "pin-check",
+    "pin-tests",
+    "pytest",
+    "design-tests",
+    "scheduled-pytest",
+    "records-check",
+    "link-check",
+]
 
 
 def load_spool():
@@ -63,6 +75,12 @@ class World:
         # A clean runner writes bytecode; a developer's shell may set this. The fixture must not depend on it.
         self.env.pop("PYTHONDONTWRITEBYTECODE", None)
         self.home.mkdir()
+        # The real watchdog also reads CI with `gh` (S0/WP24-R3); a throwaway repository has no remote, so a stub answers.
+        stub = base / "wp24u4-ghbin"
+        stub.mkdir()
+        (stub / "gh").write_text("#!/bin/sh\necho '[]'\n")
+        (stub / "gh").chmod(0o755)
+        self.env["PATH"] = str(stub) + os.pathsep + self.env["PATH"]
         self.origin = base / "origin.git"
         self.work = base / "work"
         self.log = base / "checks.log"
@@ -78,7 +96,11 @@ class World:
         self.git(self.work, "config", "user.name", "t")
         self.git(self.work, "config", "user.email", "t@example.invalid")
         self.git(self.work, "config", "commit.gpgsign", "false")
-        for rel in ("org/tools/scheduled/watchdog.py", "org/tools/recordslib/spool.py"):
+        for rel in (
+            "org/tools/scheduled/watchdog.py",
+            "org/tools/recordslib/spool.py",
+            "org/tools/redact.py",
+        ):
             (self.work / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, self.work / rel)
         (self.work / "ops" / "inbox").mkdir(parents=True)
