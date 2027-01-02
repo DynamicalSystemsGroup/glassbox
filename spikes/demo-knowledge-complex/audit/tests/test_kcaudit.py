@@ -424,6 +424,7 @@ def test_a_stale_run_reports_no_replay_no_membership_and_no_axioms(tmp_path):
     f["sources"] = {"lean/KC/Cx.lean": "a" * 64}
     rep = kcaudit.build_report(f, c, t, NAMES)
     assert rep["status"] == "not established"
+    assert any(r.startswith("freshness:") and "KC/Claims.lean" in r for r in rep["reasons"])   # the stale reason itself is named
     assert [(r["result"], r["cause"]) for r in rep["replays"]] == [("no result", "stale export; no replay ran")] * 2
     assert all(r["exit_code"] is None for r in rep["replays"])
     assert rep["axioms"]["ok"] is False and rep["axioms"]["per_claim"] == {}

@@ -41,7 +41,7 @@ if [ "$(rget "d['status']")" = "not established" ]; then pass "stale: status is 
 if grep -q 'replay container' "$d/audit.out"; then fail "stale: no replay may run"; else pass "stale: no replay ran"; fi
 # the run before this one replayed and accepted; none of that may show on the stale report
 if [ "$(rget "[(r['result'], r['cause'], r['exit_code']) for r in d['replays']]")" = "[('no result', 'stale export; no replay ran', None), ('no result', 'stale export; no replay ran', None)]" ]; then pass "stale: both replays read no result, cause 'stale export; no replay ran', no exit code"; else fail "stale: the replays still show the previous run: $(rget "d['replays']")"; fi
-if [ "$(rget "d['axioms']['ok'], any(c['in_export'] or c['axioms'] or c['type_matches'] for c in d['claims'])")" = "(False, False)" ]; then pass "stale: axioms.ok is false and no claim shows in_export, axioms or type_matches"; else fail "stale: the report still shows the previous run's membership or axioms"; fi
+if [ "$(rget "d['axioms']['ok'], any(c['in_export'] or c['axioms'] or c['type_matches'] for c in d['claims'])")" = "False False" ]; then pass "stale: axioms.ok is false and no claim shows in_export, axioms or type_matches"; else fail "stale: the report still shows the previous run's membership or axioms"; fi
 run_audit "$d" --reexport
 if [ "$ARC" -eq 0 ]; then pass "stale: --reexport makes a new export and it is established"; else fail "stale: --reexport (rc=$ARC)"; fi
 
