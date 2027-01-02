@@ -348,11 +348,13 @@ def _imports(path):
 
 
 def test_bridge_python_imports_only_a_closed_list_no_model_client_and_nothing_under_lean():
+    """A hint, not the guarantee: a static scan of import statements. The guarantee is the lock's pinned, hashed imports
+    (`uv run --frozen` from uv.lock) and the network being off."""
     files = _py_files()
     assert {p.name for p in files} >= {"emit.py", "agreement.py", "leanprint.py", "run_bridge.py"}
     for p in files:
         extra = set(_imports(p)) - PY_ALLOWED_IMPORTS
-        assert not extra, f"{p.name} imports outside the closed list: {sorted(extra)}"
+        assert not extra, f"{p.name} imports outside the closed list: {sorted(extra)} (hint only; the lock and the network being off are the guarantee)"
 
 
 def test_emitter_reads_the_turtle_only_through_sparql_and_imports_no_sibling():

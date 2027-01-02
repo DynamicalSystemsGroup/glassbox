@@ -31,6 +31,19 @@ def scratch(tmp_path):
     return tmp_path
 
 
+@pytest.fixture(autouse=True)
+def policy_places_outside_the_checkout(request, tmp_path_factory, monkeypatch):
+    """`print_cx` asks the launch policy for a scratch in its place under the checkout (`bridge/.scratch.policy.*`). The
+    tests that use a fake runner must not write there (the mutation tool's sandbox allows no write in the tree), so the
+    places move to a test-made temp root. The docker tests keep the real places: the container runtime shares only the home tree."""
+    if "docker" in request.node.name:
+        return
+    root = Path(os.path.realpath(tmp_path_factory.mktemp("places")))
+    for place in ("lean", "bridge"):
+        (root / place).mkdir()
+    monkeypatch.setenv("KC_POLICY_PLACES_ROOT", str(root))
+
+
 @pytest.fixture
 def home_scratch():
     """Under the checkout (gitignored): the container runtime shares only the home tree, so the docker tests need it."""
