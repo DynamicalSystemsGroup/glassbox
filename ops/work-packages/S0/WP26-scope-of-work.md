@@ -20,7 +20,7 @@ non_goals:
   - "the REPL pool and any in-process form (S2 later; S0/WP4b's pool decision)"
   - "reflection, projection, routes, directions, labels beyond LD1's status, the module loader and modules, git persistence and Confirm, the worker and the Python runtime: so B6's round trip (reflection out, a new expression back through projection) is NOT reached; the slice shows only that the status path takes nothing from a reflected object"
   - "`verify`'s full trust ladder: this `verify` is the status of one file"
-  - "Loogle and the client matrix (S0/WP7b, deferred); sessions, benchmarks and LD3 (S0/WP7c, deferred); hosted use"
+  - "Loogle and the client matrix (S0/WP7b, a separate package running in parallel); sessions, benchmarks and LD3 (S0/WP7c, likewise); hosted use"
   - "binding a status to the statement by type rather than by text (F14): the output says `the status is of the file's declaration as written`"
   - "any change to LD1's text: the slice records the F12 resolution it implements and the ACE routes the change control"
 deliverables:
@@ -178,6 +178,8 @@ cache volume in CI.
 
 ## Open decisions
 
-- Rule 1 of `org/SCOPES.md` §2 gives the status capability to S2 and the MCP adapter to S1, and R-22 asks that kept
-  service code come after the M1 merge. The slice is S0's delivery slice and builds in both: the ACE rules on the
-  ownership and the date of the first kept code before approval.
+None open. Ruled by the ACE: S2 owns the status capability and S1 owns the MCP adapter; S0 builds this slice as the delivery
+vehicle, under their ownership, in the paths their modules use, and ownership passes to the S1 and S2 PMs when they start,
+with no rewrite. The date of the first kept code before the M1 merge is covered by register line 209 (the chief engineer's
+approval of product code in `src/`). The architecture review may require the status record to be frozen as a v0 contract
+between the two sides.
