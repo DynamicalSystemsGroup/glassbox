@@ -468,3 +468,10 @@ no complex to look at; "conforms" is never turned into agreement.
    hash check dropped; unsafe_output check dropped; grammar gate bypassed; empty guard dropped; `rc != 0` dropped; Cx.lean hash check
    dropped; harness hash check dropped; data-module binding dropped; natural order made plain; name alphabet matched with `match`;
    numerals allowing a leading zero.
+
+## Units logged in their own files
+
+From U2b on, each unit writes its own log under `log/`; this file only gains one line per unit here.
+
+- U2b, the gate checks where each constant comes from, the claim and data modules' exact imports, and pins `KC/Cx.lean` and
+  `KC/Basic.lean` (lean-engineer): [log/U2b.md](log/U2b.md)
