@@ -28,6 +28,7 @@ deliverables:
   - {id: S0/WP26-D2, path: src/glassbox-cli/, serves: [S0/WP26-G1, S0/WP26-G2]}
   - {id: S0/WP26-D3, path: tests/slice/, serves: [S0/WP26-G1, S0/WP26-G2]}
   - {id: S0/WP26-D4, path: docs/quickstart.md, serves: [S0/WP26-G1]}
+  - {id: S0/WP26-D6, path: build/ (the product image definition and the Mathlib cache procedure), serves: [S0/WP26-G1]}
   - {id: S0/WP26-D5, path: ops/briefs/S0/ (the unit briefs and review reports), serves: [S0/WP26-G1]}
 requirements:
   - id: S0/WP26-R1
@@ -81,8 +82,8 @@ blast_zone:
   - "tests/slice/**"
   - "docs/quickstart.md"
   - "README.md"
-  - "build/ (the image tag and the pins the slice needs only)"
-  - ".github/workflows/ (the step for the integration test)"
+  - "build/ (the product image definition, the cache procedure, the image tag and the pins the slice needs)"
+  - ".github/workflows/ (the steps for the integration test and the image build)"
   - "ops/briefs/S0/WP26-*"
 factoring:
   boundaries: [B1, B3, B6, B7, B11, B13]
@@ -95,12 +96,13 @@ factoring:
   contracts_provided: []
   shared_file_requests:
     - "the Cargo workspace manifest and lockfile, and the MCP SDK crate dependency (needs the PM's fetch approval before use)"
-    - "the pins in build/ and the integration-test step in .github/workflows/"
+    - "the product image definition, the cache procedure and the pins in build/ (U6 produces them), and the integration-test and image-build steps in .github/workflows/"
 team:
   - {role: lean-engineer, units: 1, points: 5}
   - {role: rust-developer, units: 2, points: 6}
   - {role: test-engineer, units: 1, points: 3}
   - {role: technical-writer, units: 1, points: 1}
+  - {role: build-engineer, units: 1, points: 3}
   - {role: reviewer}
   - {role: trust-reviewer}
 depends_on: [S0/WP7]
@@ -133,7 +135,7 @@ engineer's M1 batch. Until then the product uses the separate process as the onl
 - F24: the size of the export the reflection reads: deferred to S5's reflection package.
 - F21, F22, F23: casts, blind spots and the `trivial-conclusion` flag of reflection: deferred to S5's reflection package.
 
-## Units (points on 1, 2, 3, 5, 8; 15 in all; `unit_target` 4 h a unit)
+## Units (points on 1, 2, 3, 5, 8; 18 in all; `unit_target` 4 h a unit)
 
 | Unit | Role | Pts | Blast zone | What | B |
 |---|---|---|---|---|---|
@@ -141,9 +143,10 @@ engineer's M1 batch. Until then the product uses the separate process as the onl
 | U2 | rust-developer | 3 | `src/glassbox-cli/` | spawns the container through the mount policy, reads the library's JSON only, renders it; exit codes; fails closed; no status logic | B1, B11 |
 | U3 | rust-developer | 3 | same crate | the MCP tool `status` over stdio; an MCP SDK crate needs the PM's fetch approval before use | B3, B11 |
 | U4 | test-engineer | 3 | `tests/slice/`, workflow step | the integration test over U1 to U3: the planted claims and a real Mathlib claim, both architectures, CI | B1, B6 (as far as the slice reaches) |
+| U6 | build-engineer | 3 | `build/`, workflow step | the product image and the Mathlib cache procedure, re-authored from what the skeleton's image proved (nothing imported from `spikes/`): base pinned by digest, Lean 4.37.0 from the pinned installer with its checksum, the cache volume read-only at run time, no Python, no bwrap, linux/arm64 and amd64; a documented cache-fetch step (a binary download: it needs the ACE's or the PM's approval before it runs); an image-build check in CI on both architectures if the pins allow it | B7 |
 | U5 | technical-writer | 1 | `docs/quickstart.md`, README line | the one-page quickstart and the status line; vocabulary review | none |
 
-Critical path: U1, then U2, then U3 and U4 (U2 and U3 may overlap once U1's JSON shape is fixed), then U5.
+Critical path: U1 and U6 in parallel, then U2, then U3 and U4 (U2 and U3 may overlap once U1's JSON shape is fixed), then U5. U2 and U4 depend on U6. Until U6 lands, U1's unit tests run on the existing spike image: a temporary, recorded dependency, not an import.
 Review layers (the ACE's ruling): one fresh reviewer per unit; a trust reviewer only on U1; architecture review only
 at package scope; no separate spikes.
 
@@ -169,12 +172,12 @@ both architectures including the integration test; (7) `records.py check` rc 0 a
 
 The MCP SDK fetch approval; no bwrap in the image, so the status path runs without Lean's own sandbox (F16, recorded);
 the integration test's build time on arm64 (the skeleton's status path cost 45 s to 8 min, F15: budget it); the Mathlib
-cache volume in CI.
+cache volume in CI; the image's build time and the cache download (a binary fetch, needing approval).
 
 ## Agent's defaults
 
 - *(default)* the crate is `glassbox-cli`, with the MCP tool in the same crate.
-- *(default)* the image tag and pins are those `build/` holds.
+- *(default)* the image tag and pins are those U6 produces in `build/`.
 
 ## Open decisions
 
