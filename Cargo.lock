@@ -188,6 +188,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "glassbox-lean-relay"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "glassbox-mcp"
 version = "0.0.0"
 dependencies = [

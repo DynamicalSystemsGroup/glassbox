@@ -1,3 +1,3 @@
 [workspace]
 resolver = "2"
-members = ["src/glassbox-mcp"]
+members = ["src/glassbox-lean-relay", "src/glassbox-mcp"]
