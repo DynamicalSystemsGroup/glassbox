@@ -46,7 +46,7 @@
      "k=-2",
      "k=-1"
     ],
-    "note": "These 16 sample points fail the assumption 0 ≤ x. They stay as counterexamples to the original expectation, outside the corrected claim's domain; they are not theorem violations.",
+    "note": "These 16 sample points fail the assumption 0 ≤ x. They stay as counterexamples to the original expectation, outside the corrected claim's domain; they are not violations of the corrected claim.",
     "sample_ids": [
      "k=-16",
      "k=-15",
@@ -83,6 +83,12 @@
      }
     ],
     "name": "cancellation",
+    "p2_note": {
+     "declaration": "cancellation",
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+    },
     "route_names": {
      "a": "route (a): lake env lean on our file",
      "b": "route (b): independent kernel replay of an export"
@@ -129,6 +135,12 @@
      }
     ],
     "name": "magnitude",
+    "p2_note": {
+     "declaration": "magnitude",
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+    },
     "route_names": {
      "a": "route (a): lake env lean on our file",
      "b": "route (b): independent kernel replay of an export"
@@ -546,6 +558,12 @@
      }
     ],
     "name": "magnitude",
+    "p2_note": {
+     "declaration": "magnitude",
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+    },
     "route_names": {
      "a": "route (a): lake env lean on our file",
      "b": "route (b): independent kernel replay of an export"
@@ -592,6 +610,12 @@
      }
     ],
     "name": "magnitude",
+    "p2_note": {
+     "declaration": "magnitude",
+     "field": "p2_note",
+     "source": "audit/report.json",
+     "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+    },
     "route_names": {
      "a": "route (a): lake env lean on our file",
      "b": "route (b): independent kernel replay of an export"
@@ -705,6 +729,12 @@
       }
      ],
      "name": "magnitude",
+     "p2_note": {
+      "declaration": "magnitude",
+      "field": "p2_note",
+      "source": "audit/report.json",
+      "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+     },
      "route_names": {
       "a": "route (a): lake env lean on our file",
       "b": "route (b): independent kernel replay of an export"
@@ -732,6 +762,12 @@
       }
      ],
      "name": "negative_counterexample",
+     "p2_note": {
+      "declaration": "negative_counterexample",
+      "field": "p2_note",
+      "source": "audit/report.json",
+      "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+     },
      "route_names": {
       "a": "route (a): lake env lean on our file",
       "b": "route (b): independent kernel replay of an export"
@@ -759,6 +795,12 @@
       }
      ],
      "name": "cancellation",
+     "p2_note": {
+      "declaration": "cancellation",
+      "field": "p2_note",
+      "source": "audit/report.json",
+      "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+     },
      "route_names": {
       "a": "route (a): lake env lean on our file",
       "b": "route (b): independent kernel replay of an export"
@@ -791,6 +833,12 @@
       }
      ],
      "name": "unrestricted_false",
+     "p2_note": {
+      "declaration": "unrestricted_false",
+      "field": "p2_note",
+      "source": "audit/report.json",
+      "text": "route (b) closes the forged-.olean, skipKernelTC and #axioms_json holes for this declaration: the replay re-checks the exported term with kernels that did not build it. The exporter and the replay kernels remain trusted. Its statement is compared with the recipe statement, exported by a container that ran no artefact code."
+     },
      "route_names": {
       "a": "route (a): lake env lean on our file",
       "b": "route (b): independent kernel replay of an export"

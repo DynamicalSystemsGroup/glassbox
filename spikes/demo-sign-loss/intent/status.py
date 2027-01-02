@@ -220,27 +220,6 @@ def _route_a(entry, rel) -> tuple[str, str | None]:
     return str(result), f"route (a): {entry.get('name')} is {result!r} in {rel}"
 
 
-def _route_b(entry, report) -> tuple[str, str | None]:
-    result = entry.get("result")
-    kind = _kind(result)
-    name = entry.get("name")
-    reasons = entry.get("reasons") or []
-    if kind == "accepted":
-        bad = []
-        if entry.get("member") is not True:
-            bad.append("not a member of the export")
-        if entry.get("axioms_within_allowlist") is not True:
-            bad.append("axioms outside the allowlist")
-        if (entry.get("structural_type") or {}).get("result") != "equal":
-            bad.append("structural type check is not equal")
-        if bad:
-            return "rejected", f"route (b): {name}: accepted but " + ", ".join(bad)
-        return "accepted", None
-    if any("no result" in r for r in reasons) or kind == "no result":
-        return "no result", f"route (b): {name}: no result ({'; '.join(reasons) or result})"
-    return str(result), f"route (b): {name} is {result!r}" + (f" ({'; '.join(reasons)})" if reasons else "")
-
-
 def freshness_problems(paths: Paths, report: dict) -> list[str]:
     """Re-hash, on the host, the sources and inputs the audit says it hashed, and compare. Every problem is a string."""
     fr = report.get("freshness")
@@ -254,7 +233,7 @@ def freshness_problems(paths: Paths, report: dict) -> list[str]:
         if not isinstance(block, dict):
             problems.append(f"freshness.{group} is missing from the audit record")
             continue
-        for name in live:
+        for name in (*live, *(("Audit.lean",) if group == "inputs" else ())):
             if name not in block:
                 problems.append(f"freshness.{group} does not list {name}, so the audit did not hash it")
         for name, entry in block.items():
@@ -319,8 +298,15 @@ def _load_formal(paths: Paths) -> dict:
         "report": report,
         "cause_b": cause_b,
         "pins": pin_problems(paths, results) if results is not None else [],
-        "fresh": freshness_problems(paths, report) if report is not None else [],
+        # route (b) is read once, as the audit status: a formal row is established only if this is
+        "audit": audit_status(paths),
     }
+
+
+def _dict_rows(record) -> list[dict]:
+    """The dict entries of a record's `declarations` list, whatever else is there (nothing if it is not a list)."""
+    rows = record.get("declarations") if isinstance(record, dict) else None
+    return [d for d in rows if isinstance(d, dict)] if isinstance(rows, list) else []
 
 
 def _declaration_row(paths: Paths, name: str, ev: dict) -> dict:
@@ -342,28 +328,28 @@ def _declaration_row(paths: Paths, name: str, ev: dict) -> dict:
             if cause:
                 (no_results if _kind(routes["a"]) == "no result" else failures).append(cause)
         failures.extend(f"route (a): {p}" for p in ev["pins"])
-    # route (b): only rows of a fresh audit that did not consult the comparator count
+    # route (b) is the audit status's verdict and nothing else: one implementation of its preconditions (route_b_verdict)
     scope = None
+    p2_note = None
+    audit = ev["audit"]
     if ev["report"] is None:
         failures.append(f"route (b): {ev['cause_b']}")
     else:
         report = ev["report"]
-        entry = next((d for d in report.get("declarations", []) if d.get("name") == name), None)
+        rows_b = report.get("declarations") if isinstance(report.get("declarations"), list) else []
+        entry = next((d for d in rows_b if isinstance(d, dict) and d.get("name") == name), None)
         if entry is None:
             failures.append(f"route (b): no row for {name} in {paths.rel(paths.report)}")
         else:
             scope = entry.get("scope")
-            routes["b"], cause = _route_b(entry, report)
-            if cause:
-                (no_results if routes["b"] == "no result" else failures).append(cause)
-            # the row's own guards (not left to the audit status): host-recomputed freshness, the comparator, the route
-            failures.extend(f"route (b): {p}" for p in ev["fresh"])
-            if (report.get("formal_status") or {}).get("comparator_consulted") is not False:
-                failures.append("route (b): the audit record does not say the comparator was left out")
-            if entry.get("route") != "b":
-                failures.append(f"route (b): {name}'s row names route {entry.get('route')!r}")
+            if isinstance(entry.get("p2_note"), str) and entry["p2_note"].strip():
+                p2_note = {**labels.read_label(paths.rel(paths.report), "p2_note", entry["p2_note"]), "declaration": name}
+            routes["b"] = "accepted" if audit["state"] == labels.ESTABLISHED else "no result" if audit["state"] == labels.NO_RESULT else "rejected"
+        if audit["state"] != labels.ESTABLISHED:
+            (no_results if audit["state"] == labels.NO_RESULT else failures).append(f"route (b): {audit['cause']}")
         # the file route (a) checked this declaration from must be a file the audit hashed
-        hashed = set(((report.get("freshness") or {}).get("sources") or {}))
+        sources = (report.get("freshness") or {}).get("sources") if isinstance(report.get("freshness"), dict) else None
+        hashed = set(sources) if isinstance(sources, dict) else set()
         if file_ is not None and pathlib.PurePosixPath(file_).name not in hashed:
             failures.append(f"route (b): {name} was checked from {file_}, which the audit did not hash")
     # the claim wording the results record carries for this declaration
@@ -398,6 +384,7 @@ def _declaration_row(paths: Paths, name: str, ev: dict) -> dict:
         "route_names": {r: labels.ROUTE_NAMES[r] for r in ("a", "b")},
     }
     row["labels"] = _row_labels(scope)
+    row["p2_note"] = p2_note
     if claim_label:
         row["claim_label"] = claim_label
     return row
@@ -422,13 +409,13 @@ def formal_status(paths: Paths) -> dict:
     # The declarations route (a) ran on are the named ones. Without that record the audit's rows name them (each then reads
     # "not established": route (a) is missing). The audit also replays the round trip's theorems; those belong to that status.
     source = ev["results"] if ev["results"] is not None else ev["report"]
-    names = [d["name"] for d in (source or {}).get("declarations", []) if isinstance(d, dict) and "name" in d]
+    names = [d["name"] for d in _dict_rows(source) if "name" in d]
     label_list = []
     if ev["results"] is not None and isinstance(ev["results"].get("caveat"), str):
         label_list.append(labels.read_label(paths.rel(paths.results), "caveat", ev["results"]["caveat"]))
     seen = set()
-    for d in (ev["report"] or {}).get("declarations", []):
-        note = d.get("p2_note") if isinstance(d, dict) else None
+    for d in _dict_rows(ev["report"]):
+        note = d.get("p2_note")
         if isinstance(note, str) and note not in seen:
             seen.add(note)
             label_list.append(labels.read_label(paths.rel(paths.report), "p2_note", note))
@@ -451,6 +438,117 @@ def formal_status(paths: Paths) -> dict:
 # ---- export audit ----------------------------------------------------------------------------------------------------
 
 
+REPLAY_TOOLS = ("leanchecker", "leanchecker-paranoid", "lean4lean")
+
+
+def _is_int(value, expected) -> bool:
+    return type(value) is int and value == expected
+
+
+def _text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def route_b_verdict(paths: Paths, report) -> dict:
+    """The ONLY implementation of route (b)'s preconditions. `state` is established / not established / no result and
+    `cause` names every failing precondition. The audit status reads this; a formal row reads the audit status.
+
+    Established only if: the audit's top level passed and names route b; exactly the three replay tools appear, each once,
+    each ran on the hash-verified export, accepted it and exited 0; the audit export is present, exited 0 and is hash-verified
+    on the host; the audit's own route_b_replay is accepted, it did not consult the comparator, and the export holds
+    declarations; the audit is fresh (recomputed on the host); and every declaration entry is a row that is a member of the
+    export, within the axiom allowlist, structurally equal to its source type, route b, and accepted (the replay is
+    all-or-nothing, so one bad row fails every row)."""
+    failures: list[str] = []
+    no_results: list[str] = []
+    tool_rows: list[dict] = []
+    if not isinstance(report, dict):
+        return {"state": labels.NOT_ESTABLISHED, "cause": "the audit record is not a JSON object", "failures": ["not an object"], "no_results": [], "tools": []}
+    result = report.get("result")
+    if result != "pass":
+        (no_results if _kind(result) == "no result" else failures).append(f"the audit result is {result!r}")
+    if report.get("route") != "b":
+        failures.append(f"the audit record names route {report.get('route')!r}, not 'b'")
+    # the replay tools: exactly the three named, each once
+    tools = report.get("tools")
+    if not isinstance(tools, list):
+        failures.append("the audit record lists no replay tools")
+        tools = []
+    names = [t.get("tool") if isinstance(t, dict) else None for t in tools]
+    for expected in REPLAY_TOOLS:
+        if names.count(expected) != 1:
+            failures.append(f"replay tool {expected} appears {names.count(expected)} times, once expected")
+    for n in names:
+        if n not in REPLAY_TOOLS:
+            failures.append(f"unknown replay tool {n!r}")
+    for i, t in enumerate(tools):
+        if not isinstance(t, dict):
+            failures.append(f"replay tool entry {i} is not a record")
+            continue
+        name = t.get("tool")
+        tool_rows.append(
+            {k: t.get(k) for k in ("tool", "version", "command", "exit_code", "result", "cause", "report_file", "report_sha256", "binary_sha256")}
+        )
+        kind = _kind(t.get("result"))
+        if kind == "no result":
+            no_results.append(f"replay {name}: {t.get('result')}" + (f" ({t.get('cause')})" if t.get("cause") else ""))
+        elif kind != "accepted":
+            failures.append(f"replay {name}: {t.get('result')!r}")
+        else:
+            if t.get("ran") is not True or t.get("hash_verified") is not True:
+                failures.append(f"replay {name}: did not run on the verified export")
+            if not _is_int(t.get("exit_code"), 0):
+                failures.append(f"replay {name}: exit code {t.get('exit_code')!r}")
+            if not (_text(t.get("report_sha256")) and _text(t.get("version")) and _text(t.get("command"))):
+                failures.append(f"replay {name}: version, command or report missing")
+    # the export
+    exports = report.get("exports")
+    if not isinstance(exports, dict) or not isinstance(exports.get("audit"), dict):
+        failures.append("no record of the audit export")
+    for label, e in (exports.items() if isinstance(exports, dict) else ()):
+        if not isinstance(e, dict):
+            continue
+        if not _is_int(e.get("exit_code"), 0):
+            failures.append(f"export {label}: exit code {e.get('exit_code')!r}")
+        if e.get("hash_verified") is not True or not _text(e.get("sha256")) or e.get("sha256") != e.get("sha256_host"):
+            failures.append(f"export {label}: hash not verified on the host")
+    fs = report.get("formal_status") if isinstance(report.get("formal_status"), dict) else {}
+    if fs.get("comparator_consulted") is not False:
+        failures.append("the audit record does not say the comparator was left out")
+    if fs.get("route_b_replay") != "accepted":
+        failures.append(f"route_b_replay is {fs.get('route_b_replay')!r}")
+    count = report.get("export_declarations")
+    if type(count) is not int or count <= 0:
+        failures.append("the export holds no declarations")
+    failures.extend(freshness_problems(paths, report))
+    # every declaration row
+    rows = report.get("declarations")
+    if not isinstance(rows, list) or not rows:
+        failures.append("no declaration rows")
+        rows = []
+    for i, d in enumerate(rows):
+        if not isinstance(d, dict):
+            failures.append(f"declaration entry {i} is not a row")
+            continue
+        n = d.get("name")
+        if d.get("route") != "b":
+            failures.append(f"{n}: the row names route {d.get('route')!r}")
+        if d.get("member") is not True:
+            failures.append(f"{n} is not a member of the export")
+        if d.get("axioms_within_allowlist") is not True:
+            failures.append(f"{n}: axioms outside the allowlist")
+        structural = d.get("structural_type")
+        if not isinstance(structural, dict) or structural.get("result") != "equal":
+            failures.append(f"{n}: structural type check is not equal")
+        if d.get("result") != "accepted":
+            reasons = [r for r in (d.get("reasons") if isinstance(d.get("reasons"), list) else []) if isinstance(r, str)]
+            text = f"{n}: {d.get('result')!r}" + (f" ({'; '.join(reasons)})" if reasons else "")
+            (no_results if _kind(d.get("result")) == "no result" or any("no result" in r for r in reasons) else failures).append(text)
+    state = labels.NOT_ESTABLISHED if failures else (labels.NO_RESULT if no_results else labels.ESTABLISHED)
+    cause = "; ".join(dict.fromkeys(failures + no_results)) or None
+    return {"state": state, "cause": cause, "failures": failures, "no_results": no_results, "tools": tool_rows}
+
+
 def audit_status(paths: Paths) -> dict:
     report, cause = read_json(paths, paths.report)
     rel = paths.rel(paths.report)
@@ -464,67 +562,18 @@ def audit_status(paths: Paths) -> dict:
             label_list.append(labels.read_label(rel, field, report[field]))
         else:
             failures.append(f"{rel} carries no {field}")
-    if report.get("route") != "b":
-        failures.append(f"the audit record names route {report.get('route')!r}, not 'b'")
-    result = report.get("result")
-    if result != "pass":
-        (no_results if _kind(result) == "no result" else failures).append(f"the audit result is {result!r}")
-    failures.extend(freshness_problems(paths, report))
-    fs = report.get("formal_status") or {}
-    if fs.get("comparator_consulted") is not False:
-        failures.append("the audit record does not say the comparator was left out")
-    if fs.get("route_b_replay") != "accepted":
-        failures.append(f"route_b_replay is {fs.get('route_b_replay')!r}")
-    if not isinstance(report.get("export_declarations"), int) or report["export_declarations"] <= 0:
-        failures.append("the export holds no declarations")
+    verdict = route_b_verdict(paths, report)
+    failures.extend(verdict["failures"])
+    no_results.extend(verdict["no_results"])
+    tool_rows = verdict["tools"]
     exports = report.get("exports") if isinstance(report.get("exports"), dict) else {}
-    if not isinstance(exports.get("audit"), dict):
-        failures.append("no record of the audit export")
-    export_rows = []
-    for label, e in exports.items():
-        if not isinstance(e, dict):
-            continue
-        export_rows.append(
-            {"label": label, "sha256": e.get("sha256"), "bytes": e.get("bytes"), "exit_code": e.get("exit_code"), "command": e.get("command"), "hash_verified": e.get("hash_verified")}
-        )
-        if e.get("exit_code") != 0:
-            failures.append(f"export {label}: exit code {e.get('exit_code')!r}")
-        if e.get("hash_verified") is not True or not e.get("sha256") or e.get("sha256") != e.get("sha256_host"):
-            failures.append(f"export {label}: hash not verified on the host")
-    tool_rows = []
-    tools = report.get("tools") if isinstance(report.get("tools"), list) else []
-    if len(tools) < 3:
-        failures.append(f"{len(tools)} replay tools recorded, three expected")
-    for t in tools:
-        name = t.get("tool")
-        tool_rows.append(
-            {
-                "tool": name,
-                "version": t.get("version"),
-                "command": t.get("command"),
-                "exit_code": t.get("exit_code"),
-                "result": t.get("result"),
-                "cause": t.get("cause"),
-                "report_file": t.get("report_file"),
-                "report_sha256": t.get("report_sha256"),
-                "binary_sha256": t.get("binary_sha256"),
-            }
-        )
-        kind = _kind(t.get("result"))
-        if kind == "no result":
-            no_results.append(f"replay {name}: {t.get('result')}" + (f" ({t.get('cause')})" if t.get("cause") else ""))
-        elif kind != "accepted":
-            failures.append(f"replay {name}: {t.get('result')!r}")
-        else:
-            if t.get("ran") is not True or t.get("hash_verified") is not True:
-                failures.append(f"replay {name}: did not run on the verified export")
-            if t.get("exit_code") != 0:
-                failures.append(f"replay {name}: exit code {t.get('exit_code')!r}")
-            if not t.get("report_sha256") or not t.get("version") or not t.get("command"):
-                failures.append(f"replay {name}: version, command or report missing")
-    membership = {}
-    for d in report.get("declarations", []) if isinstance(report.get("declarations"), list) else []:
-        membership[d.get("name")] = {
+    export_rows = [
+        {"label": label, "sha256": e.get("sha256"), "bytes": e.get("bytes"), "exit_code": e.get("exit_code"), "command": e.get("command"), "hash_verified": e.get("hash_verified")}
+        for label, e in exports.items()
+        if isinstance(e, dict)
+    ]
+    membership = {
+        d.get("name"): {
             "member": d.get("member"),
             "kind": d.get("kind"),
             "axioms": d.get("axioms"),
@@ -532,25 +581,16 @@ def audit_status(paths: Paths) -> dict:
             "closure_size": d.get("closure_size"),
             "result": d.get("result"),
         }
-        if d.get("member") is not True:
-            failures.append(f"{d.get('name')} is not a member of the export")
-        if d.get("axioms_within_allowlist") is not True:
-            failures.append(f"{d.get('name')}: axioms outside the allowlist")
-        if d.get("result") != "accepted":
-            (no_results if any("no result" in r for r in d.get("reasons", [])) else failures).append(
-                f"{d.get('name')}: {d.get('result')!r} ({'; '.join(d.get('reasons', []))})"
-            )
-    if not membership:
-        failures.append("no declaration rows")
+        for d in _dict_rows(report)
+    }
     details = {
-        "export_sha256": (exports.get("audit") or {}).get("sha256"),
+        "export_sha256": exports["audit"].get("sha256") if isinstance(exports.get("audit"), dict) else None,
         "exports": export_rows,
         "tools": tool_rows,
         "membership": membership,
         "rows": [
             {"name": d.get("name"), "scope": d.get("scope"), "result": d.get("result"), "labels": _row_labels(d.get("scope"))}
-            for d in report.get("declarations", [])
-            if isinstance(d, dict)
+            for d in _dict_rows(report)
         ],
         "allowed_axioms": report.get("allowed_axioms"),
         "scope": report.get("scope"),

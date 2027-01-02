@@ -179,7 +179,7 @@ def _cancellation(paths: status.Paths, original: dict) -> dict:
             "kept_as_counterexamples": counterexamples,
             "note": (
                 f"These {len(excluded)} sample points fail the assumption {assumption}. They stay as counterexamples to the "
-                "original expectation, outside the corrected claim's domain; they are not theorem violations."
+                "original expectation, outside the corrected claim's domain; they are not violations of the corrected claim."
             ),
         },
         "formal": status.declaration_formal(paths, claim["declaration"]),

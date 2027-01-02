@@ -43,6 +43,46 @@ replaced).
 - `labels.CONFIRM_ACTION` (verbatim) is printed by `confirm.py` with the identity-check label, and `status.json` carries it. When intent
   reads "confirmed", the status carries `confirmed` with the words, timestamp and evidence links.
 
+## Reopened by the U6 review (a committed unit, 2791b5c)
+
+Cause, in one line: the status read the rows, not the verdict.
+
+- **Defect.** With `audit/report.json`'s top-level `result` set to `fail`, or one replay tool `rejected`, while every declaration row still said
+  `accepted`, the audit status read "not established" but the formal status and all four rows read "established" with route (b)
+  "accepted". That contradicted ROUTE_B ("one bad declaration fails every row").
+- **Fix (first attempt, replaced by the next section).** Route (b) read "established" only when the audit's top level passed, the replay tools
+  accepted and every row passed, through two helper functions. Both helpers are deleted; see "Reopened a second time".
+- **Plants, red against 2791b5c then green.** The audit's top level set to fail; one tool rejected with the rows passing; one declaration row
+  failing. Each gives "not established" on the formal status and on every row. Also an exit-code failure, too few tools, and a tool with
+  `no result (timeout)` (which gives "no result").
+- **Wording.** The excluded-population note now says "they are not violations of the corrected claim" (no unqualified "theorem").
+- **p2_note.** Each formal row carries its own `p2_note` with the declaration name (`row["p2_note"]`: source, field, text, declaration).
+- Status honesty is one class: this reopening and U6's return count as one. A second return of that class goes to the ACE.
+
+## Reopened a second time (the trust review of the first reopening)
+
+Cause, in one line: two copies of one verdict drifted.
+
+- **Defect.** The first fix put route (b)'s preconditions in two places: the audit status and the formal rows. The formal rows checked fewer of
+  them. Twelve planted `report.json` cases still read "established" on formal: a duplicate, an unknown and a tripled replay tool (the audit
+  was wrong too, it only counted tools); a row with `member: false` or `axioms_within_allowlist: false` that was still `accepted`; `route` not
+  "b"; `export_declarations: 0`; the audit export's hash not verified; `exports` missing; `formal_status.route_b_replay` rejected; a
+  non-dict entry in `declarations`; a row whose structural type was "different". The guard on a tool's `ran` and `hash_verified` also survived a
+  mutant (`if False:`).
+- **Fix.** `status.route_b_verdict(paths, report)` is the only implementation of route (b)'s preconditions: the three named tools, each once,
+  each ran on the hash-verified export, accepted and exited 0; top-level `result` "pass"; `route` "b"; `exports.audit` present, exit 0 and
+  hash-verified; `formal_status.route_b_replay` accepted and the comparator left out; `export_declarations` above 0; the audit fresh (recomputed
+  on the host, now also requiring `Audit.lean` to be listed); and every declaration entry a row that is a member, within the axiom allowlist,
+  structurally equal, route b and accepted. It returns the state and names every failing precondition as the cause. The audit status calls it;
+  a formal row reads the audit status (so formal is established only if the audit is), with the audit's cause on its row. `replay_problems`,
+  `all_rows_problems` and `_route_b`, and the row-level copies of the freshness, comparator, route and tool checks, are deleted.
+- **Stricter than before, on purpose.** A row's structural type must be "equal" (not only "not different"); a missing structural type reads
+  "not established".
+- **Tests.** Fifteen plants (the twelve, the guard, a fourth tool entry) fail against both 2791b5c and the first reopening and pass now. Two
+  invariants: (i) over every single-field mutation of the delivered report (missing, None, wrong type, wrong value, over every route (b)
+  field listed in `_route_b_fields`), formal is never established unless the audit is; (ii) `route_b_verdict` is established on the
+  unmutated report only and every such mutation flips it. The invariant found one more gap at once (a missing `freshness.inputs.Audit.lean`), now closed.
+
 ## The confirm tool
 
     uv run --project spikes/demo-sign-loss python -I spikes/demo-sign-loss/intent/confirm.py --store <directory>

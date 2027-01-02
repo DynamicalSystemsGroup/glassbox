@@ -777,9 +777,248 @@ def test_the_audit_text_has_no_paraphrase_of_all_or_nothing(scratch):
         assert "all-or-nothing" not in s["text"]
 
 
+# ---- reopened by the U6 review ------------------------------------------------------------------------------------------
+
+U1_NAMES = ["magnitude", "negative_counterexample", "cancellation", "unrestricted_false"]
+
+
+@pytest.mark.parametrize(
+    "plant, word",
+    [
+        (lambda d: d.update(result="fail"), "audit result"),
+        (lambda d: d["tools"][0].update(result="rejected"), "replay leanchecker"),
+        (lambda d: d["tools"][2].update(exit_code=1), "exit code"),
+        (lambda d: d.update(tools=d["tools"][:2]), "replay tool lean4lean appears 0 times"),
+    ],
+)
+def test_a_failed_audit_fails_every_formal_row_though_the_rows_still_say_accepted(scratch, plant, word):
+    edit(scratch.report, plant)
+    report = json.loads(scratch.report.read_text())
+    assert all(d["result"] == "accepted" for d in report["declarations"])  # the plant leaves every row accepted
+    assert status.audit_status(scratch)["state"] == "not established"
+    formal = status.formal_status(scratch)
+    assert formal["state"] == "not established" and word in formal["cause"]
+    for row in formal["declarations"]:
+        assert row["state"] == "not established" and word in row["cause"], row
+        assert row["text"] == "not established"
+    for name in U1_NAMES:
+        assert status.declaration_formal(scratch, name)["state"] == "not established"
+
+
+@pytest.mark.parametrize(
+    "plant",
+    [
+        lambda d: d.update(result="fail"),  # the audit's top level fails, rows still accepted
+        lambda d: d["tools"][1].update(result="rejected"),  # one tool rejected, rows still accepted
+        lambda d: d["declarations"][0].update(result="not accepted", reasons=["replay leanchecker: rejected"]),  # one row fails
+    ],
+)
+def test_route_b_reads_established_only_when_top_level_tools_and_every_row_pass(scratch, plant):
+    """The status never contradicts the label beside it (ROUTE_B: one bad declaration fails every row)."""
+    assert status.formal_status(scratch)["state"] == "established"
+    edit(scratch.report, plant)
+    formal = status.formal_status(scratch)
+    assert formal["state"] == "not established" and formal["cause"]
+    for row in formal["declarations"]:
+        assert row["routes"]["b"] != "accepted" or row["state"] == "not established"
+        assert row["state"] == "not established", row
+
+
+def test_a_replay_tool_with_no_result_gives_the_formal_rows_no_result(scratch):
+    edit(scratch.report, lambda d: d["tools"][1].update(result="no result (timeout)", cause="killed by the time limit"))
+    formal = status.formal_status(scratch)
+    assert formal["state"] == "no result" and "timeout" in formal["cause"]
+    assert all(r["state"] == "no result" for r in formal["declarations"])
+
+
+def test_each_formal_row_carries_its_own_p2_note_with_the_declaration_name(scratch):
+    report = json.loads(scratch.report.read_text())
+    notes = {d["name"]: d["p2_note"] for d in report["declarations"]}
+    for row in status.formal_status(scratch)["declarations"]:
+        assert row["p2_note"] == {
+            "source": "audit/report.json",
+            "field": "p2_note",
+            "text": notes[row["name"]],
+            "declaration": row["name"],
+        }
+
+
 def test_copy_of_records_is_not_aliased(scratch):
     """Guard on the fixture itself: a mutation in the scratch root never reaches the delivered records."""
     before = (SPIKE / "explore/out/rows.json").read_bytes()
     edit(scratch.rows, lambda d: d.update(schema="changed"))
     assert (SPIKE / "explore/out/rows.json").read_bytes() == before
     assert copy.deepcopy(1) == 1
+
+
+# ---- reopened twice: one verdict (two copies of one verdict drifted) ---------------------------------------------------------
+
+ZERO_HASH = "0" * 64
+
+
+def _tool_copy(d, src, dst):
+    d["tools"][dst] = copy.deepcopy(d["tools"][src])
+
+
+PLANTS_ONE_VERDICT = {
+    # the audit was also wrong (tool set)
+    "duplicate tool (lean4lean replaced by a copy of leanchecker)": lambda d: _tool_copy(d, 0, 2),
+    "unknown tool name": lambda d: d["tools"][2].update(tool="nanoda"),
+    "all three tools plus a fourth entry, a copy of leanchecker": lambda d: d["tools"].append(copy.deepcopy(d["tools"][0])),
+    "tripled tool entry": lambda d: d.update(tools=[d["tools"][0]] * 3),
+    # formal contradicted the audit
+    "row member false but accepted": lambda d: d["declarations"][0].update(member=False),
+    "row axioms outside the allowlist but accepted": lambda d: d["declarations"][1].update(axioms_within_allowlist=False),
+    "route not b": lambda d: d.update(route="a"),
+    "export_declarations 0": lambda d: d.update(export_declarations=0),
+    "audit export hash not verified": lambda d: d["exports"]["audit"].update(hash_verified=False),
+    "exports missing": lambda d: d.pop("exports"),
+    "formal_status.route_b_replay rejected": lambda d: d["formal_status"].update(route_b_replay="rejected"),
+    "non-dict entry in declarations": lambda d: d["declarations"].__setitem__(3, "not a row"),
+    # structural
+    "row structural type different but accepted": lambda d: d["declarations"][2]["structural_type"].update(result="different"),
+    # the guard `if t.get("ran") is not True or t.get("hash_verified") is not True` (mutant: `if False:`)
+    "tool ran false but accepted": lambda d: d["tools"][1].update(ran=False),
+    "tool hash_verified false but accepted": lambda d: d["tools"][0].update(hash_verified=False),
+}
+
+
+@pytest.mark.parametrize("plant", list(PLANTS_ONE_VERDICT.values()), ids=list(PLANTS_ONE_VERDICT))
+def test_formal_is_never_established_when_the_audit_is_not_and_both_name_a_cause(scratch, plant):
+    assert status.audit_status(scratch)["state"] == "established"
+    edit(scratch.report, plant)
+    audit = status.audit_status(scratch)
+    assert audit["state"] == "not established" and audit["cause"]
+    formal = status.formal_status(scratch)
+    assert formal["state"] == "not established" and formal["cause"]
+    for row in formal["declarations"]:
+        assert row["state"] == "not established" and row["cause"], row
+    for name in U1_NAMES:
+        assert status.declaration_formal(scratch, name)["state"] == "not established"
+
+
+# Every field route (b) depends on: (path, a value of the wrong type, a wrong value, whether removing it is a mutation).
+# An integer in a path is a list index.
+def _route_b_fields(report):
+    fields = [
+        (("result",), 5, "fail", True),
+        (("route",), 5, "a", True),
+        (("exports",), [], {}, True),
+        (("exports", "audit"), [], {}, True),
+        (("exports", "audit", "hash_verified"), "yes", False, True),
+        (("exports", "audit", "exit_code"), "0", 1, True),
+        (("exports", "audit", "sha256"), 5, ZERO_HASH, True),
+        (("exports", "audit", "sha256_host"), 5, ZERO_HASH, True),
+        (("formal_status",), [], {}, True),
+        (("formal_status", "route_b_replay"), 5, "rejected", True),
+        (("formal_status", "comparator_consulted"), "no", True, True),
+        (("export_declarations",), "many", 0, True),
+        (("freshness",), [], {}, True),
+        (("freshness", "fresh"), "yes", False, True),
+        (("tools",), {}, [], True),
+        (("declarations",), {}, [], True),
+    ]
+    fr = report["freshness"]
+    for group in ("sources", "inputs"):
+        for name in fr[group]:
+            for leaf in ("current", "recorded"):
+                fields.append((("freshness", group, name, leaf), 5, ZERO_HASH, True))
+            if name in ("Claims.lean", "Refutation.lean", "Roundtrip.lean", "statements.sh", "Audit.lean"):
+                fields.append((("freshness", group, name), [], {}, True))
+    for i in range(len(report["tools"])):
+        fields.append((("tools", i), "tool", {}, True))
+        for leaf, bad, wrong in (
+            ("tool", 5, "other"),
+            ("ran", "yes", False),
+            ("hash_verified", "yes", False),
+            ("result", 5, "rejected"),
+            ("exit_code", "0", 1),
+            ("report_sha256", 5, ""),
+            ("version", 5, ""),
+            ("command", 5, ""),
+        ):
+            fields.append((("tools", i, leaf), bad, wrong, True))
+    for i in range(len(report["declarations"])):
+        fields.append((("declarations", i), "row", {}, False))
+        for leaf, bad, wrong in (
+            ("member", "yes", False),
+            ("axioms_within_allowlist", "yes", False),
+            ("structural_type", "equal", {"result": "different"}),
+            ("result", 5, "not accepted"),
+            ("route", 5, "a"),
+        ):
+            fields.append((("declarations", i, leaf), bad, wrong, True))
+        fields.append((("declarations", i, "structural_type", "result"), 5, "different", True))
+    return fields
+
+
+_GONE = object()
+
+
+def _put(doc, path, value):
+    for step in path[:-1]:
+        doc = doc[step]
+    if value is _GONE:
+        doc.pop(path[-1])
+    else:
+        doc[path[-1]] = value
+
+
+def _single_field_mutations(report):
+    """(label, mutated report) for every field x {missing, None, wrong type, wrong value}."""
+    for path, bad_type, bad_value, removable in _route_b_fields(report):
+        kinds = [("None", None), ("wrong type", bad_type), ("wrong value", bad_value)]
+        if removable:
+            kinds.insert(0, ("missing", _GONE))
+        for kind, value in kinds:
+            mutated = copy.deepcopy(report)
+            _put(mutated, path, value)
+            yield f"{'.'.join(map(str, path))} [{kind}]", mutated
+
+
+def test_the_mutated_field_list_covers_each_route_b_precondition(scratch):
+    report = json.loads(scratch.report.read_text())
+    listed = {".".join(map(str, p)) for p, *_ in _route_b_fields(report)}
+    for needed in (
+        "result", "route", "exports.audit.hash_verified", "formal_status.route_b_replay", "export_declarations",
+        "tools.0.ran", "tools.2.hash_verified", "tools.1.tool", "declarations.10.member", "declarations.0.axioms_within_allowlist",
+        "declarations.4.structural_type.result", "declarations.5.result", "freshness.fresh", "freshness.sources.Claims.lean.current",
+    ):  # fmt: skip
+        assert needed in listed, needed
+    assert len(list(_single_field_mutations(report))) > 400
+
+
+def test_invariant_i_formal_is_never_established_unless_the_audit_is(scratch):
+    """Over every single-field mutation of the delivered report.json, formal 'established' implies audit 'established'."""
+    original = scratch.report.read_text()
+    report = json.loads(original)
+    seen_not_established = 0
+    for label, mutated in _single_field_mutations(report):
+        scratch.report.write_text(json.dumps(mutated, indent=1))
+        audit, formal = status.audit_status(scratch), status.formal_status(scratch)
+        assert formal["state"] != "established" or audit["state"] == "established", label
+        for row in formal["declarations"]:
+            assert row["state"] != "established" or audit["state"] == "established", label
+        seen_not_established += audit["state"] != "established"
+    assert seen_not_established > 400
+    scratch.report.write_text(original)
+    assert status.formal_status(scratch)["state"] == "established"
+
+
+def test_invariant_ii_route_b_verdict_is_established_on_the_delivered_report_only(scratch):
+    """The one verdict: established on the unmutated report, flipped by every mutation of every precondition field."""
+    report = json.loads(scratch.report.read_text())
+    assert status.route_b_verdict(scratch, report)["state"] == "established"
+    survivors = []
+    for label, mutated in _single_field_mutations(report):
+        verdict = status.route_b_verdict(scratch, mutated)
+        if verdict["state"] == "established":
+            survivors.append(label)
+        else:
+            assert verdict["cause"], label
+    assert survivors == []
+
+
+def test_the_old_piecemeal_checks_are_gone():
+    for name in ("replay_problems", "all_rows_problems", "_route_b"):
+        assert not hasattr(status, name), name

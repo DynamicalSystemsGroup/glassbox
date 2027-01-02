@@ -103,6 +103,8 @@ def test_selecting_the_assumption_exposes_the_excluded_population(scratch):
     assert pop["assumption"] == "0 ≤ x"
     assert pop["kept_as_counterexamples"] == NEGATIVE_IDS
     assert "violation" in pop["note"] and "not" in pop["note"]
+    assert "theorem" not in pop["note"].lower()  # `theorem` is a Lean word; the builder's unqualified use is gone
+    assert "not violations of the corrected claim" in pop["note"]
 
 
 def test_a_violation_is_still_reported_when_the_domain_admits_one(scratch):
