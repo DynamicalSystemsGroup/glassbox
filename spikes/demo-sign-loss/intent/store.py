@@ -92,7 +92,7 @@ def _read_linked(root, rel: str) -> tuple[bytes | None, str]:
     if not isinstance(rel, str) or not rel:
         return None, "the link names no path"
     p = pathlib.PurePosixPath(rel)
-    if p.is_absolute() or ".." in p.parts or "." in p.parts or "\\" in rel or "\x00" in rel:
+    if p.is_absolute() or ".." in p.parts or "\\" in rel or "\x00" in rel:
         return None, "the path is absolute or contains `..` (outside the root)"
     fd = -1
     try:
@@ -301,7 +301,9 @@ def confirmation_state(confirmations: list[dict], claim: dict, root) -> dict:
     if not history:
         return {"state": labels.PENDING, "text": labels.INTENT_PENDING, "history": [], "confirmed": None}
     matching = [h for h in history if h["matches_current"]]
-    standing = [h for h in matching if not h["evidence_changed"]]
+    # Strict reading of "every linked file": only the LATEST record matching the claim can stand. If its links changed, an older
+    # matching record with unchanged links does not stand in for it; a later confirmation of the new evidence does.
+    standing = [h for h in matching[-1:] if not h["evidence_changed"]]
     if matching and not standing:
         return {
             "state": labels.NOT_CONFIRMED,

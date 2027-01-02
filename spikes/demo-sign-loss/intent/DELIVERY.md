@@ -189,7 +189,13 @@ link: recorded and current SHA-256, `changed`, `reason`) and `evidence_changed`.
 The read is safe, in the pattern of `explore/safeio.py`: the root is opened as a directory and each component below it with O_NOFOLLOW;
 the last component is `lstat`ed (symlink or not regular: changed), opened O_NOFOLLOW|O_NONBLOCK and `fstat`ed. A missing, unreadable,
 symlinked (the file or a directory on its path) or non-regular file, and an absolute or `..` path, all count as changed. A later
-confirmation of the new evidence stands as before.
+confirmation of the new evidence stands as before. `.` and `//` in a path are normalised by `PurePosixPath` (`./x` and `a//b` are the
+same file as `x` and `a/b`, and are hashed); an empty path is changed.
+
+Rule for several records (the strict reading of "every linked file"): only the LATEST confirmation record matching the current claim can
+stand. If its linked evidence changed, intent reads "not confirmed" with the evidence cause, even if an older matching record's evidence is
+unchanged (a record A that links X, unchanged, does not stand in for a later record B that links Y, changed). A later confirmation of the
+new evidence stands. History keeps every record.
 
 Integrity: a recorded hash edited in the store without resealing fails `record_sha256` in `load_history` (intent reads "not established",
 "the store cannot be trusted"); edited and resealed (the seal is integrity, not a signature) it loads and the evidence check fires.

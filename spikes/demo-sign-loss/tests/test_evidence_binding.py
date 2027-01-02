@@ -247,6 +247,67 @@ def test_a_later_confirmation_of_the_changed_evidence_confirms_again_and_the_old
     assert [h["evidence_changed"] for h in got["history"]] == [True, False]
 
 
+def _reseal_link(scratch, index, **fields):
+    """Edit one linked entry of the only record in the store and reseal it, so the record loads."""
+    record_dir = scratch.store / "confirmations"
+    (path,) = record_dir.iterdir()
+    data = json.loads(path.read_text())
+    data["evidence"][index].update(fields)
+    data["record_sha256"] = store.record_hash(data)
+    path.unlink()
+    path = record_dir / f"{data['seq']:04d}-{data['record_sha256'][:12]}.json"
+    path.write_text(json.dumps(data, sort_keys=True, indent=1, ensure_ascii=False) + "\n")
+
+
+def test_an_absolute_link_path_is_changed_even_with_the_correct_hash(scratch, confirmed):
+    """The absolute path of an in-root file, with that file's own correct hash: the refusal (not the hash) must fire."""
+    target = scratch.root / "lean/captures/results.json"
+    _reseal_link(scratch, 1, path=str(target), sha256=store.hashlib.sha256(target.read_bytes()).hexdigest())
+    got = status.intent_status(scratch)
+    assert got["state"] == labels.NOT_CONFIRMED and CAUSE in got["text"]
+    check = got["history"][0]["evidence_check"][1]
+    assert check["changed"] is True and check["current_sha256"] is None and "absolute" in check["reason"]
+
+
+def test_an_empty_link_path_is_changed_and_does_not_raise(scratch, confirmed):
+    _reseal_link(scratch, 1, path="")
+    got = status.intent_status(scratch)
+    assert got["state"] == labels.NOT_CONFIRMED and CAUSE in got["text"]
+    assert got["history"][0]["evidence_check"][1]["changed"] is True
+
+
+def _second_confirmation(scratch, rels):
+    links = store.evidence_links(scratch.root, rels)
+    store.confirm(scratch.store, scratch, identity="chief-engineer", words="second (EXAMPLE)", evidence=links, now="2027-01-02T00:00:00+00:00")
+
+
+def test_only_the_latest_matching_record_can_stand_older_unchanged_is_not_enough(scratch, confirmed):
+    """A links the claim record and results (unchanged); a later B links rows.json, which then changes. Not confirmed."""
+    _second_confirmation(scratch, ["explore/out/rows.json"])
+    assert status.intent_status(scratch)["state"] == labels.CONFIRMED
+    path = scratch.root / "explore/out/rows.json"
+    path.write_text(path.read_text() + "\n")
+    got = status.intent_status(scratch)
+    assert got["state"] == labels.NOT_CONFIRMED and CAUSE in got["text"] and got["confirmed"] is None
+    assert [h["evidence_changed"] for h in got["history"]] == [False, True]  # history keeps both
+
+
+def test_only_the_latest_matching_record_can_stand_b_links_a_superset(scratch, confirmed):
+    _second_confirmation(scratch, [*LINKED, "explore/out/rows.json"])
+    path = scratch.root / "explore/out/rows.json"
+    path.write_text(path.read_text() + "\n")
+    got = status.intent_status(scratch)
+    assert got["state"] == labels.NOT_CONFIRMED and CAUSE in got["text"]
+    assert [h["evidence_changed"] for h in got["history"]] == [False, True]
+
+
+def test_dot_and_double_slash_paths_normalise_to_the_same_file_and_are_hashed(scratch, confirmed):
+    digest = store.hashlib.sha256((scratch.root / "lean/captures/results.json").read_bytes()).hexdigest()
+    for spelled in ("./lean/captures/results.json", "lean//captures/results.json"):
+        (check,) = store.check_evidence(scratch.root, [{"path": spelled, "sha256": digest}])
+        assert check["changed"] is False and check["current_sha256"] == digest
+
+
 def test_the_labels_stay_verbatim(scratch, confirmed):
     got = status.intent_status(scratch)
     texts = [item["text"] for item in got["labels"]]

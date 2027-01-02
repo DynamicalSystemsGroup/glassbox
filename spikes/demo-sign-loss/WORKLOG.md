@@ -1058,6 +1058,15 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
     passed (rc=0).
   - PM rerun: `test_corrected_binding.py` 56 passed, rc=0.
   - Committed alone; U12's edits in flight are not staged. U10 is done.
+- U12 fix pass done.
+  - Tests for `abs` and `emptypath` added; each is red with its guard disabled in a scratch copy, green on the
+    real code.
+  - Only the latest matching record can stand: `matching[-1:]`. Both older-record tests were red before and green
+    after. The rule is stated in DELIVERY.
+  - The dead `.` check is removed, and normalisation is pinned.
+  - Rows 9 and 10 unchanged; `status.json` byte-identical.
+  - PM checks by the new rule: pytest rc=0 (948 passed), hygiene rc=0 (11 of 11), mutant grep rc=1 (none found).
+  - Committed, then a narrow U12 recheck by the same reviewer.
 
 ## Learnings for the WP23 debrief (PM-kept)
 
