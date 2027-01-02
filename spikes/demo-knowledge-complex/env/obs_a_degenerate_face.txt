@@ -1,0 +1,12 @@
+## library API: add_face accepted (no ValidationError)
+## library API verify(): returned (conforms)
+## library API audit(): Verification passed: no violations
+## raw pyshacl (library-merged shapes + ontology): conforms=True
+Validation Report
+Conforms: True
+
+## raw pyshacl (packaged kc_core_shapes.ttl + kc_core.ttl): conforms=True
+Validation Report
+Conforms: True
+
+## facts read by SPARQL: face boundary edges=3, distinct vertices on them=2
