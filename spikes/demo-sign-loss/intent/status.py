@@ -170,14 +170,12 @@ def _failed(key, failures, no_results, *, files=None, label_list=None, details=N
 
 
 def _kind(result) -> str:
-    """'accepted' | 'no result' | 'rejected' | 'unknown' for a result word in the Lean-side records."""
+    """'accepted' | 'no result' | 'other' for a result word in the Lean-side records (every other word is simply not accepted)."""
     if result == "accepted":
         return "accepted"
     if isinstance(result, str) and result.startswith("no result"):
         return "no result"
-    if result in ("rejected", "not accepted"):
-        return "rejected"
-    return "unknown"
+    return "other"
 
 
 def _record_hash(record: dict) -> str:
@@ -208,7 +206,7 @@ def _route_a(entry, rel) -> tuple[str, str | None]:
             bad.append(f"statement_check is {entry.get('statement_check')!r}")
         if entry.get("structural_check") != "equal":
             bad.append(f"structural_check is {entry.get('structural_check')!r}")
-        if entry.get("exit_code") != 0:
+        if not _is_int(entry.get("exit_code"), 0):
             bad.append(f"exit_code is {entry.get('exit_code')!r}")
         if not set(entry.get("axioms", [])) <= ALLOWED_AXIOMS:
             bad.append("axioms outside the allowlist")
@@ -218,6 +216,10 @@ def _route_a(entry, rel) -> tuple[str, str | None]:
     if kind == "no result":
         return str(result), f"route (a): {entry.get('name')}: {result}"
     return str(result), f"route (a): {entry.get('name')} is {result!r} in {rel}"
+
+
+# freshness inputs that cannot be re-hashed here but must still be listed (only current == recorded is checked for them)
+REQUIRED_EXTRA_INPUTS = ("Audit.lean", "Statements.lean", "image")
 
 
 def freshness_problems(paths: Paths, report: dict) -> list[str]:
@@ -233,7 +235,7 @@ def freshness_problems(paths: Paths, report: dict) -> list[str]:
         if not isinstance(block, dict):
             problems.append(f"freshness.{group} is missing from the audit record")
             continue
-        for name in (*live, *(("Audit.lean",) if group == "inputs" else ())):
+        for name in (*live, *(REQUIRED_EXTRA_INPUTS if group == "inputs" else ())):
             if name not in block:
                 problems.append(f"freshness.{group} does not list {name}, so the audit did not hash it")
         for name, entry in block.items():

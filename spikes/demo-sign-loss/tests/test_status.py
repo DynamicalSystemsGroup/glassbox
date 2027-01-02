@@ -865,6 +865,12 @@ PLANTS_ONE_VERDICT = {
     "duplicate tool (lean4lean replaced by a copy of leanchecker)": lambda d: _tool_copy(d, 0, 2),
     "unknown tool name": lambda d: d["tools"][2].update(tool="nanoda"),
     "all three tools plus a fourth entry, a copy of leanchecker": lambda d: d["tools"].append(copy.deepcopy(d["tools"][0])),
+    "audit export exit_code 0.0": lambda d: d["exports"]["audit"].update(exit_code=0.0),
+    "audit export exit_code False": lambda d: d["exports"]["audit"].update(exit_code=False),
+    "tool exit_code 0.0": lambda d: d["tools"][1].update(exit_code=0.0),
+    "tool exit_code False": lambda d: d["tools"][1].update(exit_code=False),
+    "freshness.inputs.Statements.lean entry removed": lambda d: d["freshness"]["inputs"].pop("Statements.lean"),
+    "freshness.inputs.image entry removed": lambda d: d["freshness"]["inputs"].pop("image"),
     "tripled tool entry": lambda d: d.update(tools=[d["tools"][0]] * 3),
     # formal contradicted the audit
     "row member false but accepted": lambda d: d["declarations"][0].update(member=False),
@@ -923,7 +929,7 @@ def _route_b_fields(report):
         for name in fr[group]:
             for leaf in ("current", "recorded"):
                 fields.append((("freshness", group, name, leaf), 5, ZERO_HASH, True))
-            if name in ("Claims.lean", "Refutation.lean", "Roundtrip.lean", "statements.sh", "Audit.lean"):
+            if name in ("Claims.lean", "Refutation.lean", "Roundtrip.lean", "statements.sh", "Audit.lean", "Statements.lean", "image"):
                 fields.append((("freshness", group, name), [], {}, True))
     for i in range(len(report["tools"])):
         fields.append((("tools", i), "tool", {}, True))
@@ -970,6 +976,8 @@ def _single_field_mutations(report):
         kinds = [("None", None), ("wrong type", bad_type), ("wrong value", bad_value)]
         if removable:
             kinds.insert(0, ("missing", _GONE))
+        if path[-1] == "exit_code":  # 0.0 and False both equal 0, so only a type check keeps them out
+            kinds += [("wrong type (float)", 0.0), ("wrong type (bool)", False)]
         for kind, value in kinds:
             mutated = copy.deepcopy(report)
             _put(mutated, path, value)
@@ -1017,6 +1025,20 @@ def test_invariant_ii_route_b_verdict_is_established_on_the_delivered_report_onl
         else:
             assert verdict["cause"], label
     assert survivors == []
+
+
+def test_kind_has_no_rejected_distinction_and_words_map_as_the_callers_use_them():
+    assert status._kind("accepted") == "accepted"
+    assert status._kind("no result (timeout)") == "no result"
+    for word in ("rejected", "not accepted", "fail", None, 5):
+        assert status._kind(word) == "other"
+
+
+def test_route_a_exit_code_must_be_the_integer_zero(scratch):
+    for bad in (0.0, False):
+        edit(scratch.results, lambda d, bad=bad: d["declarations"][0].update(exit_code=bad))
+        assert status.formal_status(scratch)["state"] == "not established", bad
+        shutil.copy(SPIKE / "lean/captures/results.json", scratch.results)
 
 
 def test_the_old_piecemeal_checks_are_gone():

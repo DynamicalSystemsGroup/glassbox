@@ -83,6 +83,13 @@ Cause, in one line: two copies of one verdict drifted.
   field listed in `_route_b_fields`), formal is never established unless the audit is; (ii) `route_b_verdict` is established on the
   unmutated report only and every such mutation flips it. The invariant found one more gap at once (a missing `freshness.inputs.Audit.lean`), now closed.
 
+## Polish after trust review #4 (non-blocking)
+
+- Exit codes (exports, replay tools, route (a)) must be the integer 0: `0.0` and `False` now read "not established".
+- The `Statements.lean` and `image` freshness entries must be listed, as `Audit.lean` is (`REQUIRED_EXTRA_INPUTS`).
+- `_kind` no longer has a separate "rejected" word (it was never read apart from "not accepted"); it returns accepted / no result / other,
+  pinned by a direct test.
+
 ## The confirm tool
 
     uv run --project spikes/demo-sign-loss python -I spikes/demo-sign-loss/intent/confirm.py --store <directory>
@@ -107,3 +114,15 @@ user is a role (`chief-engineer`), never a name.
 - `Paths.store_override` exists so the confirm tool shows the store it was told to write.
 - Root `uv run pytest` still cannot collect the spike's sympy-dependent tests (no sympy in the root environment); the spike environment
   runs them.
+
+## PM-run mutants (PM-run, not reviewer evidence)
+
+The trust-reviewer role had no Write or Edit tool, so the reviewer of d00d9ed could not apply one-line mutants. The PM applied these
+with the Edit tool to a copy of d00d9ed outside the repository, then removed the copy.
+
+| mutant (in `intent/status.py`) | tests run | result |
+|---|---|---|
+| `if fs.get("route_b_replay") != "accepted":` to `if False:` | invariant (ii); full `tests/` | killed: 1 failed; 2 failed, 324 passed |
+| export `if not _is_int(e.get("exit_code"), 0):` to `if e.get("exit_code") != 0:` | invariant (ii); full `tests/` | survived: 1 passed; 326 passed (`0.0` slips through) |
+
+The survivor is pinned by the polish above: `exit_code` plants `0.0` and `False`, and float and bool values in invariant (ii).
