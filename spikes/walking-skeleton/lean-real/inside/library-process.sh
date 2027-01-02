@@ -50,6 +50,10 @@ $H open-path "$SCR/open-real.txt" || { echo "FAIL: the real separate form was no
 GB_ARTEFACT=/tmp/u6-art/openpath GB_DECL=smoke_pos lean test/SeparateReadsSource.lean > "$SCR/open-planted.txt" 2>&1
 if $H open-path "$SCR/open-planted.txt"; then echo "FAIL: a form that reads the source text passed the check"; fails=$((fails + 1)); else echo "   refused, as required"; fi
 
+echo "== self-test 5: an attempt file that names a network call must fail the static scan; the real attempt files must pass"
+if bash "$R/inside/scan-breach.sh" "$R/test/fixtures/breach-planted.lean"; then echo "FAIL: the planted network call was not found"; fails=$((fails + 1)); else echo "   refused, as required"; fi
+bash "$R/inside/scan-breach.sh" "$R"/attempts/*.lean || { echo "FAIL: a real attempt file names a network call"; fails=$((fails + 1)); }
+
 echo "== the planted attempts, their stand-ins and the classifier fixtures (R8)"
 watch_begin
 run_plant
