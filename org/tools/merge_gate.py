@@ -9,7 +9,8 @@ clean tree, merge `<remote>/main` first if it has commits the base lacks (`merge
 a `main` that does not merge cleanly is skipped and said; the early pass does not include it, the verdict does), `git
 merge --no-ff -m <message>` each named branch, require a clean tree again, classify the merge, run the
 checks of the tier it falls in (CHECKS holds the ones the full tier runs: the steps of .github/workflows/ci.yml), and if they are all green (in a fresh checkout of the merged commit, for a real run), push the merged
-commit to `<base>`.
+commit to `<base>`, then fast-forward the repository's main checkout to it (`fast_forward_main_checkout`: only when it is
+on `<base>` and the update touches none of its work; otherwise it is left as it is and said).
 
 Two passes (S0/WP24-R1). Before the lock is taken, and before the taker enters the queue, an early pass merges the branches
 as given onto the local view of `<remote>/<base>` (no fetch) in a separate scratch clone (its own git directory, never a
@@ -1302,6 +1303,32 @@ def merge_upstream(top, remote, base):
     )
 
 
+def fast_forward_main_checkout(top, base, merged):
+    """After a push: the sessions read settings and role files from the repository's main checkout, so bring it to the
+    pushed commit when it is on the base branch and the update cannot touch work there. `git merge --ff-only`: never a
+    merge commit, a rebase or a reset; git itself refuses when an uncommitted edit would be overwritten, and keeps the
+    others. Any other state is left as it is and said. A gate run from the main checkout itself has nothing to do."""
+    common = Path(
+        git(top, "rev-parse", "--path-format=absolute", "--git-common-dir")[1]
+    )
+    main = common.parent
+    if common.name != ".git" or main.resolve() == Path(top).resolve():
+        return
+    branch = git(main, "symbolic-ref", "-q", "HEAD")[1]
+    if branch != f"refs/heads/{base}":
+        say(
+            f"main checkout: not fast-forwarded, it is on {branch or 'a detached HEAD'}, not {base}; pull it yourself"
+        )
+        return
+    rc, out = git(main, "merge", "--ff-only", "-q", merged)
+    if rc:
+        say(
+            f"main checkout: not fast-forwarded (its work would be touched); pull it yourself:\n{tail(out)}"
+        )
+        return
+    say(f"main checkout: fast-forwarded to {merged[:12]}")
+
+
 def gate(args, top, common, token, run=None):
     """Everything between take and release; returns the exit status. `run` (a Run) is told the tier once it is known."""
     remote, base = args.remote, args.base
@@ -1366,6 +1393,7 @@ def gate(args, top, common, token, run=None):
             say(
                 f"the applied requests could not be deleted ({e}); a later drain applies them again, to no effect"
             )
+    fast_forward_main_checkout(top, base, merged)
     print(merged)
     return EXIT_OK
 
