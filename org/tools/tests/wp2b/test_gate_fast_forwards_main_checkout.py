@@ -10,12 +10,32 @@ run from the main checkout itself has nothing to do.
 The world is the merge gate's test world, with the gate run from a second worktree as a PM runs it.
 """
 
+import os
 import subprocess
 import sys
+import time
 
 import pytest
-from test_wp2b_merge_gate import MG, MSG, World
+from test_wp2b_merge_gate import MG, MSG, World, load_module
 from wp2bhelpers import Result, clean_env, git, need
+
+
+def hook(repo_git_dir, name, body):
+    """A hook script in a repository's git directory (the main checkout's own `.git/hooks`, or a bare origin's)."""
+    p = repo_git_dir / "hooks" / name
+    p.parent.mkdir(exist_ok=True)
+    p.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+    p.chmod(0o755)
+
+
+def main_checkout_hook(world, name, body):
+    """A hook that acts only in the main checkout. Hooks live in the shared git directory, so they run in every worktree;
+    this one does nothing in the PM's worktree, where the gate makes its own merges."""
+    hook(
+        world.work / ".git",
+        name,
+        f'[ "$(pwd -P)" = "{world.work.resolve()}" ] || exit 0\n{body}',
+    )
 
 
 @pytest.fixture
@@ -126,4 +146,63 @@ def test_a_gate_run_from_the_main_checkout_itself_says_nothing_about_it(world):
         world.checks(), "unit-a"
     )  # from the main checkout, as the older gate tests run
     assert r.code == 0, r.text
+    assert "main checkout" not in r.err
+
+
+# ------------------------------------------------ after the push, nothing in the main checkout can undo the gate's exit
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "printf '\\377\\376 not utf-8\\n' >&2; exit 1",  # bytes the gate's text reads cannot decode
+        "exit 3",
+    ],
+)
+def test_a_failing_post_merge_hook_in_the_main_checkout_leaves_the_pushed_gate_green(
+    world, body
+):
+    main_checkout_hook(world, "post-merge", body)
+    r = run_from_pm(world, world.checks(), "unit-a")
+    assert r.code == 0, r.text
+    assert world.origin_dev() in r.out, "the pushed sha is printed"
+
+
+def test_a_hung_post_merge_hook_is_stopped_at_the_timeout(world, capsys):
+    mod = load_module()
+    mod.FF_TIMEOUT = 1
+    git(world.pm, "checkout", "-q", "--detach", "unit-a")
+    target = git(world.pm, "rev-parse", "HEAD")
+    main_checkout_hook(world, "post-merge", "sleep 30")
+    start = time.monotonic()
+    mod.fast_forward_main_checkout(world.pm, "dev", target)
+    assert time.monotonic() - start < 10, "the hook did not hold the gate"
+    assert "main checkout: not fast-forwarded" in capsys.readouterr().err
+
+
+def test_a_refused_push_touches_the_main_checkout_not_at_all(world):
+    hook(world.origin, "pre-receive", "exit 1")
+    before = main_head(world)
+    r = run_from_pm(world, world.checks(), "unit-a")
+    assert r.code == 6, r.text
+    assert main_head(world) == before
+    assert "main checkout" not in r.err
+
+
+def test_a_main_checkout_with_a_separate_git_directory_is_left_alone_silently(
+    tmp_path,
+):
+    need(MG)
+    w = World(tmp_path)
+    w.branch("unit-a", {"a.txt": "a\n"})
+    sep = tmp_path / "separate.git"
+    os.rename(w.work / ".git", sep)
+    (w.work / ".git").write_text(f"gitdir: {sep}\n", encoding="utf-8")
+    git(w.work, "config", "core.worktree", str(w.work))
+    w.pm = tmp_path / "pm"
+    git(w.work, "worktree", "add", "-q", "--detach", str(w.pm), "dev")
+    before = git(w.work, "rev-parse", "HEAD")
+    r = run_from_pm(w, w.checks(), "unit-a")
+    assert r.code == 0, r.text
+    assert git(w.work, "rev-parse", "HEAD") == before
     assert "main checkout" not in r.err
