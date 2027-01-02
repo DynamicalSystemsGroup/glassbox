@@ -72,6 +72,11 @@ def test_no_main_on_the_remote_changes_nothing(world):
     assert r.code == 0, r.text
     assert git(world.origin, "rev-parse", "dev~1") == before
     assert not any(s.startswith(SUBJECT) for s in subjects(world))
+    for said in (
+        "main into dev",
+        "does not merge into dev",
+    ):  # no main: neither of the gate's lines about main
+        assert said not in r.err, r.err
 
 
 def test_a_red_check_pushes_neither_main_nor_the_unit(world):

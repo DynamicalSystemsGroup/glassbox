@@ -1278,12 +1278,10 @@ def merge_upstream(top, remote, base):
     """Bring `<remote>/main` into the base first when it has commits the base lacks: governance reaches `main` by the chief
     engineer's merge, and the sessions read `dev`. A commit of its own, checked and pushed with the units (a red check
     pushes neither). A `main` that does not merge cleanly is aborted, said, and left to a person; the units still merge.
-    No `main` on the remote, a base that is `main`, or a `main` already in the base: nothing."""
+    No `main` on the remote, or a `main` already in the base: nothing. (A base of `main` never gets here: the parser
+    refuses `--base main` before the lock.)"""
     ref = f"refs/remotes/{remote}/{UPSTREAM}"
-    if (
-        base == UPSTREAM
-        or git(top, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]
-    ):
+    if git(top, "rev-parse", "-q", "--verify", f"{ref}^{{commit}}")[0]:
         return
     if git(top, "merge-base", "--is-ancestor", ref, "HEAD")[0] == 0:
         return
