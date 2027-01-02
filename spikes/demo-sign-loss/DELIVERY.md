@@ -169,18 +169,66 @@ Two findings the runner made in other units. They are reported and not fixed by 
   differs from `Symbol(name, real=True)` (or that is not a plain `Symbol`), and the opening refuses as "not established" with "the
   initial domain was altered". Row 2 injects the literal form in process and also checks the hypothesis form; it is caught only if
   both are refused. The F1 test in `tests/test_failures_gaps.py` is a plain passing test.
-- **F2.** The formal status of a corrected claim is keyed by the declaration name, not by the statement in the record: a
-  corrected-claim record with its hypothesis dropped still read "established".
-  - U10 (commit 0a0749b, trust review pending) compiles the corrected-claim record and checks it in Lean by route (a) against the
-    type of `cancellation`. It writes `reconstruct/out/corrected.json`, bound by hash to the record.
+- **F2: fixed by U10.** The formal status of a corrected claim was keyed by the declaration name, not by the statement in the
+  record: a corrected-claim record with its hypothesis dropped still read "established".
+  - U10 (commits 0a0749b, c1055a2 and e0cd2da; trust review and recheck passed) compiles the corrected-claim record and checks it
+    in Lean by route (a) against the type of `cancellation`. It writes `reconstruct/out/corrected.json`, bound by hash to the
+    record.
   - The corrected claim reads "established" only while that binding is fresh and accepted.
-  - The F2 test in `tests/test_failures_gaps.py` is now a plain passing test.
-  - Until U10's review passes, F2 counts as fixed-pending-review, not closed.
+  - The F2 test in `tests/test_failures_gaps.py` is a plain passing test.
+  - The limit: a binding forged to match a tampered record, with all hashes recomputed, reads "established". Only rerunning
+    `run.sh corrected`, or U7's replay, detects it. The binding gives integrity, not authenticity (`intent/DELIVERY.md`).
   - No row depends on it: row 4 is an end-to-end Lean result by route (a), not a status-layer one.
+
+One finding the U8 trust reviewer made (not the runner), also reported and not fixed by U8:
+
+- **F12: fixed by U12.** A confirmation recorded each linked evidence file's sha256, but only its claim binding was rechecked.
+  After the linked Lean results changed, intent still read "confirmed".
+  - U12 (commits 1679e77 and 1a32d54, trust-reviewed) reads each linked file safely and compares its current sha256 with the
+    recorded one.
+  - Intent reads "confirmed" only if the latest confirmation matching the claim has all its linked files unchanged. Otherwise
+    it reads "not confirmed", with the cause "the evidence this confirmation linked has changed since", and the old record stays
+    in history.
+  - Row 9 is unchanged: it changes the claim, not the evidence.
 
 ## Points overran
 
 The package overran its points (SCOPE.md planned 29 points under a waived cap; the realized points are higher, as the worklog
 records per unit).
 
-PLACEHOLDER (PM): the causes the PM gives go here. The test engineer does not state them.
+The PM's account follows. Estimates are SCOPE.md's; realized points are the worklog's per-unit records. A "~" marks the PM's
+estimate where no unit closed on a round number.
+
+| Unit | Estimate | Realized | Cause of the difference |
+|---|---|---|---|
+| U0 | 2 | 2 | none |
+| U1 | 2 | 5 | six review rounds: the structural statement gate, and negative checks that had to fail for the right reason |
+| U2 | 5 | 5 | none (three review rounds inside the estimate) |
+| U3 | 5 | 5 | none (two trust rounds, plus a security follow-up for per-container scratch) |
+| U4 | 2 | 3 | a review and two rechecks on provenance and coverage labels |
+| U5 | 3 | ~8 | three status-honesty returns and a reopen. The causes, one per return: the status read the rows, not the verdict; two copies of one verdict drifted; the corrected claim's status read the declaration name, not the statement (F2); evidence binding was not rechecked (F12). U5 was stopped at the third return, and its fixes were cut as U10 and U12 |
+| U6 | 3 | ~4 | the escaping and status-honesty return: no "established" on formal unless the audit is; CSP with no `unsafe-inline` |
+| U7 | 3 | 5 | the trust spine was larger than scoped: three replays, membership, the axiom allowlist, structural types and freshness, all or nothing |
+| U8 | 3 | ~4 | one return: a merge could smuggle a file past the scope check, and row 4 counted "no result" as caught; then a short hygiene pass |
+| U9 | 1 | 1 | none |
+| U10 (new) | 0 | ~2.5 | cut from U5 for F2: a route (a) Lean check of the corrected-claim record, bound by hash. One return, to disclose the forgery limit |
+| U11 (new) | 0 | ~0.5 | F1: the loader did not refuse a symbol given a nonnegative assumption |
+| U12 (new) | 0 | ~1 | cut from U5 for F12: a confirmation stands only while its linked evidence is unchanged, and only the latest one stands |
+| **Total** | **29** | **~46** | |
+
+The overrun has three causes.
+1. Status honesty was underestimated. The statuses had to be driven by one verdict, not read from rows or names. That took U5's
+   returns and the two units cut from them.
+2. The trust spine (U7, and U10's binding) was scoped at route (a) effort but built to route (b)'s all-or-nothing standard.
+3. Reviews ran deliberate breaks ("mutants") and planted overwrites. Each survivor was a real gap in the tests, so it cost a
+   fix pass.
+
+Reviews did not reopen a unit for wording once it had passed.
+
+Gaps in the organisation's tools, named here as the chief engineer's standing rule asks (proceed, name the gap, tell the ACE).
+None held any step.
+- `org/tools/mutate.py`'s project profile reports this spike's full test set as red at baseline in its sandbox, because some
+  tests start uv or docker. Reviewers narrowed the test list.
+- A reviewer worktree in the session's temporary scratch folder cannot run containers, because Colima does not see it. Reviewer
+  worktrees that need a container go under `$HOME`.
+- The spike is outside the root ruff configuration, so lint and format were not enforced on it.

@@ -181,10 +181,18 @@ def test_the_checks_and_the_targets_are_named(text):
         assert f"run.sh {target}" in text, f"run.sh {target} is not named"
 
 
-def test_the_overrun_section_is_a_marked_placeholder_for_the_pm(text):
-    assert re.search(r"(?m)^## .*overran", text)
-    assert "PLACEHOLDER (PM)" in text
-    assert "the causes the PM gives" in text
+def test_the_overrun_section_is_filled_by_the_pm_with_points_and_causes(text):
+    section = text.split("## Points overran", 1)[1]
+    assert "PLACEHOLDER" not in section
+    assert "| Unit | Estimate | Realized | Cause of the difference |" in section
+    for unit in ("U0", "U5", "U8", "U10 (new)", "U11 (new)", "U12 (new)"):
+        assert f"| {unit} |" in section, unit
+    assert "| **Total** | **29** |" in section
+
+
+def test_the_note_carries_f12_and_the_forgery_limit(text):
+    assert "**F12: fixed by U12.**" in text
+    assert "integrity, not authenticity" in text
 
 
 def test_the_note_names_no_model_vendor_and_holds_no_forbidden_text(text):

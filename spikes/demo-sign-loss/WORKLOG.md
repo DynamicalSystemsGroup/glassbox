@@ -1067,6 +1067,38 @@ Append-only. The PM writes it. Register lines are the ACE's, not kept here.
   - Rows 9 and 10 unchanged; `status.json` byte-identical.
   - PM checks by the new rule: pytest rc=0 (948 passed), hygiene rc=0 (11 of 11), mutant grep rc=1 (none found).
   - Committed, then a narrow U12 recheck by the same reviewer.
+- ACE standing rule (the chief engineer's three paces): no step waits on an organisation change. Proceed with what
+  works, name the gap, tell the ACE.
+  - Applied now: the final `run.sh all` started at 1a32d54 in parallel with U12's narrow recheck, at load 14 with
+    no `glassbox-wp23-` container running.
+  - If the recheck returns, only `intent` and `views` are regenerated.
+  - Gaps to name in the record:
+    - `mutate.py`'s full spike test set is red at baseline in its sandbox;
+    - reviewer worktrees need `$HOME` for containers;
+    - the spike is outside the root ruff config.
+- U12 recheck (1a32d54): PASS. F12 is closed.
+  - `mutate.py`: 6 of 6 killed, among them `revert_latest` and `first_not_latest`.
+  - Both older-record cases read "not confirmed"; the newest unchanged record stands.
+  - Rows 9 and 10 unchanged; `status.json` byte-identical.
+  - The final run at 1a32d54 therefore stands, with no regeneration for U12.
+  - U8, U10, U11 and U12 are all done.
+- PM filled in DELIVERY's `## Points overran`: 29 estimated, ~46 realized, with per-unit causes, the three overall
+  causes, and the tool gaps. F2 is closed, and F12 is added.
+  - `test_delivery.py`'s placeholder test is replaced by one that pins the filled table and F12.
+- ACE: a new demonstrator, the knowledge complex (Python world: OWL, SHACL and SPARQL). Scope it in parallel; it
+  does not wait on WP23's acceptance.
+  - A scope-writer was started. Its draft goes to the shared notes folder, outside the repository, so WP23's branch
+    stays in its zone.
+  - Pulling from PyPI into its own uv project is the ACE's call, already made.
+- Final `run.sh all` at 1a32d54: rc=0. Every target exited 0 (12 of 12):
+  - env 4 s, lean 39, lean-negative 2, reflect 22, roundtrip 3, corrected 20;
+  - audit 27, explore 0, intent 1, views 0, failures 30, hygiene 4.
+  - The regenerated outputs differ only in dates, seconds and container PIDs (checked by diff). Lean verdicts and
+    export hashes are identical. `intent/out/status.json` and `views/index.html` are unchanged.
+  - No `glassbox-wp23-` container is left.
+  - Checks after the run: pytest rc=0 (949 passed), hygiene rc=0 (11 of 11).
+  - Committed with DELIVERY's points section. LOG.md is updated next: several of its hashes were stale, some since
+    before this run.
 
 ## Learnings for the WP23 debrief (PM-kept)
 

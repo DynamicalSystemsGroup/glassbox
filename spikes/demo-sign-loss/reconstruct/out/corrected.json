@@ -11,8 +11,8 @@
   "path": "lean/SignLoss/Claims.lean",
   "sha256": "73c70594a6fbd87c450ab08fd4ce609c041eecc80a3d94a59418080f42dfc9c6"
  },
- "command_axioms": "docker run --rm --pull never --name glassbox-wp23-corrected-465-axioms --network none -e CORRECTED_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/corrected.sh axioms /work/out",
- "command_compile": "docker run --rm --pull never --name glassbox-wp23-corrected-465-compile --network none -e CORRECTED_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/corrected.sh compile /work/out",
+ "command_axioms": "docker run --rm --pull never --name glassbox-wp23-corrected-99590-axioms --network none -e CORRECTED_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/corrected.sh axioms /work/out",
+ "command_compile": "docker run --rm --pull never --name glassbox-wp23-corrected-99590-compile --network none -e CORRECTED_TIMEOUT=900 -v glassbox-skeleton-mathlib:/cache:ro -v $SPIKE_DIR/reconstruct/inside:/work/reconstruct/inside:ro -v $SCRATCH:/work/out -w /work/out glassbox-skeleton sh /work/reconstruct/inside/corrected.sh compile /work/out",
  "compiler_version": "glassbox-reconstruct/0.1",
  "declaration": "cancellation",
  "exit_code": 0,
@@ -32,7 +32,7 @@
  "mathlib_rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
  "record_type": "glassbox.corrected-binding",
  "result": "accepted",
- "seconds": 5.7,
+ "seconds": 3.9,
  "theorems": [
   {
    "axioms": [
